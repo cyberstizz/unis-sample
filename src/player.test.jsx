@@ -245,7 +245,7 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 // The player has three faces (revamp, Nov 2026):
 //   • phones/tablets (≤1024px): the mini player (.unp-mini) plus the song
-//     actions tray (.unp-tray) opened by its arrow
+//     actions tray (.unp-tray) opened by its ⋯ button; the arrow shrinks it
 //   • computers (≥1025px): the dock (.unp-dock)
 //   • Now Playing (.unp-np), always mounted, open when isExpanded
 // jsdom's matchMedia matches nothing, so renders default to the phone face;
@@ -270,14 +270,18 @@ const dockOf = (container) => container.querySelector('.unp-dock');
 const trayOf = (container) => container.querySelector('.unp-tray');
 
 async function openTray(user, container) {
-  await user.click(container.querySelector('.unp-mini__arrow'));
+  await user.click(container.querySelector('.unp-mini__more'));
   const tray = trayOf(container);
   expect(tray).toHaveClass('is-open');
   return tray;
 }
 
+// Tiles past the first row sit behind More.
 async function clickInTray(user, container, name) {
   const tray = await openTray(user, container);
+  if (!within(tray).queryByRole('button', { name })) {
+    await user.click(within(tray).getByRole('button', { name: /^more/i }));
+  }
   await user.click(within(tray).getByRole('button', { name }));
 }
 
@@ -398,7 +402,7 @@ describe('Player — like system', () => {
     const user = userEvent.setup();
     const { container } = renderPlayerWith({ currentMedia: sampleSong }, 'listener');
     await waitFor(() => expect(callsTo(/\/is-liked/).length).toBe(1));
-    await waitFor(() => expect(within(trayOf(container)).getByText('Liked')).toBeInTheDocument());
+    await waitFor(() => expect(within(trayOf(container)).getByRole('button', { name: /^liked/i, hidden: true })).toHaveAttribute('aria-pressed', 'true'));
     await clickInTray(user, container, /^liked/i);
     await waitFor(() => {
       expect(callsTo(/\/like(\?|$)/, 'delete').length).toBe(1);
@@ -725,14 +729,14 @@ describe('Player — mobile actions tray', () => {
     const tray = trayOf(container);
     expect(tray).toBeInTheDocument();
     expect(tray).not.toHaveClass('is-open');
-    expect(container.querySelector('.unp-mini__arrow')).toHaveAttribute('aria-expanded', 'false');
+    expect(container.querySelector('.unp-mini__more')).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('opens the tray when the toggle button is clicked', async () => {
     const user = userEvent.setup();
     const { container } = renderPlayerWith({ currentMedia: sampleSong }, 'listener');
     await openTray(user, container);
-    expect(container.querySelector('.unp-mini__arrow')).toHaveAttribute('aria-expanded', 'true');
+    expect(container.querySelector('.unp-mini__more')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('dialog', { name: 'Song actions' })).toBeInTheDocument();
   });
 
@@ -744,6 +748,7 @@ describe('Player — mobile actions tray', () => {
     );
     const tray = await openTray(user, container);
     expect(within(tray).getByText(/1 in queue/i)).toBeInTheDocument();
+    await user.click(within(tray).getByRole('button', { name: /^more/i }));
     expect(within(tray).getByRole('button', { name: /comments/i })).toBeInTheDocument();
   });
 

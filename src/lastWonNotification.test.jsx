@@ -251,7 +251,8 @@ describe('LastWonNotification — auth gating', () => {
 // ===========================================================================
 describe('LastWonNotification — fetch behavior', () => {
   it('fires three parallel /v1/awards/past requests (one per category)', async () => {
-    mockAwardsByCategory({ songDaily: [songDailyAward()] });
+    // Each category has a recent winner, so none needs the longer look-back.
+    mockAwardsByCategory({ songDaily: [songDailyAward()], songWeekly: [songWeeklyAward()], artistDaily: [artistDailyAward()] });
     await renderAndReveal();
     expect(lastAwardsRequests).toHaveLength(3);
   });
@@ -286,7 +287,8 @@ describe('LastWonNotification — fetch behavior', () => {
   it('passes the user jurisdictionId on every request', async () => {
     mockAwardsByCategory();
     await renderAndReveal();
-    expect(lastAwardsRequests).toHaveLength(3);
+    // No winners anywhere: each category also looks back a year (3 + 3).
+    expect(lastAwardsRequests).toHaveLength(6);
     lastAwardsRequests.forEach((r) => {
       // Listener fixture's jurisdictionId
       expect(r.jurisdictionId).toBeTruthy();

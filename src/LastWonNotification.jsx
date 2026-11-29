@@ -1,8 +1,9 @@
 // src/LastWonNotification.jsx — "Last won" award card, redesigned Nov 2026.
 //
-// Shows the most recent winner in the listener's area (Song of the Day,
-// Song of the Week or Artist of the Day) once per award, when they land on
-// Home or the Feed.
+// Shows the latest winner in the listener's area (Song of the Day, Song of
+// the Week or Artist of the Day) at most once a day, when they land on Home
+// or the Feed. A winner they haven't seen yet goes first; when every winner
+// has been seen, the newest one shows again (once that day).
 //
 // Rules this follows (from the research):
 //   • A results moment earns a ceremony (Duolingo's league results), so the
@@ -10,7 +11,7 @@
 //   • It never blocks the page (nonmodal, no dimmed backdrop) and it waits
 //     its turn: not while Now Playing or the welcome tour is open. Music-app
 //     users complain most about popups that land mid-task and on every open,
-//     so each award is announced once.
+//     so it shows at most once a day.
 //   • The auto-close timer pauses while the pointer or keyboard focus is on
 //     the card, and Escape closes it (WCAG 2.2.1 / 2.2.2).
 //   • Phones get it docked above the bottom bar and player; desktop gets a
@@ -101,10 +102,27 @@ const getAwardDateLabel = (categoryKey, awardDate) => {
   return 'RECENT WIN';
 };
 
-// One key per award (category + day + winner), so every new win gets its moment.
+// One key per award (category + day + winner), so a new win goes first.
 const seenKeyOf = (n) => `unis-lwn-seen2:${n.category.key}:${n.awardDate || ''}:${n.targetId || n.title}`;
 const wasSeen = (n) => { try { return !!localStorage.getItem(seenKeyOf(n)); } catch { return false; } };
 const markSeen = (n) => { try { localStorage.setItem(seenKeyOf(n), '1'); } catch { /* storage off */ } };
+
+// At most once a day (New York day).
+const DAY_KEY = 'unis-lwn-day';
+const shownToday = () => { try { return localStorage.getItem(DAY_KEY) === todayInEst(); } catch { return false; } };
+const markShownToday = () => { try { localStorage.setItem(DAY_KEY, todayInEst()); } catch { /* storage off */ } };
+
+// Look back 30 days; only when a category has nothing in that time, look
+// back a year (the endpoint returns every winner in the range, so a wide
+// window on every visit would be heavy).
+const LOOKBACK_DAYS = [30, 365];
+
+// Newest first; among winners from the same day, any one.
+const pickNewest = (list) => {
+  const newest = list.reduce((d, n) => ((n.awardDate || '') > d ? n.awardDate || '' : d), '');
+  const top = list.filter((n) => (n.awardDate || '') === newest);
+  return top[Math.floor(Math.random() * top.length)];
+};
 
 // The card waits while these are open.
 const isBusy = () =>
@@ -205,29 +223,32 @@ const LastWonNotification = () => {
     }
   }, [stopClock]);
 
-  // Fetch the latest winners once per session.
+  // Fetch the latest winners once per session, unless one was shown today.
   useEffect(() => {
     if (!jurisdictionId || hasFetchedRef.current) return;
     hasFetchedRef.current = true;
+    if (shownToday()) return;
 
     const fetchWinners = async () => {
       const today = new Date();
-      const thirtyDaysAgo = new Date(today);
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
       const endDate = toApiDate(today);
-      const startDate = toApiDate(thirtyDaysAgo);
+      const cutoff = todayInEst();
 
       try {
         const results = await Promise.all(
           CATEGORIES.map(async (cat) => {
             try {
-              const res = await apiCall({
-                method: 'get',
-                url: `/v1/awards/past?type=${cat.type}&startDate=${startDate}&endDate=${endDate}&jurisdictionId=${jurisdictionId}&intervalId=${cat.intervalId}`,
-              });
-
-              const cutoff = todayInEst();
-              const awards = (res.data || []).filter((a) => !a?.awardDate || a.awardDate <= cutoff);
+              let awards = [];
+              for (const days of LOOKBACK_DAYS) {
+                const from = new Date(today);
+                from.setDate(from.getDate() - days);
+                const res = await apiCall({
+                  method: 'get',
+                  url: `/v1/awards/past?type=${cat.type}&startDate=${toApiDate(from)}&endDate=${endDate}&jurisdictionId=${jurisdictionId}&intervalId=${cat.intervalId}`,
+                });
+                awards = (res.data || []).filter((a) => !a?.awardDate || a.awardDate <= cutoff);
+                if (awards.length > 0) break;
+              }
               if (awards.length === 0) return null;
 
               const award = awards[0];
@@ -275,18 +296,17 @@ const LastWonNotification = () => {
           })
         );
 
-        // Each award is announced once. Pick among the ones this person
-        // hasn't seen yet (before, one random category was picked and, if
-        // that one was seen, nothing showed even when another was new).
-        const unseen = results.filter(Boolean).filter((n) => !wasSeen(n));
-        if (unseen.length === 0) return;
-
-        const picked = unseen[Math.floor(Math.random() * unseen.length)];
+        // A winner they haven't seen goes first; otherwise the newest again.
+        const valid = results.filter(Boolean);
+        if (valid.length === 0) return;
+        const unseen = valid.filter((n) => !wasSeen(n));
+        const picked = pickNewest(unseen.length > 0 ? unseen : valid);
         setNotification(picked);
 
         const reveal = () => {
-          // Counted as seen only once it's actually on screen.
+          // Counted only once it's actually on screen.
           markSeen(picked);
+          markShownToday();
           returnFocusRef.current = document.activeElement;
           setVisible(true);
           timersRef.current.push(

@@ -4,8 +4,8 @@ import { PlayerContext } from './context/playercontext';
 import { useAuth } from './context/AuthContext';
 import AuthGateSheet, { useAuthGate, incrementGateSongCount } from './AuthGateSheet';
 import {
-  Heart, Vote, ChevronUp, ChevronDown, ListMusic, Lock, MessageCircle, X, Mic2,
-  MoreHorizontal, Maximize2, Disc3, UserRound, Moon, Gauge, MoreVertical,
+  Heart, Vote, ChevronDown, ListMusic, Lock, MessageCircle, X, Mic2,
+  MoreHorizontal, Maximize2, Disc3, UserRound, Moon, Gauge,
 } from 'lucide-react';
 import PlaylistWizard from './playlistWizard';
 import PlaylistManager from './playlistManager';
@@ -258,6 +258,7 @@ const Player = () => {
   const [showVoteWizard, setShowVoteWizard] = useState(false);
 
   const [trayOpen, setTrayOpen] = useState(false);     // phone: song actions tray
+  const [trayMore, setTrayMore] = useState(false);     // phone: tray's second row (More)
   const [showSleep, setShowSleep] = useState(false);   // sleep timer sheet
   const sleepActive = !!useSleepTimer().mode;
   const [npMode, setNpMode] = useState('main');        // Now Playing: main | lyrics | queue
@@ -300,12 +301,38 @@ const Player = () => {
   const glass = moving || pinnedGlass;
 
   // --- COMPACT MINI PLAYER (phones / tablets) ---
-  // Scroll down a page and the mini player shrinks to its artwork and three
-  // buttons. Any of those buttons does its job, then the player opens back
-  // up; so does a tap on the artwork or reaching the top of the page. Only the
-  // compact player drags: drop or flick it and it glides to the nearest of
-  // five spots, which it remembers.
-  const [compact, setCompact] = useCompactOnScroll({ enabled: !!currentMedia && !isExpanded && !isDesktop });
+  // The arrow shrinks the mini player to its artwork and three buttons, and
+  // flipped up it makes it full size again (so does a tap on the artwork).
+  // Until the listener changes the size by hand once, scrolling down shrinks
+  // it too and the top of the page reopens it; after that only their taps do
+  // (hooks/useCompactOnScroll.js). Queue and play on the compact player do
+  // their job, then the player opens back up. Only the compact player drags:
+  // drop or flick it and it glides to the nearest of five spots, which it
+  // remembers.
+  const [sizeHint, setSizeHint] = useState(null);       // 'on' | 'off': the one-time auto-shrink notice
+  const showSizeHintOnce = useCallback((kind) => {
+    const key = `unis-player-hint-${kind}-seen`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch { /* storage off: show it anyway */ }
+    setSizeHint(kind);
+  }, []);
+  const [compact, setCompact, autoShrinkOff] = useCompactOnScroll({
+    enabled: !!currentMedia && !isExpanded && !isDesktop,
+    onAutoShrink: () => showSizeHintOnce('on'),
+  });
+  // The first size change by hand switches auto-shrink off: say so, once.
+  const autoShrinkOffRef = useRef(autoShrinkOff);
+  useEffect(() => {
+    if (autoShrinkOff && !autoShrinkOffRef.current) showSizeHintOnce('off');
+    autoShrinkOffRef.current = autoShrinkOff;
+  }, [autoShrinkOff, showSizeHintOnce]);
+  useEffect(() => {
+    if (!sizeHint) return undefined;
+    const t = setTimeout(() => setSizeHint(null), 7000);
+    return () => clearTimeout(t);
+  }, [sizeHint]);
   const [miniSpot, setMiniSpot] = useState(readMiniSpot);
   const [miniDrag, setMiniDrag] = useState(null);       // { x, y } while dragging
   const [miniSnapping, setMiniSnapping] = useState(false);
@@ -742,6 +769,9 @@ const Player = () => {
   }, [trayOpen, npMore, isExpanded, toggleExpand, showVoteWizard, showComments, showPlaylistWizard,
     showDownloadModal, showPocketLockIntro, showPlaylistManager]);
 
+  // The tray opens on its first row every time.
+  useEffect(() => { if (!trayOpen) setTrayMore(false); }, [trayOpen]);
+
   // Tap outside the tray closes it.
   useEffect(() => {
     if (!trayOpen) return;
@@ -935,13 +965,58 @@ const Player = () => {
     setShowComments(true);
   };
 
-  const handleSeek = (e) => {
+  const seekTo = (seconds) => {
     const media = audioRef.current;
     if (!media || !duration) return;
-    const newTime = (Number(e.target.value) / 100) * duration;
+    const newTime = Math.max(0, Math.min(duration, seconds));
     playbackEngine.onUserJump();
     media.currentTime = newTime;
     setCurrentTime(newTime);
+  };
+
+  const handleSeek = (e) => seekTo((Number(e.target.value) / 100) * duration);
+
+  // Mini player scrubber (phones / tablets). Drag only: a tap never jumps,
+  // because accidental taps on a thin line are common. A press grows the
+  // knob; a drag shows the time above it; letting go seeks there. Its pointer
+  // events stop here, so a drag on it never moves the compact player or
+  // skips the song.
+  const [scrub, setScrub] = useState(null);             // { pct, dragging }
+  const scrubRef = useRef(null);
+  const onScrubDown = (e) => {
+    e.stopPropagation();
+    if (!duration) return;
+    const el = e.currentTarget;
+    try { el.setPointerCapture(e.pointerId); } catch { /* not supported */ }
+    scrubRef.current = { id: e.pointerId, x0: e.clientX, rect: el.getBoundingClientRect(), moved: false, pct: progress };
+    setScrub({ pct: progress, dragging: false });
+  };
+  const onScrubMove = (e) => {
+    e.stopPropagation();
+    const g = scrubRef.current;
+    if (!g || e.pointerId !== g.id) return;
+    if (!g.moved && Math.abs(e.clientX - g.x0) < 4) return;
+    g.moved = true;
+    g.pct = Math.max(0, Math.min(100, ((e.clientX - g.rect.left) / g.rect.width) * 100));
+    setScrub({ pct: g.pct, dragging: true });
+  };
+  const onScrubEnd = (e) => {
+    e.stopPropagation();
+    const g = scrubRef.current;
+    scrubRef.current = null;
+    if (g && g.moved) seekTo((g.pct / 100) * duration);
+    setScrub(null);
+  };
+  const onScrubKey = (e) => {
+    const steps = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 };
+    let to = null;
+    if (e.key in steps) to = currentTime + steps[e.key];
+    else if (e.key === 'Home') to = 0;
+    else if (e.key === 'End') to = duration - 1;
+    if (to == null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    seekTo(to);
   };
 
   const handleVolumeChange = (e) => {
@@ -972,12 +1047,14 @@ const Player = () => {
     setTrayOpen((v) => !v);
   };
 
-  // Shrink the mini player on demand (the ellipsis button). Not wrapped in
-  // miniAction: that reopens the player after a compact click.
-  const handleShrink = (e) => {
+  // The arrow: shrink, or make full size again. A size change by hand, so it
+  // also switches auto-shrink off. Not wrapped in miniAction, which reopens
+  // the player after a compact click.
+  const handleSizeToggle = (e) => {
     e?.stopPropagation?.();
+    if (miniSkipClickRef.current) return;
     setTrayOpen(false);
-    setCompact(true);
+    setCompact(!compact, { manual: true });
   };
 
   // Mini player gestures: swipe sideways to skip, swipe up to open Now
@@ -1001,7 +1078,7 @@ const Player = () => {
   };
   const onMiniClick = () => {
     if (miniSkipClickRef.current) return;
-    if (compact) { setCompact(false); return; }
+    if (compact) { setCompact(false, { manual: true }); return; }
     if (gestureRef.current.swiped) { gestureRef.current.swiped = false; return; }
     openNowPlaying('main');
   };
@@ -1316,6 +1393,12 @@ const Player = () => {
 
   const voteIcon = <Vote size={19} aria-hidden="true" />;
 
+  // Scrubbing: the time under the finger, and where its bubble sits (kept
+  // off the player's edges).
+  const scrubTime = scrub ? (scrub.pct / 100) * (duration || 0) : currentTime;
+  const scrubEdge = compact ? 22 : 12;
+  const scrubBubbleLeft = scrub ? Math.max(scrubEdge, Math.min(100 - scrubEdge, scrub.pct)) : 0;
+
   // ── Phones / tablets: the mini player ──
   const mini = (
     <div
@@ -1353,26 +1436,26 @@ const Player = () => {
             <span className="unp-mini__artist">{artist}</span>
           </span>
         </button>
-                {!compact && (
+        {!compact && (
           <button
+            ref={trayToggleRef}
             type="button"
-            className="unp-mini__btn unp-mini__shrink"
-            onClick={handleShrink}
-            aria-label="Shrink player"
+            className={`unp-mini__btn unp-mini__more ${trayOpen ? 'is-open' : ''}`}
+            onClick={toggleTray}
+            aria-expanded={trayOpen}
+            aria-controls="unp-tray"
+            aria-label={trayOpen ? 'Close song actions' : 'Song actions: vote, like, add and more'}
           >
-            <MoreVertical size={16} aria-hidden="true" />
+            <MoreHorizontal size={20} aria-hidden="true" />
           </button>
         )}
         <button
-          ref={trayToggleRef}
           type="button"
-          className={`unp-mini__btn unp-mini__arrow ${trayOpen ? 'is-open' : ''}`}
-          onClick={miniAction(toggleTray)}
-          aria-expanded={trayOpen}
-          aria-controls="unp-tray"
-          aria-label={trayOpen ? 'Close song actions' : 'Song actions: vote, like, add and more'}
+          className={`unp-mini__btn unp-mini__arrow ${compact ? 'is-flipped' : ''}`}
+          onClick={handleSizeToggle}
+          aria-label={compact ? 'Make the player full size' : 'Shrink the player'}
         >
-          <ChevronUp size={22} aria-hidden="true" />
+          <ChevronDown size={22} aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -1392,11 +1475,49 @@ const Player = () => {
           {isBuffering ? <Spinner /> : <PlayPauseGlyph playing={isPlaying} />}
         </button>
       </div>
-      <div className="unp-strip" aria-hidden="true"><span /></div>
+      <div
+        className={`unp-scrub ${scrub ? 'is-active' : ''}`}
+        role="slider"
+        tabIndex={0}
+        aria-label="Seek"
+        aria-valuemin={0}
+        aria-valuemax={Math.round(duration || 0)}
+        aria-valuenow={Math.round(scrubTime)}
+        aria-valuetext={`${formatTime(scrubTime)} of ${formatTime(duration)}`}
+        style={scrub ? { '--unp-progress': `${scrub.pct}%` } : undefined}
+        onPointerDown={onScrubDown}
+        onPointerMove={onScrubMove}
+        onPointerUp={onScrubEnd}
+        onPointerCancel={onScrubEnd}
+        onKeyDown={onScrubKey}
+      >
+        <span className="unp-scrub__track" aria-hidden="true"><span className="unp-scrub__fill" /></span>
+        <span className="unp-scrub__knob" aria-hidden="true" />
+        {scrub?.dragging && (
+          <span className="unp-scrub__time" aria-hidden="true" style={{ left: `${scrubBubbleLeft}%` }}>
+            {formatTime(scrubTime)} / {formatTime(duration)}
+          </span>
+        )}
+      </div>
     </div>
   );
 
-  // ── Phones / tablets: the song actions tray (opened by the arrow) ──
+  // One-time notice above the mini player: auto-shrink on, then off.
+  const sizeNotice = sizeHint && !trayOpen && (
+    <div className={`unp-hint is-${sizeHint}`} role="status">
+      <span className="unp-hint__dot" aria-hidden="true" />
+      <span className="unp-hint__text">
+        {sizeHint === 'on'
+          ? 'Auto-shrink is on: scrolling down shrinks the player until you change its size by hand once.'
+          : 'Auto-shrink is off for good: the player now changes size only when you tap the arrow.'}
+      </span>
+      <button type="button" className="unp-hint__close" onClick={() => setSizeHint(null)} aria-label="Dismiss">
+        <X size={16} aria-hidden="true" />
+      </button>
+    </div>
+  );
+
+  // ── Phones / tablets: the song actions tray (opened by ⋯) ──
   const tray = (
     <div
       id="unp-tray"
@@ -1413,58 +1534,57 @@ const Player = () => {
           <span className="unp-tray__kicker">Song actions</span>
           <span className="unp-tray__status">{queueCount > 0 ? `${queueCount} in queue` : 'Live session'}</span>
         </div>
-        <button type="button" className="unp-vote" onClick={handleVoteClick}>
-          {voteIcon}<span>Vote for this song</span>
-        </button>
-        <div className="unp-tray__grid unp-tray__grid--four">
-          <button type="button" className={`unp-tile ${isLiked ? 'is-on' : ''}`} onClick={handleLike} aria-pressed={isLiked}>
-            <span className="unp-tile__icon"><Heart size={20} fill={isLiked ? 'currentColor' : 'none'} aria-hidden="true" /></span>
-            <span className="unp-tile__label">{isLiked ? 'Liked' : 'Like'}</span>
-            <span className="unp-tile__hint">{likeCount > 0 ? `${likeCount} total` : 'Support'}</span>
-          </button>
-          <button type="button" className="unp-tile" onClick={handleAddToPlaylist}>
-            <span className="unp-tile__icon"><PlusIcon size={20} /></span>
-            <span className="unp-tile__label">Add</span>
-            <span className="unp-tile__hint">Playlist</span>
-          </button>
-          <button type="button" className="unp-tile" onClick={handleDownload}>
-            <span className="unp-tile__icon"><DownloadIcon size={19} /></span>
-            <span className="unp-tile__label">Download</span>
-            <span className="unp-tile__hint">Offline</span>
-          </button>
-          {!isVideo && (
-            <button type="button" className="unp-tile" onClick={toggleLyrics}>
-              <span className="unp-tile__icon"><Mic2 size={19} aria-hidden="true" /></span>
-              <span className="unp-tile__label">Lyrics</span>
-              <span className="unp-tile__hint">Sing along</span>
-            </button>
-          )}
-          <button type="button" className="unp-tile" onClick={handleOpenComments}>
-            <span className="unp-tile__icon"><MessageCircle size={19} aria-hidden="true" /></span>
-            <span className="unp-tile__label">Comments</span>
-            <span className="unp-tile__hint">Talk</span>
+        <div className="unp-tray__vote-row">
+          <button type="button" className="unp-vote" onClick={handleVoteClick}>
+            {voteIcon}<span>Vote for this song</span>
           </button>
           <button
             type="button"
-            className={`unp-tile ${pocketLockEnabled ? 'is-on' : ''}`}
-            onClick={handlePocketLockToggle}
-            aria-pressed={pocketLockEnabled}
+            className={`unp-tray__like ${isLiked ? 'is-on' : ''}`}
+            onClick={handleLike}
+            aria-pressed={isLiked}
+            aria-label={isLiked ? 'Liked, tap to unlike' : 'Like this song'}
           >
-            <span className="unp-tile__icon"><Lock size={19} aria-hidden="true" /></span>
-            <span className="unp-tile__label">Lock</span>
-            <span className="unp-tile__hint">{pocketLockEnabled ? 'Protected' : 'Pocket'}</span>
-          </button>
-          <button type="button" className={`unp-tile ${sleepActive ? 'is-on' : ''}`} onClick={openSleep} aria-pressed={sleepActive}>
-            <span className="unp-tile__icon"><Moon size={19} fill={sleepActive ? 'currentColor' : 'none'} aria-hidden="true" /></span>
-            <span className="unp-tile__label">Sleep</span>
-            <span className="unp-tile__hint">{sleepActive ? 'On' : 'Timer'}</span>
-          </button>
-          <button type="button" className="unp-tile" onClick={openPlaybackSettings}>
-            <span className="unp-tile__icon"><Gauge size={19} aria-hidden="true" /></span>
-            <span className="unp-tile__label">Playback</span>
-            <span className="unp-tile__hint">Mix · level</span>
+            <Heart size={20} fill={isLiked ? 'currentColor' : 'none'} aria-hidden="true" />
           </button>
         </div>
+        <div className="unp-tray__grid">
+          <button type="button" className="unp-tile" onClick={handleAddToPlaylist}>Add</button>
+          {!isVideo ? (
+            <button type="button" className="unp-tile" onClick={toggleLyrics}>Lyrics</button>
+          ) : (
+            <button type="button" className="unp-tile" onClick={handleOpenComments}>Comments</button>
+          )}
+          <button type="button" className={`unp-tile ${sleepActive ? 'is-on' : ''}`} onClick={openSleep} aria-pressed={sleepActive}>
+            Sleep
+          </button>
+          <button
+            type="button"
+            className={`unp-tile ${trayMore ? 'is-open' : ''}`}
+            onClick={() => setTrayMore((v) => !v)}
+            aria-expanded={trayMore}
+            aria-controls="unp-tray-more"
+          >
+            {trayMore ? 'Less' : 'More…'}
+          </button>
+        </div>
+        {trayMore && (
+          <div id="unp-tray-more" className="unp-tray__grid">
+            <button type="button" className="unp-tile" onClick={handleDownload}>Download</button>
+            {!isVideo && (
+              <button type="button" className="unp-tile" onClick={handleOpenComments}>Comments</button>
+            )}
+            <button
+              type="button"
+              className={`unp-tile ${pocketLockEnabled ? 'is-on' : ''}`}
+              onClick={handlePocketLockToggle}
+              aria-pressed={pocketLockEnabled}
+            >
+              Lock
+            </button>
+            <button type="button" className="unp-tile" onClick={openPlaybackSettings}>Playback</button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1865,6 +1985,7 @@ const Player = () => {
         </div>
       )}
       {!isDesktop && tray}
+      {!isDesktop && !isExpanded && sizeNotice}
       {nowPlaying}
 
       {/* --- WIZARDS & PANELS --- */}
