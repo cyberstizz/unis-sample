@@ -3,7 +3,8 @@
 // Same art-led poster front, follow bar and track rows as the playlist page
 // (it reuses playlistPage.scss), so a release feels like the rest of Unis.
 // Play adds the release to the queue through requestPlayCollection, with the
-// usual Play now / Add to queue prompt: it never wipes the queue.
+// queue picking up after it: it never wipes the queue. ★ "Add to queue" (the
+// whole release, at the end) is in the ⋯ menu.
 // Each song still races on its own; the page says so under the list.
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -18,6 +19,7 @@ import Layout from './layout';
 import { PlayerContext } from './context/playercontext';
 import { apiCall } from './components/axiosInstance';
 import { useFeedback } from './context/FeedbackContext';
+import SongMenu, { anchorFromEvent, useSongMenuGestures } from './SongMenu'; // ★ the one song menu
 import { buildUrl } from './utils/buildUrl';
 import { RELEASE_TYPE_LABEL, formatReleaseLength, toSeconds } from './utils/releases';
 import './playlistPage.scss';
@@ -36,18 +38,77 @@ const formatDate = (iso) => {
   return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 };
 
+// ★ One track row. Tap plays from here; ⋯, a long-press or a right-click opens
+//   the shared song menu (Play next, Add to queue, Save, Download, Share,
+//   Go to song, Go to artist).
+const ReleaseRow = ({ track, num, isCurrent, isPlaying, menuOpen, onPlay, onMenu }) => {
+  const gestures = useSongMenuGestures(track, onMenu);
+  return (
+    <div className={`plp-row-wrap ${menuOpen ? 'plp-row-wrap--menu' : ''}`} data-row-key={track.songId}>
+      <div
+        className={`plp-row ${isCurrent ? 'plp-row-current' : ''}`}
+        onClick={() => onPlay(track)}
+        onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) { e.preventDefault(); onPlay(track); } }}
+        role="button"
+        tabIndex={0}
+        aria-label={`Play ${track.title}`}
+        {...gestures}
+      >
+        <div className="plp-col-index">
+          {isCurrent && isPlaying ? (
+            <span className="plp-eq" aria-label="Now playing"><span /><span /><span /></span>
+          ) : (
+            <>
+              <span className="plp-index-num">{num}</span>
+              <span className="plp-index-play" aria-hidden="true">
+                {isCurrent ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+              </span>
+            </>
+          )}
+        </div>
+        <div className="plp-col-title">
+          <span className="rl-num" aria-hidden="true">{num}</span>
+          <div className="plp-title-text">
+            <div className="plp-track-title">{track.title}</div>
+            <span className="rl-sub">
+              {track.explicit && <span className="rl-ex" aria-label="Explicit">E</span>}
+              {track.artist}
+            </span>
+          </div>
+          {isCurrent && isPlaying && <span className="plp-eq plp-row-eq" aria-hidden="true"><span /><span /><span /></span>}
+        </div>
+        <div className="plp-col-added" />
+        <div className="plp-col-time">{formatTrackTime(track.duration)}</div>
+        <div className="plp-col-menu">
+          <button
+            type="button"
+            className={`plp-row-menu-btn ${menuOpen ? 'plp-open' : ''}`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onMenu(track, anchorFromEvent(e)); }}
+            aria-label={`More options for ${track.title}`}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+          >
+            <MoreHorizontal size={18} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const ReleasePage = () => {
   const { releaseId } = useParams();
   const navigate = useNavigate();
   const feedback = useFeedback();
-  const { requestPlayCollection, playLater, queue, currentMedia, isPlaying, togglePlayPause, playQueueIndex } =
+  const { requestPlayCollection, queueCollection, requestPlay, queue, currentMedia, isPlaying, togglePlayPause, playQueueIndex } =
     useContext(PlayerContext);
 
   const [release, setRelease] = useState(null);
   const [tracks, setTracks] = useState([]);
   const [more, setMore] = useState([]);
   const [status, setStatus] = useState('loading'); // loading | ready | missing
-  const [menuKey, setMenuKey] = useState(null);
+  const [songMenu, setSongMenu] = useState(null); // ★ { song, anchor, key, origin }
 
   const bar = useFollowBar({ ready: status === 'ready' });
 
@@ -56,7 +117,7 @@ const ReleasePage = () => {
     let cancelled = false;
     (async () => {
       setStatus('loading');
-      setMenuKey(null);
+      setSongMenu(null);
       try {
         const res = await apiCall({ url: `/v1/releases/${releaseId}`, method: 'get', useCache: false });
         if (cancelled) return;
@@ -95,19 +156,6 @@ const ReleasePage = () => {
     })();
     return () => { cancelled = true; };
   }, [releaseId]);
-
-  // Close the row menu on outside click / Escape
-  useEffect(() => {
-    if (!menuKey) return undefined;
-    const close = () => setMenuKey(null);
-    const onKey = (e) => { if (e.key === 'Escape') close(); };
-    window.addEventListener('click', close);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('click', close);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [menuKey]);
 
   const cover = buildUrl(release?.coverUrl) || tracks[0]?.artworkUrl || null;
   const palette = useArtworkPalette(cover);
@@ -149,9 +197,25 @@ const ReleasePage = () => {
     requestPlayCollection({ tracks: playable, playlist: origin, startIndex: start });
   };
 
-  const addOne = (track) => {
-    setMenuKey(null);
-    playLater(track, { type: 'playlist', playlistId: origin.playlistId, name: origin.name, coverUrl: origin.coverUrl, batchId: `single-${track.songId}-${Date.now()}` });
+  // ★ Row ⋯ → the shared song menu; songs it queues are tagged as from this release.
+  const openSongMenu = (track, anchor) => {
+    setSongMenu((cur) => (
+      cur && cur.song.songId === track.songId && anchor && anchor.left !== anchor.right
+        && cur.anchor?.trigger === anchor.trigger
+        ? null
+        : {
+          song: track,
+          anchor,
+          key: Date.now(),
+          origin: { type: 'playlist', playlistId: origin.playlistId, name: origin.name, coverUrl: origin.coverUrl, batchId: `single-${track.songId}-${Date.now()}` },
+        }
+    ));
+  };
+
+  // ★ "Add to queue" for the whole release: after everything already queued.
+  const queueRelease = () => {
+    if (!playable.length) { feedback.info('No playable songs on this release'); return; }
+    queueCollection({ tracks: playable, playlist: origin });
   };
 
   const share = useCallback(async () => {
@@ -229,7 +293,7 @@ const ReleasePage = () => {
       <div className="plp-shell plp-v2 rl-page" style={{ '--plp-deep': deepColor }}>
         <header className={`plp-poster ${cover ? '' : 'is-empty'}`} ref={heroRef}>
           {cover && <div className="plp-poster__glow" style={{ backgroundImage: `url("${cover}")` }} aria-hidden="true" />}
-          <div className="plp-poster__art">
+          <div className="plp-poster__art" data-morph-hero={`release:${releaseId}`}>
             {cover ? <img src={cover} alt="" /> : <div className="plp-cover-empty"><Disc3 size={88} strokeWidth={1.4} /></div>}
           </div>
           <div className="plp-poster__melt" aria-hidden="true" />
@@ -264,6 +328,10 @@ const ReleasePage = () => {
             <button type="button" className="plp-ring" onClick={share} aria-label="Share" title="Share">
               <Share2 size={19} />
             </button>
+            <button type="button" className="plp-ring" onClick={queueRelease} disabled={!playable.length}
+              aria-label="Add to queue" title="Add to queue">
+              <ListPlus size={19} />
+            </button>
             <span className="plp-actions-spacer" />
             <button type="button" className="plp-ring plp-ring-bare plp-shuffle" onClick={handleShuffle} disabled={!playable.length}
               aria-label="Shuffle play" title="Shuffle play">
@@ -283,62 +351,18 @@ const ReleasePage = () => {
               <span className="plp-col-time"><Clock size={15} /></span>
               <span className="plp-col-menu" />
             </div>
-            {tracks.map((track, i) => {
-              const isCurrent = currentSongId === track.songId;
-              const open = menuKey === track.songId;
-              return (
-                <div key={track.songId} className={`plp-row-wrap ${open ? 'plp-row-wrap--menu' : ''}`} data-row-key={track.songId}>
-                  <div
-                    className={`plp-row ${isCurrent ? 'plp-row-current' : ''}`}
-                    onClick={() => handleRow(track)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) { e.preventDefault(); handleRow(track); } }}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Play ${track.title}`}
-                  >
-                    <div className="plp-col-index">
-                      {isCurrent && isPlaying ? (
-                        <span className="plp-eq" aria-label="Now playing"><span /><span /><span /></span>
-                      ) : (
-                        <>
-                          <span className="plp-index-num">{i + 1}</span>
-                          <span className="plp-index-play" aria-hidden="true">
-                            {isCurrent ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                    <div className="plp-col-title">
-                      <span className="rl-num" aria-hidden="true">{i + 1}</span>
-                      <div className="plp-title-text">
-                        <div className="plp-track-title">{track.title}</div>
-                        <span className="rl-sub">
-                          {track.explicit && <span className="rl-ex" aria-label="Explicit">E</span>}
-                          {track.artist}
-                        </span>
-                      </div>
-                      {isCurrent && isPlaying && <span className="plp-eq plp-row-eq" aria-hidden="true"><span /><span /><span /></span>}
-                    </div>
-                    <div className="plp-col-added" />
-                    <div className="plp-col-time">{formatTrackTime(track.duration)}</div>
-                    <div className="plp-col-menu">
-                      <button type="button" className={`plp-row-menu-btn ${open ? 'plp-open' : ''}`}
-                        onClick={(e) => { e.stopPropagation(); setMenuKey(open ? null : track.songId); }}
-                        aria-label={`More options for ${track.title}`} aria-expanded={open}>
-                        <MoreHorizontal size={18} />
-                      </button>
-                      {open && (
-                        <div className="plp-menu plp-row-menu" onClick={(e) => e.stopPropagation()} role="menu">
-                          <button type="button" role="menuitem" onClick={() => addOne(track)}><ListPlus size={16} /> Add to queue</button>
-                          <button type="button" role="menuitem" onClick={() => navigate(`/song/${track.songId}`)}><Disc3 size={16} /> Go to song</button>
-                          <button type="button" role="menuitem" onClick={() => navigate(`/artist/${track.artistId}`)}><UserRound size={16} /> Go to artist</button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            {tracks.map((track, i) => (
+              <ReleaseRow
+                key={track.songId}
+                track={track}
+                num={i + 1}
+                isCurrent={currentSongId === track.songId}
+                isPlaying={isPlaying}
+                menuOpen={songMenu?.song?.songId === track.songId}
+                onPlay={handleRow}
+                onMenu={openSongMenu}
+              />
+            ))}
           </div>
 
           <p className="rl-foot">
@@ -367,6 +391,17 @@ const ReleasePage = () => {
           )}
         </div>
       </div>
+      {songMenu && (
+        <SongMenu
+          key={songMenu.key}
+          song={songMenu.song}
+          anchor={songMenu.anchor}
+          onClose={() => setSongMenu(null)}
+          onPlayNow={requestPlay}
+          queueOrigin={songMenu.origin}
+          showArtist
+        />
+      )}
     </Layout>
   );
 };

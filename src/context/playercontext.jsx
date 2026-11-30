@@ -70,6 +70,34 @@ const toQueueItem = (track, origin = null) => ({ ...track, qid: newQid(), origin
 const quoted = (title, fallback = 'Song') => (title ? `\u201C${title}\u201D` : fallback);
 const songsWord = (n) => `${n} ${n === 1 ? 'song' : 'songs'}`;
 
+// What requestPlayCollection / queueCollection pour into the queue.
+// Returns null when nothing in `tracks` can play.
+function buildCollection({ tracks, playlist, startIndex = 0, shuffle = false, title = null } = {}) {
+  const playable = (tracks || []).filter(t => t && (t.url || t.fileUrl));
+  if (playable.length === 0) return null;
+
+  const from = Math.max(0, Math.min(startIndex, playable.length - 1));
+  const ordered = shuffle ? fisherYatesShuffle(playable) : playable.slice(from);
+
+  const origin = playlist ? {
+    type: 'playlist',
+    playlistId: playlist.playlistId || playlist.id,
+    name: playlist.name || 'Playlist',
+    coverUrl: playlist.coverUrl || null,
+    batchId: newQid(),
+  } : null;
+
+  return {
+    tracks: ordered,
+    origin,
+    title: playlist?.name || title || 'Playlist',
+    artwork: playlist?.coverUrl || ordered[0]?.artworkUrl || ordered[0]?.artwork || null,
+    // Set only when the user clicked a specific row ("play from here").
+    startTitle: !shuffle && from > 0 ? (ordered[0]?.title || null) : null,
+    shuffled: shuffle,
+  };
+}
+
 const ensureQid = (track) => (track && track.qid ? track : { ...track, qid: newQid(), origin: track?.origin ?? null });
 
 // Upgrades a queue persisted before qids existed. Runs once at startup.
@@ -143,10 +171,6 @@ export const PlayerProvider = ({ children }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentMedia, setCurrentMedia] = useState(restored?.currentMedia ?? null);
   const [currentIndex, setCurrentIndex] = useState(restored?.currentIndex ?? 0);
-  // pendingSong       → a single song is waiting on "Play now / Add to queue"
-  // pendingCollection → a whole playlist (or the rest of one) is waiting:
-  //                     { tracks, origin, title, artwork, startTitle }
-  const [playChoiceModal, setPlayChoiceModal] = useState({ open: false, pendingSong: null, pendingCollection: null });
 
 
   // --- Queue state (persisted across refreshes — see utils/queuePersistence.js) ---
@@ -806,8 +830,14 @@ export const PlayerProvider = ({ children }) => {
   }, [queue, originalQueue, currentIndex, isShuffled, isTrackBlocked, startAudio]);
 
   /**
-   * Ask to play a single song. Empty queue → it just plays. Otherwise the
-   * PlayChoiceModal asks "Play now" or "Add to queue".
+   * Play one song now. (★ Nov 30 2026: the "Play now / Add to queue" prompt
+   * is gone. Spotify, Apple Music and YouTube Music never ask; Unis's queue
+   * choices live in the song menu as "Play next" and "Add to queue".)
+   *   Empty queue          → it becomes the queue and plays.
+   *   Already the current  → resumes if paused, otherwise keeps playing.
+   *   Something queued     → it plays now, slotted in right after the current
+   *                          song. The rest of the queue picks up after it:
+   *                          nothing the listener queued is ever thrown away.
    */
   const requestPlay = useCallback((song) => {
     if (!song) return;
@@ -824,69 +854,18 @@ export const PlayerProvider = ({ children }) => {
       return;
     }
 
-    setPlayChoiceModal({ open: true, pendingSong: song, pendingCollection: null });
-  }, [queue.length, startAudio]);
-
-  /**
-   * Ask to play a playlist (or the rest of one, starting at a clicked row).
-   * Same rules as a single song: empty queue → plays immediately; otherwise
-   * the PlayChoiceModal asks "Play now" or "Add to queue".
-   *
-   *   tracks     – the playlist's tracks, in playlist order
-   *   playlist   – { playlistId, name, coverUrl }
-   *   startIndex – row the user clicked; omit to start at the top
-   *   shuffle    – true for the playlist's Shuffle button
-   *   title      – ★ name for the prompt and toasts when there's no playlist
-   *                (the artist page's "play all" passes the artist's name)
-   */
-  const requestPlayCollection = useCallback(({ tracks, playlist, startIndex = 0, shuffle = false, title = null }) => {
-    const playable = (tracks || []).filter(t => t && (t.url || t.fileUrl));
-    if (playable.length === 0) return;
-
-    const from = Math.max(0, Math.min(startIndex, playable.length - 1));
-    const ordered = shuffle ? fisherYatesShuffle(playable) : playable.slice(from);
-
-    const origin = playlist ? {
-      type: 'playlist',
-      playlistId: playlist.playlistId || playlist.id,
-      name: playlist.name || 'Playlist',
-      coverUrl: playlist.coverUrl || null,
-      batchId: newQid(),
-    } : null;
-
-    const collection = {
-      tracks: ordered,
-      origin,
-      title: playlist?.name || title || 'Playlist', // ★ title
-      artwork: playlist?.coverUrl || ordered[0]?.artworkUrl || ordered[0]?.artwork || null,
-      // Set only when the user clicked a specific row: "Starts with <song>"
-      startTitle: !shuffle && from > 0 ? (ordered[0]?.title || null) : null,
-      shuffled: shuffle,
-    };
-
-    if (queue.length === 0) {
-      insertCollection(collection, 'empty');
+    const sid = song.songId || song.id;
+    const cur = currentMedia;
+    if (cur && sid && String(cur.songId || cur.id) === String(sid) && (cur.type || 'song') === (song.type || 'song')) {
+      if (audioRef.current?.paused) {
+        audioRef.current.play().then(() => setIsPlaying(true))
+          .catch(err => console.error('Play failed:', err));
+      }
       return;
     }
 
-    setPlayChoiceModal({ open: true, pendingSong: null, pendingCollection: collection });
-  }, [queue.length, insertCollection]);
-
-  const closePlayChoice = () =>
-    setPlayChoiceModal({ open: false, pendingSong: null, pendingCollection: null });
-
-  const confirmPlayNow = useCallback(() => {
-    const { pendingSong, pendingCollection } = playChoiceModal;
-    closePlayChoice();
-
-    if (pendingCollection) {
-      insertCollection(pendingCollection, 'now');
-      feedback.success(`Playing ${quoted(pendingCollection.title, 'playlist')}`);
-      return;
-    }
-    if (!pendingSong) return;
-
-    const item = toQueueItem(pendingSong, null);
+    const hadUpcoming = currentIndex < queue.length - 1;
+    const item = toQueueItem(song, null);
     const insertAt = Math.min(currentIndex + 1, queue.length);
     const nq = [...queue];
     nq.splice(insertAt, 0, item);
@@ -895,29 +874,54 @@ export const PlayerProvider = ({ children }) => {
     setCurrentIndex(insertAt);
     setCurrentMedia(item);
     startAudio(item);
-  }, [playChoiceModal, insertCollection, queue, originalQueue, currentIndex, isShuffled, startAudio, feedback]);
+    if (hadUpcoming) feedback.info(`Playing ${quoted(song.title)} \u00B7 your queue picks up after it`);
+  }, [queue, currentIndex, currentMedia, originalQueue, isShuffled, startAudio, feedback]);
 
-  const confirmAddToQueue = useCallback(() => {
-    const { pendingSong, pendingCollection } = playChoiceModal;
-    closePlayChoice();
+  /**
+   * Play a playlist now (or the rest of one, from a clicked row). Same rules
+   * as one song: it slots in right after the current song and the queue
+   * picks up after it. Nothing is wiped.
+   *
+   *   tracks     – the playlist's tracks, in playlist order
+   *   playlist   – { playlistId, name, coverUrl }
+   *   startIndex – row the user clicked; omit to start at the top
+   *   shuffle    – true for the playlist's Shuffle button
+   *   title      – name for the toasts when there's no playlist
+   *                (the artist page's "play all" passes the artist's name)
+   */
+  const requestPlayCollection = useCallback((opts) => {
+    const collection = buildCollection(opts);
+    if (!collection) return;
 
-    if (pendingCollection) {
-      insertCollection(pendingCollection, 'end');
-      const n = pendingCollection.tracks?.length || 0;
-      feedback.success(`Added ${quoted(pendingCollection.title, 'playlist')} to your queue \u00B7 ${songsWord(n)}`);
+    if (queue.length === 0) {
+      insertCollection(collection, 'empty');
       return;
     }
-    if (!pendingSong) return;
 
-    const item = toQueueItem(pendingSong, null);
-    setQueue(prev => [...prev, item]);
-    setOriginalQueue(prev => [...prev, item]);
-    feedback.success(`Added ${quoted(pendingSong.title)} to your queue`);
-  }, [playChoiceModal, insertCollection, feedback]);
+    const hadUpcoming = currentIndex < queue.length - 1;
+    insertCollection(collection, 'now');
+    feedback.success(hadUpcoming
+      ? `Playing ${quoted(collection.title, 'playlist')} \u00B7 your queue picks up after it`
+      : `Playing ${quoted(collection.title, 'playlist')}`);
+  }, [queue.length, currentIndex, insertCollection, feedback]);
 
-  const cancelPlayChoice = useCallback(() => {
-    closePlayChoice();
-  }, []);
+  /**
+   * ★ "Add to queue" for a whole playlist or release (its ⋯ menu): append it
+   * after everything already queued. With nothing queued it simply plays.
+   */
+  const queueCollection = useCallback((opts) => {
+    const collection = buildCollection({ ...opts, startIndex: 0, shuffle: false });
+    if (!collection) return;
+
+    if (queue.length === 0) {
+      insertCollection(collection, 'empty');
+      feedback.success(`Playing ${quoted(collection.title, 'playlist')}`);
+      return;
+    }
+
+    insertCollection(collection, 'end');
+    feedback.success(`Added ${quoted(collection.title, 'playlist')} to your queue \u00B7 ${songsWord(collection.tracks.length)}`);
+  }, [queue.length, insertCollection, feedback]);
 
   // ========================================================================
   // QUEUE MANAGEMENT — Play Next / Play Later / Remove / Reorder / Clear / Save
@@ -1600,10 +1604,7 @@ export const PlayerProvider = ({ children }) => {
       togglePlayPause,
       requestPlay,
       requestPlayCollection,
-      playChoiceModal,
-      confirmPlayNow,
-      confirmAddToQueue,
-      cancelPlayChoice,
+      queueCollection,
       audioRef,
 
       // Do-not-play list. Exposed for a future "manage blocked songs" settings

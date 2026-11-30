@@ -92,6 +92,12 @@ const IconSong = () => (
     <ellipse cx="10.3" cy="17.2" rx="3.3" ry="2.7" />
   </Svg>
 );
+const IconArtist = () => (
+  <Svg>
+    <circle cx="12" cy="8" r="3.6" />
+    <path d="M4.8 20c.9-3.6 3.8-5.6 7.2-5.6s6.3 2 7.2 5.6" />
+  </Svg>
+);
 const IconShare = () => (
   <Svg>
     <path d="M14 5l6 6-6 6" />
@@ -185,6 +191,10 @@ export function useSongMenuGestures(song, onMenu) {
  *   onPlayNow(song)   used when nothing is queued yet, so "Play next" just plays
  *   isGuest           guests are asked to sign up for playlists and downloads
  *   onRequireAccount  opens the sign-up prompt
+ *   ★ queueOrigin     tags songs sent to the queue (e.g. "from this playlist")
+ *   ★ showArtist      adds "Go to artist" (playlist and release rows)
+ *   ★ extraActions    page-only actions after the rest, e.g. the owner's
+ *                     "Remove from playlist": [{ key, label, icon, danger, onSelect }]
  */
 export default function SongMenu({
   song,
@@ -193,6 +203,9 @@ export default function SongMenu({
   onPlayNow,
   isGuest = false,
   onRequireAccount,
+  queueOrigin = null,
+  showArtist = false,
+  extraActions = [],
 }) {
   const player = useContext(PlayerContext) || {};
   const { queue = [], playNext, playLater } = player;
@@ -300,7 +313,7 @@ export default function SongMenu({
       onPlayNow?.(song);
       feedback.success(`Playing ${quoted(song.title)}`);
     } else {
-      playNext?.(song); // the player confirms with a toast
+      playNext?.(song, queueOrigin); // the player confirms with a toast
     }
     dismiss();
   };
@@ -310,7 +323,7 @@ export default function SongMenu({
       onPlayNow?.(song);
       feedback.success(`Playing ${quoted(song.title)}`);
     } else {
-      playLater?.(song); // the player confirms with a toast
+      playLater?.(song, queueOrigin); // the player confirms with a toast
     }
     dismiss();
   };
@@ -352,6 +365,11 @@ export default function SongMenu({
   const handleGoToSong = () => {
     dismiss(false);
     navigate(`/${isSong ? 'song' : 'video'}/${song.id}`);
+  };
+
+  const handleGoToArtist = () => {
+    dismiss(false);
+    navigate(`/artist/${song.artistId}`);
   };
 
   // Arrow keys move between actions (menu pattern).
@@ -401,6 +419,15 @@ export default function SongMenu({
     isSong && { key: 'download', label: 'Download', icon: <IconDownload />, onClick: handleDownload },
     { key: 'share', label: 'Share', icon: <IconShare />, onClick: handleShare },
     { key: 'song', label: isSong ? 'Go to song' : 'Go to video', icon: <IconSong />, onClick: handleGoToSong }, // ★
+    showArtist && song.artistId && { key: 'artist', label: 'Go to artist', icon: <IconArtist />, onClick: handleGoToArtist },
+    ...(extraActions.length ? ['divider'] : []),
+    ...extraActions.map((a) => ({
+      key: a.key,
+      label: a.label,
+      icon: a.icon,
+      danger: a.danger,
+      onClick: () => { dismiss(false); a.onSelect?.(song); },
+    })),
   ].filter(Boolean);
 
   const list = (
@@ -417,7 +444,7 @@ export default function SongMenu({
           key={item.key}
           type="button"
           role="menuitem"
-          className={`song-menu__item song-menu__item--${item.key}`}
+          className={`song-menu__item song-menu__item--${item.key} ${item.danger ? 'song-menu__item--danger' : ''}`}
           onClick={(e) => { e.stopPropagation(); item.onClick(); }}
         >
           <span className="song-menu__icon">{item.icon}</span>

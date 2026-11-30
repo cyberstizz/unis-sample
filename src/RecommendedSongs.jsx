@@ -4,8 +4,8 @@
 // (same subgenre and neighborhood first, one more song by the same artist in
 // the second slot, and it widens the match rather than leave gaps).
 //
-// Playing goes through requestPlay only, so the Play now / Add to queue
-// prompt appears when a queue exists. Plays are NOT counted here; the player
+// Playing goes through requestPlay only: it plays now and whatever is queued
+// picks up after it. Plays are NOT counted here; the player
 // counts them after its normal listening threshold.
 
 import React, { useContext, useEffect, useState } from 'react';
@@ -63,7 +63,7 @@ const RecommendedSongs = ({ songId, limit = 8 }) => {
                     aria-label={`Open ${s.title} by ${track.artist}`}
                   >
                     {track.artwork
-                      ? <img src={track.artwork} alt="" loading="lazy" decoding="async" />
+                      ? <img src={track.artwork} alt="" loading="lazy" decoding="async" data-morph={`song:${s.songId}`} />
                       : <span className="rec__art-fallback" aria-hidden="true">{(s.title || '?').charAt(0)}</span>}
                   </button>
                   {track.url && (

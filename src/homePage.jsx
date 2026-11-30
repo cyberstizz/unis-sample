@@ -11,6 +11,10 @@
 //   6. One ad.
 // Signed out: the race, a card to sign in or join, New in [area], Artists.
 //
+// Taps (same everywhere in Unis, Nov 30 2026): a cover or title opens the
+// song page and the cover flies there (utils/morph.js); ▶ plays; ⋮, a
+// long-press or a right-click opens the song menu.
+//
 // Rules from the research: one tile size per row, nothing plays by itself,
 // no sections Unis doesn't have. Every section uses data the app already
 // loads elsewhere (live standings, vote history, PlayerContext playlists,
@@ -27,6 +31,7 @@ import { useAuth } from './context/AuthContext';
 import { useFeedback } from './context/FeedbackContext';
 import LastWonNotification from './LastWonNotification';
 import AuthGateSheet, { useAuthGate, incrementGateSongCount } from './AuthGateSheet';
+import SongMenu, { KebabIcon, anchorFromEvent, useSongMenuGestures, hasSongMenu } from './SongMenu'; // ★ the one song menu
 import { apiCall } from './components/axiosInstance';
 import { buildUrl } from './utils/buildUrl';
 import { fetchStandings, formatCloseTime, describeBoard, playEntry } from './utils/standings';
@@ -81,6 +86,44 @@ const toSong = (item) => ({
 
 // A playlist's cover: its own image, else the first song's artwork.
 const playlistCover = (pl) => buildUrl(pl.coverImageUrl) || buildUrl((pl.firstFourArtworks || []).find(Boolean)) || null;
+
+// ★ A song card. Cover or title → song page (the cover flies there),
+//   ▶ → plays, ⋮ / long-press / right-click → the song menu.
+const HomeSongCard = ({ song: s, onOpen, onPlay, onArtist, onMenu, menuOpen }) => {
+  const gestures = useSongMenuGestures(s, onMenu);
+  return (
+    <div className="hm-card" {...gestures}>
+      <div className="hm-card__art">
+        <button type="button" className="hm-card__open" onClick={() => onOpen(s)} aria-label={`Open ${s.title} by ${s.artist}`}>
+          {s.artwork
+            ? <img src={s.artwork} alt="" loading="lazy" data-morph={`song:${s.id}`} />
+            : <span className="hm-card__empty"><NoteGlyph /></span>}
+          {s.isNew && <span className="hm-card__new">New</span>}
+        </button>
+        <button type="button" className="hm-card__play" onClick={() => onPlay(s)} aria-label={`Play ${s.title} by ${s.artist}`}>
+          <PlayIcon size={18} />
+        </button>
+      </div>
+      <div className="hm-card__meta">
+        <button type="button" className="hm-card__title" onClick={() => onOpen(s)}>{s.title}</button>
+        {hasSongMenu(s) && (
+          <button
+            type="button"
+            className={`hm-card__more ${menuOpen ? 'is-open' : ''}`}
+            aria-label={`More options for ${s.title}`}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onMenu(s, anchorFromEvent(e)); }}
+          >
+            <KebabIcon />
+          </button>
+        )}
+      </div>
+      <button type="button" className="hm-card__sub" onClick={() => onArtist(s)}>{s.artist}</button>
+    </div>
+  );
+};
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -204,6 +247,21 @@ const HomePage = () => {
     if (!ok) feedback.info('This song is unavailable right now');
   }, [isGuest, requestPlay, feedback]);
 
+  // ★ Song menu (⋮). Pressing the same ⋮ again closes it.
+  const [songMenu, setSongMenu] = useState(null); // { song, anchor, key }
+  const openSongMenu = useCallback((song, anchor) => {
+    setSongMenu((current) => (
+      current && current.song.id === song.id && anchor && anchor.left !== anchor.right
+        && current.anchor?.trigger === anchor.trigger
+        ? null
+        : { song, anchor, key: Date.now() }
+    ));
+  }, []);
+  const closeSongMenu = useCallback(() => setSongMenu(null), []);
+  const requireAccount = useCallback(() => triggerGate('generic'), [triggerGate]);
+  const openSong = useCallback((s) => navigate(`/song/${s.id}`), [navigate]);
+  const openArtist = useCallback((s) => { if (s.artistId) navigate(`/artist/${s.artistId}`); }, [navigate]);
+
   const vote = () => {
     if (isGuest || !user) { triggerGate('vote'); return; }
     navigate('/voteawards');
@@ -225,15 +283,15 @@ const HomePage = () => {
   }
 
   const songCard = (s) => (
-    <div key={s.id} className="hm-card">
-      <button type="button" className="hm-card__art" onClick={() => play(s)} aria-label={`Play ${s.title} by ${s.artist}`}>
-        {s.artwork ? <img src={s.artwork} alt="" loading="lazy" /> : <span className="hm-card__empty"><NoteGlyph /></span>}
-        <span className="hm-card__play" aria-hidden="true"><PlayIcon size={18} /></span>
-        {s.isNew && <span className="hm-card__new">New</span>}
-      </button>
-      <button type="button" className="hm-card__title" onClick={() => navigate(`/song/${s.id}`)}>{s.title}</button>
-      <button type="button" className="hm-card__sub" onClick={() => s.artistId && navigate(`/artist/${s.artistId}`)}>{s.artist}</button>
-    </div>
+    <HomeSongCard
+      key={s.id}
+      song={s}
+      onOpen={openSong}
+      onPlay={play}
+      onArtist={openArtist}
+      onMenu={openSongMenu}
+      menuOpen={songMenu?.song?.id === s.id}
+    />
   );
 
   return (
@@ -260,7 +318,7 @@ const HomePage = () => {
                 <li key={e.id} className="hm-entry">
                   <span className={`hm-entry__rank ${i === 0 ? 'is-first' : ''}`}>{i + 1}</span>
                   <button type="button" className="hm-entry__art" onClick={() => navigate(`/song/${e.id}`)} aria-label={`Open ${e.name}`}>
-                    {e.artwork ? <img src={e.artwork} alt="" /> : <span className="hm-card__empty"><NoteGlyph /></span>}
+                    {e.artwork ? <img src={e.artwork} alt="" data-morph={`song:${e.id}`} /> : <span className="hm-card__empty"><NoteGlyph /></span>}
                     <span className="hm-entry__big" aria-hidden="true">{i + 1}</span>
                   </button>
                   <button type="button" className="hm-entry__text" onClick={() => navigate(`/song/${e.id}`)}>
@@ -320,7 +378,7 @@ const HomePage = () => {
                 const cover = playlistCover(pl);
                 return (
                   <button key={pl.id} type="button" className="hm-tile" onClick={() => navigate(`/playlist/${pl.id}`)}>
-                    <span className="hm-tile__cover">{cover ? <img src={cover} alt="" loading="lazy" /> : <NoteGlyph />}</span>
+                    <span className="hm-tile__cover">{cover ? <img src={cover} alt="" loading="lazy" data-morph={`playlist:${pl.id}`} /> : <NoteGlyph />}</span>
                     <span className="hm-tile__name">{pl.name || 'Playlist'}</span>
                   </button>
                 );
@@ -353,7 +411,7 @@ const HomePage = () => {
               {artists.map((a) => (
                 <button key={a.id} type="button" className="hm-artist" onClick={() => navigate(`/artist/${a.id}`)}>
                   <span className="hm-artist__photo">
-                    {a.artwork ? <img src={a.artwork} alt="" loading="lazy" /> : <span>{(a.name || '?').charAt(0).toUpperCase()}</span>}
+                    {a.artwork ? <img src={a.artwork} alt="" loading="lazy" data-morph={`artist:${a.id}`} /> : <span>{(a.name || '?').charAt(0).toUpperCase()}</span>}
                   </span>
                   <span className="hm-artist__name">{a.name}</span>
                 </button>
@@ -368,6 +426,17 @@ const HomePage = () => {
       {/* Yesterday's winner, announced once per award */}
       {signedIn && <LastWonNotification />}
       <AuthGateSheet {...gateProps} />
+      {songMenu && (
+        <SongMenu
+          key={songMenu.key}
+          song={songMenu.song}
+          anchor={songMenu.anchor}
+          onClose={closeSongMenu}
+          onPlayNow={play}
+          isGuest={isGuest}
+          onRequireAccount={requireAccount}
+        />
+      )}
     </Layout>
   );
 };

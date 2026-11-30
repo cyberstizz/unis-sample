@@ -35,7 +35,7 @@
 //   • API efficiency  — payout success now refreshes only the 3 financial
 //                       endpoints instead of all 5; concurrent fetches are
 //                       de-duplicated with an in-flight guard.
-//   • PlayChoiceModal — N/A. This page has no play surface; no audio is
+//   • requestPlay — N/A. This page has no play surface; no audio is
 //                       started here and no play/points are attributable.
 //   • Caching         — deliberately `useCache: false` on every request.
 //                       cacheService persists to localStorage, and account

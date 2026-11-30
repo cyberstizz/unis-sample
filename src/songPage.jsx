@@ -45,9 +45,13 @@ import { fetchStandings } from './utils/standings';
 import FollowBar from './components/FollowBar';
 import { useFollowBar } from './hooks/useFollowBar';
 import { shareUrl } from './utils/shareLink';
+import { peekMorphSeed } from './utils/morph'; // ★ Morph: the tapped cover, shown while the page loads
 
 const SongPage = () => {
   const { songId } = useParams();
+  // ★ Morph: when this page was opened from a cover, that cover is here at
+  //   once (utils/morph.js) and lands in the poster while the rest loads.
+  const morphSeed = useMemo(() => peekMorphSeed(`song:${songId}`), [songId]);
   // ── Player sync: we now also read isPlaying + togglePlayPause so the hero
   //    button can mirror the player's true state for THIS exact song.
   const { requestPlay, currentMedia, isPlaying, togglePlayPause, audioRef } = useContext(PlayerContext);
@@ -469,6 +473,33 @@ const SongPage = () => {
     : '';
 
   // ── Loading ──
+  // ★ Opened from a cover: show the poster with that cover right away. The
+  //   tree matches the loaded page up to the <img>, so the same picture stays
+  //   on screen (and the Morph lands on it) when the song arrives.
+  if (loading && morphSeed) {
+    return (
+      <Layout backgroundImage={morphSeed.art}>
+        {null}
+        <div className="sp-shell sp-shell--seed">
+          <header className="sp-poster" ref={heroRef}>
+            <div className="sp-poster__glow" style={{ backgroundImage: `url("${morphSeed.art}")` }} aria-hidden="true" />
+            <div className="sp-poster__art" data-morph-hero={`song:${songId}`}>
+              <img src={morphSeed.art} alt="" />
+            </div>
+            <div className="sp-poster__melt" aria-hidden="true" />
+            <div className="sp-poster__shade" aria-hidden="true" />
+            <button type="button" className="sp-back" onClick={() => navigate(-1)} aria-label="Back">
+              <ArrowLeft size={19} />
+            </button>
+          </header>
+          <div className="song-page-container" aria-busy="true">
+            <UnisLoader label="Loading song..." />
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
   if (loading) {
     return (
       <Layout backgroundImage={songArtwork}>
@@ -543,7 +574,7 @@ const SongPage = () => {
             behind a big title. */}
         <header className="sp-poster" ref={heroRef}>
           <div className="sp-poster__glow" style={{ backgroundImage: `url("${song.artwork}")` }} aria-hidden="true" />
-          <div className="sp-poster__art">
+          <div className="sp-poster__art" data-morph-hero={`song:${song.id}`}>
             <img src={song.artwork} alt={`${song.title} artwork`} />
           </div>
           <div className="sp-poster__melt" aria-hidden="true" />
@@ -579,7 +610,7 @@ const SongPage = () => {
             >
               <span className={`sp-artist-avatar ${song.artistPhoto ? '' : 'placeholder'}`}>
                 {song.artistPhoto
-                  ? <img src={song.artistPhoto} alt="" />
+                  ? <img src={song.artistPhoto} alt="" data-morph={`artist:${song.artistId}`} />
                   : song.artist?.charAt(0).toUpperCase() || '?'}
               </span>
               <span className="sp-artist-name">{song.artist}</span>
@@ -832,7 +863,7 @@ const SongPage = () => {
                 >
                   <div className="sp-artist-card__photo" aria-hidden="true">
                     {song.artistPhoto
-                      ? <img src={song.artistPhoto} alt="" />
+                      ? <img src={song.artistPhoto} alt="" data-morph={`artist:${song.artistId}`} />
                       : <span className="sp-artist-card__initial">{song.artist?.charAt(0).toUpperCase() || '?'}</span>}
                   </div>
                   <span className="sp-artist-card__kicker">Artist</span>

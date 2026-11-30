@@ -1,0 +1,90 @@
+// src/morph.scss — timing for Morph (utils/morph.js)
+//
+// html[data-vt] is set only while a page change is running:
+//   'morph' = a cover is travelling   'fade' = a plain cross-fade
+// The names for the pieces that stay put are switched on only then, because
+// a view-transition-name can change how glass (backdrop-filter) inside those
+// pieces looks the rest of the time.
+
+$morph-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+// ── The page itself: a quick cross-fade ──
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease;
+}
+
+html[data-vt='morph']::view-transition-old(root),
+html[data-vt='morph']::view-transition-new(root) {
+  animation-duration: 280ms;
+}
+
+// ── The cover that travels ──
+::view-transition-group(unis-morph) {
+  animation-duration: 460ms;
+  animation-timing-function: $morph-ease;
+}
+
+::view-transition-image-pair(unis-morph) {
+  overflow: hidden;
+}
+
+// Both pictures fill the moving box (a square card can land in a wide hero),
+// and swap early so the crop change is never seen.
+::view-transition-old(unis-morph),
+::view-transition-new(unis-morph) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation-duration: 220ms;
+  animation-timing-function: ease;
+}
+
+// A cover with nowhere to land just fades with the page.
+html[data-vt='fade']::view-transition-group(unis-morph),
+html[data-vt='fade']::view-transition-old(unis-morph),
+html[data-vt='fade']::view-transition-new(unis-morph) {
+  animation-duration: 180ms;
+}
+
+// ── The pieces that stay put ──
+html[data-vt] .sidebar { view-transition-name: unis-sidebar; }
+html[data-vt] .unis-bar { view-transition-name: unis-tabbar; }
+html[data-vt] .unp-mini,
+html[data-vt] .unp-dock { view-transition-name: unis-player; }
+html[data-vt] .app-header { view-transition-name: unis-header; }
+
+// Sidebar, tab bar and player: no movement, no fade, always live.
+::view-transition-group(unis-sidebar),
+::view-transition-group(unis-tabbar),
+::view-transition-group(unis-player),
+::view-transition-new(unis-sidebar),
+::view-transition-new(unis-tabbar),
+::view-transition-new(unis-player) {
+  animation: none;
+}
+
+::view-transition-old(unis-sidebar),
+::view-transition-old(unis-tabbar),
+::view-transition-old(unis-player) {
+  display: none;
+}
+
+// The header can change look between pages (solid → glass), so it fades with
+// the page but stays above the travelling cover.
+::view-transition-group(unis-header) {
+  animation-duration: 180ms;
+}
+
+::view-transition-old(unis-header),
+::view-transition-new(unis-header) {
+  animation-duration: 180ms;
+}
+
+// Reduce Motion: morph.js never names a cover, so only the cross-fade runs.
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation-duration: 180ms;
+  }
+}

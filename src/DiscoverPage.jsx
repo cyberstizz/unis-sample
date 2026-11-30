@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useContext, useMemo } 
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { buildUrl } from "./utils/buildUrl";
 import { apiCall } from "./components/axiosInstance";
-import { PlayerContext } from "./context/playercontext"; // requestPlay → PlayChoiceModal. Discover NEVER counts plays; Player.jsx owns the 15s/25% gate.
+import { PlayerContext } from "./context/playercontext"; // requestPlay (plays now; the queue picks up after). Discover NEVER counts plays; Player.jsx owns the 15s/25% gate.
 import { useAuth } from "./context/AuthContext";
 import { JURISDICTION_IDS } from "./utils/idMappings";
 import { useTaxonomy, GENRE_ORDER } from "./utils/taxonomy";
@@ -218,7 +218,7 @@ const UserCard = ({ item, onOpen }) => {
     >
       <span className="dsc-ava" data-tier={tier}>
         {role === "artist" ? <span className="dsc-crown"><Crown /></span> : <span className="dsc-hp"><Headphones /></span>}
-        <span className="img">{art ? <img src={art} alt="" loading="lazy" decoding="async" /> : initial}</span>
+        <span className="img">{art ? <img src={art} alt="" loading="lazy" decoding="async" data-morph={`${item.type}:${item.id}`} /> : initial}</span>
       </span>
       <span className="dsc-role" aria-hidden="true">{roleLabel} · {tier}</span>
       <span className="dsc-uname">{item.name}</span>
@@ -237,7 +237,7 @@ const PlaylistCard = ({ item, onOpen }) => {
       onClick={() => onOpen(item)}
       aria-label={`Playlist ${item.name}${count != null ? `, ${count} tracks` : ""}`}
     >
-      <span className="cover">{art && <img src={art} alt="" loading="lazy" decoding="async" />}</span>
+      <span className="cover">{art && <img src={art} alt="" loading="lazy" decoding="async" data-morph={`playlist:${item.id}`} />}</span>
       <span className="fade" />
       <span className="meta">
         <span className="ptitle">{item.name}</span>
@@ -265,7 +265,7 @@ const SongCard = ({ item, onOpen, onPlay }) => {
           onClick={() => onOpen(item)}
           aria-label={`Open ${item.name} by ${item.subtitle || "unknown artist"}`}
         >
-          <span className="cover">{art && <img src={art} alt="" loading="lazy" decoding="async" />}</span>
+          <span className="cover">{art && <img src={art} alt="" loading="lazy" decoding="async" data-morph={`song:${item.id}`} />}</span>
         </button>
         {dur && <span className="dur">{dur}</span>}
         <button
@@ -600,7 +600,7 @@ const DiscoverPage = () => {
       const s = res.data || {};
       const full = buildUrl(s.fileUrl);
       const art = buildUrl(s.artworkUrl) || buildUrl(item.artworkUrl);
-      // requestPlay ONLY — it raises PlayChoiceModal when a queue exists, and
+      // requestPlay ONLY — it keeps whatever is queued after this song, and
       // Player.jsx owns play tracking behind the 15s/25% gate. Counting here
       // would credit points for plays the user cancelled or merely queued.
       requestPlay({

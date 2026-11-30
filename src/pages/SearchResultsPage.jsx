@@ -197,7 +197,7 @@ const SearchResultsPage = () => {
               >
                 <div className={`srp-card__artwork ${item.type === "artist" ? "srp-card__artwork--round" : ""}`}>
                   {artworkSrc ? (
-                    <img src={artworkSrc} alt="" loading="lazy" />
+                    <img src={artworkSrc} alt="" loading="lazy" data-morph={`${item.type}:${item.id}`} />
                   ) : (
                     <div className="srp-card__placeholder">
                       {placeholderIcon(item.type)}

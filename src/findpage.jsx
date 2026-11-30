@@ -619,6 +619,7 @@ const FindPage = () => {
         alt=""
         className="item-artwork"
         loading="lazy"
+        data-morph={`${kind}:${item.id}`}
         onError={() => markArtBroken(key)}
       />
     );

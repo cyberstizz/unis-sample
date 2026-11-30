@@ -97,7 +97,7 @@ const Equalizer = () => (
   </span>
 );
 
-const Art = ({ src, label, className }) => {
+const Art = ({ src, label, className, morph }) => { // ★ morph: "song:<id>" so the cover flies to its page
   const [broken, setBroken] = useState(false);
   if (!src || broken) {
     return (
@@ -107,7 +107,7 @@ const Art = ({ src, label, className }) => {
     );
   }
   return (
-    <img src={src} alt="" className={className} loading="lazy" onError={() => setBroken(true)} />
+    <img src={src} alt="" className={className} loading="lazy" data-morph={morph} onError={() => setBroken(true)} />
   );
 };
 
@@ -349,7 +349,7 @@ const ChartsPage = () => {
                   <RankMove movement={lead.movement} isNew={lead.isNew} />
                 </div>
                 <button type="button" className="ch-lead-art-btn" onClick={() => openEntry(lead)} aria-label={`Open ${lead.name}`}>
-                  <Art src={lead.artwork} label={lead.name} className="ch-lead-art" />
+                  <Art src={lead.artwork} label={lead.name} className="ch-lead-art" morph={`${lead.type === 'artist' ? 'artist' : 'song'}:${lead.id}`} />
                 </button>
                 <div className="ch-lead-body">
                   <p className="ch-lead-kicker">{leadKicker}</p>
@@ -394,7 +394,7 @@ const ChartsPage = () => {
                       </div>
 
                       <button type="button" className="ch-art-btn" onClick={() => openEntry(e)} tabIndex={-1} aria-hidden="true">
-                        <Art src={e.artwork} label={e.name} className="ch-art" />
+                        <Art src={e.artwork} label={e.name} className="ch-art" morph={`${e.type === 'artist' ? 'artist' : 'song'}:${e.id}`} />
                       </button>
 
                       <div className="ch-main">

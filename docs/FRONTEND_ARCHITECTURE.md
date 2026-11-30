@@ -56,7 +56,7 @@ Application root. Sets up global context providers, router, route map, and persi
 **Inline Components:**
 
 - `AuthRequiredRoute` — hard gate for pages that genuinely need a logged-in user. If `authLoaded` is false, renders null (prevents flash). If no user, redirects to `/login`. Used for: profile, earnings, artistDashboard, voteawards.
-- `AppLayout` — uses `useLocation()` to detect auth pages (`/login`, `/register`, `/reset-password`). Hides Sidebar, Player, PlayChoiceModal, and notifications on auth pages. Invokes `useActivityTracker()` for page view analytics.
+- `AppLayout` — uses `useLocation()` to detect auth pages (`/login`, `/register`, `/reset-password`). Hides Sidebar, Player, and notifications on auth pages. Wrapped in `MorphRouter` (inside `<Router>`), which runs page changes as view transitions — see §6 `Morph`. Invokes `useActivityTracker()` for page view analytics.
 
 **Route Map:**
 
@@ -96,7 +96,6 @@ Application root. Sets up global context providers, router, route map, and persi
 
 - `Sidebar` — primary navigation
 - `Player` — global audio player
-- `PlayChoiceModal` — "Play Now vs Add to Queue" prompt
 - `WinnersNotification` — daily login notification (logged-in users only)
 - `SongNotification` — toast on track change
 
@@ -178,8 +177,9 @@ Application root. Sets up global context providers, router, route map, and persi
 
 | Function | Logic |
 |----------|-------|
-| `requestPlay(song)` | Single song. Queue empty → plays immediately. Otherwise opens PlayChoiceModal. **The only play entry point pages should use** — nothing replaces the user's queue. |
-| `requestPlayCollection({ tracks, playlist, startIndex, shuffle })` | A whole playlist, or the rest of one from `startIndex`. Same rule as `requestPlay`: empty queue → plays; otherwise PlayChoiceModal. `shuffle: true` randomizes only the playlist's songs; the queue's own shuffle setting is untouched. |
+| `requestPlay(song)` | Single song. Queue empty → plays immediately. Already the current song → resumes if paused. Otherwise it plays now, slotted in right after the current song; the rest of the queue picks up after it (toast when there were songs waiting). No prompt (retired Nov 30 2026). **The only play entry point pages should use** — nothing replaces the user's queue. |
+| `requestPlayCollection({ tracks, playlist, startIndex, shuffle })` | A whole playlist, or the rest of one from `startIndex`. Same rule as `requestPlay`: plays now, slotted in after the current song; the queue picks up after it. `shuffle: true` randomizes only the playlist's songs; the queue's own shuffle setting is untouched. |
+| `queueCollection({ tracks, playlist })` | "Add to queue" for a whole playlist or release (playlist ⋯ menu, release action row): appends after everything queued; with an empty queue it plays. |
 | `confirmPlayNow()` | Song or collection: inserts right after the current entry, jumps to it, plays. The rest of the queue continues after it. |
 | `confirmAddToQueue()` | Song or collection: appends after everything already queued. |
 | `playQueueIndex(index)` | Jump to an exact queue position (QueuePanel rows). Never re-resolves by song id. |
@@ -516,13 +516,26 @@ On `unis:logout`: clears all playlist, queue, and media state.
 
 ---
 
-### `PlayChoiceModal.jsx`
+### Song taps (one grammar, Nov 30 2026)
 
-**Role:** Asks "Play now" or "Add to queue" whenever something is played while the queue already has songs.
+`PlayChoiceModal` (the "Play now / Add to queue" sheet) was removed. Everywhere in the app:
 
-**Behavior:** Handles both a single song (`pendingSong`) and a whole playlist (`pendingCollection`). For a playlist it shows the song count, "Shuffle playlist" when shuffled, or "starts with [song]" when the user tapped a row partway down. Closes on Escape or backdrop click.
+- **Cover or title of a song card** → the song page (the cover flies there — see `Morph`).
+- **▶** → `requestPlay` (plays now; the queue picks up after it).
+- **Rows inside a list** (artist page, playlist, release, Liked, Recently played) → tap plays from that row.
+- **⋮ / long-press / right-click** → `SongMenu` (Play next · Add to queue · Save to playlist · Download · Share · Go to song). Pages can pass `queueOrigin` (tag queued songs as from a playlist), `showArtist` ("Go to artist") and `extraActions` (e.g. the owner's "Remove from playlist", "Remove from recently played").
 
-**Context Functions Used:** `confirmPlayNow`, `confirmAddToQueue`, `cancelPlayChoice`
+### `Morph` — `utils/morph.js`, `components/MorphRouter.jsx`, `morph.scss`
+
+**Role:** Page changes as view transitions. A cover marked `data-morph="song:<id>"` (also `playlist:`, `release:`, `artist:`) flies to the element marked `data-morph-hero` with the same key on the page it opens; every other push gets a 180 ms cross-fade. In-app Back (`navigate(-1)`) plays the move in reverse when the card is on screen.
+
+**How it hooks in:** `MorphRouter` re-provides React Router's navigator (`UNSAFE_NavigationContext`) with a wrapper, so every `navigate()` / `<Link>` goes through it — no call-site changes. Only pushes to a new pathname animate; `replace`, same-page query changes and `state.preserveScroll` stay instant. The screen is held at most 450 ms while the next page renders; if the landing spot isn't ready, it's a plain cross-fade.
+
+**Song page:** `peekMorphSeed('song:<id>')` gives the tapped cover so the poster shows it straight away while the song loads (same element tree as the loaded poster, so the picture never swaps).
+
+**Stays put:** while `html[data-vt]` is set, the sidebar, tab bar, player and header get their own transition names (no movement; player stays live).
+
+**Fallbacks:** Reduce Motion → cross-fade only. No View Transitions support → instant, as before. Phone swipe-back is not intercepted.
 
 ---
 
@@ -894,7 +907,7 @@ Sign-up requires a referral code, so every campaign hands one out, and every cod
 
 **Thresholds:** the payout minimum is read from `summary.payoutThreshold` (fallback `$50`), never hardcoded in copy or gating logic.
 
-**PlayChoiceModal:** not applicable — the page has no play surface.
+**requestPlay:** not applicable — the page has no play surface.
 
 ---
 
@@ -1362,7 +1375,6 @@ path parameter, so a client cannot request another user's financials.
 | `CashoutPanel.jsx` | 23K | Stripe Connect payout UI |
 | `DownloadModal.jsx` | 15K | Song download flow (free/paid) |
 | `LastWonNotification.jsx` | 15K | Animated award notification |
-| `PlayChoiceModal.jsx` | 6K | Play now / Add to queue prompt (songs and playlists) |
 | `QueuePanel.jsx` | 28K | Queue panel: drag reorder, playlist groups, inline confirms |
 | `ReferralCodeCard.jsx` | 4.0K | Referral code display + copy |
 | `ResetPassword.jsx` | 5.5K | Legacy reset password (verify if active) |

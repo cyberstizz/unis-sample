@@ -17,7 +17,7 @@
 //             • vibration on Android, soft sounds muted while music plays
 //   Phone     • full-screen (MessagePage), now-playing chip in the header
 //
-// Plays go through requestPlay → PlayChoiceModal; the Player counts them.
+// Plays go through requestPlay (plays now; the queue picks up after); the Player counts them.
 import React, {
   useState, useEffect, useLayoutEffect, useRef, useCallback, useContext, useMemo,
 } from 'react';

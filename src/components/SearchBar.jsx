@@ -212,7 +212,7 @@ const SearchBar = ({
         onMouseEnter={() => setActiveIndex(index)}
       >
         <div className={`usb-artwork ${isTopResult ? "usb-artwork--lg" : ""}`}>
-          {artworkSrc ? <img src={artworkSrc} alt="" loading="lazy" /> : <div className="usb-artwork__placeholder">{getPlaceholderIcon(item.type)}</div>}
+          {artworkSrc ? <img src={artworkSrc} alt="" loading="lazy" data-morph={`${item.type}:${item.id}`} /> : <div className="usb-artwork__placeholder">{getPlaceholderIcon(item.type)}</div>}
         </div>
         <div className="usb-row__info">
           <span className="usb-row__name">{highlightMatch(item.name, query)}</span>

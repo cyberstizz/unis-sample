@@ -70,7 +70,7 @@ const Cover = ({ pl, className = '' }) => {
   const cover = pl.coverImageUrl && !broken ? buildUrl(pl.coverImageUrl) : null;
   const art = (pl.firstFourArtworks || []).filter(Boolean).map((u) => buildUrl(u));
   return (
-    <span className={`lib-cover ${className}`} aria-hidden="true">
+    <span className={`lib-cover ${className}`} aria-hidden="true" data-morph={`playlist:${idOf(pl)}`}>
       {cover ? (
         <img src={cover} alt="" loading="lazy" onError={() => setBroken(true)} />
       ) : art.length >= 4 ? (

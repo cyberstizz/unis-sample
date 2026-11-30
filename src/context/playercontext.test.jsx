@@ -1,7 +1,7 @@
 // src/context/playercontext.test.jsx
 //
 // Comprehensive unit tests for PlayerContext — the nerve center of the app.
-// Every queue operation, shuffle, play-choice flow, and cross-context event
+// Every queue operation, shuffle, play-now flow, and cross-context event
 // is locked down here.
 //
 // Design notes:
@@ -30,8 +30,6 @@ const Probe = ({ children }) => {
       <div data-testid="current-id">{ctx.currentMedia?.id || 'null'}</div>
       <div data-testid="is-playing">{String(ctx.isPlaying)}</div>
       <div data-testid="is-shuffled">{String(ctx.isShuffled)}</div>
-      <div data-testid="play-choice-open">{String(ctx.playChoiceModal.open)}</div>
-      <div data-testid="play-choice-pending">{ctx.playChoiceModal.pendingSong?.id || 'null'}</div>
       <div data-testid="playlist-count">{ctx.playlists.length}</div>
       <div data-testid="queue-ids">{ctx.queue.map(t => t?.id || '?').join(',')}</div>
       {children}
@@ -85,10 +83,9 @@ describe('PlayerContext', () => {
 
       expect(screen.getByTestId('queue-length').textContent).toBe('1');
       expect(screen.getByTestId('current-id').textContent).toBe('a');
-      expect(screen.getByTestId('play-choice-open').textContent).toBe('false');
     });
 
-    it('opens the play-choice modal when queue has items', async () => {
+    it('plays a second song right away, slotted in after the current one', async () => {
       renderProvider();
 
       // Prime the queue
@@ -96,15 +93,14 @@ describe('PlayerContext', () => {
         latestCtx.requestPlay(makeSong('a'));
       });
 
-      // Second play should trigger the modal, NOT auto-play
+      // No prompt any more: it plays now, right after the current song.
       await act(async () => {
         latestCtx.requestPlay(makeSong('b'));
       });
 
-      expect(screen.getByTestId('play-choice-open').textContent).toBe('true');
-      expect(screen.getByTestId('play-choice-pending').textContent).toBe('b');
-      expect(screen.getByTestId('current-id').textContent).toBe('a'); // still playing 'a'
-      expect(screen.getByTestId('queue-length').textContent).toBe('1');
+      expect(screen.getByTestId('queue-ids').textContent).toBe('a,b');
+      expect(screen.getByTestId('current-id').textContent).toBe('b');
+      expect(screen.getByTestId('current-index').textContent).toBe('1');
     });
 
     it('silently ignores null song', async () => {
@@ -117,53 +113,50 @@ describe('PlayerContext', () => {
   });
 
   // ========================================================================
-  // confirmPlayNow / confirmAddToQueue / cancelPlayChoice
+  // Play now never wipes the queue
   // ========================================================================
-  describe('play choice resolution', () => {
-    beforeEach(async () => {
+  describe('play now keeps the queue', () => {
+    it('the rest of the queue picks up after the song played now', async () => {
       renderProvider();
-      // Two separate act() calls — the second must see the committed state
-      // of the first, otherwise both see queue.length === 0.
       await act(async () => {
         latestCtx.requestPlay(makeSong('a'));
       });
       await act(async () => {
-        latestCtx.requestPlay(makeSong('b')); // opens modal with b pending
+        latestCtx.playLater(makeSong('c'));
       });
-    });
-
-    it('confirmPlayNow inserts pending song after current and jumps to it', async () => {
       await act(async () => {
-        latestCtx.confirmPlayNow();
+        latestCtx.requestPlay(makeSong('b'));
       });
 
-      expect(screen.getByTestId('queue-length').textContent).toBe('2');
-      expect(screen.getByTestId('queue-ids').textContent).toBe('a,b');
+      expect(screen.getByTestId('queue-ids').textContent).toBe('a,b,c');
       expect(screen.getByTestId('current-id').textContent).toBe('b');
       expect(screen.getByTestId('current-index').textContent).toBe('1');
-      expect(screen.getByTestId('play-choice-open').textContent).toBe('false');
     });
 
-    it('confirmAddToQueue appends to end without jumping', async () => {
+    it('playing the current song again does not add a copy', async () => {
+      renderProvider();
       await act(async () => {
-        latestCtx.confirmAddToQueue();
+        latestCtx.requestPlay(makeSong('a'));
       });
-
-      expect(screen.getByTestId('queue-length').textContent).toBe('2');
-      expect(screen.getByTestId('queue-ids').textContent).toBe('a,b');
-      expect(screen.getByTestId('current-id').textContent).toBe('a'); // still on a
-      expect(screen.getByTestId('current-index').textContent).toBe('0');
-      expect(screen.getByTestId('play-choice-open').textContent).toBe('false');
-    });
-
-    it('cancelPlayChoice discards the pending song', async () => {
       await act(async () => {
-        latestCtx.cancelPlayChoice();
+        latestCtx.requestPlay(makeSong('a'));
       });
 
       expect(screen.getByTestId('queue-length').textContent).toBe('1');
-      expect(screen.getByTestId('queue-ids').textContent).toBe('a');
-      expect(screen.getByTestId('play-choice-open').textContent).toBe('false');
+      expect(screen.getByTestId('current-id').textContent).toBe('a');
+    });
+
+    it('queueCollection appends a whole playlist without jumping', async () => {
+      renderProvider();
+      await act(async () => {
+        latestCtx.requestPlay(makeSong('a'));
+      });
+      await act(async () => {
+        latestCtx.queueCollection({ tracks: [makeSong('x'), makeSong('y')], playlist: { playlistId: 'p1', name: 'Mix' } });
+      });
+
+      expect(screen.getByTestId('queue-ids').textContent).toBe('a,x,y');
+      expect(screen.getByTestId('current-id').textContent).toBe('a');
     });
   });
 

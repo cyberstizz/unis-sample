@@ -220,20 +220,20 @@ const LensIcon = ({ type }) => {
 };
 
 // ─── Playlist cover (image or mosaic fallback) ───
-const PlaylistCover = ({ playlist, className }) => {
+const PlaylistCover = ({ playlist, className, morphKey }) => { // ★ morphKey: the cover flies to the playlist page
   const cover = playlist.coverImageUrl ? buildUrl(playlist.coverImageUrl) : null;
   const mosaic = (playlist.firstFourArtworks || []).filter(Boolean).slice(0, 4);
 
   if (cover) {
     return (
-      <div className={className}>
+      <div className={className} data-morph={morphKey}>
         <img src={cover} alt={playlist.name} onError={(e) => { e.target.src = randomRapper; }} />
       </div>
     );
   }
   if (mosaic.length) {
     return (
-      <div className={`${className} playlist-cover--mosaic`}>
+      <div className={`${className} playlist-cover--mosaic`} data-morph={morphKey}>
         {mosaic.map((art, i) => (
           <img key={i} src={buildUrl(art)} alt="" onError={(e) => { e.target.src = randomRapper; }} />
         ))}
@@ -241,7 +241,7 @@ const PlaylistCover = ({ playlist, className }) => {
     );
   }
   return (
-    <div className={className}>
+    <div className={className} data-morph={morphKey}>
       <img src={randomRapper} alt={playlist.name} />
     </div>
   );
@@ -284,6 +284,7 @@ const SongCard = React.memo(({ item, index, onNav, onArtistNav, onPlay, onMenu, 
       <img 
         src={item.artworkUrl || item.artwork || randomRapper} 
         alt={item.title}
+        data-morph={`${item.type || 'song'}:${item.id}`}
         onError={(e) => { e.target.src = randomRapper; }}
       />
       {item.duration && (
@@ -351,6 +352,7 @@ const FreshRow = React.memo(({ item, onNav, onArtistNav, onPlay, onMenu, menuOpe
         <img
           src={item.artworkUrl || item.artwork || randomRapper}
           alt={item.title}
+          data-morph={`${item.type || 'song'}:${item.id}`}
           onError={(e) => { e.target.src = randomRapper; }}
         />
       </div>
@@ -1107,6 +1109,7 @@ const Feed = () => {
                           <img
                             src={winner.artworkUrl || randomRapper}
                             alt={winner.title}
+                            data-morph={`song:${winner.songId}`}
                             onError={(e) => { e.target.src = randomRapper; }}
                           />
                         </div>
@@ -1179,6 +1182,7 @@ const Feed = () => {
                           <img
                             src={entry.artwork || randomRapper}
                             alt={entry.name}
+                            data-morph={`artist:${entry.id}`}
                             onError={(e) => { e.target.src = randomRapper; }}
                           />
                         </div>
@@ -1288,6 +1292,7 @@ const Feed = () => {
                         <img
                           src={entry.artwork || randomRapper}
                           alt={entry.name}
+                          data-morph={`song:${entry.id}`}
                           onError={(e) => { e.target.src = randomRapper; }}
                         />
                       </div>
@@ -1356,7 +1361,7 @@ const Feed = () => {
                       className="featured-playlist"
                       onClick={() => handlePlaylistNav(featuredPlaylist.playlistId)}
                     >
-                      <PlaylistCover playlist={featuredPlaylist} className="featured-playlist-cover" />
+                      <PlaylistCover playlist={featuredPlaylist} className="featured-playlist-cover" morphKey={`playlist:${featuredPlaylist.playlistId}`} />
                       <div className="featured-playlist-body">
                         <span className="featured-playlist-badge">
                           {featuredPlaylist.type === 'official' ? 'Curated by Unis' : 'Community Favorite'}
@@ -1379,7 +1384,7 @@ const Feed = () => {
                           onClick={() => handlePlaylistNav(playlist.playlistId)}
                         >
                           <div className="playlist-tile-cover-wrap">
-                            <PlaylistCover playlist={playlist} className="playlist-tile-cover" />
+                            <PlaylistCover playlist={playlist} className="playlist-tile-cover" morphKey={`playlist:${playlist.playlistId}`} />
                             <span className="playlist-tile-count">
                               {playlist.songCount || 0} track{(playlist.songCount || 0) !== 1 ? 's' : ''}
                             </span>

@@ -27,13 +27,15 @@
 //     would cover them.
 //
 // How it relates to the queue:
-//   • Play (and clicking any row) POURS the playlist into the queue. It never
-//     replaces the queue. If the queue already has songs, the same prompt used
-//     for single songs asks "Play now" (insert after the current song) or
-//     "Add to queue" (append at the end).
+//   • Play (and clicking any row) POURS the playlist into the queue right
+//     after the current song; the rest of the queue picks up after it. It
+//     never replaces the queue. ★ (Nov 30 2026) No prompt any more: "Add to
+//     queue" for the whole playlist is in the ⋯ menu.
+//   • Row ⋯ (or a long-press / right-click on a row) opens the same song menu
+//     as everywhere else in Unis, plus "Remove from playlist" for the owner.
 //   • Once a playlist is playing, Play becomes pause/resume, and clicking a row
-//     jumps to that song inside the copy already in the queue — no re-prompt,
-//     no duplicates.
+//     jumps to that song inside the copy already in the queue — no
+//     duplicates.
 //   • Editing this page (reorder, remove) changes the saved playlist. Editing
 //     the queue never touches the playlist. They are separate on purpose.
 
@@ -71,6 +73,7 @@ import { planTransition, planLabel } from './utils/mixPlanner';
 import './playlistPage.scss';
 import './playback.scss';
 import { shareUrl } from './utils/shareLink';
+import SongMenu, { anchorFromEvent, useSongMenuGestures } from './SongMenu'; // ★ the one song menu
 
 const MIX_ON = { transitions: 'mix', mixReleases: true };
 // The mix endpoints, never cached, behind a promise so a throw lands in .catch.
@@ -177,23 +180,16 @@ const SORTS = [
   { id: 'added', label: 'Recently added' },
 ];
 
-// Room between a button and the player (and anything stacked on it) at the
-// bottom of the screen. Row menus open upward when there isn't enough.
-const ROW_MENU_ROOM = 240;
-const roomBelow = (el) => {
-  const stack = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--unp-stack')) || 0;
-  return window.innerHeight - stack - el.getBoundingClientRect().bottom;
-};
 
 // ============================================================================
 // TRACK ROW
 // ============================================================================
 
 const TrackRow = ({
-  track, index, num, canEdit, canDrag, isCurrentRow, isPlaying, menuOpen, menuUp, confirmingRemove,
-  onPlay, onToggleMenu, onAddToQueue, onGoSong, onGoArtist,
-  onAskRemove, onConfirmRemove, onCancelRemove, bpm,
+  track, index, num, canDrag, isCurrentRow, isPlaying, menuOpen, confirmingRemove,
+  onPlay, onMenu, onGoArtist, onConfirmRemove, onCancelRemove, bpm,
 }) => {
+  const gestures = useSongMenuGestures(track, onMenu); // ★ long-press / right-click
   const {
     attributes, listeners, setNodeRef, setActivatorNodeRef,
     transform, transition, isDragging,
@@ -219,6 +215,7 @@ const TrackRow = ({
         role="button"
         tabIndex={0}
         aria-label={`Play ${track.title} by ${track.artist}`}
+        {...gestures}
       >
         {canDrag && (
           <button
@@ -255,6 +252,7 @@ const TrackRow = ({
             alt=""
             className="plp-art"
             loading="lazy"
+            data-morph={`song:${track.songId || track.id}`}
           />
           <div className="plp-title-text">
             <div className="plp-track-title">{track.title}</div>
@@ -291,40 +289,14 @@ const TrackRow = ({
               <button
                 type="button"
                 className={`plp-row-menu-btn ${menuOpen ? 'plp-open' : ''}`}
-                onClick={(e) => { e.stopPropagation(); onToggleMenu(track, roomBelow(e.currentTarget) < ROW_MENU_ROOM); }}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => { e.stopPropagation(); onMenu(track, anchorFromEvent(e)); }}
                 aria-label={`More options for ${track.title}`}
+                aria-haspopup="menu"
                 aria-expanded={menuOpen}
               >
                 <MoreHorizontal size={18} />
               </button>
-              {menuOpen && (
-                <div className={`plp-menu plp-row-menu ${menuUp ? 'plp-row-menu--up' : ''}`} onClick={(e) => e.stopPropagation()} role="menu">
-                  <button type="button" role="menuitem" onClick={() => onAddToQueue(track)}>
-                    <ListPlus size={16} /> Add to queue
-                  </button>
-                  <button type="button" role="menuitem" onClick={() => onGoSong(track)}>
-                    <Disc3 size={16} /> Go to song
-                  </button>
-                  {track.artistId && (
-                    <button type="button" role="menuitem" onClick={() => onGoArtist(track)}>
-                      <UserRound size={16} /> Go to artist
-                    </button>
-                  )}
-                  {canEdit && (
-                    <>
-                      <div className="plp-menu-sep" />
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className="plp-menu-danger"
-                        onClick={() => onAskRemove(track)}
-                      >
-                        <Trash2 size={16} /> Remove from playlist
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
             </div>
           </>
         )}
@@ -349,7 +321,7 @@ const PlaylistPage = () => {
   const { user } = useAuth();
 
   const {
-    loadPlaylistDetails, requestPlayCollection, playQueueIndex, playLater,
+    loadPlaylistDetails, requestPlayCollection, queueCollection, requestPlay, playQueueIndex,
     queue, currentMedia, isPlaying, togglePlayPause,
     removeFromPlaylist, reorderPlaylist, updatePlaylist, deletePlaylist,
     followPlaylist, unfollowPlaylist, voteOnSuggestion,
@@ -364,7 +336,8 @@ const PlaylistPage = () => {
   const [activityLoaded, setActivityLoaded] = useState(false);
   const [coverError, setCoverError] = useState(false);
 
-  const [menu, setMenu] = useState(null);                    // { kind: 'header' } | { kind: 'row', key }
+  const [menu, setMenu] = useState(null);                    // { kind: 'header' }
+  const [songMenu, setSongMenu] = useState(null);            // ★ { song, anchor, key, row, origin }
   const [confirmRemoveKey, setConfirmRemoveKey] = useState(null);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -621,16 +594,35 @@ const PlaylistPage = () => {
     requestPlayCollection({ tracks: playable, playlist: playlistRef, startIndex });
   };
 
-  const handleAddOneToQueue = (track) => {
+  // ★ Row ⋯ → the shared song menu. Songs it sends to the queue are tagged
+  //   as coming from this playlist, like the playlist's own songs.
+  const openSongMenu = (track, anchor) => {
     setMenu(null);
-    playLater(track, {
-      type: 'playlist',
-      playlistId: pid,
-      name: playlistRef.name,
-      coverUrl: playlistRef.coverUrl,
-      batchId: `single-${track.playlistItemId || track.id}-${Date.now()}`,
-    });
-    // The player confirms "Added … to your queue".
+    setSongMenu((cur) => (
+      cur && cur.row === rowKey(track) && anchor && anchor.left !== anchor.right
+        && cur.anchor?.trigger === anchor.trigger
+        ? null
+        : {
+          song: track,
+          anchor,
+          key: Date.now(),
+          row: rowKey(track),
+          origin: {
+            type: 'playlist',
+            playlistId: pid,
+            name: playlistRef.name,
+            coverUrl: playlistRef.coverUrl,
+            batchId: `single-${track.playlistItemId || track.id}-${Date.now()}`,
+          },
+        }
+    ));
+  };
+
+  // ★ "Add to queue" for the whole playlist (header ⋯): after everything queued.
+  const handleQueuePlaylist = () => {
+    setMenu(null);
+    if (!playable.length) { showToast('No playable songs in this playlist', 'info'); return; }
+    queueCollection({ tracks: playable, playlist: playlistRef });
   };
 
   // ── Owner: reorder ──
@@ -945,7 +937,7 @@ const PlaylistPage = () => {
           {heroImage && (
             <div className="plp-poster__glow" style={{ backgroundImage: `url("${heroImage}")` }} aria-hidden="true" />
           )}
-          <div className="plp-poster__art">
+          <div className="plp-poster__art" data-morph-hero={`playlist:${playlistId}`}>
             {coverUrl ? (
               <img src={coverUrl} alt="" onError={() => setCoverError(true)} />
             ) : mosaic.length >= 4 ? (
@@ -1089,6 +1081,9 @@ const PlaylistPage = () => {
             </button>
             {menu?.kind === 'header' && (
               <div className="plp-menu" onClick={(e) => e.stopPropagation()} role="menu">
+                <button type="button" role="menuitem" onClick={handleQueuePlaylist}>
+                  <ListPlus size={16} /> Add to queue
+                </button>
                 <button type="button" role="menuitem" onClick={copyLink}>
                   <Link2 size={16} /> Copy link
                 </button>
@@ -1277,19 +1272,14 @@ const PlaylistPage = () => {
                         index={index}
                         num={index + 1}
                         bpm={an?.bpm ?? null}
-                        canEdit={isOwner}
                         canDrag={canDrag}
                         isCurrentRow={isCurrentRow}
                         isPlaying={isPlaying}
-                        menuOpen={menu?.kind === 'row' && menu.key === key}
-                        menuUp={menu?.kind === 'row' && menu.key === key && !!menu.up}
+                        menuOpen={songMenu?.row === key}
                         confirmingRemove={confirmRemoveKey === key}
                         onPlay={handleRowPlay}
-                        onToggleMenu={(t, up) => setMenu(m => (m?.kind === 'row' && m.key === rowKey(t) ? null : { kind: 'row', key: rowKey(t), up }))}
-                        onAddToQueue={handleAddOneToQueue}
-                        onGoSong={(t) => navigate(`/song/${t.songId || t.id}`)}
+                        onMenu={openSongMenu}
                         onGoArtist={(t) => t.artistId && navigate(`/artist/${t.artistId}`)}
-                        onAskRemove={askRemove}
                         onConfirmRemove={confirmRemove}
                         onCancelRemove={() => setConfirmRemoveKey(null)}
                       />
@@ -1536,6 +1526,26 @@ const PlaylistPage = () => {
           onClose={() => setEditPair(null)}
           onNavigatePair={(i) => setEditPair(i)}
           onSaved={(m) => setMix(m)}
+        />
+      )}
+      {songMenu && (
+        <SongMenu
+          key={songMenu.key}
+          song={songMenu.song}
+          anchor={songMenu.anchor}
+          onClose={() => setSongMenu(null)}
+          onPlayNow={requestPlay}
+          isGuest={!user}
+          onRequireAccount={() => navigate('/login')}
+          queueOrigin={songMenu.origin}
+          showArtist
+          extraActions={isOwner ? [{
+            key: 'remove',
+            label: 'Remove from playlist',
+            icon: <Trash2 size={20} strokeWidth={1.9} />,
+            danger: true,
+            onSelect: askRemove,
+          }] : []}
         />
       )}
     </Layout>

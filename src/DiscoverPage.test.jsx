@@ -390,7 +390,7 @@ describe('DiscoverPage', () => {
 
   // ── playback ──────────────────────────────────────────────────────────────
   describe('playback', () => {
-    it('routes play through requestPlay so PlayChoiceModal can gate it', async () => {
+    it('routes play through requestPlay, the one way songs start', async () => {
       const user = userEvent.setup();
       const { requestPlay } = renderDiscover();
       await screen.findByText('Uptown Anthem');

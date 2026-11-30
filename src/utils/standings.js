@@ -164,7 +164,7 @@ export const formatCount = (n) => (Number(n) || 0).toLocaleString('en-US');
 // ── Playing ─────────────────────────────────────────────────────────────────
 
 /**
- * Play a board entry through the PlayChoiceModal. Songs play directly; an
+ * Play a board entry through requestPlay. Songs play directly; an
  * artist plays their default song. Returns false when there is nothing to play.
  */
 export async function playEntry(entry, requestPlay, source) {

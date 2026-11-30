@@ -991,16 +991,18 @@ export const HELP_SECTIONS = [
         a: (
           <>
             <p>
-              If your queue is empty, it starts playing. If you already have
-              songs lined up, Unis asks what you meant: <b>Play now</b> starts
-              the song immediately and the rest of your queue picks up after it,
-              and <b>Add to queue</b> puts it at the end, after everything
-              already lined up.
+              Tapping a song’s cover or title opens its page. Tapping its
+              play button plays it right away. If you already have songs lined
+              up, it slots in right after the song that’s playing and the rest
+              of your queue picks up after it, so playing something never wipes
+              out a queue you spent time building.
             </p>
             <p>
-              You are never guessing which one you got, and playing something
-              never wipes out a queue you spent time building. Whole playlists
-              work the same way.
+              To line a song up instead, open its three-dot menu (or press and
+              hold it, or right-click it): <b>Play next</b> puts it right after
+              the current song, and <b>Add to queue</b> puts it at the end,
+              after everything already lined up. Whole playlists work the same
+              way.
             </p>
           </>
         ),
@@ -1116,11 +1118,11 @@ export const HELP_SECTIONS = [
               is the session.
             </p>
             <p>
-              Playing a playlist never replaces your queue. Its songs are added
-              into it, with the same choice you get for a single song:{' '}
-              <b>Play now</b> starts the playlist immediately and your queue
-              picks up after it, and <b>Add to queue</b> lines it up after
-              everything already there.
+              Playing a playlist never replaces your queue. <b>Play</b> starts
+              the playlist right away and your queue picks up after it. To line
+              the whole playlist up instead, choose <b>Add to queue</b> from the
+              playlist’s three-dot menu and it goes after everything already
+              there.
             </p>
             <p>
               Once they are in, those songs belong to your queue. Rearranging or
@@ -1140,9 +1142,8 @@ export const HELP_SECTIONS = [
           <>
             <p>
               Unis plays the playlist from that song onward — the songs above it
-              are left out, the same as starting an album partway through. If
-              your queue already has songs, you get the Play now / Add to queue
-              choice first.
+              are left out, the same as starting an album partway through.
+              Anything already in your queue picks up after it.
             </p>
             <p>
               If that playlist is the one playing right now, tapping a song just
@@ -1353,8 +1354,8 @@ export const HELP_SECTIONS = [
               next. It looks first for songs with the same subgenre from the
               same neighborhood, keeps one spot for another song by the same
               artist, and widens the search when there are not enough close
-              matches. Playing a recommended song gives you the usual Play now
-              or Add to queue choice.
+              matches. Playing a recommended song works like any other: it
+              plays right away and your queue picks up after it.
             </p>
           </>
         ),

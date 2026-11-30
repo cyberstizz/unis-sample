@@ -21,7 +21,7 @@ import { fetchStandings, describeBoard, playEntry } from './utils/standings';
 // duration), with source attribution and playId capture for the
 // /play/complete percent flow. This page previously fired its own tracking
 // POST at click time, which (a) recorded plays the user never listened to —
-// requestPlay can end in the PlayChoiceModal being cancelled — and (b) won
+// requestPlay may not start anything (e.g. a blocked song) — and (b) won
 // the backend's 30-minute cooldown race, causing the player's legitimate
 // sourced POST to be silently rejected. Every track we hand to requestPlay
 // carries source: 'leaderboards' so the player's POST attributes correctly.
@@ -113,6 +113,7 @@ const ChaseRow = ({ item, share, index, onOpen, onPlay }) => {
           src={item.artwork}
           alt=""
           className="lb-chase-art"
+          data-morph={`${item.type === 'artist' ? 'artist' : 'song'}:${item.id}`}
           onError={(e) => { e.target.src = backimage; }}
         />
         <span className="lb-chase-text">
@@ -343,6 +344,7 @@ const LeaderboardsPage = () => {
                   src={leader.artwork}
                   alt={leader.type === 'artist' ? `${leader.title} photo` : `${leader.title} artwork`}
                   className="lb-leader-art"
+                  data-morph={`${leader.type === 'artist' ? 'artist' : 'song'}:${leader.id}`}
                   onError={(e) => { e.target.src = backimage; }}
                 />
 

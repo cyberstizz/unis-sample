@@ -2,6 +2,7 @@ import React, { Suspense, useEffect } from 'react';
 import lazyWithRetry from './utils/lazyWithRetry';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
+import MorphRouter from './components/MorphRouter'; // ★ Morph: covers fly into their page
 import { PlayerProvider } from './context/playercontext';
 import { RewardProvider } from './context/RewardContext';
 import { FeedbackProvider } from './context/FeedbackContext';
@@ -17,7 +18,6 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { TeamProvider } from './context/TeamContext';
 import WinnersNotification from './winnersNotification';
 import useActivityTracker from './hooks/useActivityTracker';
-import PlayChoiceModal from './PlayChoiceModal';
 import RewardScoreSync from './RewardScoreSync';
 import ThemeDocumentSync from "./ThemeDocumentSync";
 import { resolveGate } from './prelaunch/prelaunchConfig';
@@ -279,7 +279,6 @@ const AppLayout = () => {
 
       {!isAuthPage && !chromeless && <Player />}
       {!isAuthPage && !chromeless && <BottomBar />}
-      {!isAuthPage && !chromeless && <PlayChoiceModal />}
 
       {/* First-visit guided tour of the interface (src/tour). Starts by
           itself once per account, on the feed; Help → "Take the tour"
@@ -303,7 +302,9 @@ const App = () => {
         <TeamProvider>
           <PlayerProvider>
             <Router>
-              <AppLayout />
+              <MorphRouter>
+                <AppLayout />
+              </MorphRouter>
               <CookieConsent />
             </Router>
           </PlayerProvider>

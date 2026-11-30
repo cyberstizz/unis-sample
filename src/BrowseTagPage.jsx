@@ -7,7 +7,7 @@
 //   neighborhoods) come first; defaults to the signed-in user's area.
 //
 // Reached from the chips on a song page and on Discover. Playing goes through
-// requestPlay only (Play now / Add to queue prompt); the player counts plays.
+// requestPlay only (it plays now; the queue picks up after); the player counts plays.
 
 import React, { useContext, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -118,7 +118,7 @@ const BrowseTagPage = () => {
                       aria-label={`Open ${s.title} by ${track.artist}`}
                     >
                       {track.artwork
-                        ? <img src={track.artwork} alt="" loading="lazy" decoding="async" />
+                        ? <img src={track.artwork} alt="" loading="lazy" decoding="async" data-morph={`song:${s.songId}`} />
                         : <span className="rec__art-fallback" aria-hidden="true">{(s.title || '?').charAt(0)}</span>}
                     </button>
                     {track.url && (

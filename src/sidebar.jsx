@@ -198,19 +198,20 @@ const PlaylistCover = ({ playlist }) => {
   const [broken, setBroken] = useState(false);
   const cover = playlist.coverImageUrl && !broken ? buildUrl(playlist.coverImageUrl) : null;
   const art = (playlist.firstFourArtworks || []).filter(Boolean).map((u) => buildUrl(u));
+  const morph = `playlist:${playlist.id || playlist.playlistId}`; // ★ the cover flies to the playlist page
 
   if (cover) {
-    return <span className="sb-cover"><img src={cover} alt="" loading="lazy" onError={() => setBroken(true)} /></span>;
+    return <span className="sb-cover" data-morph={morph}><img src={cover} alt="" loading="lazy" onError={() => setBroken(true)} /></span>;
   }
   if (art.length >= 4) {
     return (
-      <span className="sb-cover sb-cover--mosaic">
+      <span className="sb-cover sb-cover--mosaic" data-morph={morph}>
         {art.slice(0, 4).map((u, i) => <img key={i} src={u} alt="" loading="lazy" />)}
       </span>
     );
   }
   if (art.length) {
-    return <span className="sb-cover"><img src={art[0]} alt="" loading="lazy" /></span>;
+    return <span className="sb-cover" data-morph={morph}><img src={art[0]} alt="" loading="lazy" /></span>;
   }
   return <span className="sb-cover sb-cover--empty">{ICONS.note}</span>;
 };

@@ -94,7 +94,6 @@ vi.mock('./AwardPage',           () => ({ default: stub('AwardPage') }));
 vi.mock('./winnersTimelinePage', () => ({ default: stub('WinnersTimelinePage') }));
 vi.mock('./MessagePage',         () => ({ default: stub('MessagesPage') }));
 vi.mock('./PlusPage',            () => ({ default: stub('PlusPage') }));
-vi.mock('./PlayChoiceModal',     () => ({ default: stub('PlayChoiceModal') }));
 vi.mock('./admin/AdminDashboard',    () => ({ default: stub('AdminDashboard') }));
 vi.mock('./admin/ModerationQueue',   () => ({ default: stub('ModerationQueue') }));
 vi.mock('./admin/DmcaClaimDetail',   () => ({ default: stub('DmcaClaimDetail') }));
@@ -285,7 +284,7 @@ describe('App', () => {
   });
  
   // =========================================================================
-  // Player / PlayChoiceModal / SongNotification visibility
+  // Player / SongNotification visibility
   // =========================================================================
   describe('Player and modal visibility', () => {
     it('renders Player on a normal page', () => {
@@ -301,16 +300,6 @@ describe('App', () => {
     it('hides Player on /reset-password', () => {
       renderAt('/reset-password');
       expect(screen.queryByTestId('Player')).toBeNull();
-    });
- 
-    it('renders PlayChoiceModal on a normal page', () => {
-      renderAt('/', { user: loggedInUser });
-      expect(screen.getByTestId('PlayChoiceModal')).toBeInTheDocument();
-    });
- 
-    it('hides PlayChoiceModal on /login', () => {
-      renderAt('/login');
-      expect(screen.queryByTestId('PlayChoiceModal')).toBeNull();
     });
  
     it('renders SongNotification on a normal page', () => {

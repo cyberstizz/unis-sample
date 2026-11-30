@@ -2609,7 +2609,7 @@ $danger: #ff7a7a;
 
   // The stage is attached to .app-wrapper (MessagePage explains why). 950 puts
   // it above the header (whole page layer), sidebar (100) and song pop-ups
-  // (101), and below the player (1000) and the Play now / Add to queue
+  // (101), and below the player (1000) and the song menu
   // prompt (1000) so both can still open over a thread. The player bar
   // itself tucks away while a thread is open (body.udm-immersive).
   // Its height follows the visible viewport so the composer rides the keyboard.

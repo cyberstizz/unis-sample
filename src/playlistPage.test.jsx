@@ -15,12 +15,14 @@
 //     requestPlayCollection (never a direct play); disabled with nothing playable
 //   • once playing from here: Play becomes pause/resume, the current row
 //     toggles, another row jumps inside the copy already queued (no re-prompt)
-//   • row menu: Add to queue, Go to song, Go to artist; Remove for owners only
+//   • row menu: the shared SongMenu (Play next, Add to queue, Save, Download,
+//     Share, Go to song, Go to artist); Remove for owners only
+//   • header menu: Add to queue (the whole playlist, via queueCollection)
 //   • owner / isOwner and following / isFollowing dual read (Jackson may drop
 //     the "is" prefix)
 //   • removal is confirmed in place, optimistic, and rolls back on failure
 //   • follow / unfollow: who is offered it, optimistic count, rollback
-//   • header menu: Copy link, Edit details, Delete playlist
+//   • header menu: Add to queue, Copy link, Edit details, Delete playlist
 //   • edit dialog: only changed fields are sent; visibility hidden for
 //     community playlists; no-change and failure paths
 //   • cover upload: 5 MB cap, POST, failure
@@ -122,8 +124,11 @@ const playlistData = (overrides = {}) => ({
 const makeContext = (data, overrides = {}) => ({
   loadPlaylistDetails: vi.fn().mockResolvedValue(data),
   requestPlayCollection: vi.fn(),
+  queueCollection: vi.fn(),
+  requestPlay: vi.fn(),
   playQueueIndex: vi.fn(),
   playLater: vi.fn(),
+  playNext: vi.fn(),
   queue: [],
   currentMedia: null,
   isPlaying: false,
@@ -166,6 +171,12 @@ const playingFromHere = (itemId = 'item-2') => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // afterEach's restoreAllMocks wipes the setup's matchMedia stub; the row
+  // menu (SongMenu) reads it to choose sheet vs popover.
+  window.matchMedia = vi.fn().mockImplementation((query) => ({
+    matches: false, media: query, onchange: null,
+    addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  }));
   authState.user = ME;
   dnd = {};
   http.get.mockResolvedValue({ data: [] });
@@ -505,16 +516,16 @@ describe('PlaylistPage — while a song from this playlist is playing', () => {
 
 // ===========================================================================
 describe('PlaylistPage — row menu', () => {
-  it('offers Add to queue, Go to song and Go to artist', async () => {
+  it('opens the shared song menu, with Go to artist', async () => {
     const { user } = await renderPage();
     await openRowMenu(user, 'Track 2');
     const menu = screen.getByRole('menu');
     expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent.trim()))
-      .toEqual(['Add to queue', 'Go to song', 'Go to artist']);
+      .toEqual(['Play next', 'Add to queue', 'Save to playlist', 'Download', 'Share', 'Go to song', 'Go to artist']);
   });
 
   it('Add to queue queues that one song, tagged with the playlist it came from', async () => {
-    const { ctx, user } = await renderPage();
+    const { ctx, user } = await renderPage(playlistData(), { queue: [{ id: 'already-queued' }] });
     await openRowMenu(user, 'Track 2');
     await user.click(screen.getByRole('menuitem', { name: /add to queue/i }));
 
@@ -533,6 +544,7 @@ describe('PlaylistPage — row menu', () => {
     await user.click(screen.getByRole('menuitem', { name: /go to song/i }));
     expect(navigateSpy).toHaveBeenCalledWith('/song/song-2');
 
+    await openRowMenu(user, 'Track 2');
     await user.click(screen.getByRole('menuitem', { name: /go to artist/i }));
     expect(navigateSpy).toHaveBeenCalledWith('/artist/artist-2');
   });
@@ -543,22 +555,6 @@ describe('PlaylistPage — row menu', () => {
     await openRowMenu(user, 'Track 2');
     const wraps = Array.from(document.querySelectorAll('.plp-row-wrap'));
     expect(wraps.map((w) => w.classList.contains('plp-row-wrap--menu'))).toEqual([false, true, false]);
-  });
-
-  it('opens the menu upward when the player would cover it', async () => {
-    const { user } = await renderPage();
-    const btn = screen.getByRole('button', { name: 'More options for Track 3' });
-    btn.getBoundingClientRect = () => ({ top: window.innerHeight - 90, bottom: window.innerHeight - 60, left: 0, right: 0, width: 34, height: 34 });
-    await user.click(btn);
-    expect(screen.getByRole('menu')).toHaveClass('plp-row-menu--up');
-  });
-
-  it('opens the menu downward when there is room', async () => {
-    const { user } = await renderPage();
-    const btn = screen.getByRole('button', { name: 'More options for Track 1' });
-    btn.getBoundingClientRect = () => ({ top: 100, bottom: 134, left: 0, right: 0, width: 34, height: 34 });
-    await user.click(btn);
-    expect(screen.getByRole('menu')).not.toHaveClass('plp-row-menu--up');
   });
 
   it('leaves out Go to artist when the song has no artist id', async () => {
@@ -599,11 +595,22 @@ describe('PlaylistPage — who owns it (Jackson may send owner or isOwner)', () 
     expect(screen.getByRole('menuitem', { name: /delete playlist/i })).toBeInTheDocument();
   });
 
-  it('a non-owner only gets Copy link in the header menu', async () => {
+  it('a non-owner only gets Add to queue and Copy link in the header menu', async () => {
     const { user } = await renderPage();
     await openHeaderMenu(user);
     expect(within(screen.getByRole('menu')).getAllByRole('menuitem').map((i) => i.textContent.trim()))
-      .toEqual(['Copy link']);
+      .toEqual(['Add to queue', 'Copy link']);
+  });
+
+  it('header Add to queue lines up the whole playlist with queueCollection', async () => {
+    const { ctx, user } = await renderPage();
+    await openHeaderMenu(user);
+    await user.click(screen.getByRole('menuitem', { name: /add to queue/i }));
+    expect(ctx.queueCollection).toHaveBeenCalledTimes(1);
+    const arg = ctx.queueCollection.mock.calls[0][0];
+    expect(arg.tracks).toHaveLength(3);
+    expect(arg.playlist).toMatchObject({ playlistId: 'pl-1', name: 'Late Night' });
+    expect(ctx.requestPlayCollection).not.toHaveBeenCalled();
   });
 
   it('shows the owner their playlist\'s visibility', async () => {

@@ -95,6 +95,10 @@
   }
 }
 
+// ★ Page-only actions that remove something (e.g. "Remove from playlist").
+// A light red that stays readable on every theme's menu colour.
+.song-menu__item--danger { color: #ffb4b4; }
+
 .song-menu__icon {
   display: inline-flex;
   flex-shrink: 0;

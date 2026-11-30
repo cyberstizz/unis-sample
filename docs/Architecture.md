@@ -97,7 +97,7 @@
 
 | Function | Logic |
 |----------|-------|
-| `requestPlay(song)` / `requestPlayCollection({...})` | How pages start playback. A song or a whole playlist is **added into** the queue — never replaces it. Empty queue plays immediately; otherwise PlayChoiceModal asks Play now / Add to queue. See FRONTEND_ARCHITECTURE.md §2 (PlayerContext) for the queue-entry model (`qid`, `origin`). |
+| `requestPlay(song)` / `requestPlayCollection({...})` | How pages start playback. A song or a whole playlist is **added into** the queue — never replaces it. Empty queue plays immediately; otherwise it plays now, slotted in after the current song, and the queue picks up after it (no prompt since Nov 30 2026; "Play next" / "Add to queue" live in `SongMenu`). See FRONTEND_ARCHITECTURE.md §2 (PlayerContext) for the queue-entry model (`qid`, `origin`). |
 | `playMedia(track, queue?)` | Legacy. Jumps to a track already in the queue. Its queue-replacing form is unused — don't add callers. |
 | `next()` / `prev()` | Increments/decrements `currentIndex`, updates `currentMedia` |
 | `loadUserPlaylists()` | GET `/v1/playlists` → normalizes data (maps `songId` → `id`) → updates state |
@@ -812,7 +812,7 @@ These files exist in the repo but are not actively used in the live application.
 
 **Dependencies:** `Layout`, `useAuth`, `apiCall`, `utils/buildUrl`, `earnings.scss`, `randomrapper.jpeg`
 
-**Not applicable:** `PlayChoiceModal`. This page has no play surface — no audio is started here, so there is nothing to attribute to artist or user points.
+**Not applicable:** `requestPlay`. This page has no play surface — no audio is started here, so there is nothing to attribute to artist or user points.
 
 ---
 

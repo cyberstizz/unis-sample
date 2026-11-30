@@ -1,7 +1,7 @@
 // src/ArtistDiscography.jsx — "Latest release" + "Discography" on the artist page.
 //
 // Latest release: the newest album/EP/mixtape/single, tagged NEW for a week,
-// with a Play button that queues the whole release (Play now / Add to queue).
+// with a Play button that plays the whole release now (the queue picks up after).
 // Discography: filter chips (only for types the artist actually has) over a
 // row of covers. Songs that aren't on any release count as singles.
 // "Show all songs" opens the full Popular list, so nobody has to open
@@ -54,6 +54,7 @@ const ArtistDiscography = ({ artistId, artistName, songs = [], onShowAllSongs })
       cover: buildUrl(r.coverUrl),
       date: r.releasedAt,
       to: `/release/${r.releaseId}`,
+      morph: `release:${r.releaseId}`, // ★ the cover flies to the release page
     }));
     const loose = songs
       .filter((s) => !s.releaseId)
@@ -64,6 +65,7 @@ const ArtistDiscography = ({ artistId, artistName, songs = [], onShowAllSongs })
         cover: buildUrl(s.artworkUrl),
         date: s.createdAt,
         to: `/song/${s.songId}`,
+        morph: `song:${s.songId}`,
       }));
     return [...rel, ...loose].sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
   }, [releases, songs]);
@@ -119,7 +121,7 @@ const ArtistDiscography = ({ artistId, artistName, songs = [], onShowAllSongs })
           <div className="ap-disco__latest">
             <Link to={`/release/${latest.releaseId}`} className="ap-disco__latest-open">
               {latest.coverUrl
-                ? <img src={buildUrl(latest.coverUrl)} alt="" className="ap-disco__latest-art" />
+                ? <img src={buildUrl(latest.coverUrl)} alt="" className="ap-disco__latest-art" data-morph={`release:${latest.releaseId}`} />
                 : <span className="ap-disco__latest-art ap-disco__art--empty"><Disc3 size={30} /></span>}
               <span className="ap-disco__latest-text">
                 <span className="ap-disco__kicker">
@@ -155,7 +157,7 @@ const ArtistDiscography = ({ artistId, artistName, songs = [], onShowAllSongs })
         {shown.map((it) => (
           <Link key={it.key} to={it.to} className="ap-disco__card">
             {it.cover
-              ? <img src={it.cover} alt="" className="ap-disco__art" loading="lazy" />
+              ? <img src={it.cover} alt="" className="ap-disco__art" loading="lazy" data-morph={it.morph} />
               : <span className="ap-disco__art ap-disco__art--empty"><Disc3 size={30} /></span>}
             <span className="ap-disco__title">{it.title}</span>
             <span className="ap-disco__sub">

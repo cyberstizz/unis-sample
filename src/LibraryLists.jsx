@@ -20,6 +20,7 @@ import { useAuth } from './context/AuthContext';
 import { apiCall } from './components/axiosInstance';
 import { useFeedback, errorMessage } from './context/FeedbackContext';
 import { songToTrack } from './utils/songTrack';
+import SongMenu, { anchorFromEvent, useSongMenuGestures } from './SongMenu'; // ★ the one song menu
 import './playback.scss';
 
 const totalTime = (songs) => {
@@ -40,6 +41,39 @@ const trackOf = (song, source) => {
   return t ? { ...t, duration: song.duration || 0, genre: song.genre?.name || null } : null;
 };
 
+// ★ A song row in Liked / Recently played. Tap plays it; ⋯, a long-press or a
+//   right-click opens the shared song menu.
+const LibRow = ({ t, onPlay, onMenu, menuOpen, children }) => {
+  const gestures = useSongMenuGestures(t, onMenu);
+  return (
+    <li className="lsx-li">
+      <button type="button" className="lsx-row" onClick={() => onPlay(t)} {...gestures}>
+        {children}
+      </button>
+      <div className="lsx-menu-wrap">
+        <button
+          type="button"
+          className={`lsx-more ${menuOpen ? 'is-open' : ''}`}
+          aria-label={`More options for ${t.title}`}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); onMenu(t, anchorFromEvent(e)); }}
+        >
+          <MoreHorizontal size={18} />
+        </button>
+      </div>
+    </li>
+  );
+};
+
+// Opening the same row's ⋯ again closes the menu.
+const toggleMenu = (setter) => (t, anchor) => setter((cur) => (
+  cur && cur.song.id === t.id && anchor && anchor.left !== anchor.right && cur.anchor?.trigger === anchor.trigger
+    ? null
+    : { song: t, anchor, key: Date.now() }
+));
+
 // ============================================================================
 // LIKED SONGS
 // ============================================================================
@@ -52,6 +86,8 @@ export function LikedSongsPage() {
   const [sort, setSort] = useState('recent');
   const [genre, setGenre] = useState('all');
   const [sortOpen, setSortOpen] = useState(false);
+  const [songMenu, setSongMenu] = useState(null); // ★ { song, anchor, key }
+  const openSongMenu = toggleMenu(setSongMenu);
 
   useEffect(() => {
     let off = false;
@@ -143,14 +179,12 @@ export function LikedSongsPage() {
             <ul className="lsx-list">
               {(rows ? shown : Array.from({ length: 6 }, () => null)).map((r, i) => (
                 r ? (
-                  <li key={`${r.t.id}-${i}`}>
-                    <button type="button" className="lsx-row" onClick={() => requestPlay(r.t)}>
-                      <img src={r.t.artworkUrl || '/assets/placeholder.jpg'} alt="" />
-                      <span className="lsx-row-text"><strong>{r.t.title}</strong><span>{r.t.artist}{r.t.genre ? ` · ${r.t.genre}` : ''}</span></span>
-                      <span className="lsx-row-time">{fmtLen(r.t.duration)}</span>
-                      <Heart size={17} className="lsx-row-heart" fill="currentColor" aria-label="Liked" />
-                    </button>
-                  </li>
+                  <LibRow key={`${r.t.id}-${i}`} t={r.t} onPlay={requestPlay} onMenu={openSongMenu} menuOpen={songMenu?.song?.id === r.t.id}>
+                    <img src={r.t.artworkUrl || '/assets/placeholder.jpg'} alt="" data-morph={`song:${r.t.id}`} />
+                    <span className="lsx-row-text"><strong>{r.t.title}</strong><span>{r.t.artist}{r.t.genre ? ` · ${r.t.genre}` : ''}</span></span>
+                    <span className="lsx-row-time">{fmtLen(r.t.duration)}</span>
+                    <Heart size={17} className="lsx-row-heart" fill="currentColor" aria-label="Liked" />
+                  </LibRow>
                 ) : <li key={`g${i}`} className="lsx-ghost" aria-hidden="true" />
               ))}
             </ul>
@@ -158,6 +192,16 @@ export function LikedSongsPage() {
           </>
         )}
       </div>
+      {songMenu && (
+        <SongMenu
+          key={songMenu.key}
+          song={songMenu.song}
+          anchor={songMenu.anchor}
+          onClose={() => setSongMenu(null)}
+          onPlayNow={requestPlay}
+          showArtist
+        />
+      )}
     </Layout>
   );
 }
@@ -181,7 +225,8 @@ export function RecentlyPlayedPage() {
   const feedback = useFeedback();
   const navigate = useNavigate();
   const [rows, setRows] = useState(null);
-  const [menu, setMenu] = useState(null);
+  const [songMenu, setSongMenu] = useState(null); // ★ { song, anchor, key }
+  const openSongMenu = toggleMenu(setSongMenu);
 
   useEffect(() => {
     let off = false;
@@ -191,15 +236,7 @@ export function RecentlyPlayedPage() {
     return () => { off = true; };
   }, [feedback]);
 
-  useEffect(() => {
-    if (!menu) return undefined;
-    const close = () => setMenu(null);
-    window.addEventListener('click', close);
-    return () => window.removeEventListener('click', close);
-  }, [menu]);
-
   const hide = async (t) => {
-    setMenu(null);
     const before = rows;
     setRows((list) => list.filter((r) => r.t.id !== t.id));
     try {
@@ -246,24 +283,11 @@ export function RecentlyPlayedPage() {
                 <h2>{g.day}</h2>
                 <ul className="lsx-list">
                   {g.items.map((r) => (
-                    <li key={`${r.t.id}-${r.at}`} className="lsx-li">
-                      <button type="button" className="lsx-row" onClick={() => requestPlay(r.t)}>
-                        <img src={r.t.artworkUrl || '/assets/placeholder.jpg'} alt="" />
-                        <span className="lsx-row-text"><strong>{r.t.title}</strong><span>{r.t.artist}</span></span>
-                        <span className="lsx-row-time">{timeLabel(r.at)}</span>
-                      </button>
-                      <div className="lsx-menu-wrap">
-                        <button type="button" className="lsx-more" aria-label={`More for ${r.t.title}`} onClick={(e) => { e.stopPropagation(); setMenu(menu === r.t.id ? null : r.t.id); }}>
-                          <MoreHorizontal size={18} />
-                        </button>
-                        {menu === r.t.id && (
-                          <div className="lsx-menu" role="menu" onClick={(e) => e.stopPropagation()}>
-                            <button type="button" role="menuitem" onClick={() => hide(r.t)}><X size={15} /> Remove from recently played</button>
-                            <button type="button" role="menuitem" onClick={() => navigate(`/song/${r.t.id}`)}><ChevronRight size={15} /> Song page</button>
-                          </div>
-                        )}
-                      </div>
-                    </li>
+                    <LibRow key={`${r.t.id}-${r.at}`} t={r.t} onPlay={requestPlay} onMenu={openSongMenu} menuOpen={songMenu?.song?.id === r.t.id}>
+                      <img src={r.t.artworkUrl || '/assets/placeholder.jpg'} alt="" data-morph={`song:${r.t.id}`} />
+                      <span className="lsx-row-text"><strong>{r.t.title}</strong><span>{r.t.artist}</span></span>
+                      <span className="lsx-row-time">{timeLabel(r.at)}</span>
+                    </LibRow>
                   ))}
                 </ul>
               </section>
@@ -273,6 +297,17 @@ export function RecentlyPlayedPage() {
           </>
         )}
       </div>
+      {songMenu && (
+        <SongMenu
+          key={songMenu.key}
+          song={songMenu.song}
+          anchor={songMenu.anchor}
+          onClose={() => setSongMenu(null)}
+          onPlayNow={requestPlay}
+          showArtist
+          extraActions={[{ key: 'hide', label: 'Remove from recently played', icon: <X size={20} strokeWidth={1.9} />, onSelect: hide }]}
+        />
+      )}
     </Layout>
   );
 }

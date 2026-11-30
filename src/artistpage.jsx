@@ -1045,7 +1045,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
   );
 
   // ★ Play / Shuffle / tap a row → the whole catalog, most played first.
-  // Same "Play now / Add to queue" prompt as playlists, so the queue is
+  // Same as playlists: it plays now and the rest of the queue is
   // never wiped.
   const playCatalog = ({ startIndex = 0, shuffle = false } = {}) => {
     if (!catalog.length) {
@@ -1254,7 +1254,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
       <div className="ap2-page ap3">
         {/* ===== HERO — the photo stays clear ===== */}
         <section className="ap3-hero" ref={heroRef}>
-          <img src={artistPhoto} alt="" className="ap3-hero__img" />
+          <img src={artistPhoto} alt="" className="ap3-hero__img" data-morph-hero={`artist:${artistId}`} />
           <div className="ap3-hero__scrim" />
           <div className="ap3-hero__tint" />
 
@@ -1471,7 +1471,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
                           aria-label={`Play ${song.title}`}
                         >
                           <span className="ap3-track__num">{idx + 1}</span>
-                          <img src={buildUrl(song.artworkUrl) || artistPhoto} alt="" className="ap3-track__art" />
+                          <img src={buildUrl(song.artworkUrl) || artistPhoto} alt="" className="ap3-track__art" data-morph={`song:${song.songId}`} />
                           <span className="ap3-track__info">
                             <span className="ap3-track__title">{song.title}</span>
                             <span className="ap3-track__plays">{fmt(playsOf(song))} plays</span>

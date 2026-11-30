@@ -883,7 +883,7 @@ const JurisdictionPage = ({ jurisdiction = 'Harlem' }) => {
             {songOfWeek ? (
               <article className="jp-card jp-song1">
                 <div className="jp-song1__glow" style={{ backgroundImage: `url(${songOfWeek.image})` }} aria-hidden="true" />
-                <img className="jp-song1__art" src={songOfWeek.image} alt="" />
+                <img className="jp-song1__art" src={songOfWeek.image} alt="" data-morph={`song:${songOfWeek.id}`} />
                 <div className="jp-song1__body">
                   <p className="jp-kicker">
                     {finished ? 'Last week’s number one song' : 'Number one song · this week'}
@@ -980,7 +980,7 @@ const JurisdictionPage = ({ jurisdiction = 'Harlem' }) => {
                           <RankMove movement={artist.movement} isNew={artist.isNew} className="jp-row-move" />
                         </span>
 
-                        <img src={artist.thumbnail} alt="" />
+                        <img src={artist.thumbnail} alt="" data-morph={`artist:${artist.id}`} />
 
                         <div className="jp-row-main">
                           <strong>{artist.name}</strong>
@@ -1038,7 +1038,7 @@ const JurisdictionPage = ({ jurisdiction = 'Harlem' }) => {
                           <RankMove movement={song.movement} isNew={song.isNew} className="jp-row-move" />
                         </span>
 
-                        <img src={song.thumbnail} alt="" />
+                        <img src={song.thumbnail} alt="" data-morph={`song:${song.id}`} />
 
                         <div className="jp-row-main">
                           <strong>{song.title}</strong>
