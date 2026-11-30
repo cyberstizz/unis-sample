@@ -56,6 +56,7 @@ vi.mock('./sidebar',             () => ({ default: stub('Sidebar') }));
 vi.mock('./feed',                () => ({ default: stub('Feed') }));
 vi.mock('./homePage',            () => ({ default: stub('HomePage') }));
 vi.mock('./components/BottomBar', () => ({ default: stub('BottomBar') }));
+vi.mock('./components/LightPulse', () => ({ default: stub('LightPulse') }));
 vi.mock('./artistpage',          () => ({ default: stub('ArtistPage') }));
 vi.mock('./songPage',            () => ({ default: stub('SongPage') }));
 vi.mock('./voteawards',          () => ({ default: stub('VoteAwards') }));

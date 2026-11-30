@@ -573,7 +573,14 @@ const SongPage = () => {
             melts into the page colour. Desktop: it fades in from the right
             behind a big title. */}
         <header className="sp-poster" ref={heroRef}>
-          <div className="sp-poster__glow" style={{ backgroundImage: `url("${song.artwork}")` }} aria-hidden="true" />
+          {/* ★ Pulse: while this song plays, its glow breathes on the kick drum
+              (utils/lightPulse.js sets --pulse; .is-live uses it). */}
+          <div
+            className={`sp-poster__glow ${isThisSongPlaying ? 'is-live' : ''}`}
+            style={{ backgroundImage: `url("${song.artwork}")` }}
+            data-pulse
+            aria-hidden="true"
+          />
           <div className="sp-poster__art" data-morph-hero={`song:${song.id}`}>
             <img src={song.artwork} alt={`${song.title} artwork`} />
           </div>

@@ -7,6 +7,8 @@
 //   crossfadeSec  1..12                                  length of a plain crossfade
 //   mixReleases   boolean   blend inside albums/EPs/mixtapes too (off: they play gapless)
 //   autoplay      boolean   keep going with similar songs when the queue ends
+//   lightPulse    boolean   ★ the light in Now Playing, the song page and the app
+//                           breathes with the kick drum (utils/lightPulse.js)
 //
 // Levelling targets are the three Spotify uses (LUFS, ITU-R BS.1770):
 // Quiet -19, Normal -14, Loud -11.
@@ -25,6 +27,7 @@ export const PLAYBACK_DEFAULTS = Object.freeze({
   crossfadeSec: 6,
   mixReleases: false,
   autoplay: true,
+  lightPulse: true,
 });
 
 let cache = null;
@@ -38,6 +41,7 @@ function clean(raw) {
   s.crossfadeSec = Number.isFinite(xf) ? Math.min(12, Math.max(1, xf)) : PLAYBACK_DEFAULTS.crossfadeSec;
   s.mixReleases = Boolean(s.mixReleases);
   s.autoplay = s.autoplay !== false;
+  s.lightPulse = s.lightPulse !== false;
   return Object.freeze(s);
 }
 

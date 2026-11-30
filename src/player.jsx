@@ -1727,7 +1727,7 @@ const Player = () => {
       aria-hidden={!isExpanded}
       inert={!isExpanded}
     >
-      <div className="unp-np__ambient" aria-hidden="true"><span className="unp-np__blob" /></div>
+      <div className="unp-np__ambient" aria-hidden="true"><span className="unp-np__blob" data-pulse /></div>
       <div className="unp-np__scrim" aria-hidden="true" />
 
       <div className="unp-np__inner">
@@ -1762,7 +1762,10 @@ const Player = () => {
             </video>
           ) : (
             <>
-              <img className="unp-np__art" src={artUrl} alt={`Artwork for ${title}`} />
+              {/* ★ Pulse: a halo behind the art and the art itself breathe on the
+                  kick drum (utils/lightPulse.js sets --pulse on data-pulse). */}
+              <span className="unp-np__halo" data-pulse aria-hidden="true" />
+              <img className="unp-np__art" src={artUrl} alt={`Artwork for ${title}`} data-pulse />
               <MixArtFade />
             </>
           )}
@@ -1798,6 +1801,7 @@ const Player = () => {
               <input
                 type="range"
                 className="unp-range unp-range--theme unp-range--np"
+                data-pulse
                 min="0"
                 max="100"
                 step="0.1"

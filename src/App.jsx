@@ -3,6 +3,7 @@ import lazyWithRetry from './utils/lazyWithRetry';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import MorphRouter from './components/MorphRouter'; // ★ Morph: covers fly into their page
+import LightPulse from './components/LightPulse'; // ★ Pulse: the light breathes with the kick
 import { PlayerProvider } from './context/playercontext';
 import { RewardProvider } from './context/RewardContext';
 import { FeedbackProvider } from './context/FeedbackContext';
@@ -278,6 +279,7 @@ const AppLayout = () => {
      {!isAuthPage && !chromeless && <SongNotification />}
 
       {!isAuthPage && !chromeless && <Player />}
+      {!isAuthPage && !chromeless && <LightPulse />}
       {!isAuthPage && !chromeless && <BottomBar />}
 
       {/* First-visit guided tour of the interface (src/tour). Starts by

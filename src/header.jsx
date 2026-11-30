@@ -152,8 +152,9 @@ const Header = () => {
 
   // ─── BEAT-REACTIVE LOGO ────────────────────────────────────────
   // While a track is playing, the shared media element is routed through
-  // bassReactor, which detects kick, snare and hi-hat hits. On each hit the
-  // logo pops bigger with a glow and eases back to rest (utils/logoMotion.js).
+  // bassReactor. ★ Once a steady kick-and-snare beat is going, the logo pops
+  // on the kicks (smaller on snares) and eases back; through intros, fills
+  // and breakdowns it stays still (utils/logoMotion.js, utils/beatLock.js).
   // Pops are held at rest while muted (volume 0) and while a gesture plays.
   // We mutate the <img> style directly in the rAF callback: no React state,
   // no re-renders.
@@ -193,6 +194,7 @@ const Header = () => {
       const media = audioRef.current;
       if (!media || media.muted || media.volume === 0 || isGestureRunning(gestureRef.current)) {
         m.pulse = 0;
+        m.env = 0;
         img.style.transform = '';
         img.style.filter = '';
         return;

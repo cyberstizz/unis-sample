@@ -5,6 +5,7 @@
 //   Song transitions   Off · Crossfade (1–12 s) · Unis Mix
 //                      Mix inside releases (off: albums, EPs and mixtapes play gapless)
 //   Autoplay           keep going with similar songs, local artists first
+//   ★ Light pulse      the light breathes with the kick drum (utils/lightPulse.js)
 // Saved on this device (utils/playbackSettings.js), so a phone and a computer
 // can sound different.
 //
@@ -13,7 +14,7 @@
 
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ChevronRight, Gauge, Infinity as InfinityIcon } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Gauge, Infinity as InfinityIcon, Sparkles } from 'lucide-react';
 import Layout from './layout';
 import { usePlaybackSettings, LEVEL_LABELS, LEVEL_TARGETS } from './utils/playbackSettings';
 import { graphSupported } from './utils/audioGraph';
@@ -141,6 +142,17 @@ export function PlaybackControls() {
             <span>When your music ends, keep going with similar songs. Local artists first. Turn it off and the music stops at the end.</span>
           </div>
           <Toggle on={s.autoplay} label="Autoplay" onChange={(v) => save({ autoplay: v }, v ? 'Autoplay on' : 'Autoplay off')} />
+        </div>
+      </section>
+
+      <section className="pbs-card" aria-labelledby="pbs-pulse">
+        <div className="pbs-row">
+          <span className="pbs-icon" aria-hidden="true"><Sparkles size={22} /></span>
+          <div>
+            <strong id="pbs-pulse">Light pulse</strong>
+            <span>The glow around Now Playing, the song page and the app breathes gently with the kick drum, once the beat kicks in. It never flashes, and it’s off when your device asks for reduced motion.</span>
+          </div>
+          <Toggle on={s.lightPulse} label="Light pulse" onChange={(v) => save({ lightPulse: v }, v ? 'Light pulse on' : 'Light pulse off')} />
         </div>
       </section>
 
