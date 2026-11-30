@@ -537,6 +537,20 @@ On `unis:logout`: clears all playlist, queue, and media state.
 
 **Fallbacks:** Reduce Motion → cross-fade only. No View Transitions support → instant, as before. Phone swipe-back is not intercepted.
 
+### Foil — `components/FoilCard.jsx`, `components/foilCard.scss`, `utils/foil.js` (Dec 2026)
+
+**What:** awards are cards that catch the light. The award page (`/award/:id`) shows the award as a live card; the artist page's awards shelf is now a **Trophy case** of small cards (one per award won, a stack when it was won more than once, newest win shown, tap to open `/award/{latestAwardId}`), plus a dimmed **Artist of the Year** card linking to `/voteawards` when the artist hasn't won it.
+
+**Foils** (`tierForInterval`): Chrome = Day, Prism = Week, Gold = Month / Quarter / Half-Year, Cosmos = Year.
+
+**Motion** (`attachFoil(root, { touch, tilt, idle })`): writes only CSS variables on `.foil__card` (`--mx`, `--my`, `--rx`, `--ry`, `--fa`), one update per frame, no React re-renders. Award page: drag, mouse and phone tilt, with an idle sway (registered custom properties animated by `@keyframes foilIdle`). Trophy case: mouse hover only, so swipes still scroll on phones. iPhones ask for tilt once, from the **Tilt to shine** button (`requestTilt`; "denied" is remembered in `localStorage['unis-foil-tilt']`). Reduce Motion: one still shine, nothing moves.
+
+**Rules:** words never sit on moving foil (shine on the art, text on solid panels); frames and glows use the theme colour, dark text on yellow; narrow trophy cards show the foil as its gem only (container query from 205px shows its name).
+
+**Share image** (`utils/awardCard.js`): the picture wears its foil at its best angle, with a foil edge and a badge (`Prism · № 048`).
+
+**Backend:** `GET /v1/users/{id}/awards` rows also carry `latestAwardId`, `latestAwardDate`, `periodLabel`, and for songs `songId`, `songTitle`, `artworkUrl`. `GET /v1/awards/{id}/card` adds `edition` (this award's number in its race: same place, genre, category and interval, up to its date).
+
 ### Drums only + Pulse — `utils/bassReactor.js`, `utils/logoMotion.js`, `utils/lightPulse.js`, `components/LightPulse.jsx` (Dec 2026)
 
 **Why:** the header logo popped on every kick, snare and hi-hat the detector heard, so a piano intro made it jitter and hats made a drop look out of control. A first fix (a "beat lock" that waited for a steady groove) kept it still on real songs. It was replaced by drum checks measured on real recordings.

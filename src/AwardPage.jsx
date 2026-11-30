@@ -1,20 +1,27 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // /award/:awardId — a winner's share page. The link in every winner email.
 //
-// Shows the share card (drawn on a canvas by utils/awardCard) in the viewer's
-// theme colour, as a Story (9:16, the default) or a Post (4:5), and three
-// actions:
+// ★ Foil (Dec 2026, canvas "Unis — The Wow Layer", row 1): the award is a
+// card that catches the light (components/FoilCard). Drag across it, move
+// the mouse over it, or tilt the phone. Its foil comes from the race:
+// Chrome (Day), Prism (Week), Gold (Month, Quarter, Half-Year), Cosmos (Year).
+// iPhones ask once for tilt, from the "Tilt to shine" button; dragging
+// always works. Reduce Motion paints one still shine.
+//
+// Three actions, as before:
 //   Share     — the phone's share sheet with the card image (Instagram,
 //               TikTok, Messages…); falls back to the link where files can't
 //               be shared.
 //   Save image, Copy link.
+// The image (drawn on a canvas by utils/awardCard, foil baked in at its best
+// angle) comes as a Story (9:16, the default) or a Post (4:5).
 // Below them, the winning song (or the artist) with a way to play or visit.
 // Data: GET /v1/awards/{awardId}/card (public).
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Play } from 'lucide-react';
+import { Play, Smartphone } from 'lucide-react';
 import Layout from './layout';
 import UnisLoader from './components/UnisLoader';
 import { apiCall } from './components/axiosInstance';
@@ -22,6 +29,8 @@ import { useFeedback } from './context/FeedbackContext';
 import { useAuth } from './context/AuthContext';
 import { buildUrl } from './utils/buildUrl';
 import { cardBlob, cardFileName, drawAwardCard } from './utils/awardCard';
+import FoilCard from './components/FoilCard';
+import { prefersReducedMotion, requestTilt, tierForInterval, tiltNeedsAsk } from './utils/foil';
 import './awardPage.scss';
 
 const AwardPage = () => {
@@ -33,6 +42,11 @@ const AwardPage = () => {
   const [format, setFormat] = useState('story'); // 'story' (9:16) | 'post' (4:5)
   const feedback = useFeedback();
   const { theme } = useAuth();
+  const [askTilt, setAskTilt] = useState(() => tiltNeedsAsk());
+  const [still] = useState(() => prefersReducedMotion());
+  const [coarse] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      && !!window.matchMedia('(pointer: coarse)')?.matches);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,9 +119,22 @@ const AwardPage = () => {
     }
   };
 
+  const turnOnTilt = async () => {
+    const on = await requestTilt();
+    setAskTilt(false);
+    if (on) flash('Tilt your phone to catch the light');
+  };
+
   const isSong = card?.targetType === 'song';
   const thumb = card ? buildUrl(isSong ? card.artworkUrl : card.photoUrl) : null;
   const initial = String((isSong ? card?.songTitle : card?.username) || '?').trim().charAt(0).toUpperCase();
+
+  const award = card ? `${isSong ? 'Song' : 'Artist'} of the ${card.unit || 'Day'}` : '';
+  const winnerName = card ? (isSong ? card.songTitle : card.username) : '';
+  const period = card?.periodLabel ? card.periodLabel.charAt(0).toUpperCase() + card.periodLabel.slice(1) : '';
+  const where = card ? [card.jurisdiction, card.genre, period].filter(Boolean).join(' · ') : '';
+  const edition = Number(card?.edition) > 0 ? `№ ${String(card.edition).padStart(3, '0')}` : null;
+  const tier = tierForInterval(card?.interval);
 
   const winnerHref = card
     ? (card.targetType === 'song' && card.songId ? `/song/${card.songId}` : `/artist/${card.artistId}`)
@@ -121,26 +148,48 @@ const AwardPage = () => {
 
         {card && (
           <article className="aw-layout">
-            <figure className={`aw-card aw-card--${format}`}>
-              {image
-                ? <img src={image} alt={`${card.title}: ${isSong ? card.songTitle : card.username}`} />
-                : <div className="aw-card__placeholder" aria-hidden="true" />}
+            <header className="aw-head">
+              <h1 className="aw-head__award">
+                {award}
+                <span className="aw-sr">: {isSong ? `“${winnerName}” by ${card.username}` : winnerName}</span>
+              </h1>
+              <p className="aw-head__where">{where}</p>
+            </header>
+
+            <div className="aw-stage">
+              <FoilCard
+                tier={tier}
+                kicker={award}
+                art={thumb}
+                initial={initial}
+                title={winnerName}
+                subtitle={isSong ? card.username : card.genre}
+                footLeft={`Voted by ${card.jurisdiction}`}
+                footRight={edition}
+                size="hero"
+                motion={{ touch: true, tilt: true, idle: true }}
+                label={`${card.title} card: ${isSong ? `“${winnerName}” by ${card.username}` : winnerName}${edition ? `, ${edition}` : ''}`}
+              />
+              {!still && (
+                <p className="aw-hint">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 3v6h-6" /></svg>
+                  {coarse ? 'Drag across the card, or tilt your phone' : 'Move across the card to catch the light'}
+                </p>
+              )}
+              {!still && askTilt && (
+                <button type="button" className="aw-tilt" onClick={turnOnTilt}>
+                  <Smartphone size={15} aria-hidden="true" /> Tilt to shine
+                </button>
+              )}
               <canvas ref={canvasRef} hidden />
-            </figure>
+            </div>
 
             <div className="aw-info">
-              <p className="aw-info__kicker">{card.title}</p>
-              <h1 className="aw-info__name">
-                {isSong ? <>&ldquo;{card.songTitle}&rdquo;</> : card.username}
-              </h1>
-              <p className="aw-info__by">
-                {isSong ? `by ${card.username} · ` : ''}for {card.periodLabel}
-              </p>
               <p className="aw-info__note">
                 {card.jurisdiction}&rsquo;s votes, plays and likes decided it.
               </p>
 
-              <div className="aw-shape" role="group" aria-label="Card shape">
+              <div className="aw-shape" role="group" aria-label="Share as">
                 <button type="button" aria-pressed={format === 'story'} onClick={() => setFormat('story')}>
                   Story <span>9:16</span>
                 </button>
@@ -150,7 +199,10 @@ const AwardPage = () => {
               </div>
 
               <div className="aw-actions">
-                <button type="button" className="aw-btn aw-btn--primary" onClick={share} disabled={!image}>Share</button>
+                <button type="button" className="aw-btn aw-btn--primary" onClick={share} disabled={!image}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><path d="M16 6l-4-4-4 4" /><path d="M12 2v13" /></svg>
+                  Share card
+                </button>
                 <button type="button" className="aw-btn" onClick={save} disabled={!image}>Save image</button>
                 <button type="button" className="aw-btn" onClick={copy}>Copy link</button>
               </div>
@@ -160,7 +212,7 @@ const AwardPage = () => {
                   ? <img className={`aw-winner__art ${isSong ? '' : 'is-round'}`} src={thumb} alt="" />
                   : <span className={`aw-winner__art aw-winner__art--blank ${isSong ? '' : 'is-round'}`} aria-hidden="true">{initial}</span>}
                 <div className="aw-winner__who">
-                  <strong>{isSong ? card.songTitle : card.username}</strong>
+                  <strong>{winnerName}</strong>
                   <span>{isSong ? card.username : [card.jurisdiction, card.genre].filter(Boolean).join(' · ')}</span>
                 </div>
                 <Link className="aw-winner__go" to={winnerHref}>

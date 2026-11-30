@@ -1,0 +1,367 @@
+// components/foilCard.scss — Foil award cards (Dec 2026).
+//
+// utils/foil.js writes five variables on .foil__card, once per frame:
+//   --mx, --my  where the light is (0–1)    --rx, --ry  tilt (degrees)
+//   --fa        how lit the card is (0 resting → 1 being touched)
+// Everything here is transform / opacity / background-position, so it runs
+// on the compositor. Words sit on solid panels, never on the moving foil.
+
+$foil-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
+$foil-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+$foil-p: var(--unis-primary, #163387);
+$foil-p-light: color-mix(in oklab, var(--unis-primary, #163387) 55%, white);
+$foil-panel: #0b0e17;
+$rainbow: repeating-linear-gradient(110deg,
+  hsl(355, 95%, 68%) 0%, hsl(45, 95%, 66%) 7%, hsl(140, 85%, 62%) 14%,
+  hsl(195, 95%, 64%) 21%, hsl(275, 90%, 70%) 28%, hsl(355, 95%, 68%) 35%);
+$stars: radial-gradient(circle, #fff 0 1px, transparent 1.6px),
+  radial-gradient(circle, rgba(255, 255, 255, 0.8) 0 0.8px, transparent 1.4px);
+
+// The idle sway (award page only): the light drifts and the card leans,
+// starting and ending exactly at rest so nothing jumps.
+@keyframes foilIdle {
+  0%, 100% { --mx: 0.3; --my: 0.35; --rx: 0; --ry: 0; --fa: 0; }
+  25% { --mx: 0.14; --my: 0.26; --rx: 3.5; --ry: -8; --fa: 0.18; }
+  50% { --mx: 0.5; --my: 0.6; --rx: -1; --ry: 1; --fa: 0.08; }
+  75% { --mx: 0.86; --my: 0.72; --rx: -3.5; --ry: 8; --fa: 0.18; }
+}
+
+.foil {
+  --op: 0.6;       // the tier's shine strength
+  --rest: 0.8;     // share of it shown at rest
+  --ink: #d9e1ee;  // tier name colour
+  position: relative;
+  display: block;
+  font-family: $foil-sans;
+  -webkit-tap-highlight-color: transparent;
+
+  &.is-touch { touch-action: none; }
+  &.is-stacked { padding-bottom: 12px; }
+}
+
+.foil__card {
+  --mx: 0.3;
+  --my: 0.35;
+  --rx: 0;
+  --ry: 0;
+  --fa: 0;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 9px;
+  border-radius: 18px;
+  overflow: hidden;
+  color: #fff;
+  text-decoration: none;
+  text-align: left;
+  user-select: none;
+  -webkit-user-select: none;
+  // The frame is the theme colour; the header's words sit on its solid top.
+  background: linear-gradient(160deg, $foil-p, $foil-panel 62%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    0 30px 60px -20px color-mix(in srgb, var(--unis-primary, #163387) 70%, transparent),
+    0 0 0 1px rgba(0, 0, 0, 0.4);
+  transform:
+    perspective(900px)
+    rotateX(calc(var(--rx) * 1deg))
+    rotateY(calc(var(--ry) * 1deg))
+    scale(calc(1 + var(--fa) * 0.03));
+  will-change: transform;
+
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--unis-primary, #163387), white 45%);
+    outline-offset: 3px;
+  }
+}
+
+.foil.is-idle .foil__card { animation: foilIdle 8s ease-in-out infinite; }
+
+// ── Header row: the award and its foil ──
+.foil__head {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 8px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.foil__kicker {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foil__tier {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(7, 9, 15, 0.55);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+// ── The art, where the foil lives ──
+.foil__art {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 11px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #1b2a55, #070912 70%);
+  isolation: isolate;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    -webkit-user-drag: none;
+  }
+}
+
+.foil__initial {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--unis-primary, #163387), white 25%), $foil-p 70%);
+  font-family: $foil-serif;
+  font-size: 120px;
+  line-height: 1;
+  color: #fff;
+}
+
+.foil__shine {
+  position: absolute;
+  inset: 0;
+  background-position:
+    calc(20% + var(--mx) * 60%)
+    calc(20% + var(--my) * 60%);
+  opacity: calc(var(--op) * (var(--rest) + (1 - var(--rest)) * var(--fa)));
+  filter: brightness(0.85) contrast(1.35) saturate(1.25);
+  pointer-events: none;
+}
+
+.foil__lines {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 3px);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+// ── The panel: solid, so the words always read ──
+.foil__panel {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 10px 10px 9px;
+  border-radius: 10px;
+  background: $foil-panel;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.foil__title,
+.foil__sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foil__title {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.foil__sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.foil__foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.66);
+
+  > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.foil__num {
+  flex: none;
+  font-family: $foil-serif;
+  font-style: italic;
+  font-size: 15px;
+  color: $foil-p-light;
+}
+
+// ── Glare: a soft hotspot opposite the light. Under the words (z 2 < 3). ──
+.foil__glare {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-image: radial-gradient(circle at center, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.12) 18%, transparent 42%);
+  background-size: 220% 220%;
+  background-position:
+    calc(100% - var(--mx) * 100%)
+    calc(100% - var(--my) * 100%);
+  mix-blend-mode: overlay;
+  opacity: calc(0.55 + 0.45 * var(--fa));
+}
+
+// ── Won more than once: a stack behind it ──
+.foil__stack {
+  position: absolute;
+  inset: 0 0 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+
+  &--1 { background: #1b2133; transform: translateY(6px) scale(0.96); }
+  &--2 { background: #161b2b; transform: translateY(12px) scale(0.92); }
+}
+
+// ── The four foils ──
+.foil--chrome {
+  --op: 0.9;
+  --ink: #d9e1ee;
+  .foil__shine {
+    background-image: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.8) 46%, rgba(190, 205, 230, 0.55) 52%, transparent 66%);
+    background-size: 260% 260%;
+    mix-blend-mode: overlay;
+  }
+}
+
+.foil--prism {
+  --op: 0.55;
+  --ink: #c7b8ff;
+  .foil__shine {
+    background-image: $rainbow;
+    background-size: 320% 320%;
+    mix-blend-mode: color-dodge;
+  }
+}
+
+.foil--gold {
+  --op: 0.95;
+  --ink: #f3d27a;
+  .foil__shine {
+    background-image: linear-gradient(115deg, transparent 26%, #fff1c2 42%, #d6a23a 50%, #fff6d6 56%, transparent 72%);
+    background-size: 260% 260%;
+    mix-blend-mode: overlay;
+  }
+}
+
+.foil--cosmos {
+  --op: 0.6;
+  --ink: #9fe7ff;
+  .foil__shine {
+    background-image: $stars, $rainbow;
+    background-size: 23px 23px, 37px 37px, 320% 320%;
+    background-position:
+      calc(var(--mx) * 40px) calc(var(--my) * 40px),
+      calc(var(--my) * 60px) calc(var(--mx) * 60px),
+      calc(20% + var(--mx) * 60%) calc(20% + var(--my) * 60%);
+    mix-blend-mode: color-dodge;
+  }
+}
+
+// ── Small: the artist page's trophy case ──
+// Narrow cards (phones) show the foil as its gem only, so the award's name
+// fits; from 205px wide the foil's name comes back.
+.foil--case {
+  --rest: 0.7;
+  container-type: inline-size;
+
+  .foil__tier-name { display: none; }
+  @container (min-width: 205px) {
+    .foil__tier-name { display: inline; }
+    .foil__tier { padding: 1px 6px; }
+  }
+
+  .foil__card {
+    padding: 8px;
+    border-radius: 16px;
+    box-shadow: 0 12px 24px -16px rgba(0, 0, 0, 0.8);
+    transform:
+      perspective(800px)
+      rotateX(calc(var(--rx) * 0.9deg))
+      rotateY(calc(var(--ry) * 0.9deg))
+      translateY(calc(var(--fa) * -6px))
+      scale(calc(1 + var(--fa) * 0.04));
+    transition: scale 0.12s ease, box-shadow 0.3s ease;
+
+    &:hover {
+      box-shadow: 0 28px 50px -18px color-mix(in srgb, var(--unis-primary, #163387) 80%, transparent);
+    }
+    &:active { scale: 0.97; }
+  }
+
+  .foil__head {
+    padding: 1px 3px 7px;
+    font-size: 8.5px;
+    letter-spacing: 0.12em;
+  }
+  .foil__tier { font-size: 9px; padding: 2px 5px; }
+  .foil__art { border-radius: 10px; }
+  .foil__initial { font-size: 64px; }
+  .foil__panel { padding: 8px 9px; border-radius: 9px; }
+  .foil__title { font-size: 14px; }
+  .foil__foot { margin-top: 3px; font-size: 11px; }
+  .foil__num { font-size: 13px; }
+}
+
+// ── A race still to win ──
+.foil.is-locked .foil__card { opacity: 0.55; }
+
+// ── Yellow theme: dark words on the yellow frame and tiles ──
+[data-theme='yellow'] {
+  .foil__head,
+  .foil__initial { color: #16120a; }
+}
+
+// ── Reduced motion: one still shine (utils/foil.js sets it), no movement ──
+.foil.is-still .foil__card { transform: none; animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .foil__card,
+  .foil.is-idle .foil__card {
+    animation: none;
+    transition: none;
+  }
+  .foil--case .foil__card:active { scale: 1; }
+}

@@ -1057,76 +1057,52 @@ $ap3-wide: 1200px;
   }
 }
 
-// Awards shelf — off the photo
-.ap3-awards__shelf {
+// ★ Trophy case (Foil, Dec 2026) — every award as a card that catches the
+// light (components/FoilCard). Desktop: a grid, hover a card to tilt it.
+// Phones: one swipeable row; cards stay still so swipes scroll.
+.ap3-case__head {
+  align-items: flex-end;
+  margin-bottom: 18px;
+}
+
+.ap3-case__sub {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: $ap3-text-2;
+}
+
+.ap3-case__count {
+  flex: none;
+  font-size: 13px;
+  color: $ap3-text-3;
+}
+
+.ap3-case {
   list-style: none;
   margin: 0;
-  padding: 0 0 2px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  padding: 0 0 4px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 22px 20px;
 
-  // Phones: one swipeable row
   @media (max-width: $ap3-phone) {
-    flex-wrap: nowrap;
+    display: flex;
+    gap: 14px;
     overflow-x: auto;
+    scroll-snap-type: x mandatory;
     margin-right: -20px;
-    padding-right: 20px;
+    padding: 6px 20px 8px 0;
     scrollbar-width: none;
     &::-webkit-scrollbar { display: none; }
   }
 }
 
-.ap3-medal {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 14px 8px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid $ap3-line;
+.ap3-case__slot {
+  min-width: 0;
 
-  &__disc {
-    width: 38px;
-    height: 38px;
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    font-size: 10.5px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-
-    // Artist medals take the theme colour, song medals stay gold.
-    &--artist {
-      color: #fff;
-      background: radial-gradient(circle at 35% 30%, $ap3-p3, $ap3-p 70%);
-      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
-    }
-
-    &--song {
-      color: #2a1d00;
-      background: radial-gradient(circle at 35% 30%, #ffe9a8, #c9971f 72%);
-      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4);
-    }
-  }
-
-  &__text {
-    display: flex;
-    flex-direction: column;
-  }
-
-  &__label {
-    font-size: 13px;
-    font-weight: 650;
-    white-space: nowrap;
-  }
-
-  &__count {
-    font-size: 12px;
-    color: $ap3-text-3;
+  @media (max-width: $ap3-phone) {
+    flex: 0 0 158px;
+    scroll-snap-align: start;
   }
 }
 
