@@ -537,17 +537,21 @@ On `unis:logout`: clears all playlist, queue, and media state.
 
 **Fallbacks:** Reduce Motion → cross-fade only. No View Transitions support → instant, as before. Phone swipe-back is not intercepted.
 
-### Beat lock + Pulse — `utils/beatLock.js`, `utils/lightPulse.js`, `components/LightPulse.jsx` (Nov 30 2026)
+### Drums only + Pulse — `utils/bassReactor.js`, `utils/logoMotion.js`, `utils/lightPulse.js`, `components/LightPulse.jsx` (Dec 2026)
 
-**Why:** the header logo popped on every kick, snare and hi-hat the detector heard. A piano intro (every key is an onset) made it jitter; a busy drop (hats on every 8th) made it look out of control.
+**Why:** the header logo popped on every kick, snare and hi-hat the detector heard, so a piano intro made it jitter and hats made a drop look out of control. A first fix (a "beat lock" that waited for a steady groove) kept it still on real songs. It was replaced by drum checks measured on real recordings.
 
-**Beat lock** (`stepBeatLock`, run once per frame inside `bassReactor`): things move only once a steady kick-and-snare beat is going. Locked = at least 2 real snares in the last 6 s (a snare must be noise-like across 1.8–5 kHz, `DETECTOR_CONFIG.snareFlat` — a piano can't fake one) and ≥70% of recent hits on one grid through the latest snare. While locked, kicks count only on the 8th-note grid; snares always count and re-align it. A new song (new `src`) resets it. Every `subscribeBeat` frame now carries `groove` (0–1, eased in 0.7 s / out 0.5 s), `onBeatKick`, `onBeatSnare`. Hats are still reported but nothing moves to them.
+**What counts** (`DETECTOR_CONFIG`, every `subscribeBeat` frame carries `drumKick`, `drumSnare`, `drumsIn`):
+- **Snare** — the 1.8–5 kHz crack must be noise-like (`snareFlat`), have noise-like sizzle at 6–14 kHz (`snareSizzle`), and either body at 180–400 Hz or, for claps and thin snares, a jump at 400–1800 Hz (`snareBody.clapMid`).
+- **Kick** — counts while the drums are in (a real snare within `drumsInMs`, 4 s) and only if the hit also thumps 130–400 Hz (`kickThump`), or when it's unmistakably strong on its own (`kickSolo`).
+- **Hats** are still reported (`hatHit`); nothing moves to them.
+- The live loop detects at most every 14 ms, so 90/120 Hz screens see the same ~60 Hz spectra the thresholds were measured on.
 
-Tested offline on a synthetic track (20 s piano intro, then a 92 BPM boom-bap drop): logo moves during the intro went from 68 to 0; the beat locks 1.5–3.8 s after the drop.
+**Tested offline** (real piano, real kits, recorded breaks, speech, vocals, strings): 0 logo pops during 20 s piano intros on all 12 test songs (before: 2–2.5 a second); in the drums, 75–100% of kicks and 95–100% of snares pop, 1.6–3.2 pops a second, never still longer than ~1.8 s; speech, strings and celesta: 0 pops.
 
-**Logo** (`utils/logoMotion.js`): kick = +9% pop, snare = 60% of that, soft 30 ms attack, eases back over ~0.4 s, scaled by `groove`.
+**Logo** (`utils/logoMotion.js`): every counted kick = +14% pop (snare 80% of that), instant on the hit, eases back in ~0.3 s; hits under 100 ms apart make one pop.
 
-**Pulse:** `LightPulse` (mounted beside the Player) starts `startLightPulse(audio)` while playing, unless the Playback setting **Light pulse** (`playbackSettings.lightPulse`, default on) is off or Reduce Motion is on. On-beat kicks only, ≥ 340 ms apart (≤ 3/s, WCAG 2.3.1); rise 70 ms, fall 0.45 s. It sets `--pulse` (0–1) only on elements marked `data-pulse` (never on `<html>`): the app glow (`.unis-pulse-glow`), Now Playing's blob, halo (`.unp-np__halo`), art and seek bar, and the song page glow (`.sp-poster__glow.is-live` while that song plays). Styles use opacity / `scale` only.
+**Pulse:** `LightPulse` (mounted beside the Player) starts `startLightPulse(audio)` while playing, unless the Playback setting **Light pulse** (`playbackSettings.lightPulse`, default on) is off or Reduce Motion is on. Same drums as the logo (snare 60% of a kick), ≥ 340 ms apart (≤ 3/s, WCAG 2.3.1); rise 35 ms, fall 0.35 s. It sets `--pulse` (0–1) only on elements marked `data-pulse` (never on `<html>`): the app glow (`.unis-pulse-glow`, ~a quarter of the theme colour in two corners at peak), Now Playing's blob, halo (`.unp-np__halo`), art and seek bar, and the song page glow (`.sp-poster__glow.is-live` while that song plays). Styles use opacity / `scale` only.
 
 ---
 

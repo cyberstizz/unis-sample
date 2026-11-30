@@ -93,10 +93,10 @@ $sp-accent-red: #e24b4b;
 }
 
 // ★ Pulse (utils/lightPulse.js): while this song is the one playing, the
-//   cover's light swells on the kick drum. Opacity and scale only.
+//   cover's light swells on the drums. Opacity and scale only.
 .sp-poster__glow.is-live {
-  opacity: calc(0.55 + var(--pulse, 0) * 0.18);
-  scale: calc(1 + var(--pulse, 0) * 0.04);
+  opacity: calc(0.55 + var(--pulse, 0) * 0.45);
+  scale: calc(1 + var(--pulse, 0) * 0.08);
 }
 
 .sp-poster__art {

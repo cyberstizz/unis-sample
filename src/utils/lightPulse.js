@@ -1,21 +1,24 @@
-// src/utils/lightPulse.js — Pulse: the light breathes with the kick (Nov 30 2026)
+// src/utils/lightPulse.js — Pulse: the light breathes with the drums
 //
 // Scout → Sketch → Ship (canvas "Unis — The Wow Layer", row 3).
 //
-// One number, 0–1, that swells on each kick drum and eases back. It reaches
-// the page as the CSS variable --pulse, set only on elements marked
-// data-pulse (never on <html>, so a kick doesn't restyle the whole app):
+// One number, 0–1, that swells on each kick (and, a little less, each snare)
+// and eases back. It reaches the page as the CSS variable --pulse, set only on
+// elements marked data-pulse (never on <html>, so a hit doesn't restyle the
+// whole app):
 //   • Now Playing: the colour blooms, a halo behind the art, the art itself,
 //     the progress bar (player.jsx / player.scss)
 //   • the song page's glow, while that song is the one playing (songPage)
 //   • the app's theme glow (components/LightPulse.jsx)
 //
 // Rules (from the research and the signed-off canvas):
-//   • Kick drum only, and only once a steady beat is going (bassReactor's
-//     `groove` / `onBeatKick`, utils/beatLock.js): no pulsing to a piano intro.
-//   • Never more than ~3 pulses a second (WCAG 2.3.1): at least MIN_GAP_MS
+//   • ★ Dec 2026: the same drums the logo moves to (bassReactor's drumKick /
+//     drumSnare): no pulsing to a piano intro, vocals or hi-hats. It no
+//     longer waits for a "steady beat" first; that kept it dark on real songs.
+//   • Never more than ~3 swells a second (WCAG 2.3.1): at least MIN_GAP_MS
 //     between swells, even at 180 BPM.
-//   • A soft swell, not a flash: each surface brightens by about 10–18%.
+//   • A quick swell and a soft fall, never a flash: colours only, at a
+//     brightness far below the WCAG flash threshold.
 //   • Off when paused, muted, with Reduce Motion, or when the listener turns
 //     "Light pulse" off in Playback settings. Phones that can't analyse audio
 //     (iPhones before iOS 17) just keep a steady light.
@@ -23,9 +26,10 @@
 import { attachMediaElement, ensureRunning, subscribeBeat } from './bassReactor';
 
 export const PULSE = {
-  minGapMs: 340,  // ≤ ~3 swells a second
-  rise: 0.07,     // seconds to swell
-  fall: 0.45,     // seconds to ease back
+  minGapMs: 340,    // ≤ ~3 swells a second
+  snareShare: 0.6,  // a snare swells to 60% of a kick
+  rise: 0.035,      // seconds to swell
+  fall: 0.35,       // seconds to ease back
 };
 
 let current = 0;
@@ -61,15 +65,15 @@ export function startLightPulse(media) {
       env = 0;
     } else {
       env *= Math.exp(-dt / PULSE.fall);
-      if (beat.onBeatKick > 0 && t - lastSwell >= PULSE.minGapMs) {
-        env = 1;
+      const hit = beat.drumKick > 0 ? 1 : beat.drumSnare > 0 ? PULSE.snareShare : 0;
+      if (hit > 0 && t - lastSwell >= PULSE.minGapMs) {
+        env = Math.max(env, hit);
         lastSwell = t;
       }
     }
 
-    const target = env * (beat.groove || 0);
-    const tau = target > out ? PULSE.rise : PULSE.fall;
-    out += (target - out) * (1 - Math.exp(-dt / tau));
+    const tau = env > out ? PULSE.rise : PULSE.fall;
+    out += (env - out) * (1 - Math.exp(-dt / tau));
     paint(out);
   });
   ensureRunning();

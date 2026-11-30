@@ -957,7 +957,7 @@ body.unp-np-open { overflow: hidden; }
     radial-gradient(circle at 30% 28%, var(--unp-glow), transparent 55%),
     radial-gradient(circle at 72% 72%, var(--unp-deep), transparent 60%);
   filter: blur(50px);
-  opacity: calc(0.75 + var(--pulse, 0) * 0.1); // ★ Pulse: blooms brighten on the kick
+  opacity: calc(0.75 + var(--pulse, 0) * 0.25); // ★ Pulse: blooms brighten on the drums
   animation: unpDrift 18s ease-in-out infinite alternate-reverse;
 }
 
@@ -1049,8 +1049,8 @@ body.unp-np-open { overflow: hidden; }
 .unp-np:not(.unp-np--main) .unp-np__stage { display: none; }
 
 // ★ Pulse (utils/lightPulse.js): --pulse is 0 at rest and swells to 1 on a
-//   kick once a steady beat is going. Opacity and scale only, so it runs on
-//   the compositor. Each swell brightens by well under a flash.
+//   kick (0.6 on a snare). Opacity and scale only, so it runs on the
+//   compositor. Colour light on a dark stage: well under a flash.
 // The stage is already position: relative (playback.scss); isolate it so the
 // halo can sit behind the art without slipping behind the whole screen.
 .unp-np__stage { isolation: isolate; }
@@ -1065,8 +1065,8 @@ body.unp-np-open { overflow: hidden; }
   border-radius: 48px;
   background: var(--unp-glow);
   filter: blur(44px);
-  opacity: calc(var(--pulse, 0) * 0.55);
-  scale: calc(1 + var(--pulse, 0) * 0.12);
+  opacity: calc(var(--pulse, 0) * 0.9);
+  scale: calc(1 + var(--pulse, 0) * 0.18);
   z-index: -1;
   pointer-events: none;
 }
@@ -1078,8 +1078,8 @@ body.unp-np-open { overflow: hidden; }
   border-radius: 18px;
   box-shadow: 0 26px 54px rgba(0, 0, 0, 0.5);
   transition: transform 0.55s $ease;
-  // A breath on the kick, on top of the paused shrink (separate property).
-  scale: calc(1 + var(--pulse, 0) * 0.014);
+  // A breath on the beat, on top of the paused shrink (separate property).
+  scale: calc(1 + var(--pulse, 0) * 0.03);
 }
 .unp.is-paused .unp-np__art { transform: scale(0.84); }
 
@@ -1140,10 +1140,10 @@ body.unp-np-open { overflow: hidden; }
 
 .unp-np__seek { flex: none; margin-top: 16px; }
 .unp-range--np { width: 100%; display: block; }
-// ★ Pulse: the progress line glows a little brighter on the kick.
+// ★ Pulse: the progress line glows brighter on the beat.
 .unp-range--np::-webkit-slider-runnable-track {
-  box-shadow: 0 0 calc(10px + var(--pulse, 0) * 10px) calc(-3px + var(--pulse, 0) * 2px)
-    color-mix(in srgb, var(--unis-primary), transparent calc(30% - var(--pulse, 0) * 20%));
+  box-shadow: 0 0 calc(10px + var(--pulse, 0) * 16px) calc(-3px + var(--pulse, 0) * 3px)
+    color-mix(in srgb, var(--unis-primary), transparent calc(30% - var(--pulse, 0) * 30%));
 }
 
 .unp-np__times {

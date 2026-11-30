@@ -1,15 +1,15 @@
 // src/utils/bassReactor.js
 //
 // Singleton Web Audio engine that taps the app's shared media element and
-// reports KICK, SNARE and HI-HAT hits every animation frame, plus whether a
-// steady beat is going (see 5. BEAT LOCK). The header logo and the light
-// pulse (utils/lightPulse.js) subscribe and move on the beat.
+// reports KICK, SNARE and HI-HAT hits every animation frame (see 5. DRUMS
+// ONLY). The header logo and the light pulse (utils/lightPulse.js) subscribe
+// and move on the kicks and snares.
 //
 // ─── HOW HITS ARE DETECTED ──────────────────────────────────────────────
 //  1. THREE DRUM DETECTORS.
 //       • KICK   — 40–130 Hz (the thump)
 //       • SNARE  — 1.8–5 kHz "crack" confirmed by 180–400 Hz "body", and
-//         noise-like across the crack band (★ snareFlat), not a pitched note.
+//         sounding like a drum, not a pitched note (★ snareFlat, snareSizzle).
 //         Requiring the body keeps hats from being counted as snares.
 //       • HI-HAT — 6–14 kHz (the sizzle). A snare also has energy up here,
 //         so a snare can fire both; the logo treats that as one pop.
@@ -28,14 +28,18 @@
 //  4. TIME-BASED, not frame-based. All smoothing uses real elapsed time, so
 //     the motion feels identical on 60 Hz and 120 Hz (ProMotion) screens.
 //
-//  5. ★ BEAT LOCK (Nov 30 2026, utils/beatLock.js). Hits alone made the logo
-//     jitter through piano intros (every key is an onset) and go wild on busy
-//     drops (hats on every 8th). Every frame now also says whether a steady
-//     kick-and-snare beat is going (`groove`, eased 0–1) and which hits land
-//     on it (`onBeatKick`, `onBeatSnare`). The logo and the light pulse move
-//     only on those. Snares must also sound like a drum (noise-like, see
-//     DETECTOR_CONFIG.snareFlat), which a piano can't fake. Hats are still
-//     detected (`hatHit`) but nothing moves to them any more.
+//  5. ★ DRUMS ONLY (Dec 2026, measured on real recordings: Salamander grand
+//     piano + real drum kits + recorded breakbeats). The logo used to pop on
+//     anything: a piano intro (every key is an onset) made it jitter, and
+//     hats on every 8th made a drop look out of control. Now:
+//       • SNARE must sound like a drum: noise spread across the crack band
+//         (snareFlat) AND sizzle up top (snareSizzle). Real snares always
+//         had sizzle; the piano never did, on any note.
+//       • KICK counts once the drums are in (a real snare in the last
+//         drumsInMs) or when it's unmistakably strong (kickSolo). Low piano
+//         notes look like kicks on every single measure, so this is the gate.
+//       • Hats are still reported (hatHit) but nothing moves to them.
+//     Each frame adds drumKick / drumSnare (0–1 on a counted hit) and drumsIn.
 //
 // Hard constraints this module handles for you (unchanged from v1):
 //  • createMediaElementSource() may only ever be called ONCE per element —
@@ -49,7 +53,6 @@
 //    on every attach, which is always triggered by a play action.
 
 import { getContext, getTap, laneFor, isRouted, isRunning, resumeContext } from './audioGraph';
-import { createBeatLock, resetBeatLock, stepBeatLock } from './beatLock';
 
 const KILL_SWITCH_KEY = 'unis-logo-pulse'; // localStorage 'off' disables
 
@@ -64,12 +67,30 @@ export const DETECTOR_CONFIG = {
   // A snare/clap must also push new energy into its "body" range. Hi-hats
   // and shakers don't, so this is what keeps them from firing the snare.
   // bodyZ = std-devs above the body band's own running mean.
-  snareBody: { loHz: 180, hiHz: 400, bodyZ: 1.0, minFlux: 0.015 },
-  // ★ A snare/clap is a burst of noise: its new energy is spread evenly
-  // across the crack band. A piano note (or any pitched instrument) lifts only
-  // its harmonics. Below this evenness (0–1) it isn't a snare. Measured on a
-  // piano-intro-then-drop test track: piano ≤ 0.66, real snares ≈ 0.8.
-  snareFlat: 0.7,
+  // ★ clapMid: claps and thin snares have almost no body, but they jump at
+  //   400–1800 Hz on the hit (real ones ≥ 0.10; hats ≤ 0.07). Either counts.
+  snareBody: { loHz: 180, hiHz: 400, bodyZ: 1.0, minFlux: 0.015, clapMid: 0.1 },
+  // ★ A snare/clap is a burst of noise. Measured on real recordings (grand
+  // piano, real kits, recorded breaks, speech, vocals, strings):
+  //   snareFlat   how evenly the new energy spreads across the crack band
+  //               (0–1). Real snares ≥ 0.63, piano notes ≤ 0.46.
+  //   snareSizzle new energy at 6–14 kHz on the same frame (flux), spread
+  //               evenly like noise (flat). Real snares ≥ 0.09 / ≥ 0.45;
+  //               piano 0; speech "t"/"s" ≈ 0.05 / ≈ 0.22.
+  snareFlat: 0.55,
+  snareSizzle: { flux: 0.07, flat: 0.4 },
+
+  // ★ Kicks: a low piano note looks like a kick on every measure we tried,
+  // so a kick only counts while the drums are in (a real snare within
+  // drumsInMs), or when it's unmistakably strong on its own (kickSolo:
+  // kick-band level and rise both above anything the piano reached).
+  // While the drums are in, a kick must also thump the low-mids
+  // (kickThump: new energy at 130–400 Hz). Bass notes and piano under the
+  // beat don't: on real recordings this removed 85% of the stray pops and
+  // kept 80% of kicks (the snare pop covers most of the rest).
+  drumsInMs: 4000,
+  kickSolo: { level: 0.66, flux: 0.14 },
+  kickThump: 0.05,
 
   // Don't fire for this long after a reset (new song / new element) while
   // the running stats find their feet. Otherwise the first frames of every
@@ -191,6 +212,9 @@ function stepBand(band, flux, dt, nowMs, extraZ = 0) {
  *   kickHit:   0–1 (>0 only on the frame a kick is detected),
  *   snareHit:  0–1 (>0 only on the frame a snare/clap is detected),
  *   hatHit:    0–1 (>0 only on the frame a hi-hat is detected),
+ *   ★ drumKick:  kickHit, but only while the drums are in (what to move to)
+ *   ★ drumSnare: snareHit (already drum-only)
+ *   ★ drumsIn:   a real snare within DETECTOR_CONFIG.drumsInMs
  *   kick:      0–1 decaying kick envelope (legacy subscribeBass value),
  *   dt:        seconds since the previous frame (clamped), for consumers'
  *              own time-based animation,
@@ -208,12 +232,20 @@ export function createBeatDetector({ binHz, binCount }) {
   const snare = makeBand(...range(C.snare), C.snare);
   const hat = makeBand(...range(C.hat), C.hat);
   const [bodyLo, bodyHi] = range(C.snareBody);
+  const [thumpLo, thumpHi] = range({ loHz: 130, hiHz: 400 });
+  const [midLo, midHi] = range({ loHz: 400, hiHz: 1800 });
   const body = { lo: bodyLo, hi: bodyHi, mean: 0, variance: 0 };
   let startedAt = null;
 
   let prev = new Uint8Array(binCount);
   let primed = false;
   let kickEnv = 0;
+  let lastSnareAt = -Infinity;
+  const kickLevel = (bins) => {
+    let sum = 0;
+    for (let i = kick.binLo; i <= kick.binHi; i++) sum += bins[i];
+    return sum / ((kick.binHi - kick.binLo + 1) * 255);
+  };
 
   function reset() {
     for (const b of [kick, snare, hat]) {
@@ -225,6 +257,7 @@ export function createBeatDetector({ binHz, binCount }) {
     prev = new Uint8Array(binCount);
     primed = false;
     kickEnv = 0;
+    lastSnareAt = -Infinity;
   }
 
   function process({ bins, dt, nowMs }) {
@@ -237,7 +270,7 @@ export function createBeatDetector({ binHz, binCount }) {
     if (!primed) {
       prev.set(bins);
       primed = true;
-      return { kickHit: 0, snareHit: 0, hatHit: 0, kick: 0, dt };
+      return { kickHit: 0, snareHit: 0, hatHit: 0, drumKick: 0, drumSnare: 0, drumsIn: false, kick: 0, dt };
     }
 
     const kFlux = bandFlux(bins, prev, kick.binLo, kick.binHi);
@@ -245,6 +278,9 @@ export function createBeatDetector({ binHz, binCount }) {
     const sFlux = bandFlux(bins, prev, snare.binLo, snare.binHi);
     const bFlux = bandFlux(bins, prev, body.lo, body.hi);
     const hFlux = bandFlux(bins, prev, hat.binLo, hat.binHi);
+    const thump = bandFlux(bins, prev, thumpLo, thumpHi);
+    const mFlux = bandFlux(bins, prev, midLo, midHi);
+    const hFlat = fluxFlatness(bins, prev, hat.binLo, hat.binHi);
     prev.set(bins);
 
     // During warm-up, stats update but nothing is allowed to fire.
@@ -258,9 +294,11 @@ export function createBeatDetector({ binHz, binCount }) {
       && bFlux > body.mean + C.snareBody.bodyZ * bodyStd;
     const prevSnareAt = snare.lastHitAt;
     let snareHit = stepBand(snare, sFlux, dt, nowMs, block + (recentKick ? C.kickMaskExtraZ : 0));
-    if (snareHit > 0 && (!hasBody || sFlat < C.snareFlat)) {
-      // A hat/shaker (no body) or a pitched note (not noise-like): undo the
-      // fire so the band stays armed.
+    const bodyOk = hasBody || mFlux >= C.snareBody.clapMid;
+    const sizzleOk = hFlux >= C.snareSizzle.flux && hFlat >= C.snareSizzle.flat;
+    if (snareHit > 0 && (!bodyOk || sFlat < C.snareFlat || !sizzleOk)) {
+      // A hat/shaker (no body) or a pitched note (not noise, no sizzle): undo
+      // the fire so the band stays armed.
       snareHit = 0;
       snare.armed = true;
       snare.lastHitAt = prevSnareAt;
@@ -272,11 +310,18 @@ export function createBeatDetector({ binHz, binCount }) {
 
     const hatHit = stepBand(hat, hFlux, dt, nowMs, block);
 
+    // ★ What the logo and the light move to: real snares, and kicks while
+    //   the drums are in (or unmistakably strong on their own).
+    if (snareHit > 0) lastSnareAt = nowMs;
+    const drumsIn = nowMs - lastSnareAt <= C.drumsInMs;
+    const soloKick = kickLevel(bins) >= C.kickSolo.level && kFlux >= C.kickSolo.flux;
+    const drumKick = kickHit > 0 && ((drumsIn && thump >= C.kickThump) || soloKick) ? kickHit : 0;
+
     // Legacy envelope: instant attack, ~180ms decay.
     kickEnv = Math.max(kickHit, kickEnv * Math.exp(-dt / 0.18));
     if (kickEnv < 0.001) kickEnv = 0;
 
-    return { kickHit, snareHit, hatHit, kick: kickEnv, dt };
+    return { kickHit, snareHit, hatHit, drumKick, drumSnare: snareHit, drumsIn, kick: kickEnv, dt };
   }
 
   return { process, reset, _bands: { kick, snare, hat, body } };
@@ -289,12 +334,18 @@ let freqData = null;
 let detector = null;
 
 let connectedSource = null;     // the element the detector last followed
-let connectedSrc = '';          // ★ its song: a new song starts a new beat lock
-const beatLock = createBeatLock();
+let connectedSrc = '';          // ★ its song: a new song starts fresh
 
 const subscribers = new Set();  // beat subscribers (frame object)
 let rafId = null;
 let lastTs = null;
+// ★ Listen at most ~60 times a second. Every threshold above was measured
+//   with ~16.7 ms between spectra; on a 90/120 Hz screen each frame would
+//   see half the rise and the drums would stop counting. In-between frames
+//   still go out (no hit, same drumsIn) so the logo animates at full rate.
+const DETECT_EVERY_MS = 14;
+let lastDetectTs = null;
+let lastOut = null;
 
 export function isPulseEnabled() {
   try {
@@ -354,7 +405,6 @@ export function attachMediaElement(el) {
     connectedSource = el;
     connectedSrc = el.currentSrc || el.src || '';
     detector.reset(); // new element = new song context
-    resetBeatLock(beatLock);
   }
 
   if (ctx.state === 'suspended') {
@@ -370,21 +420,29 @@ function frame(ts) {
   const dt = lastTs == null ? 1 / 60 : (ts - lastTs) / 1000;
   lastTs = ts;
 
-  // ★ A new song on the same element: start fresh, so the last song's beat
-  //   doesn't carry into this one's intro.
+  // ★ A new song on the same element: start fresh, so the last song's
+  //   drums don't carry into this one's intro.
   const src = connectedSource ? (connectedSource.currentSrc || connectedSource.src || '') : '';
   if (src !== connectedSrc) {
     connectedSrc = src;
     detector.reset();
-    resetBeatLock(beatLock);
+    lastOut = null;
   }
 
-  analyser.getByteFrequencyData(freqData);
-  const out = detector.process({ bins: freqData, dt, nowMs: ts });
-  stepBeatLock(beatLock, out, ts);
-  out.groove = beatLock.level;
-  out.onBeatKick = beatLock.kick;
-  out.onBeatSnare = beatLock.snare;
+  let out;
+  if (lastDetectTs != null && ts - lastDetectTs < DETECT_EVERY_MS && lastOut) {
+    out = {
+      kickHit: 0, snareHit: 0, hatHit: 0, drumKick: 0, drumSnare: 0,
+      drumsIn: lastOut.drumsIn, kick: lastOut.kick, dt,
+    };
+  } else {
+    const detectDt = lastDetectTs == null ? 1 / 60 : (ts - lastDetectTs) / 1000;
+    lastDetectTs = ts;
+    analyser.getByteFrequencyData(freqData);
+    out = detector.process({ bins: freqData, dt: detectDt, nowMs: ts });
+    lastOut = out;
+    out = { ...out, dt };
+  }
 
   for (const fn of subscribers) {
     try { fn(out); } catch (e) { console.error('[bassReactor] subscriber error:', e); }
@@ -394,15 +452,14 @@ function frame(ts) {
 function startLoop() {
   if (rafId == null && analyser && subscribers.size > 0) {
     lastTs = null;
+    lastDetectTs = null;
     rafId = requestAnimationFrame(frame);
   }
 }
 
 /**
- * Subscribe to beat frames: createBeatDetector's shape plus ★
- *   groove       0–1, eased: is a steady kick-and-snare beat going?
- *   onBeatKick   0–1 on the frame a kick lands on that beat, else 0
- *   onBeatSnare  same for snares
+ * Subscribe to beat frames (createBeatDetector's shape; ★ move to drumKick /
+ * drumSnare).
  * Callback runs every animation frame while at least one subscriber exists.
  * Returns an unsubscribe function.
  */
@@ -416,7 +473,6 @@ export function subscribeBeat(fn) {
       rafId = null;
       lastTs = null;
       if (detector) detector.reset();
-      resetBeatLock(beatLock);
     }
   };
 }
