@@ -1,14 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { 
-  X, ChevronRight, ChevronDown, ChevronLeft, Check, AlertCircle, 
-  User, Mail, Lock, MapPin, Music, Headphones, Mic2,
-  Upload, Image, FileAudio, Search, Play, Pause, Square,
-  Loader2, CheckCircle2, XCircle, Info, Gift, Users,
-  Sparkles, Heart
+import {
+  X, ChevronLeft, ChevronRight, Check, AlertCircle, Lock, Mail, Music,
+  Headphones, Mic2, Camera, Search, Play, Pause, Globe, Heart, Coins, Repeat,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { apiCall } from './components/axiosInstance';
-import { JURISDICTION_IDS, GENRE_IDS } from './utils/idMappings';
+import { JURISDICTION_IDS, GENRE_IDS, CANONICAL_GENRES } from './utils/idMappings';
 import useModalA11y from './hooks/useModalA11y'; // ★ a11y: Escape close, focus trap, focus restore
 import buildUrl from './utils/buildUrl';         // ★ canonical media URL builder (R2→CDN rewrite)
 import SoundDiscoveryFields from './SoundDiscoveryFields';
@@ -22,7 +19,19 @@ import {
   describeDiscovery, useTaxonomy,
 } from './utils/taxonomy';
 import './createAccountWizard.scss';
-import UnisLogo from './assets/unisLogoThree.svg';
+import logoBlue from './assets/unisLogoThree.svg';
+import logoOrange from './assets/logo-orange.png';
+import logoRed from './assets/logo-red.png';
+import logoGreen from './assets/logo-green.png';
+import logoPurple from './assets/logo-purple.png';
+import logoYellow from './assets/logo-gold.png';
+import logoDianna from './assets/logo-dianna.png';
+
+// The themed logo, same set as the header, so it repaints with the color picker.
+const THEME_LOGOS = {
+  blue: logoBlue, orange: logoOrange, red: logoRed, green: logoGreen,
+  purple: logoPurple, yellow: logoYellow, dianna: logoDianna,
+};
 
 
 // ============================================
@@ -92,26 +101,6 @@ const SUBMIT_PHASE_MESSAGES = {
 };
 
 
-// ============================================
-// (Removed) Per-step SVG illustration components + STEP_ILLUSTRATIONS map.
-// They were never rendered — the wizard uses Lucide STEP_ICONS below via <StepIcon>.
-// ~253 lines of dead code removed in the secured/accessible pass.
-// ============================================
-
-    // ★ Premium step icons — replace the per-step gradient-blob illustrations
-const STEP_ICONS = {
-  welcome: Gift,
-  basicInfo: User,
-  location: MapPin,
-  role: Sparkles,
-  artistProfile: Mic2,
-  songUpload: Music,
-  listenerProfile: Image,
-  listenerBio: Headphones,
-  supportArtist: Heart,
-  review: CheckCircle2,
-};
-
   // ★ mirrors VALID_THEMES + theme.scss primaries
   const THEME_OPTIONS = [
     { id: 'blue',   label: 'Blue',   color: '#163387' },
@@ -123,9 +112,37 @@ const STEP_ICONS = {
     { id: 'dianna', label: 'Dianna', color: '#C8A84B' },
   ];
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+  'August', 'September', 'October', 'November', 'December'];
+
+// Starter lines for the listener bio (tapping one fills the box to finish).
+const BIO_STARTERS = ['What I’m playing right now… ', 'My Harlem… ', 'An artist everyone should hear… '];
+
 // ============================================
 // Utilities
 // ============================================
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+// Month / Day / Year boxes → 'YYYY-MM-DD', or '' until it's a real date.
+const buildDob = (m, d, y) => {
+  const mm = Number(m); const dd = Number(d); const yy = Number(y);
+  if (!mm || !dd || !/^\d{4}$/.test(String(y)) || yy < 1900) return '';
+  const date = new Date(yy, mm - 1, dd);
+  if (date.getFullYear() !== yy || date.getMonth() !== mm - 1 || date.getDate() !== dd) return '';
+  if (date > new Date()) return '';
+  return `${yy}-${pad2(mm)}-${pad2(dd)}`;
+};
+
+// Whole years since an ISO date, or null.
+const ageFrom = (iso) => {
+  if (!iso) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  const today = new Date();
+  let age = today.getFullYear() - y;
+  if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) age--;
+  return age;
+};
 
 const debounce = (func, wait) => {
   let timeout;
@@ -171,8 +188,10 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
     username: '',
     email: '',
     password: '',
-    passwordConfirm: '',
-    dateOfBirth: '',              
+    dateOfBirth: '',              // built from the three birthday boxes
+    dobMonth: '',
+    dobDay: '',
+    dobYear: '',
     jurisdictionId: '',
     jurisdictionName: '',
     role: '',
@@ -208,7 +227,6 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
     username: { checking: false, valid: null, message: '' },
     email: { checking: false, valid: null, message: '' },
     password: { valid: null, message: '' },
-    passwordConfirm: { valid: null, message: '' },
   });
 
   // ========== NEW: File error state (inline per upload zone) ==========
@@ -238,6 +256,8 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
   const [artistFilter, setArtistFilter] = useState('all');
   
   const [playingArtistId, setPlayingArtistId] = useState(null);
+  const [previewPaused, setPreviewPaused] = useState(false);
+  const [previewSongs, setPreviewSongs] = useState({});   // userId → their default song, once fetched
   const [audioProgress, setAudioProgress] = useState(0);
   const audioRef = useRef(null);
   
@@ -245,13 +265,13 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [songIsrc, setSongIsrc] = useState('');
+  const [showIsrc, setShowIsrc] = useState(false);  // the optional ISRC box opens on request
   // Debut song's subgenre / mood / language (required by the backend)
   const [songDiscovery, setSongDiscovery] = useState(EMPTY_DISCOVERY);
   const { taxonomy } = useTaxonomy();
-  const contentRef = useRef(null);                           
-  const [showScrollCue, setShowScrollCue] = useState(false);  
+  const contentRef = useRef(null);
 
-  const [verificationSent, setVerificationSent] = useState(false);  
+  const [, setVerificationSent] = useState(false);  
   const [verificationEmail, setVerificationEmail] = useState(''); 
 
   // ★ a11y: modal shell ref + Escape/focus-trap/focus-restore hook.
@@ -263,28 +283,28 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
   // Step configuration
   const getSteps = () => {
     const baseSteps = [
-      { id: 'welcome', title: 'Welcome', illustration: 'welcome' },
-      { id: 'basicInfo', title: 'Your Details', illustration: 'basicInfo' },
-      { id: 'location', title: 'Your Hood', illustration: 'location' },
-      { id: 'role', title: 'Your Vibe', illustration: 'role' },
+      { id: 'welcome', title: 'Your invite' },
+      { id: 'basicInfo', title: 'Your account' },
+      { id: 'location', title: 'Your area' },
+      { id: 'role', title: 'How you’ll use Unis' },
     ];
     
     if (formData.role === 'artist') {
       return [
         ...baseSteps,
-        { id: 'artistProfile', title: 'Artist Profile', illustration: 'artistProfile' },
-        { id: 'songUpload', title: 'Your Debut', illustration: 'songUpload' },
-        { id: 'supportArtist', title: 'Show Love', illustration: 'supportArtist' },
-        { id: 'review', title: 'Ready!', illustration: 'review' },
+        { id: 'artistProfile', title: 'Artist profile' },
+        { id: 'songUpload', title: 'Debut track' },
+        { id: 'supportArtist', title: 'Your artist' },
+        { id: 'review', title: 'Review' },
       ];
     }
     
     return [
       ...baseSteps,
-      { id: 'listenerProfile', title: 'Your Photo', illustration: 'listenerProfile' },
-      { id: 'listenerBio', title: 'Your Story', illustration: 'listenerBio' },  
-      { id: 'supportArtist', title: 'Show Love', illustration: 'supportArtist' },
-      { id: 'review', title: 'Ready!', illustration: 'review' },
+      // Photo + bio are one step (it used to be two).
+      { id: 'listenerProfile', title: 'Your profile' },
+      { id: 'supportArtist', title: 'Your artist' },
+      { id: 'review', title: 'Review' },
     ];
   };
   
@@ -412,7 +432,7 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
           updateValidation('referralCode', {
             checking: false,
             valid: false,
-            message: 'Invalid referral code',
+            message: 'That code doesn’t match anyone. Check the spelling and try again.',
           });
         }
       } catch (err) {
@@ -420,7 +440,7 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
         updateValidation('referralCode', {
           checking: false,
           valid: false,
-          message: 'Could not verify code',
+          message: 'We couldn’t check that code right now. Try again in a moment.',
         });
       }
     }, 500),
@@ -429,11 +449,14 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
 
   // A code from the link they arrived on (/join/CODE or ?ref=CODE) is filled
   // in and checked as soon as the form opens, so nobody has to type it.
+  const [codeFromLink, setCodeFromLink] = useState(false);
+  const [editingCode, setEditingCode] = useState(false);
   useEffect(() => {
     if (!show || formData.referralCode) return;
     const code = cleanReferral(initialReferralCode) || getStoredReferral();
     if (code.length < 3) return;
     updateForm('referralCode', code);
+    setCodeFromLink(true);
     validateReferralCode(code);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, initialReferralCode]);
@@ -444,7 +467,7 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
         updateValidation('username', {
           checking: false,
           valid: null,
-          message: username ? 'Username must be at least 3 characters' : '',
+          message: username ? 'At least 3 characters.' : '',
         });
         return;
       }
@@ -453,7 +476,7 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
         updateValidation('username', {
           checking: false,
           valid: false,
-          message: 'Only letters, numbers, and underscores',
+          message: 'Only letters, numbers and underscores.',
         });
         return;
       }
@@ -470,7 +493,9 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
         updateValidation('username', {
           checking: false,
           valid: response.data?.available !== false,
-          message: response.data?.available === false ? 'Username taken' : 'Username available!',
+          message: response.data?.available === false
+            ? `@${username} is taken. Try adding a number or an underscore.`
+            : '',
         });
       } catch (err) {
         // Fail open (don't block signup on a check outage); register 409 is the backstop.
@@ -494,7 +519,7 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
         updateValidation('email', {
           checking: false,
           valid: false,
-          message: 'Please enter a valid email',
+          message: 'Enter a valid email address.',
         });
         return;
       }
@@ -511,7 +536,7 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
         updateValidation('email', {
           checking: false,
           valid: response.data?.available !== false,
-          message: response.data?.available === false ? 'Email already registered' : '',
+          message: response.data?.available === false ? 'This email already has a Unis account.' : '',
         });
       } catch (err) {
         // Fail open; register 409 is the backstop.
@@ -529,7 +554,7 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
     }
     
     if (password.length < 8) {
-      updateValidation('password', { valid: false, message: 'At least 8 characters required' });
+      updateValidation('password', { valid: false, message: 'At least 8 characters' });
       return;
     }
     
@@ -538,27 +563,22 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
     const hasNumber = /[0-9]/.test(password);
     
     if (hasUpper && hasLower && hasNumber) {
-      updateValidation('password', { valid: true, message: 'Strong password!' });
+      updateValidation('password', { valid: true, message: 'Strong' });
     } else {
-      updateValidation('password', { valid: true, message: 'Add uppercase, lowercase, and numbers for strength' });
-    }
-    
-    if (formData.passwordConfirm) {
-      validatePasswordConfirm(formData.passwordConfirm, password);
+      updateValidation('password', { valid: true, message: 'Add upper and lower case letters and a number to make it stronger' });
     }
   };
-  
-  const validatePasswordConfirm = (confirm, password = formData.password) => {
-    if (!confirm) {
-      updateValidation('passwordConfirm', { valid: null, message: '' });
-      return;
-    }
-    
-    if (confirm !== password) {
-      updateValidation('passwordConfirm', { valid: false, message: 'Passwords do not match' });
-    } else {
-      updateValidation('passwordConfirm', { valid: true, message: 'Passwords match!' });
-    }
+
+  // One password field with Show instead of a Confirm field.
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Birthday boxes: keep dateOfBirth in step with them.
+  const setDob = (part, value) => {
+    setFormData((prev) => {
+      const next = { ...prev, [part]: value };
+      next.dateOfBirth = buildDob(next.dobMonth, next.dobDay, next.dobYear);
+      return next;
+    });
   };
   
   // Load artists
@@ -593,18 +613,22 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
   const playArtistPreview = async (artist) => {
       if (!artist.defaultSongId) return;
       
+      // Same artist: pause or carry on.
       if (playingArtistId === artist.userId) {
-        if (audioRef.current) {
-          audioRef.current.pause();
-          audioRef.current.currentTime = 0;
+        const audio = audioRef.current;
+        if (audio) {
+          if (audio.paused) audio.play()?.catch?.(() => {});
+          else audio.pause();
         }
-        setPlayingArtistId(null);
-        setAudioProgress(0);
+        setPreviewPaused((p) => !p);
         return;
       }
       
       try {
         const response = await apiCall({ url: `/v1/users/${artist.userId}/default-song` });
+        if (response.data) {
+          setPreviewSongs((prev) => ({ ...prev, [artist.userId]: response.data }));
+        }
         
         if (response.data?.fileUrl && audioRef.current) {
           const audioUrl = buildUrl(response.data.fileUrl); // ★ canonical URL builder (R2 rewrite + safe-encode)
@@ -615,6 +639,8 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
             setError('Could not play audio preview');
           });
           setPlayingArtistId(artist.userId);
+          setPreviewPaused(false);
+          setAudioProgress(0);
         }
       } catch (err) {
         console.error('Could not load preview:', err);
@@ -630,8 +656,20 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
   };
   const handlePreviewEnded = () => {
     setPlayingArtistId(null);
+    setPreviewPaused(false);
     setAudioProgress(0);
   };
+
+  // Leaving the artist step stops the preview.
+  useEffect(() => {
+    if (currentStepData?.id !== 'supportArtist' && playingArtistId) {
+      audioRef.current?.pause?.();
+      setPlayingArtistId(null);
+      setPreviewPaused(false);
+      setAudioProgress(0);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStepData?.id]);
   
   
   // ============================================
@@ -644,26 +682,14 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
         return validation.referralCode.valid === true;
 
       case 'basicInfo': {
-        let dobValid = false;
-        if (formData.dateOfBirth) {
-          const dob = new Date(formData.dateOfBirth);
-          const today = new Date();
-          let age = today.getFullYear() - dob.getFullYear();
-          const monthDiff = today.getMonth() - dob.getMonth();
-          if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
-            age--;
-          }
-          dobValid = age >= 13 && dob <= today;
-        }
-
+        const age = ageFrom(formData.dateOfBirth);
         return (
           formData.username.length >= 3 &&
           validation.username.valid !== false &&
           validation.email.valid !== false &&
-          formData.email &&
+          !!formData.email &&
           formData.password.length >= 8 &&
-          formData.passwordConfirm === formData.password &&
-          dobValid
+          age !== null && age >= 13
         );
       }
 
@@ -677,9 +703,7 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
         return formData.songTitle.trim() && formData.songFile && formData.songArtworkFile
           && isDiscoveryComplete(songDiscovery);
       case 'listenerProfile':
-        return !!formData.listenerPhotoFile;
-      case 'listenerBio':
-        return formData.bio.trim().length >= 10;
+        return !!formData.listenerPhotoFile && formData.bio.trim().length >= 10;
       case 'supportArtist':
         return !!formData.supportedArtistId;
       case 'review':
@@ -722,6 +746,41 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
     }
   };
 
+  // "Find" on the area step: checked on the server (US Census geocoder), so
+  // home addresses never go from the browser to a third party. The address
+  // isn't stored.
+  const findArea = async () => {
+    if (!formData.address) return;
+    setError('');
+    updateForm('showWaitlistPrompt', false);
+    updateForm('detectingLocation', true);
+    try {
+      const res = await apiCall({
+        url: '/v1/waitlist/home-area',
+        method: 'post',
+        data: { address: formData.address },
+        useCache: false,
+      });
+      const r = res?.data || {};
+      if (!r.found) {
+        setError('We couldn’t find that address. Try adding the city and ZIP, or choose your area below.');
+        return;
+      }
+      if (!r.inHarlem) {
+        updateForm('showWaitlistPrompt', true);
+        return;
+      }
+      updateForm('jurisdictionId', JURISDICTION_IDS[r.area]);
+      updateForm('jurisdictionName', r.areaName);
+    } catch (err) {
+      console.error('[wizard] home-area lookup failed:', err?.response?.status, err?.message);
+      setError(err?.response?.data?.error
+        || 'We couldn’t check that address right now. Choose your area below instead.');
+    } finally {
+      updateForm('detectingLocation', false);
+    }
+  };
+
   // Out-of-towners go to the visitor sign-up with their referral code, so
   // whoever told them about Unis still gets the credit.
   const goToVisitorSignup = () => {
@@ -742,20 +801,31 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
   };
 
 
-  // ★ Scroll affordance — cue appears whenever a step overflows below the fold
-  const updateScrollCue = () => {
-    const el = contentRef.current;
-    if (!el) return;
-    setShowScrollCue(el.scrollHeight - el.clientHeight - el.scrollTop > 12);
-  };
-
+  // Each step starts at the top.
   useEffect(() => {
-    const el = contentRef.current;
-    if (el) el.scrollTop = 0;              
-    const id = requestAnimationFrame(updateScrollCue);
-    return () => cancelAnimationFrame(id);
+    if (contentRef.current) contentRef.current.scrollTop = 0;
   }, [currentStep]);
 
+  // Desktop gets the split layout with the step list.
+  const wideQuery = () => (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(min-width: 900px)') : null);
+  const [isWide, setIsWide] = useState(() => !!wideQuery()?.matches);
+  useEffect(() => {
+    const mq = wideQuery();
+    if (!mq || typeof mq.addEventListener !== 'function') return undefined;
+    const on = (e) => setIsWide(!!e.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+
+  // Jump back to a step from Review's Edit buttons.
+  const goToStep = (id) => {
+    const index = steps.findIndex((st) => st.id === id);
+    if (index < 0) return;
+    setStepDirection('back');
+    setCurrentStep(index + 1);
+    setError('');
+  };
 
   // ============================================
   // Submit — Layer 2 & 3: phased progress + specific errors
@@ -926,1217 +996,917 @@ const handleSubmit = async () => {
   };
       
   if (!show) return null;
-  
-  const StepIcon = STEP_ICONS[currentStepData?.id] || Gift; // ★  
 
   // ============================================
   // Render helpers
   // ============================================
 
-  /**
-   * Inline file error banner — rendered inside upload zones when validation fails.
-   */
-  const renderFileError = (errorKey) => {
-    const msg = fileErrors[errorKey];
-    if (!msg) return null;
-    return (
-      <div className="wizard-alert alert-error" style={{ marginTop: 12 }}>
-        <AlertCircle size={18} />
-        <div className="alert-content">
-          <div className="alert-message">{msg}</div>
-        </div>
-      </div>
-    );
-  };
+  const theme = formData.themePreference || 'blue';
+  const logo = THEME_LOGOS[theme] || logoBlue;
+  const done = success || partialSuccess;
+  const isArtist = formData.role === 'artist';
+  const age = ageFrom(formData.dateOfBirth);
+  const dobComplete = formData.dobMonth && formData.dobDay && String(formData.dobYear).length === 4;
+  const areaKey = formData.jurisdictionId === JURISDICTION_IDS['downtown-harlem'] ? 'downtown'
+    : formData.jurisdictionId === JURISDICTION_IDS['uptown-harlem'] ? 'uptown' : null;
+  const genreName = CANONICAL_GENRES.find((g) => GENRE_IDS[g] === formData.genreId) || '';
+  const cap = (w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : '');
 
-  /**
-   * Submit progress indicator — shown in the navigation area during submission.
-   */
-  const renderSubmitProgress = () => {
-    if (!submitPhase) return null;
-    const message = SUBMIT_PHASE_MESSAGES[submitPhase] || 'Working…';
-    return (
-      <div className="wizard-alert alert-info" style={{ marginTop: 12 }}>
-        <Loader2 size={20} style={{ animation: 'spin 1s linear infinite', flexShrink: 0 }} />
-        <div className="alert-content">
-          <div className="alert-title">{message}</div>
-          <div className="alert-message">Please don't close this window.</div>
-        </div>
-      </div>
-    );
-  };
+  const Check16 = () => <Check size={15} strokeWidth={3} aria-hidden="true" />;
 
+  // Message under a field. tone: 'error' | 'ok' | 'warn' | undefined
+  const Msg = ({ id, tone, children }) => (children ? (
+    <div id={id} className={`caw-msg${tone ? ` is-${tone}` : ''}`} role={tone === 'error' ? 'alert' : undefined}>
+      {tone === 'error' && <AlertCircle size={15} aria-hidden="true" />}
+      <span>{children}</span>
+    </div>
+  ) : null);
+
+  const fileError = (key) => fileErrors[key] ? <Msg tone="error">{fileErrors[key]}</Msg> : null;
+
+  // Step header: kicker, headline with a serif accent word, and the one-line why.
+  const Head = ({ title, accent, after = '', why }) => (
+    <div className="caw-head">
+      <div className="caw-kicker">Step {currentStep} of {totalSteps} · {currentStepData?.title}</div>
+      <h2 className="caw-title">{title} <em>{accent}</em>{after}</h2>
+      {why && <p className="caw-why">{why}</p>}
+    </div>
+  );
+
+  const pwChecks = [
+    formData.password.length >= 8,
+    /[A-Z]/.test(formData.password) && /[a-z]/.test(formData.password),
+    /[0-9]/.test(formData.password),
+  ];
+  const pwLevel = formData.password ? pwChecks.filter(Boolean).length : 0;
 
   // ============================================
-  // Step content renderer
+  // Steps
   // ============================================
 
-  const renderStepContent = () => {
-    switch (currentStepData?.id) {
-      case 'welcome':
-  return (
-    <>
-      <div className="step-header">
-        <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          Welcome to 
-          <img 
-            src={UnisLogo} 
-            alt="Unis" 
-            style={{ 
-              height: '85px', 
-              width: 'auto', 
-              verticalAlign: 'middle',
-              marginBottom: '-12px'
-            }}
-          />
-        </h2>
-        <p>Enter your referral code to join the community.</p>
-      </div>
-            
-            <div className="form-group">
-              <label htmlFor="wizard-referral">Referral Code</label>{/* ★ a11y: label association */}
-              <div className="input-wrapper">
-                <input
-                  id="wizard-referral"
-                  type="text"
-                  placeholder="e.g. HARLEM-JOHN-X7K2"
-                  value={formData.referralCode}
-                  onChange={(e) => {
-                    const value = e.target.value.toUpperCase();
-                    updateForm('referralCode', value);
-                    validateReferralCode(value);
-                  }}
-                  aria-invalid={validation.referralCode.valid === false}
-                  aria-describedby={validation.referralCode.message ? 'wizard-referral-msg' : undefined}
-                  className={
-                    validation.referralCode.valid === true ? 'has-success' :
-                    validation.referralCode.valid === false ? 'has-error' : ''
-                  }
-                />
-                <Gift className="input-icon" size={20} />
-                {validation.referralCode.checking && <Loader2 className="validation-icon loading" size={20} />}
-                {validation.referralCode.valid === true && <CheckCircle2 className="validation-icon valid" size={20} />}
-                {validation.referralCode.valid === false && <XCircle className="validation-icon invalid" size={20} />}
-              </div>
-              {validation.referralCode.message && (
-                <div id="wizard-referral-msg" className={`helper-text ${validation.referralCode.valid ? 'success' : 'error'}`}>
-                  {validation.referralCode.message}
-                </div>
-              )}
-            </div>
-            
-            <div className="wizard-alert alert-info">
-              <Info size={20} />
-              <div className="alert-content">
-                <div className="alert-title">Don't have a code?</div>
-                <div className="alert-message">
-                  <strong>Ask anyone on Unis for theirs, or use the code on a Unis poster in a Harlem shop.</strong>
+  const renderWelcome = () => {
+    const ref = validation.referralCode;
+    const invited = codeFromLink && !editingCode && ref.valid !== false;
+    if (invited) {
+      return (
+        <>
+          <img className="caw-logo" src={logo} alt="Unis" />
+          <Head title="You’re" accent="in." why="Unis grows by invitation, one neighbor at a time. Your code came with your link, so it’s already filled in." />
+          <div className="caw-card caw-invite">
+            <div className="caw-invite__who">
+              <span className="caw-invite__avatar" aria-hidden="true">
+                {(formData.referrerUsername || '?').charAt(0).toUpperCase()}
+              </span>
+              <div>
+                <div className="caw-note">Invited by</div>
+                <div className="caw-invite__name">
+                  {ref.checking || !formData.referrerUsername ? 'Checking your invite…' : `@${formData.referrerUsername}`}
                 </div>
               </div>
             </div>
-            <div 
-              role="button"
-              tabIndex={0}
-              aria-label="Not from Harlem? Use Unis as a visitor"
-              style={{
-                marginTop: '16px',
-                padding: '14px 18px',
-                background: 'var(--unis-primary-subtle)',
-                border: '1px solid color-mix(in srgb, var(--unis-primary) 25%, transparent)',
-                borderRadius: '12px',
-                textAlign: 'center',
-                cursor: 'pointer',
+            <div className="caw-invite__code">
+              <div>
+                <div className="caw-label-sm">Invite code</div>
+                <div className="caw-invite__value">{formData.referralCode}</div>
+              </div>
+              {ref.valid === true && <span className="caw-ok-dot" role="img" aria-label="Code checks out"><Check16 /></span>}
+            </div>
+            {ref.valid === true && <div className="caw-note">Your sign-up is credited to @{formData.referrerUsername}.</div>}
+          </div>
+          <button type="button" className="caw-link" onClick={() => setEditingCode(true)}>Use a different code</button>
+          {renderVisitorLink()}
+        </>
+      );
+    }
+    return (
+      <>
+        <img className="caw-logo" src={logo} alt="Unis" />
+        <Head title="Got an" accent="invite?" why="Unis grows by invitation, one neighbor at a time. Enter the code you were given." />
+        <label className={`caw-field${ref.valid === true ? ' is-ok' : ref.valid === false ? ' is-bad' : ''}`}>
+          <span>Invite code</span>
+          <div className="caw-field__row">
+            <input
+              id="wizard-referral"
+              type="text"
+              placeholder="e.g. HARLEM-JOHN-X7K2"
+              autoComplete="off"
+              value={formData.referralCode}
+              onChange={(e) => {
+                const value = e.target.value.toUpperCase();
+                updateForm('referralCode', value);
+                validateReferralCode(value);
               }}
-              onClick={goToVisitorSignup}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goToVisitorSignup(); } }}
-            >
-              <span style={{ color: 'var(--unis-text-2)', fontSize: '14px' }}>
-                Not from Harlem?{' '}
-              </span>
-              <span style={{ color: 'var(--unis-primary-2)', fontSize: '14px', fontWeight: '600' }}>
-                Use Unis as a visitor
-              </span>
-              <span style={{ color: 'var(--unis-text-2)', fontSize: '14px' }}>
-                {' '}and help open your city.
-              </span>
-            </div>
-          </>
-        );
-      
-      case 'basicInfo':
-        return (
-          <>
-            <div className="step-header">
-              <h2>Create Your Account</h2>
-              <p>Set up your Unis identity.</p>
-            </div>
-            
-            <div className="form-group">
-              <label htmlFor="wizard-username">Username</label>{/* ★ a11y */}
-              <div className="input-wrapper">
+              aria-invalid={ref.valid === false}
+              aria-describedby="wizard-referral-msg"
+            />
+            {ref.checking && <span className="caw-spin" aria-label="Checking" />}
+            {ref.valid === true && <span className="caw-ok-dot" aria-hidden="true"><Check16 /></span>}
+          </div>
+        </label>
+        <Msg id="wizard-referral-msg" tone={ref.valid ? 'ok' : 'error'}>{ref.message}</Msg>
+        <div className="caw-card caw-card--soft">
+          <b>No code?</b> <span className="caw-note">Ask anyone on Unis for theirs, or use the code on a Unis poster in a Harlem shop.</span>
+        </div>
+        {renderVisitorLink()}
+      </>
+    );
+  };
+
+  const renderVisitorLink = () => (
+    <button type="button" className="caw-card caw-visitor" onClick={goToVisitorSignup}>
+      <Globe size={22} aria-hidden="true" />
+      <span>Not from Harlem? <b>Join as a visitor</b> and help open your city.</span>
+      <ChevronRight size={18} aria-hidden="true" />
+    </button>
+  );
+
+  const renderBasicInfo = () => {
+    const u = validation.username;
+    const e = validation.email;
+    const p = validation.password;
+    let dobMsg = null;
+    if (dobComplete && !formData.dateOfBirth) dobMsg = <Msg tone="error">That isn’t a real date. Check the day and month.</Msg>;
+    else if (age !== null && age < 13) dobMsg = <Msg tone="error">You need to be 13 or older to join Unis.</Msg>;
+    else if (age !== null && age < 18) dobMsg = <Msg tone="warn">You’re under 18, so explicit songs are hidden on your account.</Msg>;
+    return (
+      <>
+        <Head title="Claim your" accent="name." why="How you sign in, and how people on Unis find you." />
+        <div className="caw-stack">
+          <div>
+            <label className={`caw-field${u.valid === true ? ' is-ok' : u.valid === false ? ' is-bad' : ''}`}>
+              <span>Username</span>
+              <div className="caw-field__row">
+                <b className="caw-at" aria-hidden="true">@</b>
                 <input
                   id="wizard-username"
                   type="text"
-                  placeholder="Your unique username"
+                  placeholder="yourname"
+                  autoComplete="username"
                   value={formData.username}
-                  onChange={(e) => {
-                    const value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '');
+                  onChange={(ev) => {
+                    const value = ev.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '');
                     updateForm('username', value);
                     validateUsername(value);
                   }}
-                  aria-invalid={validation.username.valid === false}
-                  aria-describedby={validation.username.message ? 'wizard-username-msg' : undefined}
-                  className={validation.username.valid === true ? 'has-success' : validation.username.valid === false ? 'has-error' : ''}
+                  aria-invalid={u.valid === false}
+                  aria-describedby="wizard-username-msg"
                 />
-                <User className="input-icon" size={20} />
-                {validation.username.checking && <Loader2 className="validation-icon loading" size={20} />}
-                {validation.username.valid === true && <CheckCircle2 className="validation-icon valid" size={20} />}
-                {validation.username.valid === false && <XCircle className="validation-icon invalid" size={20} />}
+                {u.checking && <span className="caw-spin" aria-label="Checking" />}
+                {u.valid === true && formData.username.length >= 3 && <b className="caw-yours"><Check16 />Yours</b>}
               </div>
-              {validation.username.message && <div id="wizard-username-msg" className="helper-text">{validation.username.message}</div>}
-            </div>
-            
-            <div className="form-group">
-              <label htmlFor="wizard-email">Email</label>{/* ★ a11y */}
-              <div className="input-wrapper">
-                <input
-                  id="wizard-email"
-                  type="email"
-                  placeholder="your@email.com"
-                  value={formData.email}
-                  onChange={(e) => {
-                    updateForm('email', e.target.value);
-                    validateEmail(e.target.value);
-                  }}
-                  aria-invalid={validation.email.valid === false}
-                  aria-describedby={validation.email.message ? 'wizard-email-msg' : undefined}
-                  className={validation.email.valid === true ? 'has-success' : validation.email.valid === false ? 'has-error' : ''}
-                />
-                <Mail className="input-icon" size={20} />
-                {validation.email.checking && <Loader2 className="validation-icon loading" size={20} />}
-                {validation.email.valid === true && <CheckCircle2 className="validation-icon valid" size={20} />}
-                {validation.email.valid === false && <XCircle className="validation-icon invalid" size={20} />}
-              </div>
-              {validation.email.message && <div id="wizard-email-msg" className="error-message"><AlertCircle size={14} />{validation.email.message}</div>}
-            </div>
-            
-            <div className="form-group">
-              <label htmlFor="wizard-password">Password</label>{/* ★ a11y */}
-              <div className="input-wrapper">
+            </label>
+            <Msg id="wizard-username-msg" tone={u.valid === false ? 'error' : undefined}>{u.message}</Msg>
+          </div>
+          <div>
+            <label className={`caw-field${e.valid === false ? ' is-bad' : ''}`}>
+              <span>Email</span>
+              <input
+                id="wizard-email"
+                type="email"
+                placeholder="you@email.com"
+                autoComplete="email"
+                value={formData.email}
+                onChange={(ev) => { updateForm('email', ev.target.value); validateEmail(ev.target.value); }}
+                aria-invalid={e.valid === false}
+                aria-describedby="wizard-email-msg"
+              />
+            </label>
+            <Msg id="wizard-email-msg" tone="error">{e.message}</Msg>
+          </div>
+          <div>
+            <label className={`caw-field${p.valid === false ? ' is-bad' : ''}`}>
+              <span>Password</span>
+              <div className="caw-field__row">
                 <input
                   id="wizard-password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   placeholder="At least 8 characters"
+                  autoComplete="new-password"
                   value={formData.password}
-                  onChange={(e) => {
-                    updateForm('password', e.target.value);
-                    validatePassword(e.target.value);
-                  }}
-                  aria-describedby={validation.password.message ? 'wizard-password-msg' : undefined}
+                  onChange={(ev) => { updateForm('password', ev.target.value); validatePassword(ev.target.value); }}
+                  aria-describedby="wizard-password-msg"
                 />
-                <Lock className="input-icon" size={20} />
+                <button
+                  type="button"
+                  className="caw-show"
+                  onClick={(ev) => { ev.preventDefault(); setShowPassword((v) => !v); }}
+                  aria-pressed={showPassword}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
               </div>
-              {validation.password.message && <div id="wizard-password-msg" className="helper-text">{validation.password.message}</div>}
-            </div>
-            
-            <div className="form-group">
-              <label htmlFor="wizard-password-confirm">Confirm Password</label>{/* ★ a11y */}
-              <div className="input-wrapper">
-                <input
-                  id="wizard-password-confirm"
-                  type="password"
-                  placeholder="Re-enter password"
-                  value={formData.passwordConfirm}
-                  onChange={(e) => {
-                    updateForm('passwordConfirm', e.target.value);
-                    validatePasswordConfirm(e.target.value);
-                  }}
-                  aria-invalid={validation.passwordConfirm.valid === false}
-                  aria-describedby={validation.passwordConfirm.message ? 'wizard-password-confirm-msg' : undefined}
-                  className={validation.passwordConfirm.valid === true ? 'has-success' : validation.passwordConfirm.valid === false ? 'has-error' : ''}
-                />
-                <Lock className="input-icon" size={20} />
-                {validation.passwordConfirm.valid === true && <CheckCircle2 className="validation-icon valid" size={20} />}
-                {validation.passwordConfirm.valid === false && <XCircle className="validation-icon invalid" size={20} />}
+            </label>
+            {formData.password && (
+              <div className="caw-strength" id="wizard-password-msg">
+                <span className={`caw-strength__bars is-${pwLevel}`} aria-hidden="true"><i /><i /><i /></span>
+                <span className="caw-note">{p.message}</span>
               </div>
-              {validation.passwordConfirm.message && <div id="wizard-password-confirm-msg" className={validation.passwordConfirm.valid ? 'helper-text' : 'error-message'}>{validation.passwordConfirm.message}</div>}
-            </div>
+            )}
+          </div>
+        </div>
 
-             <div className="form-group">
-              <label htmlFor="wizard-dob">Date of Birth</label>
-              <div className="input-wrapper">
-                <input
-                  id="wizard-dob"
-                  type="date"
-                  value={formData.dateOfBirth}
-                  onChange={(e) => {
-                    updateForm('dateOfBirth', e.target.value);
-                  }}
-                  max={new Date().toISOString().split('T')[0]}
-                  min="1900-01-01"
-                  className={
-                    formData.dateOfBirth
-                      ? (() => {
-                          const dob = new Date(formData.dateOfBirth);
-                          const today = new Date();
-                          let age = today.getFullYear() - dob.getFullYear();
-                          const m = today.getMonth() - dob.getMonth();
-                          if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
-                          return age >= 13 ? 'has-success' : 'has-error';
-                        })()
-                      : ''
-                  }
-                  style={{
-                    colorScheme: 'dark',
-                  }}
-                />
-              </div>
-              {formData.dateOfBirth && (() => {
-                const dob = new Date(formData.dateOfBirth);
-                const today = new Date();
-                let age = today.getFullYear() - dob.getFullYear();
-                const m = today.getMonth() - dob.getMonth();
-                if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
- 
-                if (age < 13) {
-                  return (
-                    <div className="error-message">
-                      <AlertCircle size={14} />
-                      You must be at least 13 years old to join Unis.
-                    </div>
-                  );
-                }
-                if (age < 18) {
-                  return (
-                    <div className="helper-text" style={{ color: '#f59e0b' /* amber: no warning/status token in design system */ }}>
-                      Under 18: Explicit content will be disabled on your account.
-                    </div>
-                  );
-                }
-                return null;
-              })()}
-              <div className="helper-text">
-                Your date of birth is private and never shown publicly. Used for age verification only.
-              </div>
+        <div className="caw-card caw-about">
+          <div className="caw-card__title">About you</div>
+          <fieldset className="caw-dob">
+            <legend>Birthday</legend>
+            <div className="caw-dob__row">
+              <label className="caw-field">
+                <span>Month</span>
+                <select value={formData.dobMonth} autoComplete="bday-month" onChange={(ev) => setDob('dobMonth', ev.target.value)}>
+                  <option value="">–</option>
+                  {MONTHS.map((m, i) => <option key={m} value={String(i + 1)}>{m.slice(0, 3)}</option>)}
+                </select>
+              </label>
+              <label className="caw-field">
+                <span>Day</span>
+                <input inputMode="numeric" maxLength={2} autoComplete="bday-day" value={formData.dobDay}
+                  onChange={(ev) => setDob('dobDay', ev.target.value.replace(/\D/g, ''))} />
+              </label>
+              <label className="caw-field">
+                <span>Year</span>
+                <input inputMode="numeric" maxLength={4} autoComplete="bday-year" value={formData.dobYear}
+                  onChange={(ev) => setDob('dobYear', ev.target.value.replace(/\D/g, ''))} />
+              </label>
             </div>
+          </fieldset>
+          {dobMsg || <div className="caw-note caw-under">Confirms you’re 13 or older. Never shown on your profile.</div>}
+          <label className="caw-field caw-gap">
+            <span>Gender · optional</span>
+            <select id="wizard-gender" value={formData.gender} onChange={(ev) => updateForm('gender', ev.target.value)}>
+              <option value="">Prefer not to say</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="non-binary">Non-binary</option>
+            </select>
+          </label>
+          <div className="caw-note caw-under">Only counted, anonymously, in artists’ listener stats.</div>
+        </div>
+      </>
+    );
+  };
 
-            {/* ★ Gender — feeds the artist demographics filter */}
-            <div className="form-group">
-              <label htmlFor="wizard-gender">Gender (optional)</label>
-              <select id="wizard-gender" value={formData.gender} onChange={(e) => updateForm('gender', e.target.value)}>
-                <option value="">Prefer not to say</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="non-binary">Non-binary</option>
-              </select>
-            </div>
+  const renderLocation = () => (
+    <>
+      <Head title="Where’s" accent="home?" why="You vote and compete for your area. It’s set once and can’t change later, so choose where you actually live." />
+      <div className="caw-find">
+        <label className="caw-field">
+          <span>Home address</span>
+          <input
+            id="wizard-address"
+            type="text"
+            placeholder="123 W 125th St, New York, NY"
+            autoComplete="street-address"
+            value={formData.address || ''}
+            onChange={(e) => updateForm('address', e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); findArea(); } }}
+          />
+        </label>
+        <button type="button" className="caw-find__btn" onClick={findArea} disabled={!formData.address || formData.detectingLocation}>
+          {formData.detectingLocation ? <span className="caw-spin" aria-label="Finding" /> : 'Find'}
+        </button>
+      </div>
+      <div className="caw-note caw-under caw-lockline"><Lock size={13} aria-hidden="true" />Only used to find your area. We don’t save it.</div>
 
-          </>
-        );
-      
-      case 'location':
-        return (
-          <>
-            <div className="step-header">
-              <h2>Where Are You From?</h2>
-              <p>Enter your address to find your jurisdiction. This is permanent!</p>
-            </div>
-            
-            <div className="form-group">
-              <label htmlFor="wizard-address">Your Address</label>
-              <div className="input-wrapper">
-                <input
-                  id="wizard-address"
-                  type="text"
-                  placeholder="123 W 125th St, New York, NY"
-                  value={formData.address || ''}
-                  onChange={(e) => updateForm('address', e.target.value)}
-                />
-                <MapPin className="input-icon" size={20} />
-              </div>
-              <div className="helper-text">Enter your street address in Harlem</div>
-            </div>
-            
+      {formData.showWaitlistPrompt && (
+        <div className="caw-outside" role="status">
+          <div className="caw-outside__title">That address isn’t in Harlem.</div>
+          <p className="caw-note">You can still use Unis as a visitor: listen, like, make playlists and message anyone. Voting opens when your city does.</p>
+          <button type="button" className="caw-btn" onClick={goToVisitorSignup}>Join from my city</button>
+          <button type="button" className="caw-btn caw-btn--ghost" onClick={() => { updateForm('showWaitlistPrompt', false); setError(''); }}>
+            I do live in Harlem. Try again
+          </button>
+        </div>
+      )}
+
+      {areaKey && (
+        <div className="caw-map">
+          <svg viewBox="0 0 346 150" role="img" aria-label={`Map of Harlem with ${formData.jurisdictionName} highlighted`}>
+            <path d="M120 8 L232 14 L250 66 L104 70 Z" className={areaKey === 'uptown' ? 'is-on' : ''} />
+            <path d="M104 74 L250 70 L262 132 L96 140 Z" className={areaKey === 'downtown' ? 'is-on' : ''} />
+            <line x1="70" y1="72" x2="290" y2="68" className="caw-map__line" />
+            <text x="292" y="72" className="caw-map__street">125th St</text>
+            <text x="134" y="56" className={`caw-map__label${areaKey === 'uptown' ? ' is-on' : ''}`}>UPTOWN</text>
+            <text x="128" y="112" className={`caw-map__label${areaKey === 'downtown' ? ' is-on' : ''}`}>DOWNTOWN</text>
+            <circle cx="182" cy={areaKey === 'uptown' ? 34 : 98} r="12" className="caw-map__halo" />
+            <circle cx="182" cy={areaKey === 'uptown' ? 34 : 98} r="5.5" className="caw-map__pin" />
+          </svg>
+          <div className="caw-map__found">
+            <span className="caw-ok-dot" aria-hidden="true"><Check16 /></span>
+            <div><div className="caw-note">Your area</div><div className="caw-map__name">{formData.jurisdictionName}</div></div>
+          </div>
+        </div>
+      )}
+
+      <div className="caw-sub" id="wizard-area-label">Or choose it yourself</div>
+      <div className="caw-tiles" role="radiogroup" aria-labelledby="wizard-area-label">
+        {[['uptown-harlem', 'Uptown Harlem', 'North of 125th St'], ['downtown-harlem', 'Downtown Harlem', 'South of 125th St']].map(([key, name, hint]) => {
+          const on = formData.jurisdictionId === JURISDICTION_IDS[key];
+          return (
             <button
+              key={key}
               type="button"
-              className="btn btn-secondary"
-              style={{ width: '100%', marginBottom: 20 }}
-              onClick={async () => {
-                    if (!formData.address) return;
-
-                    setError('');
-                    updateForm('showWaitlistPrompt', false);
-                    updateForm('detectingLocation', true);
-
-                    // Checked on the server (US Census geocoder), so people's home
-                    // addresses no longer go from the browser to OpenStreetMap's
-                    // volunteer-run server. Same Harlem box and 125th St line as before.
-                    try {
-                      const res = await apiCall({
-                        url: '/v1/waitlist/home-area',
-                        method: 'post',
-                        data: { address: formData.address },
-                        useCache: false,
-                      });
-                      const r = res?.data || {};
-
-                      if (!r.found) {
-                        setError('We couldn’t find that address. Try adding the city and ZIP, or choose your area below.');
-                        return;
-                      }
-                      if (!r.inHarlem) {
-                        updateForm('showWaitlistPrompt', true);
-                        return;
-                      }
-                      updateForm('jurisdictionId', JURISDICTION_IDS[r.area]);
-                      updateForm('jurisdictionName', r.areaName);
-                    } catch (err) {
-                      console.error('[wizard] home-area lookup failed:', err?.response?.status, err?.message);
-                      setError(err?.response?.data?.error
-                        || 'We couldn’t check that address right now. Choose your area below instead.');
-                    } finally {
-                      updateForm('detectingLocation', false);
-                    }
-                  }}
-              disabled={!formData.address || formData.detectingLocation}
+              role="radio"
+              aria-checked={on}
+              className={`caw-tile${on ? ' is-on' : ''}`}
+              onClick={() => { updateForm('jurisdictionId', JURISDICTION_IDS[key]); updateForm('jurisdictionName', name); }}
             >
-              {formData.detectingLocation ? (
-                <><Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} /> Detecting...</>
-              ) : (
-                <><MapPin size={20} /> Find My Jurisdiction</>
-              )}
+              {name}<small>{hint}</small>
             </button>
-
-            {formData.showWaitlistPrompt && (
-              <div style={{
-                background: 'linear-gradient(135deg, color-mix(in srgb, var(--unis-primary) 15%, transparent), color-mix(in srgb, var(--unis-primary) 5%, transparent))',
-                borderRadius: '14px',
-                padding: '24px',
-                border: '1px solid var(--unis-primary-glow)',
-                marginBottom: '20px',
-                textAlign: 'center',
-              }}>
-                <div style={{ marginBottom: '12px' }}>
-                  <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-                    <circle cx="24" cy="24" r="22" stroke="var(--unis-primary)" strokeWidth="2" fill="color-mix(in srgb, var(--unis-primary) 15%, transparent)" />
-                    <path d="M24 14v10l6 3" stroke="var(--unis-primary)" strokeWidth="2.5" strokeLinecap="round" />
-                  </svg>
-                </div>
-                <h3 style={{ color: 'var(--unis-text)', fontSize: '18px', fontWeight: '700', marginBottom: '8px' }}>
-                  That address isn&rsquo;t in Harlem.
-                </h3>
-                <p style={{ color: 'var(--unis-text-2)', fontSize: '14px', lineHeight: '1.6', marginBottom: '20px' }}>
-                  You can still use Unis as a visitor: listen, like, make playlists and message
-                  anyone. Voting opens when your city does.
-                </p>
-                <button
-                  type="button"
-                  style={{
-                    width: '100%',
-                    padding: '14px',
-                    background: 'var(--unis-primary)',
-                    color: 'var(--unis-text)',
-                    border: 'none',
-                    borderRadius: '10px',
-                    fontSize: '15px',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    fontFamily: "'DM Sans', sans-serif",
-                    marginBottom: '12px',
-                  }}
-                  onClick={goToVisitorSignup}
-                >
-                  Join from my city
-                </button>
-                <button
-                  type="button"
-                  style={{
-                    width: '100%',
-                    padding: '10px',
-                    background: 'transparent',
-                    color: 'var(--unis-text-2)',
-                    border: '1px solid var(--unis-border-hi)',
-                    borderRadius: '10px',
-                    fontSize: '13px',
-                    cursor: 'pointer',
-                    fontFamily: "'DM Sans', sans-serif",
-                  }}
-                  onClick={() => {
-                    updateForm('showWaitlistPrompt', false);
-                    setError('');
-                  }}
-                >
-                  I do live in Harlem. Try again
-                </button>
-              </div>
-            )}
-            
-            {formData.jurisdictionId && (
-              <div className="wizard-alert alert-success">
-                <CheckCircle2 size={20} />
-                <div className="alert-content">
-                  <div className="alert-title">Found: {formData.jurisdictionName}</div>
-                  <div className="alert-message">You'll represent this jurisdiction in all competitions. This cannot be changed!</div>
-                </div>
-              </div>
-            )}
-            
-            <div className="form-group" style={{ marginTop: 20 }}>
-              <label htmlFor="wizard-jurisdiction">Or Select Manually</label>
-              <select
-                id="wizard-jurisdiction"
-                value={formData.jurisdictionId}
-                onChange={(e) => {
-                  updateForm('jurisdictionId', e.target.value);
-                  updateForm('jurisdictionName', e.target.options[e.target.selectedIndex].text);
-                }}
-              >
-                <option value="">Choose your area...</option>
-                <option value={JURISDICTION_IDS['uptown-harlem']}>Uptown Harlem</option>
-                <option value={JURISDICTION_IDS['downtown-harlem']}>Downtown Harlem</option>
-              </select>
-            </div>
-          </>
-        );
-      
-      case 'role':
-        return (
-          <>
-            <div className="step-header">
-              <h2>How Will You Use Unis?</h2>
-              <p>Choose your path. You can upgrade later.</p>
-            </div>
-            
-            <div className="role-selection" role="radiogroup" aria-label="How will you use Unis?">{/* ★ a11y */}
-              <div
-                className={`role-card ${formData.role === 'listener' ? 'selected' : ''}`}
-                role="radio"
-                aria-checked={formData.role === 'listener'}
-                tabIndex={0}
-                onClick={() => updateForm('role', 'listener')}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); updateForm('role', 'listener'); } }}
-              >
-                <Headphones className="role-icon" size={48} />
-                <div className="role-title">Listener</div>
-                <div className="role-description">Discover music, vote daily, earn from referrals</div>
-              </div>
-              
-              <div
-                className={`role-card ${formData.role === 'artist' ? 'selected' : ''}`}
-                role="radio"
-                aria-checked={formData.role === 'artist'}
-                tabIndex={0}
-                onClick={() => updateForm('role', 'artist')}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); updateForm('role', 'artist'); } }}
-              >
-                <Mic2 className="role-icon" size={48} />
-                <div className="role-title">Artist</div>
-                <div className="role-description">Upload music, compete for awards, earn from sales and supporters</div>
-              </div>
-            </div>
-            
-            {formData.role && (
-              <div className="wizard-alert alert-success">
-                <Sparkles size={20} />
-                <div className="alert-content">
-                  <div className="alert-title">{formData.role === 'artist' ? "Let's Make History" : "Let's Discover Music"}</div>
-                  <div className="alert-message">
-                    {formData.role === 'artist' 
-                      ? "Upload your music and compete in awards!"
-                      : "Discover local talent and shape who gets recognized!"
-                    }
-                  </div>
-                </div>
-              </div>
-            )}
-
-                        {/* ★ Theme picker — sets the user's palette from signup */}
-            <div className="form-group">
-              <label id="wizard-theme-label">Pick your theme</label>
-              <div className="theme-swatches" role="group" aria-labelledby="wizard-theme-label">{/* ★ a11y */}
-                {THEME_OPTIONS.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={`theme-swatch ${formData.themePreference === t.id ? 'selected' : ''}`}
-                    style={{ '--sw': t.color }}
-                    onClick={() => updateForm('themePreference', t.id)}
-                    title={t.label}
-                    aria-label={t.label}
-                  >
-                    {formData.themePreference === t.id && <Check size={16} />}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-          </>
-        );
-      
-      case 'artistProfile':
-        return (
-          <>
-            <div className="step-header">
-              <h2>Your Artist Profile</h2>
-              <p>Set up your artist identity.</p>
-            </div>
-            
-            <div className="file-upload">
-              <label htmlFor="wizard-artist-photo">Profile Photo</label>
-              <div className={`upload-zone ${formData.artistPhotoFile ? 'has-file' : ''} ${fileErrors.artistPhoto ? 'has-error' : ''}`}>
-                <input id="wizard-artist-photo" type="file" accept="image/*" onChange={handleArtistPhotoChange} />
-                {formData.artistPhotoPreview ? (
-                  <div className="file-preview">
-                    <img src={formData.artistPhotoPreview} alt="Preview" style={{ width: 80, height: 80, borderRadius: '50%', objectFit: 'cover' }} />
-                    <div className="file-info">
-                      <div className="file-name">{formData.artistPhotoFile?.name}</div>
-                      <div className="file-size">{formatFileSize(formData.artistPhotoFile?.size || 0)}</div>
-                    </div>
-                    <button type="button" className="remove-file" onClick={(e) => { e.stopPropagation(); updateForm('artistPhotoFile', null); updateForm('artistPhotoPreview', null); clearFileError('artistPhoto'); }}>
-                      <X size={16} />
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <Image className="upload-icon" size={48} />
-                    <div className="upload-text"><strong>Click to upload</strong></div>
-                    <div className="upload-hint">PNG, JPG up to 5MB</div>
-                  </>
-                )}
-              </div>
-              {renderFileError('artistPhoto')}
-            </div>
-            
-            <div className="form-group">
-              <label htmlFor="wizard-genre">Primary Genre</label>
-              <select id="wizard-genre" value={formData.genreId} onChange={(e) => updateForm('genreId', e.target.value)}>
-                <option value="">Select genre...</option>
-                {Object.entries(GENRE_IDS).map(([key, id]) => (
-                  <option key={id} value={id}>{key.charAt(0).toUpperCase() + key.slice(1)}</option>
-                ))}
-              </select>
-            </div>
-            
-            <div className="form-group">
-              <label htmlFor="wizard-bio">Bio (Optional)</label>
-              <textarea id="wizard-bio" placeholder="Tell fans about yourself..." value={formData.bio} onChange={(e) => updateForm('bio', e.target.value)} maxLength={500} />
-              <div className="helper-text">{formData.bio.length}/500</div>
-            </div>
-          </>
-        );
-      
-      case 'songUpload':
-        return (
-          <>
-            <div className="step-header">
-              <h2>Your Debut Track</h2>
-              <p>Upload your first song to Unis.</p>
-            </div>
-            
-            <div className="form-group">
-              <label htmlFor="wizard-song-title">Song Title</label>
-              <div className="input-wrapper">
-                <input id="wizard-song-title" type="text" placeholder="Track name" value={formData.songTitle} onChange={(e) => updateForm('songTitle', e.target.value)} />
-                <Music className="input-icon" size={20} />
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="wizard-isrc">ISRC (Optional)</label>
-              <input
-                id="wizard-isrc"
-                type="text"
-                value={songIsrc}
-                onChange={(e) => setSongIsrc(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-                placeholder="e.g., USRC17607839"
-                maxLength={15}
-              />
-              <small>You can add this later from your dashboard.</small>
-            </div>
-
-            <SoundDiscoveryFields
-              idPrefix="caw-sdf"
-              genreId={formData.genreId}
-              value={songDiscovery}
-              onChange={setSongDiscovery}
-            />
-            {formData.songTitle.trim() && !isDiscoveryComplete(songDiscovery) && (
-              <small className="caw-sdf-missing" style={{ display: 'block', marginBottom: 12, opacity: 0.8 }}>
-                {discoveryProblem(songDiscovery)}
-              </small>
-            )}
-            
-            <div className="file-upload">
-              <label htmlFor="wizard-song-file">Audio File</label>
-              <div className={`upload-zone ${formData.songFile ? 'has-file' : ''} ${fileErrors.songFile ? 'has-error' : ''}`}>
-                <input id="wizard-song-file" type="file" accept="audio/*" onChange={handleSongFileChange} />
-                {formData.songFile ? (
-                  <div className="file-preview">
-                    <FileAudio className="file-icon" size={40} />
-                    <div className="file-info">
-                      <div className="file-name">{formData.songFileName}</div>
-                      <div className="file-size">{formatFileSize(formData.songFile?.size || 0)}</div>
-                    </div>
-                    <button type="button" className="remove-file" onClick={(e) => { e.stopPropagation(); updateForm('songFile', null); updateForm('songFileName', ''); clearFileError('songFile'); }}>
-                      <X size={16} />
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <FileAudio className="upload-icon" size={48} />
-                    <div className="upload-text"><strong>Click to upload</strong></div>
-                    <div className="upload-hint">MP3, WAV, FLAC up to 50MB</div>
-                  </>
-                )}
-              </div>
-              {renderFileError('songFile')}
-            </div>
-            
-            <div className="file-upload">
-              <label htmlFor="wizard-song-artwork">Song Artwork</label>
-              <div className={`upload-zone ${formData.songArtworkFile ? 'has-file' : ''} ${fileErrors.songArtwork ? 'has-error' : ''}`}>
-                <input id="wizard-song-artwork" type="file" accept="image/*" onChange={handleSongArtworkChange} />
-                {formData.songArtworkPreview ? (
-                  <div className="file-preview">
-                    <img src={formData.songArtworkPreview} alt="Artwork" style={{ width: 60, height: 60, borderRadius: 8, objectFit: 'cover' }} />
-                    <div className="file-info">
-                      <div className="file-name">{formData.songArtworkFile?.name}</div>
-                      <div className="file-size">{formatFileSize(formData.songArtworkFile?.size || 0)}</div>
-                    </div>
-                    <button type="button" className="remove-file" onClick={(e) => { e.stopPropagation(); updateForm('songArtworkFile', null); updateForm('songArtworkPreview', null); clearFileError('songArtwork'); }}>
-                      <X size={16} />
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <Image className="upload-icon" size={48} />
-                    <div className="upload-text"><strong>Click to upload</strong> cover art</div>
-                    <div className="upload-hint">Square, at least 500x500px</div>
-                  </>
-                )}
-              </div>
-              {renderFileError('songArtwork')}
-            </div>
-
-            <RightsConfirm
-              idPrefix="caw-rights"
-              checked={formData.songRightsConfirmed}
-              onChange={(value) => { updateForm('songRightsConfirmed', value); if (value) setShowSongRightsAlert(false); }}
-              showAlert={showSongRightsAlert}
-            />
-          </>
-        );
-
-    case 'listenerProfile':
-      return (
-        <>
-          <div className="step-header">
-            <h2>Show Your Face</h2>
-            <p>Let the community know who you are.</p>
-          </div>
-          
-          <div className="file-upload">
-            <label htmlFor="wizard-listener-photo">Profile Photo</label>
-            <div className={`upload-zone ${formData.listenerPhotoFile ? 'has-file' : ''} ${fileErrors.listenerPhoto ? 'has-error' : ''}`}>
-              <input id="wizard-listener-photo" type="file" accept="image/*" onChange={handleListenerPhotoChange} />
-              {formData.listenerPhotoPreview ? (
-                <div className="file-preview">
-                  <img 
-                    src={formData.listenerPhotoPreview} 
-                    alt="Preview" 
-                    style={{ width: 80, height: 80, borderRadius: '50%', objectFit: 'cover' }} 
-                  />
-                  <div className="file-info">
-                    <div className="file-name">{formData.listenerPhotoFile?.name}</div>
-                    <div className="file-size">{formatFileSize(formData.listenerPhotoFile?.size || 0)}</div>
-                  </div>
-                  <button 
-                    type="button" 
-                    className="remove-file" 
-                    onClick={(e) => { 
-                      e.stopPropagation(); 
-                      updateForm('listenerPhotoFile', null); 
-                      updateForm('listenerPhotoPreview', null);
-                      clearFileError('listenerPhoto');
-                    }}
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <Image className="upload-icon" size={48} />
-                  <div className="upload-text"><strong>Click to upload</strong> your photo</div>
-                  <div className="upload-hint">PNG, JPG up to 5MB</div>
-                </>
-              )}
-            </div>
-            {renderFileError('listenerPhoto')}
-          </div>
-          
-          <div className="wizard-alert alert-info">
-            <Sparkles size={20} />
-            <div className="alert-content">
-              <div className="alert-title">Make it memorable!</div>
-              <div className="alert-message">
-                Your profile photo helps artists and other listeners recognize you in the community.
-              </div>
-            </div>
-          </div>
-        </>
-      );
-    
-    case 'listenerBio':
-      return (
-        <>
-          <div className="step-header">
-            <h2>Tell Your Story</h2>
-            <p>What brings you to Unis? What music moves you?</p>
-          </div>
-          
-          <div className="form-group">
-            <label htmlFor="wizard-listener-bio">Your Bio</label>
-            <textarea 
-              id="wizard-listener-bio"
-              placeholder="I'm a Harlem native who loves discovering new talent. Hip-hop runs through my veins, but I'm always open to vibes..."
-              value={formData.bio} 
-              onChange={(e) => updateForm('bio', e.target.value)} 
-              maxLength={500}
-              rows={8}
-              style={{ minHeight: '150px' }}
-            />
-            <div className="helper-text">
-              {formData.bio.length}/500 characters
-              {formData.bio.length < 10 && ' (minimum 10)'}
-            </div>
-          </div>
-          
-          <div className="wizard-alert alert-success">
-            <Heart size={20} />
-            <div className="alert-content">
-              <div className="alert-title">Be authentic!</div>
-              <div className="alert-message">
-                Share your music taste, favorite artists, or what you're looking for. This helps build connections.
-              </div>
-            </div>
-          </div>
-        </>
-      );
-      
-      case 'supportArtist':
-        return (
-          <>
-            <div className="step-header">
-              <h2>Support an Artist</h2>
-              <p>Every month, 15% of your slice of the Community Share goes to the artist you support.</p>
-            </div>
-            
-            <div className="artist-selection">
-              <div className="artist-search">
-                <input type="text" placeholder="Search artists..." value={artistSearch} onChange={(e) => setArtistSearch(e.target.value)} />
-                <Search className="search-icon" size={20} />
-              </div>
-              
-              <div className="artist-filters">
-                <button className={`filter-chip ${artistFilter === 'all' ? 'active' : ''}`} onClick={() => setArtistFilter('all')}>All</button>
-                <button className={`filter-chip ${artistFilter === JURISDICTION_IDS['uptown-harlem'] ? 'active' : ''}`} onClick={() => setArtistFilter(JURISDICTION_IDS['uptown-harlem'])}>Uptown</button>
-                <button className={`filter-chip ${artistFilter === JURISDICTION_IDS['downtown-harlem'] ? 'active' : ''}`} onClick={() => setArtistFilter(JURISDICTION_IDS['downtown-harlem'])}>Downtown</button>
-              </div>
-              
-              {artistsLoading ? (
-                <div className="no-artists"><Loader2 size={48} style={{ animation: 'spin 1s linear infinite' }} /><p>Loading...</p></div>
-              ) : filteredArtists.length === 0 ? (
-                <div className="no-artists"><Users size={48} /><p>No artists found</p></div>
-              ) : (
-                <div className="artists-grid">
-                  {filteredArtists.map((artist) => (
-                    <div
-                      key={artist.userId}
-                      className={`artist-card ${formData.supportedArtistId === artist.userId ? 'selected' : ''} ${playingArtistId === artist.userId ? 'playing' : ''}`}
-                      role="button"
-                      tabIndex={0}
-                      aria-pressed={formData.supportedArtistId === artist.userId}
-                      aria-label={`Support ${artist.username}`}
-                      onClick={() => { updateForm('supportedArtistId', artist.userId); updateForm('supportedArtistName', artist.username); }}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); updateForm('supportedArtistId', artist.userId); updateForm('supportedArtistName', artist.username); } }}
-                    >
-                      {artist.photoUrl ? (
-                        <img 
-                          src={buildUrl(artist.photoUrl)}
-                          alt={artist.username} 
-                          className="artist-photo" 
-                        />
-                      ) : (
-                        <div className="artist-photo" style={{ 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          justifyContent: 'center',
-                          fontSize: 24,
-                          fontWeight: 'bold',
-                          color: 'white'
-                        }}>
-                          {artist.username?.charAt(0).toUpperCase()}
-                        </div>
-                      )}
-                      
-                      <div className="artist-info">
-                        <div className="artist-name">{artist.username}</div>
-                        <div className="artist-meta">
-                          {artist.jurisdiction?.name && <span className="jurisdiction-badge">{artist.jurisdiction.name}</span>}
-                        </div>
-                        {artist.defaultSong?.title && <div className="song-title">♪ {artist.defaultSong.title}</div>}
-                      </div>
-                      
-                      <button
-                        type="button"
-                        className="play-button"
-                        onClick={(e) => { e.stopPropagation(); playArtistPreview(artist); }}
-                        disabled={!artist.defaultSongId}
-                      >
-                        {playingArtistId === artist.userId ? (
-                            <Pause size={20} color="var(--unis-primary)" style={{ display: 'block' }} />
-                          ) : (
-                            <Play size={20} color="var(--unis-text)" style={{ display: 'block' }} />
-                          )}
-                        </button>
-                      
-                      <div className={`select-indicator ${formData.supportedArtistId === artist.userId ? 'checked' : ''}`}>
-                        {formData.supportedArtistId === artist.userId && <Check size={14} />}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-            
-            <audio ref={audioRef} onTimeUpdate={handlePreviewTime} onEnded={handlePreviewEnded} />
-            
-            {playingArtistId && (
-              <div className="mini-player">
-                <div className="player-info">
-                  <div className="track-details">
-                    <div className="track-artist">{artists.find(a => a.userId === playingArtistId)?.username}</div>
-                  </div>
-                </div>
-                <div className="player-controls">
-                  <button className="play-pause" onClick={() => audioRef.current?.paused ? audioRef.current.play() : audioRef.current?.pause()}>
-                    {audioRef.current?.paused ? <Play size={16} /> : <Pause size={16} />}
-                  </button>
-                  <button onClick={() => { audioRef.current?.pause(); if (audioRef.current) audioRef.current.currentTime = 0; setPlayingArtistId(null); setAudioProgress(0); }}>
-                    <Square size={16} />
-                  </button>
-                </div>
-                <div className="progress-bar-mini"><div className="progress" style={{ width: `${audioProgress}%` }} /></div>
-              </div>
-            )}
-          </>
-        );
-      
-      case 'review':
-        if (success) {
-          return (
-            <div className="review-section">
-              <div className="success-animation">
-                <div className="checkmark-circle"><Mail size={40} /></div>
-                <h3>Check your email</h3>
-                <p style={{ marginBottom: 8 }}>
-                  Your account is created. We sent a confirmation link to <strong>{verificationEmail}</strong>.
-                </p>
-                <p style={{ opacity: 0.7, fontSize: 14 }}>
-                  {prelaunch
-                    ? "Click the link to verify it's you. We'll email you the moment Unis opens."
-                    : "Click the link to verify it's you, then log in."}
-                  {formData.role === 'artist' && (prelaunch
-                    ? ' Your debut track is attached and goes live when Unis opens.'
-                    : ' Your debut track is attached and goes live once you verify.')}
-                </p>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  style={{ marginTop: 20, width: '100%' }}
-                  onClick={prelaunch ? finishPrelaunch : () => { onClose(); navigate('/login'); }}
-                >
-                  {prelaunch ? 'Done' : 'Go to Login'}
-                </button>
-              </div>
-            </div>
           );
-        }
+        })}
+      </div>
+    </>
+  );
 
-        // Partial success — account created, song failed
-        if (partialSuccess) {
-          return (
-            <div className="review-section">
-              <div className="success-animation">
-                <div className="checkmark-circle" style={{ background: '#f59e0b' /* amber: no warning/status token */ }}><Check size={40} /></div>
-                <h3>Account Created!</h3>
-                <p style={{ marginBottom: 12 }}>You're in — but there was a hiccup with your song upload.</p>
-                {error && (
-                  <div className="wizard-alert alert-error" style={{ textAlign: 'left' }}>
-                    <AlertCircle size={18} />
-                    <div className="alert-content">
-                      <div className="alert-message">{error}</div>
-                    </div>
-                  </div>
-                )}
-                <p style={{ opacity: 0.7, fontSize: 14, marginTop: 12 }}>
-                  {prelaunch
-                    ? "Check your email to verify your account. You can add your track when Unis opens."
-                    : 'Check your email to verify your account, then log in to add your track.'}
-                </p>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  style={{ marginTop: 16, width: '100%' }}
-                  onClick={prelaunch ? finishPrelaunch : () => { onClose(); navigate('/login'); }}
-                >
-                  {prelaunch ? 'Done' : 'Go to Login'}
-                </button>
-              </div>
-            </div>
-          );
-        }
-        
-        return (
-          <>
-            <div className="step-header">
-              <h2>Review & Confirm</h2>
-              <p>Accept the terms to create your account.</p>
-            </div>
-            
-            <div className="review-section">
-              <div className="review-card">
-                <h4>Account Details</h4>
-                <div className="review-item"><span className="item-label">Username</span><span className="item-value">@{formData.username}</span></div>
-                <div className="review-item"><span className="item-label">Email</span><span className="item-value">{formData.email}</span></div>
-                <div className="review-item"><span className="item-label">Type</span><span className="item-value" style={{ textTransform: 'capitalize' }}>{formData.role}</span></div>
-                <div className="review-item"><span className="item-label">Jurisdiction</span><span className="item-value">{formData.jurisdictionName}</span></div>
-                 <div className="review-item">
-                  <span className="item-label">Age</span>
-                  <span className="item-value">
-                    {formData.dateOfBirth
-                      ? (() => {
-                          const dob = new Date(formData.dateOfBirth);
-                          const today = new Date();
-                          let age = today.getFullYear() - dob.getFullYear();
-                          const m = today.getMonth() - dob.getMonth();
-                          if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
-                          return `${age} years old${age < 18 ? ' (minor — explicit content disabled)' : ''}`;
-                        })()
-                      : 'Not provided'}
-                  </span>
-                </div>
-              </div>
-              
-              {formData.role === 'artist' && (
-                <div className="review-card">
-                  <h4>Artist Details</h4>
-                  <div className="review-item"><span className="item-label">Debut Song</span><span className="item-value">{formData.songTitle}</span></div>
-                  <div className="review-item"><span className="item-label">Genre</span><span className="item-value">{Object.entries(GENRE_IDS).find(([k, v]) => v === formData.genreId)?.[0]}</span></div>
-                  {(() => {
-                    const d = describeDiscovery(songDiscovery, taxonomy);
-                    return (
-                      <>
-                        <div className="review-item"><span className="item-label">Subgenre</span><span className="item-value">{d.subgenres}</span></div>
-                        <div className="review-item"><span className="item-label">Mood</span><span className="item-value">{d.moods}</span></div>
-                        <div className="review-item"><span className="item-label">Language</span><span className="item-value">{d.language}</span></div>
-                      </>
-                    );
-                  })()}
-                </div>
-              )}
-              
-              <div className="review-card">
-                <h4>Supporting</h4>
-                <div className="review-item">
-                  <span className="item-label">Artist</span>
-                  <span className="item-value">
-                    <Music size={16} style={{ color: '#22c55e' /* success green: no positive/status token */ }} />
-                    {formData.supportedArtistName}
-                  </span>
-                </div>
-              </div>
-            </div>
-            
-            <div className="agreement-section">
-              <h4>Terms of Service</h4>
-              <ol>
-                <li>You must be at least 13 years old.</li>
-                <li>One account per person.</li>
-                <li>No hate speech or copyrighted content.</li>
-                <li>Your jurisdiction is permanent.</li>
-              </ol>
-            </div>
-            
-            <div
-              className="checkbox-group"
-              role="checkbox"
-              aria-checked={formData.agreedToTerms}
-              tabIndex={0}
-              onClick={() => updateForm('agreedToTerms', !formData.agreedToTerms)}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); updateForm('agreedToTerms', !formData.agreedToTerms); } }}
+  const renderRole = () => (
+    <>
+      <Head title="Listen or" accent="create?" why="This decides the next couple of steps. Listeners can upgrade to an artist account later." />
+      <div className="caw-roles" role="radiogroup" aria-label="How will you use Unis?">
+        {[
+          ['listener', 'Listener', <Headphones key="h" size={24} />, ['Discover Harlem’s music first', 'Vote every day for who wins', 'Earn from the people you invite']],
+          ['artist', 'Artist', <Mic2 key="m" size={24} />, ['Upload your music', 'Compete for daily to yearly awards', 'Earn from sales and supporters']],
+        ].map(([id, name, icon, points]) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={formData.role === id}
+            className={`caw-role${formData.role === id ? ' is-on' : ''}`}
+            onClick={() => updateForm('role', id)}
+          >
+            <span className="caw-role__icon" aria-hidden="true">{icon}</span>
+            <span className="caw-role__text">
+              <b>{name}</b>
+              <ul>{points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="caw-color">
+        <div className="caw-color__head">
+          <span id="wizard-theme-label" className="caw-card__title">Your color</span>
+          <span className="caw-note">{THEME_OPTIONS.find((t) => t.id === theme)?.label}</span>
+        </div>
+        <div className="caw-swatches" role="radiogroup" aria-labelledby="wizard-theme-label">
+          {THEME_OPTIONS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={theme === t.id}
+              aria-label={t.label}
+              className={`caw-swatch${theme === t.id ? ' is-on' : ''}`}
+              style={{ '--sw': t.color }}
+              onClick={() => updateForm('themePreference', t.id)}
             >
-              <div className={`checkbox-custom ${formData.agreedToTerms ? 'checked' : ''}`}>{formData.agreedToTerms && <Check size={14} />}</div>
-              <span className="checkbox-label">I agree to the Terms of Service and Privacy Policy</span>
-            </div>
-            
-            {formData.role === 'artist' && (
-              <>
-                <div className="agreement-section" style={{ marginTop: 16 }}>
-                  <h4>Artist Upload Agreement</h4>
-                  <ol>
-                    <li>You control every song you upload: no publisher or publishing administrator, no SESAC or GMR writer, no covers, no uncleared samples.</li>
-                    <li>You grant Unis a non-exclusive license to both the recording and the song itself.</li>
-                    <li>You'll receive 60% of net revenue from audio ads on your songs (coming soon), as set out in the Terms.</li>
-                    <li>Terminable with 30 days notice.</li>
-                  </ol>
-                </div>
-                
-                <div
-                  className="checkbox-group"
-                  role="checkbox"
-                  aria-checked={formData.agreedToArtistTerms}
-                  tabIndex={0}
-                  onClick={() => updateForm('agreedToArtistTerms', !formData.agreedToArtistTerms)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); updateForm('agreedToArtistTerms', !formData.agreedToArtistTerms); } }}
-                >
-                  <div className={`checkbox-custom ${formData.agreedToArtistTerms ? 'checked' : ''}`}>{formData.agreedToArtistTerms && <Check size={14} />}</div>
-                  <span className="checkbox-label">I agree to the Artist Upload Agreement</span>
-                </div>
-              </>
+              {theme === t.id && <Check size={16} strokeWidth={3} aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+        <div className="caw-note caw-under">Unis is painted in it everywhere, starting now. Change it any time in Settings.</div>
+      </div>
+    </>
+  );
+
+  const renderListenerProfile = () => (
+    <>
+      <Head title="Put a" accent="face" after=" to it." why="Artists and neighbors see this when you vote, comment or message." />
+      <div className="caw-me">
+        <div className="caw-me__photo">
+          {formData.listenerPhotoPreview
+            ? <img src={formData.listenerPhotoPreview} alt="Your profile photo" />
+            : <span className="caw-me__empty" aria-hidden="true"><Camera size={30} /></span>}
+          <label className="caw-me__cam" title={formData.listenerPhotoPreview ? 'Change photo' : 'Add a photo'}>
+            <input id="wizard-listener-photo" type="file" accept="image/*" onChange={handleListenerPhotoChange}
+              aria-label={formData.listenerPhotoPreview ? 'Change photo' : 'Add a photo'} />
+            <Camera size={17} aria-hidden="true" />
+          </label>
+        </div>
+        <div className="caw-me__text">
+          <div className="caw-me__name">@{formData.username || 'you'}</div>
+          <span className="caw-chip">{formData.jurisdictionName || 'Harlem'} · Listener</span>
+          <div className="caw-note caw-under">JPG, PNG or WebP, up to {FILE_LIMITS.photo.sizeLabel}</div>
+          {formData.listenerPhotoPreview && (
+            <button type="button" className="caw-link caw-link--sm" onClick={() => { updateForm('listenerPhotoFile', null); updateForm('listenerPhotoPreview', null); clearFileError('listenerPhoto'); }}>
+              Remove photo
+            </button>
+          )}
+        </div>
+      </div>
+      {fileError('listenerPhoto')}
+
+      <label className="caw-area-label" htmlFor="wizard-listener-bio">
+        Your bio <span className="caw-note">{formData.bio.length} / 500</span>
+      </label>
+      <textarea
+        id="wizard-listener-bio"
+        className="caw-textarea"
+        placeholder="A line or two about you and the music you love."
+        value={formData.bio}
+        onChange={(e) => updateForm('bio', e.target.value)}
+        maxLength={500}
+        rows={4}
+        aria-describedby="wizard-bio-hint"
+      />
+      <div id="wizard-bio-hint" className="caw-note caw-under">
+        {formData.bio.trim().length < 10 ? 'At least 10 characters. Stuck? Start with one of these:' : 'Stuck? Start with one of these:'}
+      </div>
+      <div className="caw-starters">
+        {BIO_STARTERS.map((s) => (
+          <button key={s} type="button" className="caw-pill" onClick={() => updateForm('bio', formData.bio ? `${formData.bio.trimEnd()} ${s}` : s)}>
+            {s.trim()}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+
+  const renderArtistProfile = () => (
+    <>
+      <Head title="Your artist" accent="profile." why="What listeners see on your page and next to every song you put up." />
+      <div className={`caw-banner${formData.artistPhotoPreview ? ' has-photo' : ''}`}>
+        {formData.artistPhotoPreview && <img src={formData.artistPhotoPreview} alt="Your artist photo" />}
+        <div className="caw-banner__shade" />
+        <div className="caw-banner__who">
+          <div className="caw-label-sm">Artist · {formData.jurisdictionName || 'Harlem'}</div>
+          <div className="caw-banner__name">{formData.username || 'you'}</div>
+        </div>
+        <label className="caw-banner__btn">
+          <input id="wizard-artist-photo" type="file" accept="image/*" onChange={handleArtistPhotoChange}
+            aria-label={formData.artistPhotoPreview ? 'Change photo' : 'Add a photo'} />
+          <Camera size={15} aria-hidden="true" />{formData.artistPhotoPreview ? 'Change photo' : 'Add photo'}
+        </label>
+      </div>
+      {fileError('artistPhoto') || <div className="caw-note caw-under">A clear photo of you. JPG, PNG or WebP, up to {FILE_LIMITS.photo.sizeLabel}.</div>}
+
+      <div className="caw-sub" id="wizard-genre-label">Your main genre</div>
+      <div className="caw-note caw-sub-why">Decides which artist races you compete in.</div>
+      <div className="caw-tiles caw-tiles--3" role="radiogroup" aria-labelledby="wizard-genre-label">
+        {CANONICAL_GENRES.map((g) => {
+          const on = formData.genreId === GENRE_IDS[g];
+          return (
+            <button key={g} type="button" role="radio" aria-checked={on} className={`caw-tile caw-tile--center${on ? ' is-on' : ''}`}
+              onClick={() => updateForm('genreId', GENRE_IDS[g])}>
+              {cap(g)}
+            </button>
+          );
+        })}
+      </div>
+
+      <label className="caw-area-label" htmlFor="wizard-bio">
+        Bio <span className="caw-note">Optional · {formData.bio.length} / 500</span>
+      </label>
+      <textarea id="wizard-bio" className="caw-textarea caw-textarea--short" placeholder="Where you’re from, what you make, who you sound like…"
+        value={formData.bio} onChange={(e) => updateForm('bio', e.target.value)} maxLength={500} rows={3} />
+    </>
+  );
+
+  const renderSongUpload = () => (
+    <>
+      <Head title="Drop your" accent="debut." why="Your first song goes live with your account. Add more any time from your dashboard." />
+      <div className="caw-preview" aria-label="Preview: how your song will look on Unis">
+        <div className="caw-label-sm">Preview · how it’ll look on Unis</div>
+        <div className="caw-preview__row">
+          <span className="caw-preview__art">
+            {formData.songArtworkPreview ? <img src={formData.songArtworkPreview} alt="" /> : <Music size={22} aria-hidden="true" />}
+          </span>
+          <span className="caw-preview__text">
+            <b>{formData.songTitle.trim() || 'Your song title'}</b>
+            <span>{formData.username || 'you'}{genreName ? ` · ${cap(genreName)}` : ''}</span>
+          </span>
+          <span className="caw-preview__play" aria-hidden="true"><Play size={16} fill="currentColor" /></span>
+        </div>
+      </div>
+
+      <label className="caw-field caw-gap">
+        <span>Song title</span>
+        <input id="wizard-song-title" type="text" placeholder="Track name" value={formData.songTitle}
+          onChange={(e) => updateForm('songTitle', e.target.value)} />
+      </label>
+
+      <div className="caw-drops">
+        <label className={`caw-drop${formData.songFile ? ' is-set' : ''}${fileErrors.songFile ? ' is-bad' : ''}`}>
+          <input id="wizard-song-file" type="file" accept="audio/*" onChange={handleSongFileChange} aria-label="Audio file" />
+          <Music size={24} aria-hidden="true" />
+          {formData.songFile ? (
+            <>
+              <span className="caw-drop__name">{formData.songFileName}</span>
+              <span className="caw-note">{formatFileSize(formData.songFile?.size || 0)} · Change</span>
+            </>
+          ) : (
+            <><span>Add audio</span><span className="caw-note">MP3, WAV or FLAC</span></>
+          )}
+        </label>
+        <label className={`caw-drop caw-drop--art${formData.songArtworkPreview ? ' is-set' : ''}${fileErrors.songArtwork ? ' is-bad' : ''}`}>
+          <input id="wizard-song-artwork" type="file" accept="image/*" onChange={handleSongArtworkChange} aria-label="Cover art" />
+          {formData.songArtworkPreview ? (
+            <>
+              <img src={formData.songArtworkPreview} alt="Cover art preview" />
+              <span className="caw-drop__over">Cover art · Change</span>
+            </>
+          ) : (
+            <><Camera size={24} aria-hidden="true" /><span>Add cover art</span><span className="caw-note">Square image</span></>
+          )}
+        </label>
+      </div>
+      {fileError('songFile')}
+      {fileError('songArtwork')}
+      <div className="caw-note caw-under">Audio up to {FILE_LIMITS.audio.sizeLabel}. Cover: square, at least 500 × 500.</div>
+
+      <div className="caw-sdf">
+        <SoundDiscoveryFields idPrefix="caw-sdf" genreId={formData.genreId} value={songDiscovery} onChange={setSongDiscovery} />
+      </div>
+      {formData.songTitle.trim() && !isDiscoveryComplete(songDiscovery) && (
+        <div className="caw-note caw-under caw-sdf-missing">{discoveryProblem(songDiscovery)}</div>
+      )}
+
+      {showIsrc ? (
+        <label className="caw-field caw-gap">
+          <span>ISRC · optional</span>
+          <input id="wizard-isrc" type="text" value={songIsrc} placeholder="e.g. USRC17607839" maxLength={15}
+            onChange={(e) => setSongIsrc(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
+        </label>
+      ) : (
+        <button type="button" className="caw-link" onClick={() => setShowIsrc(true)}>Add an ISRC code (optional)</button>
+      )}
+
+      <div className="caw-rights">
+        <RightsConfirm
+          idPrefix="caw-rights"
+          checked={formData.songRightsConfirmed}
+          onChange={(value) => { updateForm('songRightsConfirmed', value); if (value) setShowSongRightsAlert(false); }}
+          showAlert={showSongRightsAlert}
+        />
+      </div>
+    </>
+  );
+
+  const renderSupportArtist = () => {
+    const nowArtist = artists.find((a) => a.userId === playingArtistId);
+    const nowSong = nowArtist ? previewSongs[nowArtist.userId] : null;
+    return (
+      <>
+        <Head title="Back an" accent="artist." why="Choose one artist to support. Tap a cover to hear their song first." />
+        <div className="caw-card caw-how">
+          <div className="caw-label-sm">How supporting works</div>
+          <div className="caw-how__row"><span aria-hidden="true"><Coins size={14} /></span><span>Every month, <b>15% of your slice</b> of the Community Share goes to them.</span></div>
+          <div className="caw-how__row"><span aria-hidden="true"><Heart size={14} /></span><span>It costs you nothing. <b>Your listening is the contribution.</b></span></div>
+          <div className="caw-how__row"><span aria-hidden="true"><Repeat size={14} /></span><span>Switch any time. A change lands on the <b>1st of the month</b>.</span></div>
+        </div>
+
+        <div className="caw-filters">
+          {[['all', 'All'], [JURISDICTION_IDS['uptown-harlem'], 'Uptown'], [JURISDICTION_IDS['downtown-harlem'], 'Downtown']].map(([id, label]) => (
+            <button key={label} type="button" className={`caw-filter${artistFilter === id ? ' is-on' : ''}`}
+              aria-pressed={artistFilter === id} onClick={() => setArtistFilter(id)}>
+              {label}
+            </button>
+          ))}
+          <label className="caw-search">
+            <Search size={14} aria-hidden="true" />
+            <input type="text" placeholder="Search artists" aria-label="Search artists" value={artistSearch}
+              onChange={(e) => setArtistSearch(e.target.value)} />
+          </label>
+        </div>
+
+        {artistsLoading ? (
+          <div className="caw-empty"><span className="caw-spin" aria-hidden="true" /><p>Loading artists…</p></div>
+        ) : filteredArtists.length === 0 ? (
+          <div className="caw-empty"><p>No artists match that.</p></div>
+        ) : (
+          <ul className="caw-artists">
+            {filteredArtists.map((artist) => {
+              const sel = formData.supportedArtistId === artist.userId;
+              const playing = playingArtistId === artist.userId && !previewPaused;
+              const song = previewSongs[artist.userId];
+              const cover = song?.artworkUrl || artist.photoUrl;
+              const pick = () => { updateForm('supportedArtistId', artist.userId); updateForm('supportedArtistName', artist.username); };
+              return (
+                <li key={artist.userId} className={`caw-artist${sel ? ' is-on' : ''}${playingArtistId === artist.userId ? ' is-now' : ''}`}>
+                  <button
+                    type="button"
+                    className="caw-artist__cover"
+                    onClick={() => playArtistPreview(artist)}
+                    disabled={!artist.defaultSongId}
+                    aria-label={!artist.defaultSongId ? `${artist.username} has no song yet` : `${playing ? 'Pause' : 'Play'} ${artist.username}’s song`}
+                  >
+                    {cover ? <img src={buildUrl(cover)} alt="" /> : <span className="caw-artist__initial">{artist.username?.charAt(0).toUpperCase()}</span>}
+                    {artist.defaultSongId && (
+                      <span className="caw-artist__play" aria-hidden="true">
+                        {playing ? <span className="caw-eq"><i /><i /><i /></span> : <Play size={12} fill="currentColor" />}
+                      </span>
+                    )}
+                  </button>
+                  <button type="button" className="caw-artist__pick" onClick={pick} aria-pressed={sel}
+                    aria-label={`${sel ? 'Supporting' : 'Support'} ${artist.username}`}>
+                    <span className="caw-artist__text">
+                      <b>{artist.username}</b>
+                      <span>
+                        {song?.title ? `${song.title} · ` : ''}
+                        {artist.jurisdiction?.name || 'Harlem'}
+                        {!artist.defaultSongId ? ' · No song yet' : ''}
+                      </span>
+                    </span>
+                    <span className="caw-artist__tick" aria-hidden="true">{sel && <Check size={14} strokeWidth={3.2} />}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <audio
+          ref={audioRef}
+          onTimeUpdate={handlePreviewTime}
+          onEnded={handlePreviewEnded}
+          onPause={() => setPreviewPaused(true)}
+          onPlay={() => setPreviewPaused(false)}
+        />
+
+        {nowArtist && (
+          <div className="caw-now" role="region" aria-label="Now previewing">
+            <span className="caw-now__art">
+              {(nowSong?.artworkUrl || nowArtist.photoUrl) && <img src={buildUrl(nowSong?.artworkUrl || nowArtist.photoUrl)} alt="" />}
+            </span>
+            <span className="caw-now__text">
+              <span className="caw-label-sm">Now previewing</span>
+              <b>{nowSong?.title ? `${nowSong.title} · ` : ''}{nowArtist.username}</b>
+            </span>
+            <button type="button" className="caw-now__pp" onClick={() => playArtistPreview(nowArtist)}
+              aria-label={previewPaused ? 'Play preview' : 'Pause preview'}>
+              {previewPaused ? <Play size={14} fill="currentColor" aria-hidden="true" /> : <Pause size={14} fill="currentColor" aria-hidden="true" />}
+            </button>
+            {formData.supportedArtistId !== nowArtist.userId && (
+              <button type="button" className="caw-now__choose"
+                onClick={() => { updateForm('supportedArtistId', nowArtist.userId); updateForm('supportedArtistName', nowArtist.username); }}>
+                Choose
+              </button>
             )}
-          </>
-        );
-      
-      default:
-        return null;
+            <span className="caw-now__bar" aria-hidden="true"><span style={{ width: `${audioProgress}%` }} /></span>
+          </div>
+        )}
+      </>
+    );
+  };
+
+  const renderReview = () => {
+    const photo = isArtist ? formData.artistPhotoPreview : formData.listenerPhotoPreview;
+    const d = isArtist ? describeDiscovery(songDiscovery, taxonomy) : null;
+    const Row = ({ label, children, edit, editLabel }) => (
+      <div className="caw-row">
+        <span className="caw-row__label">{label}</span>
+        <span className="caw-row__value">{children}</span>
+        <button type="button" className="caw-row__edit" onClick={() => goToStep(edit)} aria-label={`Edit ${editLabel || label.toLowerCase()}`}>Edit</button>
+      </div>
+    );
+    return (
+      <>
+        <Head title="Ready to" accent="join." why="This is how you’ll appear. Tap Edit to change anything." />
+        <div className="caw-passport">
+          <div className="caw-passport__top">
+            <span className="caw-passport__photo">{photo ? <img src={photo} alt="" /> : (formData.username || '?').charAt(0).toUpperCase()}</span>
+            <div>
+              <div className="caw-passport__name">@{formData.username}</div>
+              <div className="caw-note">{isArtist ? 'Artist' : 'Listener'} · {formData.jurisdictionName}</div>
+            </div>
+          </div>
+          {formData.bio.trim() && <p className="caw-passport__bio">{formData.bio.trim()}</p>}
+          <div className="caw-passport__support">
+            <span className="caw-label-sm">Supporting</span>
+            <b>{formData.supportedArtistName}</b>
+          </div>
+        </div>
+
+        <div className="caw-rows">
+          <Row label="Email" edit="basicInfo">{formData.email}</Row>
+          <Row label="Birthday" edit="basicInfo">Private{age !== null && age < 18 ? ' · explicit songs hidden' : ''}</Row>
+          <Row label="Color" edit="role"><i className="caw-row__dot" />{THEME_OPTIONS.find((t) => t.id === theme)?.label}</Row>
+          {isArtist && <Row label="Debut" edit="songUpload" editLabel="debut track">{formData.songTitle} · {cap(genreName)}</Row>}
+          {isArtist && d && <Row label="Sound" edit="songUpload" editLabel="sound and discovery">{[d.subgenres, d.moods, d.language].filter(Boolean).join(' · ')}</Row>}
+        </div>
+
+        <label className="caw-agree">
+          <input type="checkbox" checked={formData.agreedToTerms} onChange={(e) => updateForm('agreedToTerms', e.target.checked)} />
+          <span>
+            I agree to the Terms of Service and <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.{' '}
+            <a href="/terms" target="_blank" rel="noopener noreferrer">Read the Terms</a>
+            <span className="caw-note"> 13+, one account per person, no hate speech or stolen music, and your area is permanent.</span>
+          </span>
+        </label>
+
+        {isArtist && (
+          <div className="caw-card caw-agreement">
+            <div className="caw-card__title">Artist Upload Agreement</div>
+            <ol>
+              <li>You control every song you upload: no publisher or publishing administrator, no SESAC or GMR writer, no covers, no uncleared samples.</li>
+              <li>You grant Unis a non-exclusive license to both the recording and the song itself.</li>
+              <li>You’ll receive 60% of net revenue from audio ads on your songs (coming soon), as set out in the Terms.</li>
+              <li>Terminable with 30 days notice.</li>
+            </ol>
+            <label className="caw-agree caw-agree--flat">
+              <input type="checkbox" checked={formData.agreedToArtistTerms} onChange={(e) => updateForm('agreedToArtistTerms', e.target.checked)} />
+              <span>I agree to the Artist Upload Agreement</span>
+            </label>
+          </div>
+        )}
+      </>
+    );
+  };
+
+  const renderDone = () => (
+    <div className="caw-done">
+      <div className="caw-done__mark" role="img" aria-label="Email sent">
+        <span className="caw-done__ring caw-done__ring--a" /><span className="caw-done__ring caw-done__ring--b" />
+        <span className="caw-done__icon"><Mail size={56} strokeWidth={1.6} aria-hidden="true" /></span>
+        <span className={`caw-done__badge${partialSuccess ? ' is-warn' : ''}`}>{partialSuccess ? <AlertCircle size={18} /> : <Check size={18} strokeWidth={3} />}</span>
+      </div>
+      <div className="caw-kicker">Account created</div>
+      {partialSuccess ? (
+        <>
+          <h2 className="caw-title caw-title--center">You’re in. <em>One thing</em> to finish.</h2>
+          {error && <p className="caw-why caw-center">{error}</p>}
+        </>
+      ) : (
+        <>
+          <h2 className="caw-title caw-title--center">Check your <em>email.</em></h2>
+          <p className="caw-why caw-center">
+            Welcome to Unis, @{formData.username}. One last tap and you’re in.
+            {isArtist && (prelaunch ? ' Your debut track is attached and goes live when Unis opens.' : ' Your debut track is attached and goes live once you verify.')}
+          </p>
+        </>
+      )}
+      <div className="caw-chip caw-chip--lg">{verificationEmail}</div>
+      <ol className="caw-next">
+        <li><b>1</b>Open the email from Unis</li>
+        <li><b>2</b>Tap the link to confirm it’s you</li>
+        <li><b>3</b>{prelaunch ? 'We’ll email you the moment Unis opens' : partialSuccess ? 'Log in and add your track from your dashboard' : 'Come back and log in'}</li>
+      </ol>
+      <div className="caw-note caw-center">Nothing yet? Give it a minute and check your spam folder.</div>
+    </div>
+  );
+
+  const renderStepContent = () => {
+    switch (currentStepData?.id) {
+      case 'welcome': return renderWelcome();
+      case 'basicInfo': return renderBasicInfo();
+      case 'location': return renderLocation();
+      case 'role': return renderRole();
+      case 'listenerProfile': return renderListenerProfile();
+      case 'artistProfile': return renderArtistProfile();
+      case 'songUpload': return renderSongUpload();
+      case 'supportArtist': return renderSupportArtist();
+      case 'review': return renderReview();
+      default: return null;
     }
   };
-  
+
+  // The main button's words follow the step.
+  const isLast = currentStep === totalSteps;
+  let ctaLabel = 'Continue';
+  if (currentStepData?.id === 'location') ctaLabel = 'This is home';
+  else if (currentStepData?.id === 'role') ctaLabel = isArtist ? 'Continue as an artist' : formData.role ? 'Continue as a listener' : 'Continue';
+  else if (currentStepData?.id === 'supportArtist') ctaLabel = formData.supportedArtistId ? `Support ${formData.supportedArtistName}` : 'Choose an artist to continue';
+  else if (isLast) ctaLabel = loading ? (SUBMIT_PHASE_MESSAGES[submitPhase] || 'Creating…') : 'Create my account';
+
+  // While creating: each phase with its state.
+  const phases = [
+    ...((isArtist ? formData.artistPhotoFile : formData.listenerPhotoFile) ? [['uploading-photo', 'Photo uploaded', 'Uploading your photo…']] : []),
+    ['creating-account', 'Account created', 'Creating your account…'],
+    ...(isArtist && formData.songFile ? [['uploading-song', 'Debut track uploaded', 'Uploading your debut track…']] : []),
+  ];
+  const phaseIndex = phases.findIndex(([key]) => key === submitPhase);
 
   // ============================================
   // Main render
   // ============================================
 
   return (
-    <div className="wizard-overlay">
+    <div className="caw-overlay">
       <div
-        className="wizard-container"
-        ref={modalRef}                 /* ★ a11y: focus trap / restore target */
-        role="dialog"                  /* ★ a11y: announce as a dialog */
-        aria-modal="true"              /* ★ a11y: content behind is inert */
-        aria-labelledby={titleId}      /* ★ a11y: names the dialog */
-        tabIndex={-1}                  /* ★ a11y: container can receive focus as a fallback */
+        className={`caw${isWide ? ' is-wide' : ''}${done ? ' is-done' : ''}`}
+        data-theme={theme}
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
       >
-      {/* ★ a11y: visually-hidden accessible name; updates with the active step */}
-      <h2
-        id={titleId}
-        style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}
-      >
-        Account sign-up wizard — {currentStepData?.title || 'Welcome'} step
-      </h2>
-      <button className="wizard-close" onClick={onClose} aria-label="Close">{/* ★ uses existing .wizard-close + Lucide X */}
-        <X size={10} />
-      </button>
+        <h2 id={titleId} className="caw-sr">
+          {done ? 'Sign-up finished' : `Sign up for Unis, step ${currentStep} of ${totalSteps}: ${currentStepData?.title}`}
+        </h2>
+        <div className="caw-aura" aria-hidden="true" />
 
-      {showHarlemCheck && (
-        <HarlemCheckSheet
-          areaName={formData.jurisdictionName || 'Harlem'}
-          referrerName={formData.referrerUsername}
-          referralCode={cleanReferral(formData.referralCode)}
-          onConfirm={confirmHome}
-          onChangeArea={() => setShowHarlemCheck(false)}
-          onVisitor={goToVisitorSignup}
-        />
-      )}
-      
-        <div className="wizard-illustration">{/* ★ fixed brand backdrop, no data-step */}
-          <div className="wizard-step-icon">
-            <StepIcon size={40} strokeWidth={1.5} />
+        {showHarlemCheck && (
+          <HarlemCheckSheet
+            areaName={formData.jurisdictionName || 'Harlem'}
+            referrerName={formData.referrerUsername}
+            referralCode={cleanReferral(formData.referralCode)}
+            onConfirm={confirmHome}
+            onChangeArea={() => setShowHarlemCheck(false)}
+            onVisitor={goToVisitorSignup}
+          />
+        )}
+
+        {isWide && (
+          <aside className="caw-aside">
+            <img className="caw-logo" src={logo} alt="Unis" />
+            <div className="caw-aside__title">Join <em>Unis.</em></div>
+            <p className="caw-why">
+              {formData.referrerUsername && validation.referralCode.valid ? `Invited by @${formData.referrerUsername} · ` : ''}about 3 minutes
+            </p>
+            <nav aria-label="Sign-up steps">
+              <ol className="caw-steps">
+                {steps.map((st, i) => {
+                  const state = done || i + 1 < currentStep ? 'done' : i + 1 === currentStep ? 'now' : '';
+                  return (
+                    <li key={st.id} className={`caw-steps__item${state ? ` is-${state}` : ''}`} aria-current={state === 'now' ? 'step' : undefined}>
+                      <b>{state === 'done' ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : i + 1}</b>{st.title}
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+            <a className="caw-aside__help" href="/help" target="_blank" rel="noopener noreferrer">Questions? Visit the help center</a>
+          </aside>
+        )}
+
+        <div className="caw-main">
+          <div className="caw-top">
+            {!isWide && currentStep > 1 && !done && !loading ? (
+              <button type="button" className="caw-icon" onClick={goBack} aria-label="Back"><ChevronLeft size={20} /></button>
+            ) : null}
+            {!isWide && !done ? (
+              <div
+                className="caw-seg"
+                role="progressbar"
+                aria-valuenow={currentStep}
+                aria-valuemin={1}
+                aria-valuemax={totalSteps}
+                aria-label={`Step ${currentStep} of ${totalSteps}: ${currentStepData?.title || ''}`}
+              >
+                {steps.map((st, i) => <i key={st.id} className={i + 1 <= currentStep ? 'is-on' : ''} />)}
+              </div>
+            ) : <span className="caw-top__fill" />}
+            <button type="button" className="caw-icon" onClick={onClose} aria-label="Close sign-up"><X size={19} /></button>
           </div>
-        </div>        
-        <div className="wizard-content" ref={contentRef} onScroll={updateScrollCue}>
-          <div
-            className="wizard-progress"
-            role="progressbar"               /* ★ a11y */
-            aria-valuenow={currentStep}
-            aria-valuemin={1}
-            aria-valuemax={totalSteps}
-            aria-label={`Step ${currentStep} of ${totalSteps}: ${currentStepData?.title || ''}`}
-          >
-            {steps.map((step, index) => (
-              <div key={step.id} className={`progress-step ${index + 1 < currentStep ? 'completed' : index + 1 === currentStep ? 'active' : ''}`} />
-            ))}
-            <span className="progress-text">{currentStep} of {totalSteps}</span>
-          </div>
-          
-          {error && !partialSuccess && (
-            <div className="wizard-alert alert-error" role="alert">{/* ★ a11y: announce errors */}
-              <AlertCircle size={20} />
-              <div className="alert-content">
-                <div className="alert-title">Oops!</div>
-                <div className="alert-message">{error}</div>
+
+          <div className="caw-scroll" ref={contentRef}>
+            <div className="caw-col">
+              {error && !partialSuccess && !done && (
+                <div className="caw-alert" role="alert">
+                  <AlertCircle size={18} aria-hidden="true" />
+                  <span>{error}</span>
+                </div>
+              )}
+              <div className={`caw-step caw-step--${stepDirection}`} key={done ? 'done' : currentStep}>
+                {done ? renderDone() : renderStepContent()}
               </div>
             </div>
-          )}
-          
-          <div className="step-wrapper" key={currentStep} style={{ animation: `${stepDirection === 'forward' ? 'slideInRight' : 'slideInLeft'} 0.3s ease-out` }}>
-            {renderStepContent()}
           </div>
 
-          {/* ★ Scroll cue — fades out automatically at the bottom */}
-          <div className={`scroll-cue ${showScrollCue ? 'visible' : ''}`}>
-            <span className="scroll-cue-pill">
-              More below
-              <span className="chev"><ChevronDown size={14} /></span>
-            </span>
-          </div>
-
-        </div>
-        
-        {!success && !partialSuccess && (
-          <div className="wizard-navigation">
-            {currentStep > 1 && !loading && (
-              <button className="btn btn-secondary" onClick={goBack}>
-                <ChevronLeft size={20} />Back
-              </button>
-            )}
-            
-            {/* Submit phase progress indicator */}
-            {renderSubmitProgress()}
-            
-            {currentStep < totalSteps ? (
-              <button className="btn btn-primary" onClick={goNext} disabled={!canProceed()}>
-                Continue<ChevronRight size={20} />
-              </button>
-            ) : (
-              <button className={`btn btn-primary ${loading ? 'loading' : ''}`} onClick={handleSubmit} disabled={!canProceed() || loading}>
-                {loading 
-                  ? (SUBMIT_PHASE_MESSAGES[submitPhase] || 'Creating…')
-                  : 'Create Account'
-                }
-                {!loading && <Sparkles size={20} />}
-              </button>
-            )}
-
-            {/* Error echo near submit button so user doesn't miss it */}
-            {error && !loading && currentStepData?.id === 'review' && (
-              <div className="wizard-alert alert-error" style={{ marginTop: 8, width: '100%' }}>
-                <AlertCircle size={16} />
-                <div className="alert-content">
-                  <div className="alert-message" style={{ fontSize: 13 }}>{error}</div>
+          <div className="caw-foot">
+            <div className="caw-col">
+              {loading && submitPhase && (
+                <div className="caw-phases" role="status" aria-live="polite">
+                  {phases.map(([key, doneLabel, nowLabel], i) => (
+                    <div key={key} className={`caw-phase${i < phaseIndex ? ' is-done' : i === phaseIndex ? ' is-now' : ''}`}>
+                      <span className="caw-phase__dot" aria-hidden="true">{i < phaseIndex && <Check size={12} strokeWidth={3} />}</span>
+                      {i < phaseIndex ? doneLabel : nowLabel}
+                    </div>
+                  ))}
+                  <div className="caw-note">Please keep this window open.</div>
                 </div>
-              </div>
-            )}
+              )}
+              {done ? (
+                <button type="button" className="caw-cta" data-testid="caw-next"
+                  onClick={prelaunch ? finishPrelaunch : () => { onClose(); navigate('/login'); }}>
+                  {prelaunch ? 'Done' : 'Go to login'}
+                </button>
+              ) : (
+                <div className="caw-foot__row">
+                  {isWide && currentStep > 1 && !loading && (
+                    <button type="button" className="caw-btn caw-btn--ghost caw-back" onClick={goBack}>Back</button>
+                  )}
+                  <button
+                    type="button"
+                    className={`caw-cta${loading ? ' is-loading' : ''}`}
+                    data-testid="caw-next"
+                    onClick={isLast ? handleSubmit : goNext}
+                    disabled={!canProceed() || loading}
+                  >
+                    {ctaLabel}
+                  </button>
+                </div>
+              )}
+              {currentStep === 1 && !done && <div className="caw-note caw-center caw-under">About 3 minutes · {totalSteps} short steps</div>}
+              {error && !loading && isLast && !done && (
+                <div className="caw-alert caw-alert--sm"><AlertCircle size={16} aria-hidden="true" /><span>{error}</span></div>
+              )}
+            </div>
           </div>
-        )}
-      </div>
-      
-      {(success || partialSuccess) && (
-        <div className="confetti-container">
-          {[...Array(50)].map((_, i) => <div key={i} className="confetti-piece" />)}
         </div>
-      )}
+      </div>
     </div>
   );
 };

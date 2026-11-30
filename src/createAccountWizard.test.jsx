@@ -4,11 +4,11 @@
 // codebase and the registration entry point for every user.
 //
 // Scope covered:
-//   - Step configuration (listener vs artist path; 8 steps each)
+//   - Step configuration (listener path 7 steps, artist path 8)
 //   - Per-step field validation (canProceed gate) for BOTH role branches
 //   - Debounced validators (referral, username, email)
-//   - Password strength + confirmation
-//   - Date-of-birth age math (13+ gate, 18+ explicit content flag)
+//   - Password strength + Show (no confirm field since the Nov 2026 redesign)
+//   - Birthday boxes (Month / Day / Year), 13+ gate, under-18 explicit flag
 //   - File validation (size, type, extension, error display) for photo,
 //     artist photo, audio, and artwork inputs
 //   - Location detection via Nominatim (Harlem bounds, dividing line,
@@ -45,6 +45,10 @@ import cacheService from './services/cacheService';
 import CreateAccountWizard from './createAccountWizard';
 
 const API = 'http://localhost:8080/api';
+
+// The main button changes its words by step (Continue, This is home,
+// Support <name>, Create my account…), so tests find it by its test id.
+const nextBtn = () => screen.getByTestId('caw-next');
 
 // ─── Mock navigate so we can assert redirect behavior ───
 const mockNavigate = vi.fn();
@@ -98,23 +102,26 @@ describe('CreateAccountWizard', () => {
     );
     await user.type(screen.getByPlaceholderText(/HARLEM-JOHN/i), 'GOODCODE');
     await waitFor(
-      () => expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled(),
+      () => expect(nextBtn()).toBeEnabled(),
       { timeout: 2000 }
     );
-    await user.click(screen.getByRole('button', { name: /continue/i }));
-    await screen.findByText(/Create Your Account/i);
+    await user.click(nextBtn());
+    await screen.findByText(/Claim your/i);
   }
 
   // Fill the basicInfo fields with valid values; leaves you ON basicInfo.
   async function fillBasicInfo(user, { username = 'testuser', email = 'new@test.com' } = {}) {
-    await user.type(screen.getByPlaceholderText(/unique username/i), username);
-    await user.type(screen.getByPlaceholderText(/your@email/i), email);
+    await user.type(screen.getByPlaceholderText(/yourname/i), username);
+    await user.type(screen.getByPlaceholderText(/you@email/i), email);
     await user.type(screen.getByPlaceholderText(/At least 8 characters/i), 'Strong123');
-    await user.type(screen.getByPlaceholderText(/Re-enter password/i), 'Strong123');
-    const dob = new Date();
-    dob.setFullYear(dob.getFullYear() - 25);
-    const dobInput = document.querySelector('input[type="date"]');
-    await user.type(dobInput, dob.toISOString().split('T')[0]);
+    await fillBirthday(user, new Date().getFullYear() - 25);
+  }
+
+  // The three birthday boxes (Month select, Day, Year).
+  async function fillBirthday(user, year, month = '1', day = '1') {
+    await user.selectOptions(screen.getByLabelText('Month'), month);
+    await user.type(screen.getByLabelText('Day'), day);
+    await user.type(screen.getByLabelText('Year'), String(year));
   }
 
   // Welcome -> basicInfo -> location -> role (stops on role step).
@@ -123,23 +130,23 @@ describe('CreateAccountWizard', () => {
     await fillBasicInfo(user);
 
     await waitFor(
-      () => expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled(),
+      () => expect(nextBtn()).toBeEnabled(),
       { timeout: 3000 }
     );
-    await user.click(screen.getByRole('button', { name: /continue/i }));
+    await user.click(nextBtn());
 
     // Location: manual select
-    await screen.findByText(/Where Are You From/i);
-    await user.selectOptions(screen.getByRole('combobox'), 'Uptown Harlem');
+    await screen.findByText(/Where.s/i);
+    await user.click(screen.getByRole('radio', { name: /^Uptown Harlem/ }));
     await waitFor(
-      () => expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled(),
+      () => expect(nextBtn()).toBeEnabled(),
       { timeout: 2000 }
     );
-    await user.click(screen.getByRole('button', { name: /continue/i }));
+    await user.click(nextBtn());
 
     // Leaving "Your Hood" asks one honest question first (HarlemCheckSheet).
     await passHarlemCheck(user, 'Uptown Harlem');
-    await screen.findByText(/How Will You Use Unis/i);
+    await screen.findByText(/Listen or/i);
   }
 
   async function passHarlemCheck(user, area) {
@@ -162,19 +169,20 @@ describe('CreateAccountWizard', () => {
     it('starts on the welcome step', () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       expect(screen.getByPlaceholderText(/HARLEM-JOHN/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled();
+      expect(nextBtn()).toBeDisabled();
     });
 
-    it('shows correct step progress (1 of N)', () => {
+    it('shows correct step progress (1 of 7 before a role is picked)', () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
-      expect(screen.getByText(/1 of 8/)).toBeInTheDocument();
+      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '7');
+      expect(screen.getByText(/Step 1 of 7/)).toBeInTheDocument();
     });
 
     it('close button calls onClose', async () => {
       const onClose = vi.fn();
       renderWithProviders(<CreateAccountWizard show={true} onClose={onClose} />);
       const user = userEvent.setup();
-      await user.click(screen.getByRole('button', { name: /close/i }));
+      await user.click(screen.getByRole('button', { name: /close sign-up/i }));
       expect(onClose).toHaveBeenCalled();
     });
   });
@@ -185,7 +193,7 @@ describe('CreateAccountWizard', () => {
   describe('welcome step — referral code', () => {
     it('Continue is disabled until referral code validates', async () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
-      expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled();
+      expect(nextBtn()).toBeDisabled();
     });
 
     it('calls the validate-referral endpoint and enables Continue on success', async () => {
@@ -204,7 +212,7 @@ describe('CreateAccountWizard', () => {
         { timeout: 2000 }
       );
 
-      expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled();
+      expect(nextBtn()).toBeEnabled();
     });
 
     it('shows invalid-code error when the API returns valid=false', async () => {
@@ -219,10 +227,10 @@ describe('CreateAccountWizard', () => {
       await user.type(screen.getByPlaceholderText(/HARLEM-JOHN/i), 'BADCODE');
 
       await waitFor(
-        () => expect(screen.getByText(/Invalid referral code/i)).toBeInTheDocument(),
+        () => expect(screen.getByText(/doesn.t match anyone/i)).toBeInTheDocument(),
         { timeout: 2000 }
       );
-      expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled();
+      expect(nextBtn()).toBeDisabled();
     });
 
     it('no longer accepts the retired UNIS-LAUNCH-2024 code when the endpoint throws', async () => {
@@ -237,14 +245,14 @@ describe('CreateAccountWizard', () => {
       await user.type(screen.getByPlaceholderText(/HARLEM-JOHN/i), 'UNIS-LAUNCH-2024');
 
       await waitFor(
-        () => expect(screen.getByText(/Could not verify code/i)).toBeInTheDocument(),
+        () => expect(screen.getByText(/couldn.t check that code/i)).toBeInTheDocument(),
         { timeout: 2000 }
       );
       expect(screen.queryByText(/Welcome early adopter/i)).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled();
+      expect(nextBtn()).toBeDisabled();
     });
 
-    it('shows "Could not verify code" when endpoint throws', async () => {
+    it('shows "couldn’t check that code" when endpoint throws', async () => {
       server.use(
         http.get(`${API}/v1/users/validate-referral/:code`, () =>
           HttpResponse.error()
@@ -256,17 +264,17 @@ describe('CreateAccountWizard', () => {
       await user.type(screen.getByPlaceholderText(/HARLEM-JOHN/i), 'SOMECODE');
 
       await waitFor(
-        () => expect(screen.getByText(/Could not verify code/i)).toBeInTheDocument(),
+        () => expect(screen.getByText(/couldn.t check that code/i)).toBeInTheDocument(),
         { timeout: 2000 }
       );
-      expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled();
+      expect(nextBtn()).toBeDisabled();
     });
 
     it('sends people from outside Harlem to the visitor sign-up', async () => {
       const onClose = vi.fn();
       renderWithProviders(<CreateAccountWizard show={true} onClose={onClose} />);
       const user = userEvent.setup();
-      await user.click(screen.getByRole('button', { name: /not from harlem\? use unis as a visitor/i }));
+      await user.click(screen.getByRole('button', { name: /not from harlem\? join as a visitor/i }));
       expect(onClose).toHaveBeenCalled();
       expect(mockNavigate).toHaveBeenCalledWith('/waitlist/join');
     });
@@ -276,7 +284,7 @@ describe('CreateAccountWizard', () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={onClose} />);
       const user = userEvent.setup();
       await user.type(screen.getByPlaceholderText(/HARLEM-JOHN/i), 'goodcode');
-      await user.click(screen.getByRole('button', { name: /not from harlem\? use unis as a visitor/i }));
+      await user.click(screen.getByRole('button', { name: /not from harlem\? join as a visitor/i }));
       expect(mockNavigate).toHaveBeenCalledWith('/waitlist/join?ref=GOODCODE');
     });
   });
@@ -290,7 +298,7 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToBasicInfo(user);
 
-      const usernameInput = screen.getByPlaceholderText(/unique username/i);
+      const usernameInput = screen.getByPlaceholderText(/yourname/i);
       await user.type(usernameInput, 'Bad User!@#');
       // lowercased + stripped of non [a-z0-9_]
       expect(usernameInput).toHaveValue('baduser');
@@ -301,9 +309,9 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToBasicInfo(user);
 
-      await user.type(screen.getByPlaceholderText(/unique username/i), 'freshname');
+      await user.type(screen.getByPlaceholderText(/yourname/i), 'freshname');
       await waitFor(
-        () => expect(screen.getByText(/Username available/i)).toBeInTheDocument(),
+        () => expect(screen.getByText('Yours')).toBeInTheDocument(),
         { timeout: 2000 }
       );
     });
@@ -318,9 +326,9 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToBasicInfo(user);
 
-      await user.type(screen.getByPlaceholderText(/unique username/i), 'takenname');
+      await user.type(screen.getByPlaceholderText(/yourname/i), 'takenname');
       await waitFor(
-        () => expect(screen.getByText(/Username taken/i)).toBeInTheDocument(),
+        () => expect(screen.getByText(/@takenname is taken/i)).toBeInTheDocument(),
         { timeout: 2000 }
       );
     });
@@ -335,9 +343,9 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToBasicInfo(user);
 
-      await user.type(screen.getByPlaceholderText(/your@email/i), 'dupe@test.com');
+      await user.type(screen.getByPlaceholderText(/you@email/i), 'dupe@test.com');
       await waitFor(
-        () => expect(screen.getByText(/Email already registered/i)).toBeInTheDocument(),
+        () => expect(screen.getByText(/already has a Unis account/i)).toBeInTheDocument(),
         { timeout: 2000 }
       );
     });
@@ -347,7 +355,7 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToBasicInfo(user);
 
-      await user.type(screen.getByPlaceholderText(/your@email/i), 'not-an-email');
+      await user.type(screen.getByPlaceholderText(/you@email/i), 'not-an-email');
       await waitFor(
         () => expect(screen.getByText(/enter a valid email/i)).toBeInTheDocument(),
         { timeout: 2000 }
@@ -360,7 +368,7 @@ describe('CreateAccountWizard', () => {
       await advanceToBasicInfo(user);
 
       await user.type(screen.getByPlaceholderText(/At least 8 characters/i), 'short');
-      expect(screen.getByText(/At least 8 characters required/i)).toBeInTheDocument();
+      expect(screen.getByText(/^At least 8 characters$/)).toBeInTheDocument();
     });
 
     it('shows "Strong password" when password meets all rules', async () => {
@@ -369,7 +377,7 @@ describe('CreateAccountWizard', () => {
       await advanceToBasicInfo(user);
 
       await user.type(screen.getByPlaceholderText(/At least 8 characters/i), 'Strong123');
-      expect(screen.getByText(/Strong password/i)).toBeInTheDocument();
+      expect(screen.getByText(/^Strong$/)).toBeInTheDocument();
     });
 
     it('suggests adding character classes for a weak-but-long password', async () => {
@@ -378,17 +386,22 @@ describe('CreateAccountWizard', () => {
       await advanceToBasicInfo(user);
 
       await user.type(screen.getByPlaceholderText(/At least 8 characters/i), 'alllowercase');
-      expect(screen.getByText(/Add uppercase, lowercase, and numbers/i)).toBeInTheDocument();
+      expect(screen.getByText(/Add upper and lower case letters and a number/i)).toBeInTheDocument();
     });
 
-    it('shows mismatch when confirm password does not match', async () => {
+    it('has no confirm field; Show reveals the password and Hide masks it again', async () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await advanceToBasicInfo(user);
 
-      await user.type(screen.getByPlaceholderText(/At least 8 characters/i), 'Strong123');
-      await user.type(screen.getByPlaceholderText(/Re-enter password/i), 'Different123');
-      expect(screen.getByText(/Passwords do not match/i)).toBeInTheDocument();
+      expect(screen.queryByPlaceholderText(/Re-enter password/i)).not.toBeInTheDocument();
+      const pw = screen.getByPlaceholderText(/At least 8 characters/i);
+      await user.type(pw, 'Strong123');
+      expect(pw).toHaveAttribute('type', 'password');
+      await user.click(screen.getByRole('button', { name: 'Show password' }));
+      expect(pw).toHaveAttribute('type', 'text');
+      await user.click(screen.getByRole('button', { name: 'Hide password' }));
+      expect(pw).toHaveAttribute('type', 'password');
     });
 
     it('rejects users under 13', async () => {
@@ -396,11 +409,8 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToBasicInfo(user);
 
-      const dob = new Date();
-      dob.setFullYear(dob.getFullYear() - 10);
-      const dobInput = document.querySelector('input[type="date"]');
-      await user.type(dobInput, dob.toISOString().split('T')[0]);
-      expect(screen.getByText(/at least 13 years old/i)).toBeInTheDocument();
+      await fillBirthday(user, new Date().getFullYear() - 10);
+      expect(screen.getByText(/13 or older to join Unis/i)).toBeInTheDocument();
     });
 
     it('shows minor warning for ages 13-17', async () => {
@@ -408,11 +418,17 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToBasicInfo(user);
 
-      const dob = new Date();
-      dob.setFullYear(dob.getFullYear() - 15);
-      const dobInput = document.querySelector('input[type="date"]');
-      await user.type(dobInput, dob.toISOString().split('T')[0]);
-      expect(screen.getByText(/Under 18.*explicit content will be disabled/i)).toBeInTheDocument();
+      await fillBirthday(user, new Date().getFullYear() - 15);
+      expect(screen.getByText(/under 18, so explicit songs are hidden/i)).toBeInTheDocument();
+    });
+
+    it('says when the birthday is not a real date', async () => {
+      renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
+      const user = userEvent.setup();
+      await advanceToBasicInfo(user);
+
+      await fillBirthday(user, 1999, '2', '30');
+      expect(screen.getByText(/isn.t a real date/i)).toBeInTheDocument();
     });
   });
 
@@ -426,11 +442,11 @@ describe('CreateAccountWizard', () => {
       await advanceToBasicInfo(user);
       await fillBasicInfo(user);
       await waitFor(
-        () => expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled(),
+        () => expect(nextBtn()).toBeEnabled(),
         { timeout: 3000 }
       );
-      await user.click(screen.getByRole('button', { name: /continue/i }));
-      await screen.findByText(/Where Are You From/i);
+      await user.click(nextBtn());
+      await screen.findByText(/Where.s/i);
     }
 
     const homeArea = (reply) => server.use(
@@ -439,7 +455,7 @@ describe('CreateAccountWizard', () => {
 
     async function lookUp(user, address) {
       await user.type(screen.getByPlaceholderText(/125th St/i), address);
-      await user.click(screen.getByRole('button', { name: /Find My Jurisdiction/i }));
+      await user.click(screen.getByRole('button', { name: /^Find$/ }));
     }
 
     it.each([
@@ -451,7 +467,8 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await gotoLocation(user);
       await lookUp(user, '125 W 125th St');
-      expect(await screen.findByText(`Found: ${areaName}`)).toBeInTheDocument();
+      expect(await screen.findByRole('img', { name: new RegExp(`${areaName} highlighted`) })).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: new RegExp(`^${areaName}`) })).toHaveAttribute('aria-checked', 'true');
     });
 
     it('an address outside Harlem offers the visitor sign-up, and "Try again" dismisses it', async () => {
@@ -490,25 +507,25 @@ describe('CreateAccountWizard', () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await gotoLocation(user);
-      await user.selectOptions(screen.getByRole('combobox'), 'Downtown Harlem');
-      await user.click(screen.getByRole('button', { name: /continue/i }));
+      await user.click(screen.getByRole('radio', { name: /^Downtown Harlem/ }));
+      await user.click(nextBtn());
 
       await screen.findByRole('heading', { name: /Do you live in Downtown Harlem/i });
       expect(screen.getByRole('button', { name: 'Yes, I live here' })).toBeDisabled();
       await user.click(screen.getByRole('checkbox', { name: 'I live in Downtown Harlem' }));
       await user.click(screen.getByRole('button', { name: 'Yes, I live here' }));
-      expect(await screen.findByText(/How Will You Use Unis/i)).toBeInTheDocument();
+      expect(await screen.findByText(/Listen or/i)).toBeInTheDocument();
     });
 
     it('"Change area" goes back to the area without moving on', async () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await gotoLocation(user);
-      await user.selectOptions(screen.getByRole('combobox'), 'Uptown Harlem');
-      await user.click(screen.getByRole('button', { name: /continue/i }));
+      await user.click(screen.getByRole('radio', { name: /^Uptown Harlem/ }));
+      await user.click(nextBtn());
       await user.click(await screen.findByRole('button', { name: 'Change area' }));
       expect(screen.queryByRole('heading', { name: /Do you live in/i })).not.toBeInTheDocument();
-      expect(screen.getByText(/Where Are You From/i)).toBeInTheDocument();
+      expect(screen.getByText(/Where.s/i)).toBeInTheDocument();
     });
 
     it('"Join from my city" leads to the visitor sign-up with the referral code', async () => {
@@ -516,8 +533,8 @@ describe('CreateAccountWizard', () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={onClose} />);
       const user = userEvent.setup();
       await gotoLocation(user);
-      await user.selectOptions(screen.getByRole('combobox'), 'Uptown Harlem');
-      await user.click(screen.getByRole('button', { name: /continue/i }));
+      await user.click(screen.getByRole('radio', { name: /^Uptown Harlem/ }));
+      await user.click(nextBtn());
       await user.click(await screen.findByRole('button', { name: 'Join from my city' }));
       await user.click(screen.getByRole('button', { name: 'Continue to visitor sign-up' }));
       expect(onClose).toHaveBeenCalled();
@@ -529,23 +546,26 @@ describe('CreateAccountWizard', () => {
   // Role step + theme picker
   // ========================================================================
   describe('role step', () => {
-    it('selecting Artist switches the path to 8 artist steps and shows the hype copy', async () => {
+    it('selecting Artist switches the path to 8 artist steps', async () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await advanceToRoleStep(user);
 
-      await user.click(screen.getByText(/Artist/).closest('.role-card'));
-      expect(screen.getByText(/Let's Make History/i)).toBeInTheDocument();
+      await user.click(screen.getByRole('radio', { name: /^Artist/ }));
+      expect(nextBtn()).toHaveTextContent('Continue as an artist');
+      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '8');
     });
 
-    it('theme picker updates the selected swatch', async () => {
+    it('theme picker selects the swatch and repaints the sign-up', async () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await advanceToRoleStep(user);
 
-      const purple = screen.getByRole('button', { name: 'Purple' });
+      const purple = screen.getByRole('radio', { name: 'Purple' });
       await user.click(purple);
-      expect(purple).toHaveClass('selected');
+      expect(purple).toHaveAttribute('aria-checked', 'true');
+      // The whole sign-up repaints in the color picked.
+      expect(screen.getByRole('dialog')).toHaveAttribute('data-theme', 'purple');
     });
   });
 
@@ -558,13 +578,13 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToRoleStep(user);
 
-      await user.click(screen.getByText(/Listener/).closest('.role-card'));
+      await user.click(screen.getByRole('radio', { name: /^Listener/ }));
       await waitFor(() =>
-        expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
+        expect(nextBtn()).toBeEnabled()
       );
-      await user.click(screen.getByRole('button', { name: /continue/i }));
+      await user.click(nextBtn());
 
-      await screen.findByText(/Show Your Face/i);
+      await screen.findByText(/Put a/i);
       const input = document.querySelector('input[type="file"]');
       fireEvent.change(input, { target: { files: [bigPhoto()] } });
 
@@ -576,13 +596,13 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToRoleStep(user);
 
-      await user.click(screen.getByText(/Listener/).closest('.role-card'));
+      await user.click(screen.getByRole('radio', { name: /^Listener/ }));
       await waitFor(() =>
-        expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
+        expect(nextBtn()).toBeEnabled()
       );
-      await user.click(screen.getByRole('button', { name: /continue/i }));
+      await user.click(nextBtn());
 
-      await screen.findByText(/Show Your Face/i);
+      await screen.findByText(/Put a/i);
       const input = document.querySelector('input[type="file"]');
       fireEvent.change(input, { target: { files: [badType()] } });
 
@@ -594,18 +614,18 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToRoleStep(user);
 
-      await user.click(screen.getByText(/Listener/).closest('.role-card'));
+      await user.click(screen.getByRole('radio', { name: /^Listener/ }));
       await waitFor(() =>
-        expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
+        expect(nextBtn()).toBeEnabled()
       );
-      await user.click(screen.getByRole('button', { name: /continue/i }));
+      await user.click(nextBtn());
 
-      await screen.findByText(/Show Your Face/i);
+      await screen.findByText(/Put a/i);
       const input = document.querySelector('input[type="file"]');
       await user.upload(input, smallPhoto());
 
       expect(screen.queryByText(/please choose one under 5MB/i)).not.toBeInTheDocument();
-      await waitFor(() => expect(screen.getByText('photo.jpg')).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByAltText('Your profile photo')).toBeInTheDocument());
     });
 
     it('audio: shows error for oversized audio file on the artist song step', async () => {
@@ -634,24 +654,25 @@ describe('CreateAccountWizard', () => {
   // Artist profile + song upload steps (render + canProceed)
   // ========================================================================
   describe('artist profile + song steps', () => {
-    it('artistProfile gates Continue until a photo and genre are chosen', async () => {
+    it('artistProfile gates Continue until a photo and genre are chosen (genre offers only Rap, Rock, Pop)', async () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await advanceToArtistProfileStep(user);
 
-      // Nothing chosen yet
-      expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled();
+      // Nothing chosen yet, and no duplicate genres
+      expect(nextBtn()).toBeDisabled();
+      expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Rap', 'Rock', 'Pop']);
 
       const photoInput = document.querySelector('input[type="file"]');
       fireEvent.change(photoInput, { target: { files: [smallPhoto()] } });
-      await waitFor(() => expect(screen.getByText('photo.jpg')).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByAltText('Your artist photo')).toBeInTheDocument());
 
       // Photo only — still disabled (needs genre)
-      expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled();
+      expect(nextBtn()).toBeDisabled();
 
-      await user.selectOptions(screen.getByRole('combobox'), 'Rock');
+      await user.click(screen.getByRole('radio', { name: 'Rock' }));
       await waitFor(() =>
-        expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
+        expect(nextBtn()).toBeEnabled()
       );
     });
 
@@ -660,7 +681,7 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToArtistSongStep(user);
 
-      expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled();
+      expect(nextBtn()).toBeDisabled();
 
       await user.type(screen.getByPlaceholderText(/Track name/i), 'My Debut');
       const fileInputs = document.querySelectorAll('input[type="file"]');
@@ -670,14 +691,14 @@ describe('CreateAccountWizard', () => {
       // Title and files alone are no longer enough: a song needs a subgenre
       // and a mood before it can go up.
       const subgenre = await screen.findByLabelText(/^Subgenre/i);
-      expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled();
+      expect(nextBtn()).toBeDisabled();
 
       await user.selectOptions(subgenre, 'sg-indie');
-      expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled();
+      expect(nextBtn()).toBeDisabled();
 
       await user.click(screen.getByRole('button', { name: 'Hype' }));
       await waitFor(
-        () => expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled(),
+        () => expect(nextBtn()).toBeEnabled(),
         { timeout: 2000 }
       );
     });
@@ -698,15 +719,15 @@ describe('CreateAccountWizard', () => {
       await advanceToArtistSongStep(user);
       await fillSongDetails(user);
 
-      await user.click(screen.getByRole('button', { name: /continue/i }));
+      await user.click(nextBtn());
       expect(await screen.findByRole('alert')).toHaveTextContent(/check the box to upload this song/i);
-      expect(screen.getByText(/Your Debut Track/i)).toBeInTheDocument();
+      expect(screen.getByText(/Drop your/i)).toBeInTheDocument();
 
       // Ticking the box clears the alert and lets the artist move on.
       await user.click(screen.getByRole('checkbox', { name: /all of this is true for this song/i }));
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: /continue/i }));
-      await screen.findByText(/Support an Artist/i);
+      await user.click(nextBtn());
+      await screen.findByText(/Back an/i);
     });
   });
 
@@ -720,12 +741,12 @@ describe('CreateAccountWizard', () => {
       await advanceToListenerSupportStep(user);
 
       await waitFor(() => {
-        expect(document.querySelectorAll('.artist-card').length).toBe(2);
+        expect(document.querySelectorAll('.caw-artist').length).toBe(2);
       }, { timeout: 3000 });
 
       await user.type(screen.getByPlaceholderText(/Search artists/i), 'Tony');
       await waitFor(() => {
-        expect(document.querySelectorAll('.artist-card').length).toBe(1);
+        expect(document.querySelectorAll('.caw-artist').length).toBe(1);
       });
       expect(screen.getByText('Tony Fadd')).toBeInTheDocument();
     });
@@ -736,12 +757,12 @@ describe('CreateAccountWizard', () => {
       await advanceToListenerSupportStep(user);
 
       await waitFor(() => {
-        expect(document.querySelectorAll('.artist-card').length).toBe(2);
+        expect(document.querySelectorAll('.caw-artist').length).toBe(2);
       }, { timeout: 3000 });
 
       await user.click(screen.getByRole('button', { name: /^Downtown$/i }));
       await waitFor(() => {
-        expect(document.querySelectorAll('.artist-card').length).toBe(1);
+        expect(document.querySelectorAll('.caw-artist').length).toBe(1);
       });
       expect(screen.getByText('SD Boomin')).toBeInTheDocument();
     });
@@ -755,7 +776,7 @@ describe('CreateAccountWizard', () => {
       await advanceToListenerSupportStep(user);
 
       await waitFor(
-        () => expect(screen.getByText(/No artists found/i)).toBeInTheDocument(),
+        () => expect(screen.getByText(/No artists match that/i)).toBeInTheDocument(),
         { timeout: 3000 }
       );
     });
@@ -780,16 +801,19 @@ describe('CreateAccountWizard', () => {
       await advanceToListenerSupportStep(user);
 
       await waitFor(() => {
-        expect(document.querySelectorAll('.artist-card').length).toBe(2);
+        expect(document.querySelectorAll('.caw-artist').length).toBe(2);
       }, { timeout: 3000 });
 
-      const firstCard = document.querySelector('.artist-card');
-      const playBtn = firstCard.querySelector('.play-button');
-      await user.click(playBtn);
+      const firstCard = document.querySelector('.caw-artist');
+      await user.click(firstCard.querySelector('.caw-artist__cover'));
 
       await waitFor(() => {
-        expect(document.querySelector('.artist-card.playing')).toBeTruthy();
+        expect(document.querySelector('.caw-artist.is-now')).toBeTruthy();
       }, { timeout: 3000 });
+      // The "Now previewing" bar appears with a Choose button.
+      expect(screen.getByRole('region', { name: 'Now previewing' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Choose' }));
+      expect(nextBtn()).toHaveTextContent(/^Support /);
     });
   });
 
@@ -847,7 +871,7 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToListenerReview(user);
 
-      await user.click(screen.getByRole('button', { name: /create account/i }));
+      await user.click(nextBtn());
 
       await waitFor(
         () => expect(state.callOrder).toEqual(['photo', 'register']),
@@ -866,10 +890,10 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToListenerReview(user);
 
-      await user.click(screen.getByRole('button', { name: /create account/i }));
+      await user.click(nextBtn());
 
       await waitFor(
-        () => expect(screen.getByText(/Check your email/i)).toBeInTheDocument(),
+        () => expect(screen.getByRole('heading', { name: /Check your email/i })).toBeInTheDocument(),
         { timeout: 5000 }
       );
       expect(screen.getByText('new@test.com')).toBeInTheDocument();
@@ -882,7 +906,7 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToArtistReview(user);
 
-      await user.click(screen.getByRole('button', { name: /create account/i }));
+      await user.click(nextBtn());
 
       await waitFor(
         () => expect(state.callOrder).toEqual(['photo', 'register', 'song']),
@@ -901,7 +925,7 @@ describe('CreateAccountWizard', () => {
       });
 
       await waitFor(
-        () => expect(screen.getByText(/Check your email/i)).toBeInTheDocument(),
+        () => expect(screen.getByRole('heading', { name: /Check your email/i })).toBeInTheDocument(),
         { timeout: 5000 }
       );
       expect(screen.getByText(/debut track is attached/i)).toBeInTheDocument();
@@ -916,10 +940,10 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToArtistReview(user);
 
-      await user.click(screen.getByRole('button', { name: /create account/i }));
+      await user.click(nextBtn());
 
       await waitFor(
-        () => expect(screen.getByText(/Account Created/i)).toBeInTheDocument(),
+        () => expect(screen.getByRole('heading', { name: /One thing to finish/i })).toBeInTheDocument(),
         { timeout: 8000 }
       );
       expect(screen.getByText(/couldn't prepare the song upload/i)).toBeInTheDocument();
@@ -938,10 +962,10 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToArtistReview(user);
 
-      await user.click(screen.getByRole('button', { name: /create account/i }));
+      await user.click(nextBtn());
 
       await waitFor(
-        () => expect(screen.getByText(/Account Created/i)).toBeInTheDocument(),
+        () => expect(screen.getByRole('heading', { name: /One thing to finish/i })).toBeInTheDocument(),
         { timeout: 8000 }
       );
       expect(screen.getByText(/audio file was too large/i)).toBeInTheDocument();
@@ -960,7 +984,7 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToListenerReview(user);
 
-      await user.click(screen.getByRole('button', { name: /create account/i }));
+      await user.click(nextBtn());
 
       await waitFor(
         () => expect(screen.getAllByText(/too large/i).length).toBeGreaterThan(0),
@@ -981,7 +1005,7 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToListenerReview(user);
 
-      await user.click(screen.getByRole('button', { name: /create account/i }));
+      await user.click(nextBtn());
 
       await waitFor(
         () => expect(screen.getAllByText(/format isn't supported/i).length).toBeGreaterThan(0),
@@ -1002,7 +1026,7 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToListenerReview(user);
 
-      await user.click(screen.getByRole('button', { name: /create account/i }));
+      await user.click(nextBtn());
 
       await waitFor(
         () => expect(screen.getAllByText(/account.*already exists/i).length).toBeGreaterThan(0),
@@ -1023,7 +1047,7 @@ describe('CreateAccountWizard', () => {
       const user = userEvent.setup();
       await advanceToListenerReview(user);
 
-      await user.click(screen.getByRole('button', { name: /create account/i }));
+      await user.click(nextBtn());
 
       await waitFor(
         () => expect(screen.getAllByText(/server error/i).length).toBeGreaterThan(0),
@@ -1037,74 +1061,66 @@ describe('CreateAccountWizard', () => {
   // ========================================================================
   async function advanceToListenerSupportStep(user) {
     await advanceToRoleStep(user);
-    await user.click(screen.getByText(/Listener/).closest('.role-card'));
+    await user.click(screen.getByRole('radio', { name: /^Listener/ }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
+      expect(nextBtn()).toBeEnabled()
     );
-    await user.click(screen.getByRole('button', { name: /continue/i }));
+    await user.click(nextBtn());
 
-    // Listener photo
-    await screen.findByText(/Show Your Face/i);
+    // Listener profile: photo and bio on one step
+    await screen.findByText(/Put a/i);
     fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [smallPhoto()] } });
-    await waitFor(
-      () => expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled(),
-      { timeout: 2000 }
-    );
-    await user.click(screen.getByRole('button', { name: /continue/i }));
-
-    // Listener bio
-    await screen.findByText(/Tell Your Story/i);
     await user.type(
-      screen.getByPlaceholderText(/Harlem native/i),
+      screen.getByLabelText(/Your bio/i),
       'I love discovering new local talent in the community.'
     );
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
+      expect(nextBtn()).toBeEnabled()
     );
-    await user.click(screen.getByRole('button', { name: /continue/i }));
+    await user.click(nextBtn());
 
-    await screen.findByText(/Support an Artist/i);
+    await screen.findByText(/Back an/i);
   }
 
   async function advanceToArtistProfileStep(user) {
     await advanceToRoleStep(user);
-    await user.click(screen.getByText(/Artist/).closest('.role-card'));
+    await user.click(screen.getByRole('radio', { name: /^Artist/ }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
+      expect(nextBtn()).toBeEnabled()
     );
-    await user.click(screen.getByRole('button', { name: /continue/i }));
-    await screen.findByText(/Your Artist Profile/i);
+    await user.click(nextBtn());
+    await screen.findByText(/Your artist/i);
   }
 
   async function advanceToArtistSongStep(user) {
     await advanceToArtistProfileStep(user);
     fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [smallPhoto()] } });
-    await waitFor(() => expect(screen.getByText('photo.jpg')).toBeInTheDocument());
-    await user.selectOptions(screen.getByRole('combobox'), 'Rock');
+    await waitFor(() => expect(screen.getByAltText('Your artist photo')).toBeInTheDocument());
+    await user.click(screen.getByRole('radio', { name: 'Rock' }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
+      expect(nextBtn()).toBeEnabled()
     );
-    await user.click(screen.getByRole('button', { name: /continue/i }));
-    await screen.findByText(/Your Debut Track/i);
+    await user.click(nextBtn());
+    await screen.findByText(/Drop your/i);
   }
 
   async function advanceToListenerReview(user) {
     await advanceToListenerSupportStep(user);
     await waitFor(
-      () => { expect(document.querySelectorAll('.artist-card').length).toBeGreaterThan(0); },
+      () => { expect(document.querySelectorAll('.caw-artist').length).toBeGreaterThan(0); },
       { timeout: 3000 }
     );
-    await user.click(document.querySelector('.artist-card'));
+    await user.click(document.querySelector('.caw-artist__pick'));
     await waitFor(
-      () => expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled(),
+      () => expect(nextBtn()).toBeEnabled(),
       { timeout: 2000 }
     );
-    await user.click(screen.getByRole('button', { name: /continue/i }));
+    await user.click(nextBtn());
 
-    await screen.findByText(/Review & Confirm/i);
-    await user.click(screen.getByText(/I agree to the Terms of Service/i));
+    await screen.findByText(/Ready to/i);
+    await user.click(screen.getByRole('checkbox', { name: /I agree to the Terms of Service/i }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /create account/i })).toBeEnabled()
+      expect(nextBtn()).toBeEnabled()
     );
   }
 
@@ -1119,7 +1135,7 @@ describe('CreateAccountWizard', () => {
     await user.selectOptions(await screen.findByLabelText(/^Subgenre/i), 'sg-indie');
     await user.click(screen.getByRole('button', { name: 'Hype' }));
     await waitFor(
-      () => expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled(),
+      () => expect(nextBtn()).toBeEnabled(),
       { timeout: 2000 }
     );
   }
@@ -1129,27 +1145,27 @@ describe('CreateAccountWizard', () => {
     await fillSongDetails(user);
     // The rights box (Terms 3.6) must be ticked for the song to go up.
     await user.click(screen.getByRole('checkbox', { name: /all of this is true for this song/i }));
-    await user.click(screen.getByRole('button', { name: /continue/i }));
+    await user.click(nextBtn());
 
     // Support artist
-    await screen.findByText(/Support an Artist/i);
+    await screen.findByText(/Back an/i);
     await waitFor(
-      () => { expect(document.querySelectorAll('.artist-card').length).toBeGreaterThan(0); },
+      () => { expect(document.querySelectorAll('.caw-artist').length).toBeGreaterThan(0); },
       { timeout: 3000 }
     );
-    await user.click(document.querySelector('.artist-card'));
+    await user.click(document.querySelector('.caw-artist__pick'));
     await waitFor(
-      () => expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled(),
+      () => expect(nextBtn()).toBeEnabled(),
       { timeout: 2000 }
     );
-    await user.click(screen.getByRole('button', { name: /continue/i }));
+    await user.click(nextBtn());
 
     // Review — tick BOTH boxes
-    await screen.findByText(/Review & Confirm/i);
-    await user.click(screen.getByText(/I agree to the Terms of Service/i));
-    await user.click(screen.getByText(/I agree to the Artist Upload Agreement/i));
+    await screen.findByText(/Ready to/i);
+    await user.click(screen.getByRole('checkbox', { name: /I agree to the Terms of Service/i }));
+    await user.click(screen.getByRole('checkbox', { name: /I agree to the Artist Upload Agreement/i }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /create account/i })).toBeEnabled()
+      expect(nextBtn()).toBeEnabled()
     );
   }
 
@@ -1162,43 +1178,41 @@ describe('CreateAccountWizard', () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await advanceToBasicInfo(user);
-      await user.type(screen.getByPlaceholderText(/unique username/i), 'ab');
+      await user.type(screen.getByPlaceholderText(/yourname/i), 'ab');
       await waitFor(
         () => expect(screen.getByText(/at least 3 characters/i)).toBeInTheDocument(),
         { timeout: 2000 }
       );
     });
 
-    it('changing the password after confirm re-checks the match (mismatch)', async () => {
+    it('Continue on the account step waits for a valid birthday', async () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await advanceToBasicInfo(user);
 
-      const pw = screen.getByPlaceholderText(/At least 8 characters/i);
-      const confirm = screen.getByPlaceholderText(/Re-enter password/i);
-      await user.type(pw, 'Strong123');
-      await user.type(confirm, 'Strong123');
-      expect(screen.getByText(/Passwords match/i)).toBeInTheDocument();
-
-      // Now change the password — recursion re-validates the confirm field
-      await user.type(pw, '4');
-      expect(screen.getByText(/Passwords do not match/i)).toBeInTheDocument();
+      await user.type(screen.getByPlaceholderText(/yourname/i), 'testuser');
+      await user.type(screen.getByPlaceholderText(/you@email/i), 'new@test.com');
+      await user.type(screen.getByPlaceholderText(/At least 8 characters/i), 'Strong123');
+      await waitFor(() => expect(screen.getByText('Yours')).toBeInTheDocument(), { timeout: 2000 });
+      expect(nextBtn()).toBeDisabled();
+      await fillBirthday(user, new Date().getFullYear() - 30);
+      await waitFor(() => expect(nextBtn()).toBeEnabled(), { timeout: 2000 });
     });
 
-    it('listenerBio under 10 characters keeps Continue disabled', async () => {
+    it('listener profile needs a photo and a bio of 10+ characters', async () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await advanceToRoleStep(user);
-      await user.click(screen.getByText(/Listener/).closest('.role-card'));
-      await user.click(screen.getByRole('button', { name: /continue/i }));
-      await screen.findByText(/Show Your Face/i);
+      await user.click(screen.getByRole('radio', { name: /^Listener/ }));
+      await user.click(nextBtn());
+      await screen.findByText(/Put a/i);
       fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [smallPhoto()] } });
-      await waitFor(() => expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled(), { timeout: 2000 });
-      await user.click(screen.getByRole('button', { name: /continue/i }));
+      await waitFor(() => expect(screen.getByAltText('Your profile photo')).toBeInTheDocument());
 
-      await screen.findByText(/Tell Your Story/i);
-      await user.type(screen.getByPlaceholderText(/Harlem native/i), 'too short');
-      expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled();
+      await user.type(screen.getByLabelText(/Your bio/i), 'too short');
+      expect(nextBtn()).toBeDisabled();
+      await user.type(screen.getByLabelText(/Your bio/i), ' but now long enough');
+      expect(nextBtn()).toBeEnabled();
     });
 
     it('artist photo: rejects a wrong MIME type at selection', async () => {
@@ -1213,46 +1227,42 @@ describe('CreateAccountWizard', () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await advanceToRoleStep(user);
-      await user.click(screen.getByText(/Listener/).closest('.role-card'));
-      await user.click(screen.getByRole('button', { name: /continue/i }));
-      await screen.findByText(/Show Your Face/i);
+      await user.click(screen.getByRole('radio', { name: /^Listener/ }));
+      await user.click(nextBtn());
+      await screen.findByText(/Put a/i);
 
       fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [smallPhoto()] } });
-      await waitFor(() => expect(screen.getByText('photo.jpg')).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByAltText('Your profile photo')).toBeInTheDocument());
 
-      await user.click(document.querySelector('.remove-file'));
-      expect(screen.queryByText('photo.jpg')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Remove photo' }));
+      expect(screen.queryByAltText('Your profile photo')).not.toBeInTheDocument();
     });
 
-    it('audio preview toggles off when the same artist is clicked twice', async () => {
+    it('audio preview pauses when the same artist is clicked twice', async () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await advanceToListenerSupportStep(user);
-      await waitFor(() => { expect(document.querySelectorAll('.artist-card').length).toBe(2); }, { timeout: 3000 });
+      await waitFor(() => { expect(document.querySelectorAll('.caw-artist').length).toBe(2); }, { timeout: 3000 });
 
-      const card = document.querySelector('.artist-card');
-      const playBtn = card.querySelector('.play-button');
-      await user.click(playBtn);
-      await waitFor(() => expect(document.querySelector('.artist-card.playing')).toBeTruthy(), { timeout: 3000 });
+      const card = document.querySelector('.caw-artist');
+      await user.click(card.querySelector('.caw-artist__cover'));
+      await waitFor(() => expect(card.querySelector('.caw-eq')).toBeTruthy(), { timeout: 3000 });
 
-      // Second click on the same artist pauses (toggle off)
-      await user.click(card.querySelector('.play-button'));
-      await waitFor(() => expect(document.querySelector('.artist-card.playing')).toBeFalsy(), { timeout: 3000 });
+      // Second click on the same artist pauses
+      await user.click(card.querySelector('.caw-artist__cover'));
+      await waitFor(() => expect(card.querySelector('.caw-eq')).toBeFalsy(), { timeout: 3000 });
     });
 
-    it('mini-player stop button clears the playing state', async () => {
+    it('the "Now previewing" bar pauses the preview', async () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await advanceToListenerSupportStep(user);
-      await waitFor(() => { expect(document.querySelectorAll('.artist-card').length).toBe(2); }, { timeout: 3000 });
+      await waitFor(() => { expect(document.querySelectorAll('.caw-artist').length).toBe(2); }, { timeout: 3000 });
 
-      await user.click(document.querySelector('.artist-card .play-button'));
-      await waitFor(() => expect(document.querySelector('.mini-player')).toBeTruthy(), { timeout: 3000 });
-
-      // Stop is the second control button in the mini-player
-      const controls = document.querySelectorAll('.mini-player .player-controls button');
-      await user.click(controls[1]);
-      await waitFor(() => expect(document.querySelector('.mini-player')).toBeFalsy(), { timeout: 3000 });
+      await user.click(document.querySelector('.caw-artist .caw-artist__cover'));
+      await screen.findByRole('region', { name: 'Now previewing' });
+      await user.click(screen.getByRole('button', { name: 'Pause preview' }));
+      expect(screen.getByRole('button', { name: 'Play preview' })).toBeInTheDocument();
     });
 
     it('submit: photo timeout (ECONNABORTED) shows the timed-out message', async () => {
@@ -1273,7 +1283,7 @@ describe('CreateAccountWizard', () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await advanceToListenerReview(user);
-      await user.click(screen.getByRole('button', { name: /create account/i }));
+      await user.click(nextBtn());
 
       await waitFor(
         () => expect(screen.getAllByText(/timed out/i).length).toBeGreaterThan(0),
@@ -1309,7 +1319,7 @@ describe('CreateAccountWizard', () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await advanceToArtistReview(user);
-      await user.click(screen.getByRole('button', { name: /create account/i }));
+      await user.click(nextBtn());
 
       await waitFor(
         () => expect(screen.getByText(/a server error occurred/i)).toBeInTheDocument(),
