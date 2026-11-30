@@ -66,6 +66,11 @@ import './player.scss';
 
 // Play and pause are stacked, and the button crossfades between them
 // (player.scss → .pp-glyph), so the change feels like one morph.
+// A play counts after this much listening (Spotify and Apple Music both use
+// 30 seconds). Songs shorter than a minute need this share of their length.
+const PLAY_COUNT_SECONDS = 30;
+const SHORT_SONG_SHARE = 0.5;
+
 const PlayPauseGlyph = ({ playing, dark = false }) => (
   <span className={`pp-glyph ${dark ? 'pp-glyph--dark' : ''}`} data-playing={playing ? 'true' : 'false'} aria-hidden="true">
     <svg className="pp-glyph__play" viewBox="0 0 24 24" focusable="false">
@@ -280,6 +285,10 @@ const Player = () => {
   const wasOpenRef = useRef(false);
   const playRewardedRef = useRef(false);
   const activeRewardSongIdRef = useRef(null);
+  // Seconds actually listened to the current song (natural playback only;
+  // jumps from seeking don't add), and the last clock reading it came from.
+  const listenedRef = useRef(0);
+  const lastTickRef = useRef(null);
 
   // ★ PLAY-FLOW (change 1 of 3): refs to carry the play row id + last listened %
   // currentPlayIdRef holds the play_id returned by the backend when a play is
@@ -464,11 +473,20 @@ const Player = () => {
 
     activeRewardSongIdRef.current = songId;
     playRewardedRef.current = false;
+    listenedRef.current = 0;
+    lastTickRef.current = null;
   }, [currentMedia?.id, currentMedia?.songId]);
 
   useEffect(() => {
     if (!currentMedia) return;
-    // Logged-out listeners pass the same 15s/25% gate, but their play goes to
+    // A play counts after 30 seconds of listening, the industry standard
+    // (Spotify and Apple Music both count a stream at 30 seconds). Songs under
+    // a minute need half their length instead. Only real listening counts:
+    // listenedRef adds up natural playback, so skipping ahead doesn't, and a
+    // new song starts from zero (the old gate read the shared clock, which
+    // still held the previous song's time for a moment after a skip, so the
+    // next song was credited, and the points shown, the instant it started).
+    // Logged-out listeners pass the same gate, but their play goes to
     // anonymous_plays: no points, no play count, no awards — metrics only.
     const loggedOut = isGuest || !userId;
 
@@ -478,11 +496,8 @@ const Player = () => {
     const songId = currentMedia.id || currentMedia.songId;
     if (!songId || playRewardedRef.current) return;
 
-    const reachedMinimumTime = currentTime >= 15;
-    const reachedMeaningfulPercent =
-      duration > 0 && currentTime >= Math.min(duration * 0.25, 30);
-
-    if (!reachedMinimumTime && !reachedMeaningfulPercent) return;
+    const needed = duration > 0 ? Math.min(PLAY_COUNT_SECONDS, duration * SHORT_SONG_SHARE) : PLAY_COUNT_SECONDS;
+    if (listenedRef.current < needed) return;
 
     playRewardedRef.current = true;
 
@@ -508,8 +523,7 @@ const Player = () => {
     const trackRealPlay = async () => {
       try {
         // ★ PLAY-FLOW (change 2 of 3): send `source` and capture the returned
-        // playId. Everything else here (the 15s/25% gate above, the reward
-        // below, guest handling) is unchanged.
+        // playId. The listening gate above decides when this runs.
         const res = await apiCall({
           method: 'post',
           url: `/v1/media/song/${songId}/play?source=${encodeURIComponent(currentMedia.source || 'player')}`,
@@ -638,6 +652,14 @@ const Player = () => {
 
     const handleTimeUpdate = () => {
       if (!live()) return;
+      // Add natural playback to the listened total (a jump of more than
+      // 1.5 s between readings is a seek, not listening).
+      const prevTick = lastTickRef.current;
+      if (prevTick != null && !media.paused) {
+        const step = media.currentTime - prevTick;
+        if (step > 0 && step < 1.5) listenedRef.current += step;
+      }
+      lastTickRef.current = media.currentTime;
       setCurrentTime(media.currentTime);
       // ★ PLAY-FLOW: keep the last listened % up to date for completion tracking
       if (media.duration && isFinite(media.duration)) {

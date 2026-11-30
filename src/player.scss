@@ -99,6 +99,9 @@ $theme-fill-tray: linear-gradient(135deg, var(--unis-primary-2), var(--unis-prim
 $theme-glow: 0 0 8px color-mix(in srgb, var(--unis-primary), transparent 30%);
 
 // Mini player scrubber, along the bottom edge (phones / tablets).
+// The line sits 5px in from the edge: the mini player clips anything past
+// its own edge (that keeps its rounded corners clean), so a line right on
+// the edge cut the knob in half.
 // At rest: a thin line with a small knob at the playhead. Pressed: the knob
 // grows and the line thickens; dragging shows the time above the knob,
 // where the finger can't cover it. Its hit area is a strip along the
@@ -109,7 +112,7 @@ $theme-glow: 0 0 8px color-mix(in srgb, var(--unis-primary), transparent 30%);
   left: 8px;
   right: 8px;
   bottom: 0;
-  height: 14px;
+  height: 18px;   // the line moved up 5px, so the grab strip grew with it
   cursor: pointer;
   touch-action: none;
   outline: none;
@@ -121,7 +124,7 @@ $theme-glow: 0 0 8px color-mix(in srgb, var(--unis-primary), transparent 30%);
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: 5px;
   height: 3px;
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.2);
@@ -141,7 +144,7 @@ $theme-glow: 0 0 8px color-mix(in srgb, var(--unis-primary), transparent 30%);
 .unp-scrub__knob {
   position: absolute;
   left: var(--unp-progress, 0%);
-  bottom: 1.5px;
+  bottom: 6.5px;   // centred on the line
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -156,7 +159,7 @@ $theme-glow: 0 0 8px color-mix(in srgb, var(--unis-primary), transparent 30%);
   .unp-scrub__track { height: 6px; }
   .unp-scrub__fill { transition: none; }
   .unp-scrub__knob {
-    bottom: 3px;
+    bottom: 8px;   // centred on the thicker line, all of it inside the player
     width: 16px;
     height: 16px;
     transition: width 0.18s ease, height 0.18s ease, bottom 0.18s ease;
@@ -1967,7 +1970,7 @@ $cp-spring: cubic-bezier(0.34, 1.32, 0.5, 1);
   .unp-mini__arrow,
   .unp-mini__queue { width: 36px; height: 36px; }
   .unp-mini__play { width: 40px; height: 40px; }
-  .unp-scrub { height: 12px; }
+  .unp-scrub { height: 16px; }
 }
 
 // Picked up: lifts a little, follows the finger exactly.

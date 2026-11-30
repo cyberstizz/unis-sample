@@ -13,7 +13,7 @@ $unis-blue: var(--unis-primary);
   transition: bottom 0.45s cubic-bezier(0.2, 0.9, 0.25, 1);
   animation:
     unpNotifRise 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both,
-    unpNotifSink 0.45s 2.55s cubic-bezier(0.4, 0, 1, 1) forwards;
+    unpNotifSink 0.45s 5.55s cubic-bezier(0.4, 0, 1, 1) forwards; // sinks just before it unmounts at 6 s
 
   .card {
     display: flex;

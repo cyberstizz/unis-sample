@@ -100,7 +100,7 @@ describe('SongNotification', () => {
     expect(screen.getByText('Unknown Artist')).toBeInTheDocument();
   });
 
-  test('hides notification after 3 seconds', () => {
+  test('hides notification after 6 seconds', () => {
     renderWithPlayerContext({
       currentMedia: {
         title: 'Midnight Drive',
@@ -109,6 +109,12 @@ describe('SongNotification', () => {
       },
     });
 
+    expect(screen.getByText('Midnight Drive')).toBeInTheDocument();
+
+    // Still up at 3 s (it used to leave then), gone at 6 s.
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
     expect(screen.getByText('Midnight Drive')).toBeInTheDocument();
 
     act(() => {

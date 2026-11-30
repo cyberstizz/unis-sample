@@ -23,7 +23,7 @@ const SongNotification = () => {
   useEffect(() => {
     if (currentMedia) {
       setShow(true);
-      const timer = setTimeout(() => setShow(false), 3000);
+      const timer = setTimeout(() => setShow(false), 6000); // 6 s on screen (was 3)
       return () => clearTimeout(timer);
     }
   }, [currentMedia]);

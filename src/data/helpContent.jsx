@@ -918,6 +918,13 @@ export const HELP_SECTIONS = [
               and the artist earns a point. One play, three ledgers.
             </p>
             <p>
+              A play counts once you have listened for <b>30 seconds</b>, the
+              same rule Spotify and Apple Music use. Songs shorter than a
+              minute count at the halfway mark. Skipping ahead doesn&rsquo;t
+              add listening time, and the point appears the moment the play
+              counts.
+            </p>
+            <p>
               This is why listening is not a passive act on Unis. Every play you
               choose is a small amount of standing you are handing to an artist,
               and a small amount you are building for yourself.
