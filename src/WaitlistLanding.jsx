@@ -19,6 +19,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiCall } from './components/axiosInstance';
+import usePageTitle from './hooks/usePageTitle';
 import { buildSkyline } from './prelaunch/ComingSoon';
 import US_STATES_AND_METROS from './data/Usstatesandmetros';
 import { useThemeLogo } from './utils/themeLogo';
@@ -101,6 +102,7 @@ const CityMeter = ({ stateCode, metro, onState, onMetro, progress, loading }) =>
 };
 
 const WaitlistLanding = () => {
+  usePageTitle('Bring Unis to your city · Unis Music');
   const logo = useThemeLogo(); // the Unis logo in the user's theme colour
   const [params] = useSearchParams();
   const ref = cleanRef(params.get('ref'));

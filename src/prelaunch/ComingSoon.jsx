@@ -31,6 +31,13 @@ import logogreen from '../assets/logo-green.png';
 import logopurple from '../assets/logo-purple.png';
 import logoyellow from '../assets/logo-gold.png';
 import logodianna from '../assets/logo-dianna.png';
+
+const SOCIAL_LINKS = [
+  { label: 'Instagram', href: 'https://www.instagram.com/joinunis' },
+  { label: 'TikTok', href: 'https://www.tiktok.com/@joinunis6' },
+  { label: 'X', href: 'https://x.com/joinunis' },
+  { label: 'YouTube', href: 'https://www.youtube.com/@joinunis' },
+];
 import './ComingSoon.scss';
 
 const LOGO_MAP = {
@@ -198,7 +205,16 @@ export default function ComingSoon({ autoSignup = false, initialReferralCode = '
       </div>
 
       <footer className="cs-foot">
-        &copy; {new Date().getFullYear()} Unis Music Corporation
+        <span>&copy; {new Date().getFullYear()} Unis Music Corporation</span>
+        {/* Unis's social profiles (marketing item 19). The same four are in
+            the Organization data in index.html, so keep the two lists alike. */}
+        <nav className="cs-social" aria-label="Unis on social media">
+          {SOCIAL_LINKS.map((link) => (
+            <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer">
+              {link.label}
+            </a>
+          ))}
+        </nav>
       </footer>
 
       <CreateAccountWizard

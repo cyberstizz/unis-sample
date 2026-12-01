@@ -1,9 +1,11 @@
 import React from 'react';
 import Layout from './layout';
+import usePageTitle from './hooks/usePageTitle';
 import './privacyPolicy.scss';
 import backimage from './assets/randomrapper.jpeg';
 
 const PrivacyPolicy = () => {
+  usePageTitle('Privacy Policy · Unis Music');
   return (
     <Layout backgroundImage={backimage}>
       <div className="privacy-policy-container">

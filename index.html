@@ -12,6 +12,50 @@
     <meta name="apple-mobile-web-app-title" content="Unis" />
     <meta name="description" content="Discover, vote, and support music from your neighborhood." />
 
+    <!-- How unismusic.com looks in Google and in shared links (marketing item 17).
+         Google picks the site name mostly from the WebSite data below, and checks
+         it against og:site_name and the <title>, so all three say "Unis Music".
+         The Organization data ties the site to its logo and the four social
+         profiles. No canonical tag here: this page is served for every route. -->
+    <meta property="og:site_name" content="Unis Music" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Unis Music — Where music lives. Where you live." />
+    <meta property="og:description" content="Discover, vote, and support music from your neighborhood." />
+    <meta property="og:image" content="https://unismusic.com/brand/unis-logo-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://unismusic.com/#website",
+            "name": "Unis Music",
+            "alternateName": ["Unis"],
+            "url": "https://unismusic.com/",
+            "publisher": { "@id": "https://unismusic.com/#organization" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://unismusic.com/#organization",
+            "name": "Unis Music",
+            "legalName": "Unis Music Corporation",
+            "url": "https://unismusic.com/",
+            "logo": "https://unismusic.com/brand/unis-logo-512.png",
+            "description": "A hyper-local music platform built in Harlem: discover, vote on, and support music from your neighborhood.",
+            "sameAs": [
+              "https://www.instagram.com/joinunis",
+              "https://www.tiktok.com/@joinunis6",
+              "https://x.com/joinunis",
+              "https://www.youtube.com/@joinunis",
+              "https://listeners.unismusic.com",
+              "https://artists.unismusic.com"
+            ]
+          }
+        ]
+      }
+    </script>
+
     <!-- Icons -->
     <link rel="icon" type="image/x-icon" href="/favicons/logo-blue.ico" />
     <link rel="shortcut icon" type="image/x-icon" href="/favicons/logo-blue.ico" />
@@ -40,7 +84,7 @@
     <link rel="stylesheet" href="/splash.css" />
     <link rel="preload" href="/brand/splash/wordmark-blue.svg" as="image" type="image/svg+xml" />
 
-    <title>UNIS</title>
+    <title>Unis Music — Where music lives. Where you live.</title>
   </head>
 
   <body>

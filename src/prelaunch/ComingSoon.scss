@@ -295,6 +295,27 @@
   border-top: 1px solid var(--unis-border-hi, rgba(255, 255, 255, 0.14));
   color: var(--unis-text-4, rgba(255, 255, 255, 0.32));
   font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+
+// Social profile links, right side of the footer.
+.cs-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+
+  a {
+    color: var(--unis-text-3, rgba(255, 255, 255, 0.55));
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--unis-text-1, #fff);
+    }
+  }
 }
 
 // ------------------------------------------------------------- keyframes ---

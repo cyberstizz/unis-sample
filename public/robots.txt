@@ -1,0 +1,16 @@
+# unismusic.com — what search engines may read (marketing item 17).
+# Public pages are open. Sign-in, account and admin pages are kept out of
+# search results; they need an account anyway.
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /login
+Disallow: /verify-email
+Disallow: /reset-password
+Disallow: /profile
+Disallow: /earnings
+Disallow: /artistDashboard
+Disallow: /messages
+Disallow: /settings
+
+Sitemap: https://unismusic.com/sitemap.xml

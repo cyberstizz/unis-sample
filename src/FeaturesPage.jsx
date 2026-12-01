@@ -9,6 +9,7 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Layout from './layout';
+import usePageTitle from './hooks/usePageTitle';
 import { FEATURE_SECTIONS, FEATURE_COUNT, NEW_COUNT } from './data/featuresContent';
 import './featuresPage.scss';
 
@@ -101,6 +102,7 @@ const Shots = ({ shots }) => {
 };
 
 const FeaturesPage = () => {
+  usePageTitle('Every feature · Unis Music');
   const [open, setOpen] = useState(FEATURE_SECTIONS[0]?.id || null);
   const refs = useRef({});
 

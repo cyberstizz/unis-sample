@@ -1,9 +1,11 @@
 import React from 'react';
 import Layout from './layout';
+import usePageTitle from './hooks/usePageTitle';
 import './termsOfService.scss';
 import backimage from './assets/randomrapper.jpeg';
 
 const TermsOfService = () => {
+  usePageTitle('Terms of Service · Unis Music');
   return (
     <Layout backgroundImage={backimage}>
       <div className="terms-container">

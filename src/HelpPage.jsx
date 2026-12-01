@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Layout from './layout';
+import usePageTitle from './hooks/usePageTitle';
 import { HELP_SECTIONS } from './data/helpContent';
 import { useAuth } from './context/AuthContext';
 import { isPrelaunch, canEnterApp } from './prelaunch/prelaunchConfig';
@@ -29,6 +30,7 @@ const toText = (node) => {
 };
 
 const HelpPage = () => {
+  usePageTitle('Help Center · Unis Music');
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();

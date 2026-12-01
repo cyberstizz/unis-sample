@@ -1,10 +1,12 @@
 import React from 'react';
 import Layout from './layout';
+import usePageTitle from './hooks/usePageTitle';
 import './cookiePolicy.scss';
 import backimage from './assets/randomrapper.jpeg';
 import { openCookieSettings } from './utils/consent';
 
 const CookiePolicy = () => {
+  usePageTitle('Cookie Policy · Unis Music');
   return (
     <Layout backgroundImage={backimage}>
       <div className="cookie-policy-container">

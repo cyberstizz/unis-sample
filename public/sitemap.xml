@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- unismusic.com pages for Google (marketing item 17). Only pages anyone can
+     open before launch are listed. After launch, public pages such as
+     /charts and /leaderboards can be added here. Submit this file in Google
+     Search Console. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://unismusic.com/</loc></url>
+  <url><loc>https://unismusic.com/features</loc></url>
+  <url><loc>https://unismusic.com/help</loc></url>
+  <url><loc>https://unismusic.com/waitlist</loc></url>
+  <url><loc>https://unismusic.com/sponsor</loc></url>
+  <url><loc>https://unismusic.com/team</loc></url>
+  <url><loc>https://unismusic.com/privacy</loc></url>
+  <url><loc>https://unismusic.com/terms</loc></url>
+  <url><loc>https://unismusic.com/cookie</loc></url>
+</urlset>
