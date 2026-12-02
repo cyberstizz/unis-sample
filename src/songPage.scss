@@ -153,8 +153,10 @@ $sp-accent-red: #e24b4b;
   font-weight: 600;
   pointer-events: none;
 
+  // Phone: below the top bar (it covers the poster's first 70px), level
+  // with the back button.
   @media (max-width: $sp-phone) {
-    top: 14px;
+    top: 88px;
     right: 14px;
     font-size: 11px;
   }

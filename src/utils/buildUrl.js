@@ -27,8 +27,10 @@ export function buildUrl(url) {
 
   // ── Private R2 → rewrite to public CDN ──
   if (cleaned.includes('r2.cloudflarestorage.com')) {
-    // Pattern 3: .../unis-media/uploads/filename.ext
-    const unisBucketIndex = cleaned.indexOf('/unis-media/uploads/');
+    // Pattern 3: .../unis-media/<folder>/filename.ext — uploads/, motion/
+    //   (motion covers) or any folder the backend adds later. The CDN serves
+    //   the bucket's contents at its root, so the bucket name is dropped.
+    const unisBucketIndex = cleaned.indexOf('/unis-media/');
     if (unisBucketIndex !== -1) {
       const relativePath = cleaned.slice(unisBucketIndex + '/unis-media'.length);
       return safeEncode(`${PUBLIC_R2_BASE}${relativePath}`);
