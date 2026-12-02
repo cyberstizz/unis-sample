@@ -67,6 +67,7 @@ import NewReleaseWizard from './NewReleaseWizard';
 import { RELEASE_TYPE_LABEL } from './utils/releases';
 import LiveStanding from './LiveStanding';
 import ReleaseAlertSettings from './ReleaseAlertSettings';
+import AnnounceWinsSetting from './AnnounceWinsSetting';
 import { PlaybackSettingsLink } from './PlaybackSettings';
 import './teamAndReleases.scss';
 import './dashShell.scss';
@@ -272,6 +273,8 @@ const ArtistDashboard = () => {
   const [referralCode, setReferralCode] = useState(null);
   const [supportedArtist, setSupportedArtist] = useState(null);
   const [pendingSupportedArtist, setPendingSupportedArtist] = useState(null);
+  // Settings → Announce my wins (from the profile summary's settings).
+  const [announceWins, setAnnounceWins] = useState(true);
   const [earningsSummary, setEarningsSummary] = useState(null);
   const [stripeStatus, setStripeStatus] = useState(null);
   const [payoutHistory, setPayoutHistory] = useState([]);
@@ -343,6 +346,7 @@ const ArtistDashboard = () => {
       setReferralCode(summary?.referralCode || null);
       setSupportedArtist(summary?.supportedArtist || null);
       setPendingSupportedArtist(summary?.pendingSupportedArtist || null);
+      setAnnounceWins(summary?.settings?.announceWins !== false);
       setSongs(songsRes.data || []);
       setDefaultSong(defaultSongRes.data);
 
@@ -850,6 +854,7 @@ const ArtistDashboard = () => {
         setReferralCode(summary.referralCode || null);
         setSupportedArtist(summary.supportedArtist || null);
         setPendingSupportedArtist(summary.pendingSupportedArtist || null);
+        setAnnounceWins(summary?.settings?.announceWins !== false);
       })
       .catch((err) => console.error('Failed to refresh profile summary:', err));
   };
@@ -1617,6 +1622,8 @@ const ArtistDashboard = () => {
       </section>
 
       {!onTeam && <ReleaseAlertSettings />}
+
+      {isArtistRole && !onTeam && <AnnounceWinsSetting userId={user?.userId} initial={announceWins} />}
 
       <PlaybackSettingsLink />
 

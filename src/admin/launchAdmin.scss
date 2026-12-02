@@ -3,6 +3,18 @@
 
 .tma-actions { flex-wrap: wrap; }
 
+// What the Buffer job did with a card (Announcements).
+.tma-status {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--mx-ink-2, var(--mx-ink));
+  opacity: 0.8;
+
+  &--ok { color: #2fb36d; opacity: 1; }
+  &--bad { color: #e5484d; opacity: 1; }
+}
+
 .tma-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));

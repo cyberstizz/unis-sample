@@ -2,18 +2,23 @@
 // Admin → Announcements   (/admin/announcements, admin + super admin)
 //
 // Every winner whose race ended on a day (default: yesterday, Harlem time),
-// as a ready-to-post card image and caption. Post them by hand or through a
-// scheduler like Buffer. Suggested rhythm: one post with all of a day's
-// winners; weekly and monthly winners get their own posts.
+// as a ready-to-post card image and caption. The backend's drafts job sends
+// them to Buffer by itself (one post with all of a day's winners; weekly and
+// monthly winners get their own posts); each card shows what happened, and
+// "Send to Buffer" sends one again as its own post. Winners who turned off
+// "Announce my wins" are shown but not posted.
 //
-// Data: GET /v1/admin/announcements?date=YYYY-MM-DD. Cards are drawn by
-// utils/awardCard, the same drawing as the winner's own /award/:id page.
+// Data: GET /v1/admin/announcements?date=YYYY-MM-DD
+//       POST /v1/admin/announcements/{awardId}/buffer
+// Cards are drawn by utils/awardCard, the same drawing as the winner's own
+// /award/:id page.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Layout from '../layout';
 import { apiCall } from '../components/axiosInstance';
+import { useFeedback, errorMessage } from '../context/FeedbackContext';
 import { cardFileName, drawAwardCard } from '../utils/awardCard';
 import './metrics/metricsPage.scss';
 import './communityShareAdmin.scss';
@@ -21,10 +26,46 @@ import './launchAdmin.scss';
 
 const errorText = (err, fallback) => err?.response?.data?.error || fallback;
 
-const AnnouncementCard = ({ card }) => {
+// What the Buffer job did with an award, in words.
+const socialLine = (card) => {
+  if (card.announceWins === false) return { tone: 'muted', text: 'This winner turned off announcements. Don\u2019t post it.' };
+  switch (card.socialStatus) {
+    case 'sent': return { tone: 'ok', text: card.socialError ? `In Buffer. ${card.socialError}` : 'In Buffer' };
+    case 'sending': return { tone: 'muted', text: 'Sending to Buffer\u2026' };
+    case 'failed': return { tone: 'bad', text: `Didn\u2019t reach Buffer: ${card.socialError || 'unknown error'}. The job tries again every hour.` };
+    case 'skipped': return { tone: 'muted', text: card.socialError || 'Not sent to Buffer' };
+    default: return { tone: 'muted', text: 'Waiting for the next Buffer run (ten past the hour)' };
+  }
+};
+
+const AnnouncementCard = ({ card: initial }) => {
   const canvasRef = useRef(null);
+  const feedback = useFeedback();
+  const [card, setCard] = useState(initial);
   const [image, setImage] = useState('');
   const [copied, setCopied] = useState(false);
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => { setCard(initial); }, [initial]);
+
+  const announce = card.announceWins !== false;
+  const status = socialLine(card);
+
+  const sendToBuffer = async () => {
+    setSending(true);
+    try {
+      const res = await apiCall({ method: 'post', url: `/v1/admin/announcements/${card.awardId}/buffer` });
+      setCard((c) => ({ ...c, socialStatus: res.data?.status || 'sent', socialError: res.data?.error || null }));
+      feedback.success('Sent to Buffer');
+    } catch (err) {
+      console.error('[Announcements] buffer send failed:', err?.message);
+      const data = err?.response?.data;
+      if (data?.status) setCard((c) => ({ ...c, socialStatus: data.status, socialError: data.error || null }));
+      feedback.error(errorMessage(err, 'Couldn\u2019t send it to Buffer. Try again.'));
+    } finally {
+      setSending(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -63,10 +104,18 @@ const AnnouncementCard = ({ card }) => {
       {image ? <img src={image} alt={card.title} /> : <div className="tma-card__placeholder" aria-hidden="true" />}
       <canvas ref={canvasRef} hidden />
       <p className="tma-card__title">{card.title}</p>
-      <textarea readOnly value={card.caption} aria-label={`Caption for ${card.title}`} />
+      <p className={`tma-status tma-status--${status.tone}`} role="status">{status.text}</p>
+      {announce && <textarea readOnly value={card.caption} aria-label={`Caption for ${card.title}`} />}
       <div className="csa-form__actions tma-actions">
-        <button className="mx-btn" type="button" onClick={copy}>{copied ? 'Copied' : 'Copy caption'}</button>
-        <button className="mx-btn mx-btn--ghost" type="button" disabled={!image} onClick={save}>Save image</button>
+        {announce && (
+          <>
+            <button className="mx-btn" type="button" disabled={sending} onClick={sendToBuffer}>
+              {sending ? 'Sending\u2026' : card.socialStatus === 'sent' ? 'Send again' : 'Send to Buffer'}
+            </button>
+            <button className="mx-btn mx-btn--ghost" type="button" onClick={copy}>{copied ? 'Copied' : 'Copy caption'}</button>
+            <button className="mx-btn mx-btn--ghost" type="button" disabled={!image} onClick={save}>Save image</button>
+          </>
+        )}
         <a className="mx-btn mx-btn--ghost" href={card.pageUrl} target="_blank" rel="noopener noreferrer">Award page</a>
       </div>
     </div>
@@ -110,8 +159,9 @@ const AnnouncementsAdmin = () => {
           <div>
             <h1>Announcements</h1>
             <p className="mx-head__sub">
-              Winners whose race ended on the day you pick, with a card and caption ready to post. Winners
-              are also emailed a link to their own card, so they can share it with their fans.
+              Winners whose race ended on the day you pick. New winners go to Buffer by themselves a few
+              minutes after their race closes; each card shows what happened. Winners are also emailed a link
+              to their own card, so they can share it with their fans.
             </p>
           </div>
         </header>
@@ -123,6 +173,11 @@ const AnnouncementsAdmin = () => {
           </label>
         </div>
 
+        {data?.social && !data.social.active && (
+          <p className="mx-error">
+            Automatic Buffer posts are off. Add BUFFER_API_KEY in Railway to turn them on.
+          </p>
+        )}
         {error && <p className="mx-error">{error}</p>}
         {!data && !error && <p className="mx-empty">Loading…</p>}
         {data && cards.length === 0 && <p className="mx-empty">No winners for that day.</p>}
