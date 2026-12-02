@@ -8,6 +8,7 @@ const DEFAULTS = {
   emailNotifications: true,
   publicProfile: true,
   showVoteHistory: false,
+  showOnFanLists: true,
 };
 
 // What the toast calls each switch. Keep in step with the labels below.
@@ -15,6 +16,7 @@ const LABELS = {
   emailNotifications: 'Email notifications',
   publicProfile: 'Public profile',
   showVoteHistory: 'Show vote history',
+  showOnFanLists: 'Show me on fan lists',
 };
 
 const AccountSettings = ({ userId, settings: incomingSettings, onUpdated }) => {
@@ -107,6 +109,17 @@ const AccountSettings = ({ userId, settings: incomingSettings, onUpdated }) => {
             on={settings.showVoteHistory}
             disabled={saving.showVoteHistory}
             onToggle={() => update('showVoteHistory', !settings.showVoteHistory)}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label="Show me on fan lists"
+          sub="Your name on songs’ First fans and Top fans. Play counts are never shown."
+        >
+          <Switch
+            on={settings.showOnFanLists}
+            disabled={saving.showOnFanLists}
+            onToggle={() => update('showOnFanLists', !settings.showOnFanLists)}
           />
         </SettingRow>
       </div>

@@ -330,11 +330,25 @@ const HomePage = () => {
                   </button>
                 </li>
               ))}
+              {/* Desktop: the empty spot(s) hold the message, sized like a card,
+                  instead of a note laid over the covers. Hidden on phones,
+                  where the note below sits on its own line. */}
+              {entries.length < 3 && (
+                <li className="hm-entry hm-entry--open" style={{ flexGrow: 3 - entries.length }}>
+                  <span className="hm-entry--open__rank" aria-hidden="true">{entries.length + 1}</span>
+                  <span className="hm-entry--open__title">
+                    {entries.length === 2 ? 'This spot is open' : 'These spots are open'}
+                  </span>
+                  <span className="hm-entry--open__text">
+                    Only {entries.length === 1 ? 'one song has' : 'two songs have'} points so far today. Your vote could put a new song here.
+                  </span>
+                </li>
+              )}
             </ol>
           ) : null}
 
           {race && entries.length < 3 && (
-            <p className="hm-race__note">
+            <p className={`hm-race__note ${entries.length > 0 ? 'is-phone-only' : ''}`}>
               {entries.length === 0
                 ? 'No votes yet today. Your vote could put the first song on this list.'
                 : `Only ${entries.length === 1 ? 'one song has' : 'two songs have'} points so far today. Your vote could put a new song on this list.`}

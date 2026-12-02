@@ -1132,6 +1132,7 @@ $sp-accent-red: #e24b4b;
 
   .sp-lyrics  { order: 1; }
   .sp-about   { order: 2; }
+  .sp-fans    { order: 2; } // Day ones: right after About (same order, later in the page)
   .sp-artist  { order: 3; }
   .sp-details { order: 4; }
   .sp-photos  { order: 5; }

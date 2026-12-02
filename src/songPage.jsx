@@ -48,6 +48,7 @@ import { shareUrl } from './utils/shareLink';
 import { peekMorphSeed } from './utils/morph'; // ★ Morph: the tapped cover, shown while the page loads
 import MotionCover from './components/MotionCover'; // ★ motion cover on the poster
 import { useMotionCover } from './utils/motionCover';
+import DayOnes from './components/DayOnes'; // ★ Day ones: First fans and Top fans
 
 const SongPage = () => {
   const { songId } = useParams();
@@ -826,6 +827,15 @@ const SongPage = () => {
                   <p className="sp-about-text">{song.description}</p>
                 </section>
               )}
+
+              {/* ── DAY ONES: First fans and Top fans ── */}
+              <DayOnes
+                songId={song.id}
+                songTitle={song.title}
+                artistName={song.artist}
+                userId={userId}
+                onPlay={handlePlay}
+              />
 
               {/* ── RECOMMENDED ── */}
               <div className="sp-recs">
