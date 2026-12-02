@@ -9,6 +9,10 @@
 //   autoplay      boolean   keep going with similar songs when the queue ends
 //   lightPulse    boolean   ★ the light in Now Playing, the song page and the app
 //                           breathes with the kick drum (utils/lightPulse.js)
+//   motionCovers  boolean   ★ short loops some artists add play in place of the
+//                           cover while that song plays (components/MotionCover.jsx).
+//                           Off by itself when the device asks to reduce motion
+//                           or save data, whatever this says.
 //
 // Levelling targets are the three Spotify uses (LUFS, ITU-R BS.1770):
 // Quiet -19, Normal -14, Loud -11.
@@ -28,6 +32,7 @@ export const PLAYBACK_DEFAULTS = Object.freeze({
   mixReleases: false,
   autoplay: true,
   lightPulse: true,
+  motionCovers: true,
 });
 
 let cache = null;
@@ -42,6 +47,7 @@ function clean(raw) {
   s.mixReleases = Boolean(s.mixReleases);
   s.autoplay = s.autoplay !== false;
   s.lightPulse = s.lightPulse !== false;
+  s.motionCovers = s.motionCovers !== false;
   return Object.freeze(s);
 }
 

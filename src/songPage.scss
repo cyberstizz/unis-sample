@@ -121,6 +121,45 @@ $sp-accent-red: #e24b4b;
   }
 }
 
+// ★ Motion cover (components/MotionCover.jsx): while this song is the one
+//   playing, its loop covers the still art; paused, it holds its frame.
+.sp-poster__art .sp-poster__motion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: translateY(var(--art-par, 0px));
+}
+
+.sp-poster__art img { transition: opacity 0.45s ease; }
+.sp-poster__art.has-motion img { opacity: 0; }
+.sp-poster__art.is-held .sp-poster__motion { filter: brightness(0.85); }
+
+.sp-motion-hint {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 16px;
+  background: rgba(7, 9, 15, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+
+  @media (max-width: $sp-phone) {
+    top: 14px;
+    right: 14px;
+    font-size: 11px;
+  }
+}
+
 .sp-poster__melt { display: none; }
 
 .sp-poster__shade {

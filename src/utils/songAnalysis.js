@@ -81,6 +81,24 @@ export function loadAnalysis(items) {
   return Promise.all(waits).then(() => undefined);
 }
 
+/**
+ * Updates what this session knows about a song without asking the server,
+ * e.g. right after its motion cover was added or removed, so the player shows
+ * the change at once.
+ */
+export function patchAnalysis(songId, fields) {
+  if (!songId || !fields) return;
+  cache.set(songId, { ...(cache.get(songId) || { songId, analyzed: false }), ...fields });
+  fetchedAt.set(songId, Date.now());
+  notify();
+}
+
+/** The song's motion cover {url, durationMs}, or null (components/MotionCover.jsx). */
+export function getMotion(songOrId) {
+  const a = getAnalysisRecord(songOrId);
+  return a?.motionUrl ? { url: a.motionUrl, durationMs: Number(a.motionDurationMs) || 0, bpm: a.bpm ?? null } : null;
+}
+
 /** Polls one song until the server has measured it (upload wizard). */
 export async function waitForAnalysis(songId, { timeoutMs = 90000, everyMs = 3000, signal } = {}) {
   const start = Date.now();

@@ -5,6 +5,8 @@ import { useFeedback } from './context/FeedbackContext';
 import buildUrl from './utils/buildUrl'; // ★ item 7: checklist — buildUrl everywhere
 import useModalA11y from './hooks/useModalA11y'; // ★ item 7: same a11y as the other modals
 import SoundDiscoveryFields from './SoundDiscoveryFields';
+import MotionCoverPicker, { MotionCoverProgress } from './components/MotionCoverPicker';
+import { uploadMotionCover, removeMotionCover, motionError } from './utils/motionCover';
 import { MIN_SONG_PRICE_CENTS, dollarsToCents, formatCents, priceHint } from './utils/platformFee';
 import {
   discoveryFromSong, isDiscoveryComplete, discoveryProblem, toDiscoveryPayload,
@@ -18,6 +20,8 @@ import './editSongWizard.scss';
 //   PATCH /v1/media/song/:songId          — artwork, description, isrc (multipart)
 //   PUT   /v1/songs/:songId/download-settings — policy + price (integer cents)
 //   PATCH /v1/media/song/:songId/discovery — subgenre, mood, language (JSON)
+//   ★ POST/DELETE /v1/media/song/:songId/motion — motion cover, saved on its
+//     own button (it takes the server a few seconds to make)
 // =============================================================================
 const EditSongWizard = ({ show, onClose, song, onSuccess }) => {
   const [description, setDescription] = useState(song?.description || '');
@@ -35,6 +39,14 @@ const EditSongWizard = ({ show, onClose, song, onSuccess }) => {
   const [showDiscoveryErrors, setShowDiscoveryErrors] = useState(false);
   const modalRef = useRef(null);
 
+  // ★ Motion cover: the song's current loop, a newly picked clip, and progress.
+  const [motionUrl, setMotionUrl] = useState(song?.motionUrl || null);
+  const [motionMs, setMotionMs] = useState(song?.motionDurationMs || null);
+  const [motionPick, setMotionPick] = useState(null);
+  const [motionReplacing, setMotionReplacing] = useState(false);
+  const [motionPhase, setMotionPhase] = useState('idle'); // idle | working | done | error
+  const [motionMsg, setMotionMsg] = useState('');
+
   useModalA11y({ active: show, onClose, modalRef }); // ★ item 7
 
   // ★ item 7: re-sync when the wizard opens for a (possibly different) song
@@ -49,6 +61,12 @@ const EditSongWizard = ({ show, onClose, song, onSuccess }) => {
       setDownloadPrice(song?.downloadPrice ? (song.downloadPrice / 100).toFixed(2) : '');
       setDiscovery(discoveryFromSong(song));
       setShowDiscoveryErrors(false);
+      setMotionUrl(song?.motionUrl || null);
+      setMotionMs(song?.motionDurationMs || null);
+      setMotionPick(null);
+      setMotionReplacing(false);
+      setMotionPhase('idle');
+      setMotionMsg('');
     }
   }, [show, song?.songId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -154,6 +172,48 @@ const EditSongWizard = ({ show, onClose, song, onSuccess }) => {
     }
   };
 
+  // ★ Motion cover actions save straight away (separate from Save Changes).
+  const saveMotion = async () => {
+    if (!motionPick) return;
+    setMotionPhase('working');
+    setMotionMsg('');
+    try {
+      const data = await uploadMotionCover(song.songId, motionPick);
+      setMotionPhase('done');
+      setMotionUrl(data.motionUrl || null);
+      setMotionMs(data.motionDurationMs || null);
+      setMotionPick(null);
+      setMotionReplacing(false);
+      feedback.success('Motion cover added', { id: 'motion-cover' });
+      onSuccess?.();
+    } catch (err) {
+      console.error('Motion cover upload failed:', err);
+      setMotionMsg(motionError(err));
+      setMotionPhase('error');
+    }
+  };
+
+  const deleteMotion = async () => {
+    const ok = await feedback.confirm({
+      title: 'Remove the motion cover?',
+      message: 'The song keeps its cover art. You can add a new loop any time.',
+      confirmLabel: 'Remove',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await removeMotionCover(song.songId);
+      setMotionUrl(null);
+      setMotionMs(null);
+      setMotionPhase('idle');
+      feedback.success('Motion cover removed', { id: 'motion-cover' });
+      onSuccess?.();
+    } catch (err) {
+      console.error('Motion cover removal failed:', err);
+      feedback.error(motionError(err));
+    }
+  };
+
   const POLICY_OPTIONS = [
     { value: 'free', label: 'Free Download' },
     { value: 'paid', label: 'Paid Download' },
@@ -218,6 +278,71 @@ const EditSongWizard = ({ show, onClose, song, onSuccess }) => {
             </label>
             {artworkFile && (
               <p className="esw__file-preview">Selected: {artworkFile.name}</p>
+            )}
+          </div>
+
+          {/* ★ Motion cover */}
+          <div className="esw__field">
+            {motionUrl && !motionReplacing ? (
+              <div className="esw__motion">
+                <video
+                  className="esw__motion-loop"
+                  src={buildUrl(motionUrl)}
+                  poster={preview || undefined}
+                  muted
+                  loop
+                  playsInline
+                  autoPlay={!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches}
+                  aria-hidden="true"
+                />
+                <div className="esw__motion-text">
+                  <strong>Motion cover</strong>
+                  <span>{motionMs ? `${(motionMs / 1000).toFixed(1)} s loop` : 'Loop'} · plays while the song plays</span>
+                </div>
+                <div className="esw__motion-actions">
+                  <button type="button" className="esw__btn esw__btn--back" onClick={() => setMotionReplacing(true)}>Replace</button>
+                  <button type="button" className="esw__btn esw__btn--back" onClick={deleteMotion}>Remove</button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <MotionCoverPicker
+                  idPrefix="esw-motion"
+                  value={motionPick}
+                  onChange={(v) => { setMotionPick(v); setMotionPhase('idle'); }}
+                  artworkUrl={preview}
+                  title={song.title}
+                  existingUrl={motionUrl ? buildUrl(motionUrl) : null}
+                  disabled={motionPhase === 'working'}
+                />
+                {motionPhase !== 'idle' && (
+                  <MotionCoverProgress phase={motionPhase} smooth={!!motionPick?.smooth} message={motionMsg} />
+                )}
+                {(motionPick || motionReplacing) && (
+                  <div className="esw__motion-actions">
+                    {motionReplacing && (
+                      <button
+                        type="button"
+                        className="esw__btn esw__btn--back"
+                        onClick={() => { setMotionReplacing(false); setMotionPick(null); setMotionPhase('idle'); }}
+                        disabled={motionPhase === 'working'}
+                      >
+                        Keep the current loop
+                      </button>
+                    )}
+                    {motionPick && (
+                      <button
+                        type="button"
+                        className="esw__btn esw__btn--save esw__btn--motion"
+                        onClick={saveMotion}
+                        disabled={motionPhase === 'working'}
+                      >
+                        {motionPhase === 'working' ? 'Making it…' : 'Save motion cover'}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </div>
 

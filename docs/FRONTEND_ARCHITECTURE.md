@@ -551,6 +551,22 @@ On `unis:logout`: clears all playlist, queue, and media state.
 
 **Backend:** `GET /v1/users/{id}/awards` rows also carry `latestAwardId`, `latestAwardDate`, `periodLabel`, and for songs `songId`, `songTitle`, `artworkUrl`. `GET /v1/awards/{id}/card` adds `edition` (this award's number in its race: same place, genre, category and interval, up to its date).
 
+### Motion covers — `components/MotionCover.jsx`, `components/MotionCoverPicker.jsx` (Dec 2026)
+
+**What:** an artist can add a short muted loop (3–8 s) to a song; it plays in place of the cover while that song plays (Spotify Canvas / Apple motion art). Design: canvas "Unis — Motion Covers".
+
+**Where it plays:** Now Playing (phones: full screen behind the controls; computers: a tall 9:16 card in the cover's place, the cover's height) and the song page poster while that song is the one playing. Never in the mini player, lists, the feed or the lock screen. A motion button beside ⋯ in Now Playing turns it off; so does **Settings → Playback → Motion covers** (`playbackSettings.motionCovers`).
+
+**Rules (`MotionCover.jsx`):** plays only while `active` (that song is playing) and freezes on pause; off when the device asks to reduce motion or save data; the still cover stays until the loop is really playing (`onShow`), and for good if the browser refuses to autoplay (iPhone Low Power Mode); pauses while the tab is hidden; **keeps time** — `beatLockedRate(loopMs, bpm)` nudges the speed (±10% at most) so one pass lasts whole bars at the song's tempo.
+
+**Data:** the loop's `motionUrl` and `motionDurationMs` ride on the song measurements the player already loads (`utils/songAnalysis.js` → `getMotion`); after an upload or removal, `patchAnalysis` updates them at once. The Song JSON also carries them (Edit song).
+
+**Artist side (`MotionCoverPicker.jsx`):** pick a clip (MP4/MOV/WEBM, ≤30 MB, ≥3 s, checked in the browser first), choose the 8 seconds, smooth the seam, preview on a phone with the covered areas marked. The upload wizard sends it right after the song saves (`uploadMotionCover`); if only the loop fails, the song is still up. Edit song adds, replaces or removes it straight away. The server does the editing (backend `MotionCoverService`): trim, vertical crop to 720×1280, no sound, flash check (refuses more than 3 flashes a second), seam smoothing, ~1–2 MB MP4.
+
+### Full videos are off (Dec 2026)
+
+Video uploads are off until ads pay for video storage: the upload wizard is songs only, the dashboard's Videos section, the artist page's Featured video, the song page's Videos card and Discover's Videos tab are gone, and `/video/:id` redirects home. `videoPage.jsx` and the player's video support stay in the repo for when they return. The server refuses `POST /v1/media/video` unless `unis.uploads.videos-enabled=true`.
+
 ### Drums only + Pulse — `utils/bassReactor.js`, `utils/logoMotion.js`, `utils/lightPulse.js`, `components/LightPulse.jsx` (Dec 2026)
 
 **Why:** the header logo popped on every kick, snare and hi-hat the detector heard, so a piano intro made it jitter and hats made a drop look out of control. A first fix (a "beat lock" that waited for a steady groove) kept it still on real songs. It was replaced by drum checks measured on real recordings.
@@ -1225,7 +1241,8 @@ if (!user) { triggerGate('vote'); return; }
 | POST | `/v1/media/song/{id}/play` | playTracker.js |
 | GET | `/v1/media/song/{id}/is-liked` | Player |
 | POST/DELETE | `/v1/media/song/{id}/like` | Player |
-| POST | `/v1/media/video` | UploadWizard |
+| POST/DELETE | `/v1/media/song/{id}/motion` | UploadWizard, EditSongWizard (motion cover) |
+| GET | `/v1/media/songs/analysis?ids=` | songAnalysis.js (also carries `motionUrl`) |
 | GET | `/v1/media/songs/artist/{id}` | ArtistDashboard, ArtistPage |
 | GET | `/v1/media/trending/today` | Feed |
 | GET | `/v1/media/trending` | Feed |

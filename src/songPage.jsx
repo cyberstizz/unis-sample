@@ -11,7 +11,7 @@
 //     beside Play on desktop.
 //   • Reads like a Now Playing you can scroll: lyrics in a card the art's
 //     colour, About the song, the artist as a photo card, details, photos,
-//     videos, Recommended, comments.
+//     Recommended, comments.
 
 import React, { useState, useContext, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -21,7 +21,7 @@ import LyricsWizard from './lyricsWizard';
 import LyricsLines from './components/LyricsLines';
 import { parseLrc } from './utils/lrc';
 import {
-  FileText, Heart, Link2, MoreHorizontal, ArrowLeft, Ban, Flag, ChevronRight, Check, Mic, TrendingUp, Play,
+  FileText, Heart, Link2, MoreHorizontal, ArrowLeft, Ban, Flag, ChevronRight, Check, Mic, TrendingUp,
 } from 'lucide-react';
 import { PhotoLightbox } from './artistpage';
 import { VoteIcon } from './icons/UnisIcons';
@@ -46,6 +46,8 @@ import FollowBar from './components/FollowBar';
 import { useFollowBar } from './hooks/useFollowBar';
 import { shareUrl } from './utils/shareLink';
 import { peekMorphSeed } from './utils/morph'; // ★ Morph: the tapped cover, shown while the page loads
+import MotionCover from './components/MotionCover'; // ★ motion cover on the poster
+import { useMotionCover } from './utils/motionCover';
 
 const SongPage = () => {
   const { songId } = useParams();
@@ -78,9 +80,8 @@ const SongPage = () => {
   const [isBlocked, setIsBlocked] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [lyricsOpen, setLyricsOpen] = useState(false);
-  // The artist's photo gallery and videos (songs have none of their own).
+  // The artist's photo gallery (songs have none of their own).
   const [artistPhotos, setArtistPhotos] = useState([]);
-  const [artistVideos, setArtistVideos] = useState([]);
   const [photoIndex, setPhotoIndex] = useState(null);
   // ★ Weekly standing for the bar's line: { rank, when } or null (not ranked).
   const [standing, setStanding] = useState(null);
@@ -244,33 +245,23 @@ const SongPage = () => {
     return () => { active = false; };
   }, [song?.id, song?.jurisdictionId]);
 
-  // ── The artist's photos and videos ──
-  // Songs carry no photos or videos of their own, so these sections used to
-  // stay hidden on every song. They show the artist's gallery (same endpoint
-  // and privacy rules as the artist page) and their newest videos.
+  // ── The artist's photos ──
+  // Songs carry no photos of their own, so this shows the artist's gallery
+  // (same endpoint and privacy rules as the artist page). Full videos are
+  // off for now, so there's no Videos card.
   useEffect(() => {
     setPhotoIndex(null);
-    if (!song?.artistId) { setArtistPhotos([]); setArtistVideos([]); return undefined; }
+    if (!song?.artistId) { setArtistPhotos([]); return undefined; }
     let active = true;
-    Promise.all([
-      apiCall({ method: 'get', url: `/v1/users/${song.artistId}/photos` }).catch((err) => {
+    apiCall({ method: 'get', url: `/v1/users/${song.artistId}/photos` })
+      .catch((err) => {
         console.error('Failed to load artist photos:', err);
         return { data: { photos: [] } };
-      }),
-      apiCall({ method: 'get', url: `/v1/media/videos/artist/${song.artistId}` }).catch((err) => {
-        console.error('Failed to load artist videos:', err);
-        return { data: [] };
-      }),
-    ]).then(([photosRes, videosRes]) => {
-      if (!active) return;
-      setArtistPhotos(Array.isArray(photosRes.data?.photos) ? photosRes.data.photos : []);
-      const videos = Array.isArray(videosRes.data) ? videosRes.data : [];
-      setArtistVideos(
-        [...videos]
-          .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0))
-          .slice(0, 4),
-      );
-    });
+      })
+      .then((photosRes) => {
+        if (!active) return;
+        setArtistPhotos(Array.isArray(photosRes.data?.photos) ? photosRes.data.photos : []);
+      });
     return () => { active = false; };
   }, [song?.artistId]);
 
@@ -350,6 +341,11 @@ const SongPage = () => {
     !!currentMedia && !!song &&
     (currentMedia.id === song.id || currentMedia.songId === song.id);
   const isThisSongPlaying = isThisSongLoaded && isPlaying;
+
+  // ★ Motion cover: while this song is the one playing, the poster's cover
+  //   becomes its loop (components/MotionCover.jsx); it freezes on pause.
+  const motionCover = useMotionCover(song?.id || null);
+  const [motionShown, setMotionShown] = useState(false);
 
   const handleHeroPlayClick = () => {
     if (isThisSongLoaded) {
@@ -581,9 +577,22 @@ const SongPage = () => {
             data-pulse
             aria-hidden="true"
           />
-          <div className="sp-poster__art" data-morph-hero={`song:${song.id}`}>
+          <div className={`sp-poster__art ${motionShown ? 'has-motion' : ''} ${isThisSongPlaying ? '' : 'is-held'}`} data-morph-hero={`song:${song.id}`}>
             <img src={song.artwork} alt={`${song.title} artwork`} />
+            {isThisSongLoaded && motionCover.allowed && (
+              <MotionCover songId={song.id} active={isThisSongPlaying} className="sp-poster__motion" onShow={setMotionShown} />
+            )}
           </div>
+          {motionCover.allowed && !isThisSongPlaying && (
+            <span className="sp-motion-hint">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="3" />
+                <path d="M9.5 9.2a3.2 3.2 0 1 1-.6 4.4" />
+                <path d="M8 8.6v2.4h2.4" />
+              </svg>
+              Motion cover · moves when this song plays
+            </span>
+          )}
           <div className="sp-poster__melt" aria-hidden="true" />
           <div className="sp-poster__shade" aria-hidden="true" />
 
@@ -917,32 +926,6 @@ const SongPage = () => {
                 </section>
               )}
 
-              {/* ── VIDEOS: the artist's newest, each opening its video page ── */}
-              {artistVideos.length > 0 && (
-                <section className="sp-card sp-videos">
-                  <h2 className="sp-card-title">Videos</h2>
-                  <div className="sp-video-list">
-                    {artistVideos.map((video) => {
-                      const thumb = buildUrl(video.artworkUrl);
-                      return (
-                        <button
-                          key={video.videoId}
-                          type="button"
-                          className="sp-video-item"
-                          onClick={() => navigate(`/video/${video.videoId}`)}
-                          aria-label={`Watch ${video.title}`}
-                        >
-                          <span className={`sp-video-thumb ${thumb ? '' : 'is-empty'}`}>
-                            {thumb && <img src={thumb} alt="" loading="lazy" />}
-                            <span className="sp-video-play" aria-hidden="true"><Play size={20} fill="currentColor" /></span>
-                          </span>
-                          <span className="sp-video-title">{video.title}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-              )}
             </aside>
           </div>
         </div>

@@ -6,6 +6,7 @@
 //                      Mix inside releases (off: albums, EPs and mixtapes play gapless)
 //   Autoplay           keep going with similar songs, local artists first
 //   ★ Light pulse      the light breathes with the drums (utils/lightPulse.js)
+//   ★ Motion covers    short loops in place of the cover (components/MotionCover.jsx)
 // Saved on this device (utils/playbackSettings.js), so a phone and a computer
 // can sound different.
 //
@@ -14,7 +15,7 @@
 
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ChevronRight, Gauge, Infinity as InfinityIcon, Sparkles } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Clapperboard, Gauge, Infinity as InfinityIcon, Sparkles } from 'lucide-react';
 import Layout from './layout';
 import { usePlaybackSettings, LEVEL_LABELS, LEVEL_TARGETS } from './utils/playbackSettings';
 import { graphSupported } from './utils/audioGraph';
@@ -153,6 +154,17 @@ export function PlaybackControls() {
             <span>The glow around Now Playing, the song page and the app breathes with the drums: a swell on every kick and snare. It never flashes, and it’s off when your device asks for reduced motion.</span>
           </div>
           <Toggle on={s.lightPulse} label="Light pulse" onChange={(v) => save({ lightPulse: v }, v ? 'Light pulse on' : 'Light pulse off')} />
+        </div>
+      </section>
+
+      <section className="pbs-card" aria-labelledby="pbs-motion">
+        <div className="pbs-row">
+          <span className="pbs-icon" aria-hidden="true"><Clapperboard size={22} /></span>
+          <div>
+            <strong id="pbs-motion">Motion covers</strong>
+            <span>Short loops some artists add in place of their cover art. They play only while that song plays and freeze when you pause. They turn off by themselves when your device asks to reduce motion or save data.</span>
+          </div>
+          <Toggle on={s.motionCovers} label="Motion covers" onChange={(v) => save({ motionCovers: v }, v ? 'Motion covers on' : 'Motion covers off')} />
         </div>
       </section>
 

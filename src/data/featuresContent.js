@@ -126,7 +126,13 @@ export const FEATURE_SECTIONS = [
       {
         t: 'Made for your pocket',
         d: 'Pocket Lock stops accidental taps. Controls show on your lock screen, the mini player takes on the artwork’s colours, and lyrics follow the song line by line.',
-        tags: ['Pocket Lock', 'Lock-screen controls', 'Mini player', 'Timed lyrics', 'Music videos', 'Desktop dock'],
+        tags: ['Pocket Lock', 'Lock-screen controls', 'Mini player', 'Timed lyrics', 'Desktop dock'],
+      },
+      {
+        t: 'Covers that move with the music',
+        d: 'Some songs have a motion cover: a short loop in place of the artwork that plays while the song plays, keeps time with the beat and freezes when you pause. Turn it off any time in Playback.',
+        tags: ['Motion covers'],
+        isNew: true,
       },
       {
         t: 'A logo that dances',
@@ -265,8 +271,8 @@ export const FEATURE_SECTIONS = [
     benefits: [
       {
         t: 'Release it your way',
-        d: 'Songs and videos with artwork, lyrics, ISRC and an explicit flag, a clean version alongside, and whole albums, EPs and mixtapes with their own release pages.',
-        tags: ['Song and video uploads', 'Clean versions', 'Albums, EPs and mixtapes', 'Release pages', 'One song a day'],
+        d: 'Songs with artwork, an optional motion cover, lyrics, ISRC and an explicit flag, a clean version alongside, and whole albums, EPs and mixtapes with their own release pages. Any phone clip makes a motion cover: Unis trims it, crops it and removes the sound.',
+        tags: ['Song uploads', 'Motion covers', 'Clean versions', 'Albums, EPs and mixtapes', 'Release pages', 'One song a day'],
       },
       {
         t: 'Hear how it will sound',

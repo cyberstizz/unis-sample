@@ -1,0 +1,30 @@
+// src/components/motionCover.scss
+// ★ Motion covers (MotionCover.jsx). The loop sits on top of the still cover
+// and fades in only once it is really playing, so loading never shows a black
+// box. Where it sits and how big it is belongs to the page using it.
+
+.motion-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: transparent;
+  opacity: 0;
+  transition: opacity 0.45s ease, filter 0.4s ease;
+  pointer-events: none;
+
+  &.is-shown { opacity: 1; }
+
+  // Safari: never draw native controls or the big play button over the loop.
+  &::-webkit-media-controls,
+  &::-webkit-media-controls-start-playback-button,
+  &::-webkit-media-controls-panel {
+    display: none !important;
+    -webkit-appearance: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  // MotionCover renders nothing in this case; this is a belt-and-braces stop.
+  .motion-cover { display: none; }
+}

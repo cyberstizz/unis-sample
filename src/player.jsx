@@ -27,6 +27,9 @@ import playbackEngine from './utils/playbackEngine';
 import NowPlayingMix, { MixFromLine, MixArtFade } from './NowPlayingMix';
 import SleepTimerSheet, { SleepChip } from './SleepTimerSheet';
 import { bindSleepMedia, cancelSleepFade, useSleepTimer } from './utils/sleepTimer';
+import MotionCover from './components/MotionCover';
+import { useMotionCover } from './utils/motionCover';
+import { setPlaybackSettings } from './utils/playbackSettings';
 import './player.scss';
 
 // ─────────────────────────────────────────────────────────────
@@ -144,6 +147,16 @@ const VideoMark = () => (
 );
 
 const Spinner = () => <span className="unp-spinner" aria-hidden="true" />;
+
+// ★ Motion cover button: a frame with a loop arrow; slashed when off.
+const MotionIcon = ({ off = false }) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="4" y="3" width="16" height="18" rx="3" />
+    <path d="M9.5 9.2a3.2 3.2 0 1 1-.6 4.4" />
+    <path d="M8 8.6v2.4h2.4" />
+    {off && <path d="M3 3l18 18" />}
+  </svg>
+);
 
 // Pages with a big artwork hero: the mini player stays glass on these so
 // the art shows through.
@@ -816,6 +829,21 @@ const Player = () => {
 
   const isVideo = currentMedia?.type === 'video';
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
+
+  // ★ Motion cover (components/MotionCover.jsx): a short loop in place of the
+  //   cover while this song plays. Phones: full screen behind the controls.
+  //   Computers: a tall card where the cover sits. The still cover only hides
+  //   once the loop is really playing (motionShown).
+  const motionSongId = !isVideo ? (currentMedia?.id || currentMedia?.songId || null) : null;
+  const motionCover = useMotionCover(motionSongId);
+  const [motionShown, setMotionShown] = useState(false);
+  useEffect(() => { setMotionShown(false); }, [motionSongId]);
+  const motionLive = !!motionCover.motion && motionCover.allowed && isExpanded && npMode === 'main';
+  const toggleMotionCovers = () => {
+    const on = !motionCover.setting;
+    setPlaybackSettings({ motionCovers: on });
+    feedback.success(on ? 'Motion covers on' : 'Motion covers off', { id: 'motion-covers' });
+  };
 
   // 3. Navigation
   const handleNavigateToSong = (e) => {
@@ -1742,7 +1770,7 @@ const Player = () => {
 
   const nowPlaying = (
     <div
-      className={`unp-np unp-np--${npMode} ${isExpanded ? 'is-open' : ''}`}
+      className={`unp-np unp-np--${npMode} ${isExpanded ? 'is-open' : ''} ${motionShown && motionLive ? 'has-motion' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label="Now Playing"
@@ -1750,6 +1778,11 @@ const Player = () => {
       inert={!isExpanded}
     >
       <div className="unp-np__ambient" aria-hidden="true"><span className="unp-np__blob" data-pulse /></div>
+      {motionLive && !isDesktop && (
+        <div className="unp-np__motion" aria-hidden="true">
+          <MotionCover songId={motionSongId} active={isPlaying} onShow={setMotionShown} />
+        </div>
+      )}
       <div className="unp-np__scrim" aria-hidden="true" />
 
       <div className="unp-np__inner">
@@ -1763,16 +1796,30 @@ const Player = () => {
             </span>
             {fromCaption && <span className="unp-np__caption">{fromCaption}</span>}
           </div>
-          <button
-            type="button"
-            className="unp-icon unp-icon--lg"
-            onClick={() => setNpMore(true)}
-            aria-label="More options"
-            aria-haspopup="dialog"
-            aria-expanded={npMore}
-          >
-            <MoreHorizontal size={24} aria-hidden="true" />
-          </button>
+          <div className="unp-np__top-end">
+            {motionCover.motion && !motionCover.systemOff && (
+              <button
+                type="button"
+                className={`unp-icon unp-icon--lg unp-np__motion-btn ${motionCover.setting ? 'is-on' : ''}`}
+                onClick={toggleMotionCovers}
+                aria-label="Motion cover"
+                aria-pressed={motionCover.setting}
+                title={motionCover.setting ? 'Turn motion covers off' : 'Turn motion covers on'}
+              >
+                <MotionIcon off={!motionCover.setting} />
+              </button>
+            )}
+            <button
+              type="button"
+              className="unp-icon unp-icon--lg"
+              onClick={() => setNpMore(true)}
+              aria-label="More options"
+              aria-haspopup="dialog"
+              aria-expanded={npMore}
+            >
+              <MoreHorizontal size={24} aria-hidden="true" />
+            </button>
+          </div>
         </header>
 
         {/* The stage is always mounted (it may hold the video element), and
@@ -1788,6 +1835,11 @@ const Player = () => {
                   kick drum (utils/lightPulse.js sets --pulse on data-pulse). */}
               <span className="unp-np__halo" data-pulse aria-hidden="true" />
               <img className="unp-np__art" src={artUrl} alt={`Artwork for ${title}`} data-pulse />
+              {motionLive && isDesktop && (
+                <span className="unp-np__motion-card" aria-hidden="true">
+                  <MotionCover songId={motionSongId} active={isPlaying} onShow={setMotionShown} />
+                </span>
+              )}
               <MixArtFade />
             </>
           )}

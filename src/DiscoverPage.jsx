@@ -22,11 +22,13 @@ const TYPES = [
   { key: "user", label: "Users" },
   { key: "playlist", label: "Playlists" },
   { key: "song", label: "Songs" },
-  { key: "video", label: "Videos" },
+  // Full videos are off for now (no uploads until ads pay for them), so there
+  // is no Videos tab or rail. The video code below stays for when they return:
+  // add { key: "video", label: "Videos" } here and "video" to RAIL_TYPES.
 ];
 
 // Order of rails in the "All" view, and the per-type fetch set.
-const RAIL_TYPES = ["user", "playlist", "song", "video"];
+const RAIL_TYPES = ["user", "playlist", "song"];
 const RAIL_LIMIT = 10;
 const GRID_LIMIT = 10;
 
@@ -650,7 +652,7 @@ const DiscoverPage = () => {
         <p className="dsc-sub">
           {query
             ? `What matches "${query}" in ${scopeName}.`
-            : "The people, playlists, songs and videos rising in your neighborhood right now."}
+            : "The people, playlists and songs rising in your neighborhood right now."}
         </p>
 
         {/* controls */}
@@ -717,7 +719,7 @@ const DiscoverPage = () => {
                 type="search"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                placeholder="Search people, playlists, songs, videos…"
+                placeholder="Search people, playlists, songs…"
                 autoComplete="off"
                 spellCheck="false"
                 aria-label="Search Discover"

@@ -1356,6 +1356,80 @@ body.unp-np-open { overflow: hidden; }
 }
 
 // ═══════════════════════════════════════
+//  ★ MOTION COVERS (components/MotionCover.jsx)
+//  Phones: the loop fills Now Playing behind the controls.
+//  Computers: a tall 9:16 card in the cover's place, the cover's height,
+//  so nothing else on the screen moves.
+// ═══════════════════════════════════════
+.unp-np__motion {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+
+  .motion-cover { position: absolute; inset: 0; }
+}
+
+.unp-np__motion-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: min(100cqw, 100cqh, 380px);
+  aspect-ratio: 9 / 16;
+  translate: -50% -50%;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 26px 54px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  z-index: 1;
+}
+
+// Paused: the loop holds its frame and dims a little.
+.unp.is-paused .unp-np__motion .motion-cover,
+.unp.is-paused .unp-np__motion-card .motion-cover { filter: brightness(0.72) saturate(0.85); }
+
+.unp-np__art { transition: transform 0.55s $ease, opacity 0.45s ease; }
+.unp-np__halo { transition: opacity 0.45s ease; }
+
+// The loop is really on screen: the still cover and its halo step aside, and
+// on phones the scrim darkens top and bottom so text reads over any loop.
+.unp-np.has-motion {
+  .unp-np__art,
+  .unp-np__halo { opacity: 0; }
+
+  .unp-np__motion-card { opacity: 1; }
+
+  .unp-np__scrim {
+    background: linear-gradient(180deg,
+      rgba(7, 9, 15, 0.55) 0%,
+      rgba(7, 9, 15, 0) 16%,
+      rgba(7, 9, 15, 0) 44%,
+      rgba(7, 9, 15, 0.8) 68%,
+      rgba(7, 9, 15, 0.95) 100%);
+  }
+}
+
+// The motion button sits just left of More without moving the logo.
+.unp-np__top-end {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+
+.unp-np__motion-btn {
+  position: absolute;
+  right: 100%;
+  top: 0;
+  border-radius: 50%;
+
+  &.is-on { background: rgba(255, 255, 255, 0.14); }
+}
+
+.unp-np__top:has(.unp-np__motion-btn) .unp-np__brand { padding: 0 44px; }
+
+// ═══════════════════════════════════════
 //  ACCESSIBILITY PREFERENCES
 // ═══════════════════════════════════════
 @media (prefers-reduced-motion: reduce) {

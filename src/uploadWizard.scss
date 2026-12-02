@@ -344,6 +344,24 @@
   min-height: 88px;
 }
 
+// Step 1: songs only for now (full videos come later).
+.uw__type-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--unis-radius-sm);
+  border: 1px solid var(--unis-primary);
+  background: var(--unis-primary-soft);
+  color: var(--unis-text);
+
+  svg { flex: none; margin-top: 2px; }
+
+  > span { display: flex; flex-direction: column; gap: 3px; }
+  strong { font-size: 14px; }
+  span span { font-size: 13px; line-height: 1.45; opacity: 0.72; }
+}
+
 .uw__hint {
   font-size: 11.5px;
   color: var(--unis-text-4);

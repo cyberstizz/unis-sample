@@ -1191,7 +1191,8 @@ const ArtistPage = ({ isOwnProfile = false }) => {
     .map((d) => ({ ...d, url: artist[d.field] }))
     .filter((d) => Boolean(d.url));
 
-  const videoUrl = artist.featuredVideoUrl || artist.videoUrl || null;
+  // Full videos are off for now (no Featured video section); they come back
+  // once ads pay for video storage.
 
   const standingPlace = standing?.genreName || artist.genre?.name || '';
   const standingArea = standing?.jurisdictionName || artist.jurisdiction?.name || 'your area';
@@ -1593,22 +1594,6 @@ const ArtistPage = ({ isOwnProfile = false }) => {
                   document.querySelector('.ap3-popular')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }}
               />
-              {videoUrl && (
-                <section className="ap3-card ap3-video ap3-o-video" aria-label="Featured video">
-                  <h3 className="ap3-h3 ap3-h3--sm">Featured video</h3>
-                  <div className="ap3-video__frame">
-                    <video
-                      className="ap3-video__el"
-                      src={buildUrl(videoUrl)}
-                      poster={artistPhoto}
-                      controls
-                      playsInline
-                      preload="metadata"
-                    />
-                  </div>
-                </section>
-              )}
-
               {earnedAwards.length > 0 && (
                 <section className="ap3-awards ap3-o-awards" aria-label={`${artist.username} awards`}>
                   <div className="ap3-sechead ap3-case__head">

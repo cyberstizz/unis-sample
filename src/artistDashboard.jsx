@@ -18,7 +18,6 @@ import {
   Download,
   Settings as SettingsIcon,
   ExternalLink,
-  Video,
   Lock,
   Disc3,
   MoreHorizontal,
@@ -83,7 +82,8 @@ const UnisTour = lazyWithRetry(() => import('./tour/UnisTour'));
 //
 //     Home      setup progress · this week · where you stand · featured song ·
 //               share balance · supporters            (ArtistHomeTab.jsx)
-//     Music     songs (stats, sales, edit, lyrics, delete) · videos
+//     Music     songs (stats, sales, edit, lyrics, motion cover, delete)
+//               (full videos are off for now: no Videos section)
 //     Fans      fan funnel · supporters · demographics
 //     Races     score / votes / wins / level · territory rank · trophy case
 //     Earnings  phone check · revenue · refer & earn
@@ -199,88 +199,6 @@ const DashboardTabs = ({ active, onSelect }) => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// Videos on the Music tab — the artist's own uploads.
-// GET /v1/media/videos/artist/{artistId}
-// ---------------------------------------------------------------------------
-const ArtistVideos = ({ artistId, onUpload, refreshKey }) => {
-  const [videos, setVideos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const load = useCallback(() => {
-    if (!artistId) return undefined;
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    apiCall({ url: `/v1/media/videos/artist/${artistId}`, method: 'get', useCache: false })
-      .then((res) => {
-        if (!cancelled) setVideos(Array.isArray(res.data) ? res.data : []);
-      })
-      .catch((err) => {
-        console.error('Artist videos fetch failed:', err);
-        if (!cancelled) setError('Could not load your videos.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [artistId]);
-
-  useEffect(() => load(), [load, refreshKey]);
-
-  return (
-    <section className="ad-panel" aria-labelledby="ad-videos-title">
-      <div className="ad-panel__head">
-        <h2 id="ad-videos-title">
-          Videos {!loading && !error && <span className="ad-count">{videos.length}</span>}
-        </h2>
-      </div>
-      {loading ? (
-        <SectionLoader label="Loading your videos..." />
-      ) : error ? (
-        <SectionError message={error} onRetry={load} />
-      ) : videos.length === 0 ? (
-        <div className="artist-empty-state">
-          <Video size={34} aria-hidden="true" />
-          <h3>No videos yet</h3>
-          <p>Upload a performance, a cover or a music video. Fans can watch and comment on it from your page.</p>
-          {onUpload && (
-            <button type="button" className="artist-btn artist-btn--primary" onClick={onUpload}>
-              <Upload size={14} aria-hidden="true" /> Upload a video
-            </button>
-          )}
-        </div>
-      ) : (
-        <ul className="ad-videos">
-          {videos.map((v) => {
-            const id = v.videoId || v.id;
-            const art = buildUrl(v.artworkUrl);
-            return (
-              <li key={id} className="ad-video">
-                <Link to={`/video/${id}`} className="ad-video__thumb" aria-label={`Watch ${v.title}`}>
-                  {art ? <img src={art} alt="" /> : <span className="ad-video__placeholder" aria-hidden="true" />}
-                  <span className="ad-video__play" aria-hidden="true">
-                    <Play size={16} fill="currentColor" />
-                  </span>
-                </Link>
-                <div className="ad-video__meta">
-                  <strong>{v.title}</strong>
-                  <span>
-                    {Number(v.playCount || 0).toLocaleString()} plays · {Number(v.likes || 0).toLocaleString()} likes
-                  </span>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
-  );
-};
-
 const ArtistDashboard = () => {
   const { user: authUser, loading: authLoading, authLoaded, isGuest, refreshUser } = useAuth();
   const { triggerGate, gateProps } = useAuthGate();
@@ -390,7 +308,6 @@ const ArtistDashboard = () => {
   const [showArtistPicker, setShowArtistPicker] = useState(false);
   const [cancellingPending, setCancellingPending] = useState(false);
   const [showPhoneVerify, setShowPhoneVerify] = useState(false);
-  const [videosRefreshKey, setVideosRefreshKey] = useState(0);
 
   // ---- Releases (albums, EPs, mixtapes, singles) --------------------------
   const [releases, setReleases] = useState([]);
@@ -920,7 +837,6 @@ const ArtistDashboard = () => {
   const handleUploadSuccess = (result) => {
     setShowUploadWizard(false);
     refetchSongs();
-    setVideosRefreshKey((k) => k + 1);
     // The wizard used to just close — nothing told the artist it worked.
     const title = result?.title;
     showToast(title ? `\u201C${title}\u201D is live on Unis` : 'Upload complete \u2014 it\u2019s live on Unis', 'success');
@@ -1185,7 +1101,7 @@ const ArtistDashboard = () => {
             <Plus size={18} aria-hidden="true" /> New release
           </button>
           <button type="button" className="artist-btn artist-btn--ghost" onClick={() => setShowUploadWizard(true)}>
-            <Upload size={16} aria-hidden="true" /> Upload a song or video
+            <Upload size={16} aria-hidden="true" /> Upload a song
           </button>
         </div>
       )}
@@ -1303,7 +1219,6 @@ const ArtistDashboard = () => {
         </div>
       </section>
 
-      <ArtistVideos artistId={user.userId} onUpload={canEdit ? () => setShowUploadWizard(true) : undefined} refreshKey={videosRefreshKey} />
     </>
   );
 

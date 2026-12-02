@@ -1092,20 +1092,6 @@ export const HELP_SECTIONS = [
           </>
         ),
       },
-      {
-        id: 'queue-video',
-        q: 'What happens to my queue when I watch a video?',
-        a: (
-          <>
-            <p>
-              Nothing. Starting a video pauses the music so the two are not
-              playing over each other, but your queue is held exactly as it
-              was — same tracks, same order, same position. Close the video and
-              press play, and you pick up where you left off.
-            </p>
-          </>
-        ),
-      },
     ],
   },
   {
@@ -1397,7 +1383,7 @@ export const HELP_SECTIONS = [
             <p>
               For now, Unis can only take music you control yourself. Every
               upload asks you to tick a box confirming four things about the
-              song, or about the music in your video:
+              song:
             </p>
             <ul>
               <li>
@@ -1549,7 +1535,7 @@ export const HELP_SECTIONS = [
             <p>Four things stay locked until you verify:</p>
             <ul>
               <li><b>Voting</b> — in every jurisdiction and every interval.</li>
-              <li><b>Commenting</b> — on songs, videos, and artist pages.</li>
+              <li><b>Commenting</b> — on songs and artist pages.</li>
               <li><b>Messaging</b> — sending direct messages to other users.</li>
               <li><b>Earnings</b> — the Community Share only pays verified accounts.</li>
             </ul>
@@ -1662,8 +1648,7 @@ export const HELP_SECTIONS = [
           <>
             <p>
               It pays three ways at once. You earn <b>1 point</b>, the track
-              earns <b>2</b>, and the artist earns <b>1</b>. Songs and videos
-              work identically.
+              earns <b>2</b>, and the artist earns <b>1</b>.
             </p>
             <p>
               A like is worth double to the track precisely because it costs you
@@ -2112,8 +2097,8 @@ export const HELP_SECTIONS = [
         a: (
           <>
             <p>
-              You get <b>{COMMENTS_PER_TRACK}</b> comments on any one song or
-              video. Once you have used them, the box closes for that track.
+              You get <b>{COMMENTS_PER_TRACK}</b> comments on any one song.
+              Once you have used them, the box closes for that track.
             </p>
             <p>
               The limit exists so no single person can dominate a track&rsquo;s
@@ -2171,8 +2156,8 @@ export const HELP_SECTIONS = [
         a: (
           <>
             <p>
-              Yes. An artist can remove any comment on their own songs and
-              videos, not just their own comments.
+              Yes. An artist can remove any comment on their own songs, not
+              just their own comments.
             </p>
             <p>
               Your page is yours. An artist should not have to wait on a
@@ -3175,7 +3160,7 @@ export const HELP_SECTIONS = [
         a: (
           <>
             <p>
-              Your profile comes down, and your songs, videos, photos, likes,
+              Your profile comes down, and your songs, motion covers, photos, likes,
               follows, comments and playlists are removed. Your contact details
               are wiped, so you can come back later with the same email — as a
               new account.

@@ -1,7 +1,15 @@
 // src/components/UploadWizard.jsx
-import React, { useState, useEffect } from 'react';
+//
+// Songs only for now: full video uploads are off until ads pay for them
+// (the server refuses them too: MediaController, unis.uploads.videos-enabled).
+// ★ Motion cover (optional, step 2): a short loop in place of the cover while
+// the song plays. It uploads right after the song saves; if only the loop
+// fails, the song is still up and the artist is told why.
+import React, { useState, useEffect, useMemo } from 'react';
 import SoundCheck from './SoundCheck';
-import { X, Upload, Music, Video, FileText, CheckCircle } from 'lucide-react';
+import { X, Upload, Music, FileText, CheckCircle } from 'lucide-react';
+import MotionCoverPicker, { MotionCoverProgress } from './components/MotionCoverPicker';
+import { uploadMotionCover, motionError, describeMotion } from './utils/motionCover';
 import { apiCall } from './components/axiosInstance';
 import buildUrl from './utils/buildUrl';
 import SoundDiscoveryFields from './SoundDiscoveryFields';
@@ -23,7 +31,7 @@ const UPLOAD_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
 // so the lock sheet shows instead of the wizard (components/VisitorLockSheet).
 const UploadWizard = ({ show, onClose, onUploadSuccess, userProfile = {}, visitor = false }) => {
   const [step, setStep] = useState(1);
-  const [mediaType, setMediaType] = useState('song');
+  const mediaType = 'song'; // full video uploads are off for now
   const [genreId, setGenreId] = useState(
     userProfile.genreId || '00000000-0000-0000-0000-000000000101'
   );
@@ -52,6 +60,12 @@ const UploadWizard = ({ show, onClose, onUploadSuccess, userProfile = {}, visito
   const [notifyFollowers, setNotifyFollowers] = useState(true);
   const [showRightsAlert, setShowRightsAlert] = useState(false);
 
+  // ★ Motion cover: the picked clip, and the server's progress after upload.
+  const [motion, setMotion] = useState(null);
+  const [motionPhase, setMotionPhase] = useState('idle'); // idle | working | done | error
+  const [motionMsg, setMotionMsg] = useState('');
+  const [savedSong, setSavedSong] = useState(null);
+
   // Clean version state
   const [uploadedSong, setUploadedSong] = useState(null);
   const [cleanVersionChoice, setCleanVersionChoice] = useState(null);
@@ -72,6 +86,11 @@ const UploadWizard = ({ show, onClose, onUploadSuccess, userProfile = {}, visito
     };
   }, [preview, cleanPreview]);
 
+  // One preview URL for the chosen artwork (the review step and the motion
+  // cover's phone preview), freed when it changes.
+  const artworkUrl = useMemo(() => (artwork ? URL.createObjectURL(artwork) : null), [artwork]);
+  useEffect(() => () => { if (artworkUrl) URL.revokeObjectURL(artworkUrl); }, [artworkUrl]);
+
   const resetWizard = () => {
     setStep(1); setTitle(''); setDescription(''); setFile(null);
     setArtwork(null); setError(''); setLoading(false); setPreview(null);
@@ -80,6 +99,7 @@ const UploadWizard = ({ show, onClose, onUploadSuccess, userProfile = {}, visito
     setCleanLoading(false); setDownloadPolicy('free'); setDownloadPrice('');
     setDiscovery(EMPTY_DISCOVERY); setShowDiscoveryErrors(false);
     setRightsConfirmed(false); setShowRightsAlert(false); setNotifyFollowers(true);
+    setMotion(null); setMotionPhase('idle'); setMotionMsg(''); setSavedSong(null);
   };
 
   const handleNext = () => {
@@ -97,12 +117,8 @@ const UploadWizard = ({ show, onClose, onUploadSuccess, userProfile = {}, visito
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
     if (!selectedFile) return;
-    const allowedTypes =
-      mediaType === 'song'
-        ? ['audio/mpeg']
-        : ['video/mp4', 'video/quicktime', 'video/x-msvideo'];
-    if (!allowedTypes.includes(selectedFile.type)) {
-      setError(`${mediaType} must be ${mediaType === 'song' ? 'MP3' : 'MP4 / MOV / AVI'}`);
+    if (selectedFile.type !== 'audio/mpeg') {
+      setError('song must be MP3');
       return;
     }
     if (selectedFile.size > 50 * 1024 * 1024) {
@@ -208,24 +224,44 @@ const UploadWizard = ({ show, onClose, onUploadSuccess, userProfile = {}, visito
         timeout: UPLOAD_TIMEOUT_MS,
       });
 
-      if (explicit && mediaType === 'song') {
-        setUploadedSong(response.data);
-        setStep(4);
-      } else if (mediaType === 'song') {
-        // ★ Sound check: show what Unis measured before closing.
-        onUploadSuccess(response.data || { message: 'Upload successful' });
-        setUploadedSong(response.data);
-        setStep(5);
-      } else {
-        onUploadSuccess(response.data || { message: 'Upload successful' });
-        onClose();
-        resetWizard();
+      const saved = response.data;
+
+      // ★ Motion cover: made by the server right after the song saves.
+      if (motion && saved?.songId) {
+        setSavedSong(saved);
+        setMotionPhase('working');
+        try {
+          await uploadMotionCover(saved.songId, motion);
+          setMotionPhase('done');
+          await new Promise((r) => setTimeout(r, 900));
+        } catch (err) {
+          console.error('Motion cover upload error:', err);
+          setMotionMsg(`${motionError(err)} Your song is up. You can add a motion cover later from Edit song.`);
+          setMotionPhase('error');
+          return; // "Continue" carries on from here (afterSongSaved)
+        }
       }
+      afterSongSaved(saved);
     } catch (err) {
       console.error('Upload error:', err);
       setError(err.response?.data?.message || err.message || 'Upload failed');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // The song is saved: offer a clean version for explicit songs, otherwise
+  // show the sound check.
+  const afterSongSaved = (saved) => {
+    setMotionPhase('idle');
+    if (explicit) {
+      setUploadedSong(saved);
+      setStep(4);
+    } else {
+      // ★ Sound check: show what Unis measured before closing.
+      onUploadSuccess(saved || { message: 'Upload successful' });
+      setUploadedSong(saved);
+      setStep(5);
     }
   };
 
@@ -300,15 +336,14 @@ const UploadWizard = ({ show, onClose, onUploadSuccess, userProfile = {}, visito
       {error && <div className="uw__error">{error}</div>}
 
       <div className="uw__field">
-        <span className="uw__label">Media type</span>
-        <select
-          className="uw__select"
-          value={mediaType}
-          onChange={(e) => setMediaType(e.target.value)}
-        >
-          <option value="song">Song (MP3)</option>
-          <option value="video">Video (MP4 / MOV / AVI)</option>
-        </select>
+        <span className="uw__label">What you're uploading</span>
+        <div className="uw__type-card">
+          <Music size={18} aria-hidden="true" />
+          <span>
+            <strong>Song (MP3)</strong>
+            <span>Add a short motion cover on the next step if you like. Full videos are coming later.</span>
+          </span>
+        </div>
       </div>
     </>
   );
@@ -325,7 +360,7 @@ const UploadWizard = ({ show, onClose, onUploadSuccess, userProfile = {}, visito
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Enter song or video title"
+          placeholder="Enter song title"
         />
       </div>
 
@@ -445,16 +480,16 @@ const UploadWizard = ({ show, onClose, onUploadSuccess, userProfile = {}, visito
 
       {/* Media file */}
       <div className="uw__section-label">
-        {mediaType === 'song' ? <Music size={12} aria-hidden="true" /> : <Video size={12} aria-hidden="true" />}
-        {mediaType === 'song' ? 'Audio file' : 'Video file'}
+        <Music size={12} aria-hidden="true" />
+        Audio file
       </div>
       <div className="uw__field">
         <label className="uw__file-zone">
           <Upload size={15} aria-hidden="true" />
-          {file ? file.name : `Choose ${mediaType === 'song' ? 'MP3' : 'MP4 / MOV / AVI'}`}
+          {file ? file.name : 'Choose MP3'}
           <input
             type="file"
-            accept={mediaType === 'song' ? 'audio/*' : 'video/*'}
+            accept="audio/*"
             onChange={handleFileChange}
           />
         </label>
@@ -486,6 +521,16 @@ const UploadWizard = ({ show, onClose, onUploadSuccess, userProfile = {}, visito
           </p>
         )}
       </div>
+
+      {/* ★ Motion cover (optional) */}
+      <MotionCoverPicker
+        idPrefix="uw-motion"
+        value={motion}
+        onChange={setMotion}
+        artworkUrl={artworkUrl}
+        title={title}
+        artist={userProfile?.displayName || userProfile?.username}
+      />
     </>
   );
 
@@ -499,6 +544,7 @@ const UploadWizard = ({ show, onClose, onUploadSuccess, userProfile = {}, visito
         <div className="uw__summary-row"><dt>Description</dt><dd>{description || '—'}</dd></div>
         <div className="uw__summary-row"><dt>File</dt><dd>{file?.name}</dd></div>
         <div className="uw__summary-row"><dt>Artwork</dt><dd>{artwork ? artwork.name : '—'}</dd></div>
+        <div className="uw__summary-row"><dt>Motion cover</dt><dd>{describeMotion(motion)}</dd></div>
         <div className="uw__summary-row"><dt>ISRC</dt><dd>{isrc || '—'}</dd></div>
         {mediaType === 'song' && (
           <>
@@ -531,19 +577,15 @@ const UploadWizard = ({ show, onClose, onUploadSuccess, userProfile = {}, visito
 
       {preview && (
         <div className="uw__preview-media">
-          {mediaType === 'song' ? (
-            <audio controls src={preview} />
-          ) : (
-            <video controls src={preview} style={{ width: '100%', borderRadius: 10 }} />
-          )}
+          <audio controls src={preview} />
         </div>
       )}
 
-      {artwork && (
+      {artworkUrl && (
         <div style={{ marginTop: 14 }}>
           <img
             className="uw__artwork-preview"
-            src={URL.createObjectURL(artwork)}
+            src={artworkUrl}
             alt="Artwork preview"
           />
         </div>
@@ -569,16 +611,31 @@ const UploadWizard = ({ show, onClose, onUploadSuccess, userProfile = {}, visito
 
       <p className="uw__warning">This upload cannot be undone.</p>
 
-      <form onSubmit={handleUpload} style={{ marginTop: 16 }}>
+      {motionPhase !== 'idle' && (
+        <MotionCoverProgress phase={motionPhase} smooth={!!motion?.smooth} message={motionMsg} />
+      )}
+
+      {motionPhase === 'error' ? (
         <button
-          type="submit"
+          type="button"
           className="uw__btn uw__btn--upload"
-          disabled={loading}
-          style={{ width: '100%' }}
+          onClick={() => afterSongSaved(savedSong)}
+          style={{ width: '100%', marginTop: 16 }}
         >
-          {loading ? 'Uploading…' : 'Upload now'}
+          Continue
         </button>
-      </form>
+      ) : (
+        <form onSubmit={handleUpload} style={{ marginTop: 16 }}>
+          <button
+            type="submit"
+            className="uw__btn uw__btn--upload"
+            disabled={loading || motionPhase !== 'idle'}
+            style={{ width: '100%' }}
+          >
+            {motionPhase === 'working' ? 'Making your motion cover…' : loading ? 'Uploading…' : 'Upload now'}
+          </button>
+        </form>
+      )}
     </>
   );
 

@@ -44,7 +44,8 @@ const SongPage = lazyWithRetry(() => import('./songPage'));
 const PlaylistPage = lazyWithRetry(() => import('./playlistPage'));
 // ★ Your library: every playlist you made or saved, plus local and official picks (Nov 2026).
 const LibraryPage = lazyWithRetry(() => import('./libraryPage'));
-const VideoPage = lazyWithRetry(() => import('./videoPage'));
+// Full videos are off for now: videoPage.jsx stays in the repo, unrouted,
+// until video uploads come back.
 const VoteAwards = lazyWithRetry(() => import('./voteawards'));
 const Profile = lazyWithRetry(() => import('./profile'));
 const MilestonesPage = lazyWithRetry(() => import('./milestonesPage'));
@@ -218,7 +219,8 @@ const AppLayout = () => {
           <Route path="/playlist/:playlistId/mix/:index" element={<MixEditorPage />} />
           <Route path="/settings/playback" element={<PlaybackSettingsPage />} />
           <Route path="/release/:releaseId" element={<ReleasePage />} />
-          <Route path="/video/:videoId" element={<VideoPage />} />
+          {/* Full videos are off for now: old video links land on Home. */}
+          <Route path="/video/:videoId" element={<Navigate to="/" replace />} />
           <Route path="/jurisdiction/:jurisdiction" element={<JurisdictionPage />} />
           <Route path="/milestones" element={<MilestonesPage />} />
           <Route path="/leaderboards" element={<Leaderboards />} />
