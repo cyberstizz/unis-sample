@@ -1,19 +1,39 @@
 // featuresPage.scss — /features (everything Unis does)
-// Same footing as helpPage.scss: every accent comes from --unis-primary, so
-// the page follows all seven themes. Built phone-first.
+//
+// Every accent comes from --unis-primary through --ftp-accent, so the page
+// follows all seven themes (and the swatch preview in "Make it yours" swaps
+// --ftp-accent on this page only). Layout switches on the page's own width
+// (container queries), so it fits beside the sidebar or on a phone alike.
+
+$ftp-serif: var(--unis-font-italic, 'Instrument Serif'), Georgia, serif;
+$ftp-ground: #07090f;
+$ftp-card: #10131b;
+$ftp-line: #242a3a;
+$ftp-line-2: #1b2030;
+
+// The colours, shared by the page and its chapter bar (which sits outside the
+// page, in #root). --ftp-ink is the light version for text, per theme.
+$ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple: #c3a2ff, yellow: #f5cf4a, dianna: #d9b45a);
+
+.ftp, .ftp-bar {
+  --ftp-accent: var(--unis-primary);
+  --ftp-ink: color-mix(in srgb, var(--ftp-accent), #fff 52%);
+  --ftp-tint: color-mix(in srgb, var(--ftp-accent), #{$ftp-ground} 72%);
+  --ftp-on: #fff;
+}
+
+@each $name, $ink in $ftp-inks {
+  [data-theme='#{$name}'] .ftp, [data-theme='#{$name}'] .ftp-bar { --ftp-ink: #{$ink}; }
+}
 
 .ftp {
-  --ft-accent: color-mix(in srgb, var(--unis-primary), white 32%);
-  --ft-t2:     color-mix(in srgb, var(--unis-primary), white 58%);
-  --ft-soft:   color-mix(in srgb, var(--unis-primary), transparent 88%);
-  --ft-edge:   color-mix(in srgb, var(--unis-primary), transparent 80%);
-  --ft-on:     #fff;
-
+  container-type: inline-size;
+  container-name: ftp;
   box-sizing: border-box;
   width: 100%;
-  max-width: 820px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 28px 16px 150px; // bottom clears the player
+  padding: 40px 0 0;
   font-family: var(--unis-font-sans, 'Inter', sans-serif);
   color: var(--unis-text, #fff);
   overflow-wrap: break-word;
@@ -21,157 +41,832 @@
   *, *::before, *::after { box-sizing: border-box; }
 
   em {
-    font-family: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
+    font-family: $ftp-serif;
     font-style: italic;
     font-weight: 400;
-    letter-spacing: 0;
+    letter-spacing: -0.01em;
+    color: var(--ftp-ink);
   }
 
-  @media (min-width: 769px) {
-    padding: 40px 24px 130px;
+  h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+}
+
+// Gold is light: dark text on anything filled with the theme colour.
+[data-theme='yellow'] .ftp, [data-theme='yellow'] .ftp-bar { --ftp-on: #1a1300; }
+
+.ftp-ink { color: var(--ftp-ink); }
+
+.ftp-kicker {
+  font-family: $ftp-serif;
+  font-style: italic;
+  font-size: 22px;
+  color: var(--ftp-ink);
+}
+
+.ftp-h1 {
+  font-size: 40px;
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.ftp-h2 {
+  font-size: 32px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.ftp-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--unis-text-3, rgba(255, 255, 255, 0.5));
+}
+
+.ftp-new {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ftp-tint);
+  color: var(--ftp-ink);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+
+  &--small {
+    padding: 0;
+    background: none;
+    font-size: 10px;
   }
 }
 
-// Yellow is light: dark text on anything filled with the theme colour.
-[data-theme='yellow'] .ftp { --ft-on: #141006; }
+.ftp-card {
+  background: $ftp-card;
+  border: 1px solid $ftp-line;
+  border-radius: 24px;
+}
 
-// ── Hero ───────────────────────────────────────────────────────────
-.ftp-hero {
-  margin-bottom: 24px;
+// ── Buttons ────────────────────────────────────────────────────────
+.ftp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 
-  &__eyebrow {
-    margin: 0 0 8px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1.8px;
-    text-transform: uppercase;
-    color: var(--ft-accent);
+  &--center { justify-content: center; }
+}
+
+.ftp-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 26px;
+  border: 1px solid var(--ftp-accent);
+  border-radius: 14px;
+  background: var(--ftp-accent);
+  color: var(--ftp-on);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+
+  &:hover { filter: brightness(1.12); color: var(--ftp-on); }
+
+  &--ghost {
+    background: transparent;
+    border-color: #3a4157;
+    color: var(--unis-text, #fff);
+
+    &:hover { color: var(--unis-text, #fff); border-color: var(--ftp-ink); filter: none; }
   }
 
-  &__title {
-    margin: 0 0 10px;
-    font-size: 34px;
-    font-weight: 700;
-    letter-spacing: -0.8px;
-    line-height: 1.05;
+  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+}
 
-    em { color: var(--ft-accent); font-size: 1.1em; }
+// ── Opening ────────────────────────────────────────────────────────
+.ftp-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  padding-bottom: 72px;
 
-    @media (min-width: 641px) { font-size: 48px; letter-spacing: -1px; }
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
   }
 
   &__sub {
-    margin: 0;
-    max-width: 52ch;
-    font-size: 14.5px;
+    max-width: 540px;
+    font-size: 18px;
     line-height: 1.55;
     color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
   }
 
   &__stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 16px;
+    font-size: 14px;
+    color: #9ba1b2;
+
+    b { color: var(--unis-text, #fff); }
   }
 }
 
-.ftp-stat {
-  display: inline-flex;
+// Three phones, fanned.
+.ftp-fan {
+  display: flex;
+  justify-content: center;
   align-items: center;
+  padding: 12px 0 24px;
+
+  &__phone {
+    overflow: hidden;
+    aspect-ratio: 720 / 1456;
+    border: 6px solid #12141b;
+    border-radius: 26px;
+    background: $ftp-card;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 40%;
+    }
+
+    &--0, &--2 { width: 30%; opacity: 0.9; }
+    &--0 { transform: rotate(-7deg) translate(18%, 6%); }
+    &--2 { transform: rotate(7deg) translate(-18%, 6%); }
+    &--1 {
+      position: relative;
+      z-index: 2;
+      width: 38%;
+      border-width: 7px;
+      border-radius: 30px;
+      box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6);
+    }
+  }
+}
+
+// ── Tracklist ──────────────────────────────────────────────────────
+.ftp-tracks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 40px 0 96px;
+  border-top: 1px solid $ftp-line;
+
+  &__title {
+    margin-bottom: 16px;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  &__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ftp-track {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid $ftp-line-2;
+  background: none;
+  color: var(--unis-text, #fff);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &__n {
+    flex: none;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--unis-text-3, rgba(255, 255, 255, 0.5));
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__title {
+    flex: 1;
+    min-width: 0;
+    font-size: 17px;
+    font-weight: 600;
+
+    em { font-size: 1.1em; }
+  }
+
+  &__count {
+    flex: none;
+    font-size: 13px;
+    color: var(--unis-text-3, rgba(255, 255, 255, 0.5));
+    white-space: nowrap;
+  }
+
+  &:hover &__title { text-decoration: underline; text-decoration-color: var(--ftp-ink); text-underline-offset: 4px; }
+  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+}
+
+// ── A chapter ──────────────────────────────────────────────────────
+.ftp-ch {
+  padding-bottom: 112px;
+  scroll-margin-top: 24px;
+
+  &__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &__kicker {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-family: $ftp-serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
+
+    span {
+      font-family: var(--unis-font-sans, 'Inter', sans-serif);
+      font-style: normal;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ftp-ink);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__blurb {
+    font-size: 18px;
+    line-height: 1.5;
+    color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
+  }
+}
+
+.ftp-feats { margin-top: 14px; }
+
+.ftp-feat {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px 0;
+  border-top: 1px solid $ftp-line;
+
+  h3 {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    font-size: 15px;
+    line-height: 1.55;
+    color: #9ba1b2;
+  }
+
+  .ftp-thumb { order: 2; width: 60px; }
+}
+
+.ftp-feat__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid var(--unis-border, rgba(255, 255, 255, 0.08));
-  background: var(--unis-panel-2, rgba(255, 255, 255, 0.04));
-  font-size: 12.5px;
-  color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
-
-  b { color: var(--unis-text, #fff); font-weight: 700; font-variant-numeric: tabular-nums; }
-
-  &--new {
-    border-color: var(--ft-edge);
-    background: var(--ft-soft);
-    b { color: var(--ft-accent); }
-  }
 }
 
-// The two crossing waveforms, small, above the eyebrow.
-.ftp-art {
-  display: block;
-  width: 150px;
-  height: auto;
-  margin: 0 0 14px;
-
-  &__a { fill: var(--ft-accent); }
-  &__b { fill: var(--ft-t2); }
-
-  &__curve {
-    fill: none;
-    stroke: var(--ft-accent);
-    stroke-width: 1.2;
-    stroke-dasharray: 3 3;
-    opacity: 0.55;
-    &--b { stroke: var(--ft-t2); }
-  }
-
-  @media (min-width: 641px) { width: 190px; }
+.ftp-feat__top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
 }
 
-// ── Sections (open one at a time, like Help) ───────────────────────
-.ftp-list {
+.ftp-thumb {
+  flex: none;
+  width: 48px;
+  aspect-ratio: 720 / 1456;
+  object-fit: cover;
+  object-position: 50% 40%;
+  border: 3px solid #12141b;
+  border-radius: 9px;
+}
+
+// Phones beside the big three.
+.ftp-phones {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 12px;
+
+  &.n2 .ftp-phone:nth-child(2),
+  &.n3 .ftp-phone:nth-child(odd) { margin-top: 48px; }
+}
+
+.ftp-phone {
+  flex: 0 1 46%;
+  max-width: 260px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+
+  .n1 & { flex-basis: 64%; max-width: 300px; }
+  .n3 & { flex-basis: 31%; }
+
+  &__frame {
+    overflow: hidden;
+    aspect-ratio: 720 / 1456;
+    border: 6px solid #12141b;
+    border-radius: 28px;
+    background: $ftp-card;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.55);
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 40%;
+    }
+  }
+
+  figcaption {
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    color: #9ba1b2;
+  }
 }
 
-.ftp-sec {
-  scroll-margin-top: 16px;
-  border-radius: 16px;
-  background: var(--unis-panel-2, rgba(255, 255, 255, 0.045));
-  border: 1px solid var(--unis-border, rgba(255, 255, 255, 0.07));
-  overflow: hidden;
-  transition: border-color 0.18s ease, background 0.18s ease;
+// "Also in this chapter"
+.ftp-also {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 48px;
 
-  &:hover { border-color: var(--unis-border-hi, rgba(255, 255, 255, 0.14)); }
-
-  &.open {
-    background: var(--ft-soft);
-    border-color: var(--ft-edge);
+  &__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
   }
+
+  &__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+
+    h3 { font-size: 16px; font-weight: 700; }
+
+    p {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #9ba1b2;
+    }
+  }
+}
+
+// ── Chapter visuals ────────────────────────────────────────────────
+.ftp-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ftp-pill {
+  padding: 8px 14px;
+  border: 1px solid #2a3042;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
+
+  &.is-on {
+    border-color: var(--ftp-accent);
+    background: var(--ftp-accent);
+    color: var(--ftp-on);
+  }
+}
+
+.ftp-mix {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #9ba1b2;
+  }
+
+  &__waves {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 150px;
+  }
+
+  &__window {
+    position: absolute;
+    top: -6px;
+    bottom: -6px;
+    left: 42%;
+    width: 30%;
+    border-radius: 10px;
+    background: var(--ftp-tint);
+  }
+
+  &__wave {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 64px;
+
+    span {
+      flex: 1;
+      border-radius: 2px;
+      background: var(--unis-text, #fff);
+    }
+
+    &--b span { background: var(--ftp-ink); }
+  }
+}
+
+.ftp-lyrics {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 28px;
+
+  &__lines {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  &__dim {
+    font-size: 18px;
+    font-weight: 700;
+    color: #4a5168;
+  }
+
+  &__now {
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+
+    span { color: var(--ftp-ink); }
+  }
+
+  &__tr {
+    font-family: $ftp-serif;
+    font-style: italic;
+    font-size: 18px;
+    color: #7d8396;
+  }
+}
+
+.ftp-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+
+  &__band {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #7d8396;
+  }
+
+  &__track {
+    position: relative;
+    width: 6px;
+    height: 70px;
+    border-radius: 3px;
+    background: $ftp-line;
+
+    span {
+      position: absolute;
+      left: -5px;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #f4f5f8;
+      border-radius: 999px;
+      background: var(--ftp-accent);
+    }
+  }
+}
+
+.ftp-money {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+
+  &__cell {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 24px;
+    border-radius: 22px;
+  }
+
+  &__big {
+    font-size: 44px;
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+
+    &.is-up { color: #34d399; }
+  }
+
+  &__small {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
+  }
+}
+
+.ftp-devices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+
+  &__cell {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 120px;
+    padding: 22px 18px;
+    border-radius: 22px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  &__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--ftp-tint);
+    color: var(--ftp-ink);
+  }
+}
+
+.ftp-themes {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px;
+
+  &__lead {
+    font-family: $ftp-serif;
+    font-style: italic;
+    font-size: 26px;
+    color: var(--ftp-ink);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  &__note {
+    font-size: 13px;
+    color: #7d8396;
+  }
+}
+
+.ftp-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &__dot {
+    width: 52px;
+    height: 52px;
+    border-radius: 999px;
+    transition: box-shadow 0.2s ease;
+
+    // The theme picker's cheetah print for Dianna.
+    &--cheetah {
+      background-image:
+        radial-gradient(circle at 25% 25%, rgba(0, 0, 0, 0.4) 2px, transparent 2.5px),
+        radial-gradient(circle at 75% 50%, rgba(0, 0, 0, 0.4) 2px, transparent 2.5px),
+        radial-gradient(circle at 40% 75%, rgba(0, 0, 0, 0.4) 2px, transparent 2.5px),
+        radial-gradient(circle at 85% 20%, rgba(0, 0, 0, 0.35) 1.5px, transparent 2px),
+        linear-gradient(135deg, #d4a857, #8b5a2b);
+      background-size: 16px 16px, 16px 16px, 16px 16px, 16px 16px, 100% 100%;
+    }
+  }
+
+  &.is-on { color: var(--unis-text, #fff); }
+  &.is-on &__dot { box-shadow: 0 0 0 3px $ftp-ground, 0 0 0 5px var(--ftp-ink); }
+  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 12px; }
+}
+
+.ftp-spec {
+  padding: 8px 24px;
+
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid $ftp-line-2;
+    font-size: 14px;
+
+    &:last-child { border-bottom: 0; }
+  }
+
+  dt {
+    flex: none;
+    font-family: ui-monospace, Menlo, monospace;
+    color: var(--ftp-ink);
+  }
+
+  dd {
+    text-align: right;
+    color: #d5d8e0;
+  }
+}
+
+.ftp-ladder {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-top: 56px;
+  padding: 28px;
 
   &__head {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 72px;
-    padding: 14px 14px 14px 16px;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px 12px;
+  }
 
-    &:focus-visible {
-      outline: 2px solid var(--ft-accent);
-      outline-offset: -2px;
-      border-radius: 16px;
+  &__title { font-size: 20px; font-weight: 800; }
+  &__sub { font-size: 14px; color: #9ba1b2; }
+
+  &__steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    gap: 14px 8px;
+
+    li {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
     }
+  }
 
-    @media (min-width: 641px) { padding: 16px 18px; gap: 14px; }
+  &__bar {
+    display: block;
+    border-radius: 10px;
+    background: var(--ftp-accent);
+
+    &.is-gold { background: #f5c242; }
+  }
+
+  &__chain {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
+
+    b { color: var(--unis-text, #fff); }
+    b.ftp-ink { color: var(--ftp-ink); }
+  }
+}
+
+// ── The end ────────────────────────────────────────────────────────
+.ftp-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 72px 0 120px;
+  border-top: 1px solid $ftp-line;
+  text-align: center;
+
+  &__kicker {
+    font-family: $ftp-serif;
+    font-style: italic;
+    font-size: 28px;
+    color: var(--ftp-ink);
+  }
+
+  &__sub {
+    max-width: 520px;
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
+  }
+
+  &__mail {
+    font-size: 14px;
+    color: #7d8396;
+
+    a { color: var(--ftp-ink); }
+  }
+}
+
+// ── The chapter bar ────────────────────────────────────────────────
+// Fixed above the player when there is one (--unp-stack, set by player.jsx).
+// It is portalled into #root; the host is display: contents so the global
+// `#root > *` rule can't turn it back into a positioned box.
+#root > .ftp-bar-host { display: contents; }
+
+.ftp-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--unp-stack, 0px) + 12px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  width: min(560px, calc(100% - 24px));
+  overflow: hidden;
+  border: 1px solid #2a3042;
+  border-radius: 20px;
+  background: rgba(16, 19, 27, 0.94);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--unis-text, #fff);
+  font-family: var(--unis-font-sans, 'Inter', sans-serif);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 16px);
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
+
+  &.is-on {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  &__inner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
   }
 
   &__n {
     flex: none;
-    align-self: flex-start;
-    padding-top: 3px;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--ft-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-right: 4px;
+    border-radius: 12px;
+    background: var(--ftp-accent);
+    color: var(--ftp-on);
+    font-size: 15px;
+    font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
 
@@ -180,252 +875,90 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
+  }
+
+  &__of {
+    font-size: 11px;
+    font-weight: 700;
+    color: #7d8396;
   }
 
   &__title {
-    font-size: 16.5px;
-    font-weight: 700;
-    letter-spacing: -0.2px;
-    line-height: 1.25;
-
-    em { color: var(--ft-accent); font-size: 1.12em; }
-
-    @media (min-width: 641px) { font-size: 18px; }
-  }
-
-  &__blurb {
-    font-size: 13px;
-    line-height: 1.4;
-    color: var(--unis-text-3, rgba(255, 255, 255, 0.55));
-  }
-
-  &__panel {
-    padding: 0 12px 14px;
-
-    @media (min-width: 641px) { padding: 0 18px 18px; }
-  }
-}
-
-.ftp-chev {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: var(--unis-text-3, rgba(255, 255, 255, 0.5));
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform 0.2s ease, stroke 0.2s ease;
-
-  .ftp-sec.open > .ftp-sec__head & {
-    transform: rotate(180deg);
-    stroke: var(--ft-accent);
-  }
-}
-
-.ftp-new {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--unis-primary);
-  color: var(--ft-on);
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.9px;
-  text-transform: uppercase;
-}
-
-// ── Screenshots ────────────────────────────────────────────────────
-// A row of phone frames that swipes sideways; never wider than the page.
-.ftp-shots {
-  display: flex;
-  gap: 12px;
-  margin: 2px -12px 14px;
-  padding: 4px 12px 8px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-padding: 0 12px;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  &::-webkit-scrollbar { display: none; }
-
-  &.is-single { justify-content: center; }
-
-  @media (min-width: 641px) {
-    margin: 2px -18px 16px;
-    padding: 4px 18px 8px;
-    scroll-padding: 0 18px;
-  }
-}
-
-.ftp-shot {
-  flex: 0 0 auto;
-  width: 168px;
-  margin: 0;
-  scroll-snap-align: start;
-
-  &__frame {
-    position: relative;
-    aspect-ratio: 9 / 19.5;
     overflow: hidden;
-    border-radius: 22px;
-    background:
-      linear-gradient(135deg, color-mix(in srgb, var(--unis-primary), #07090f 70%), rgba(255, 255, 255, 0.04));
-    box-shadow:
-      inset 0 0 0 1px rgba(255, 255, 255, 0.1),
-      0 14px 30px rgba(0, 0, 0, 0.4);
-
-    img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top center;
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-  }
-
-  &.is-loaded &__frame img { opacity: 1; }
-
-  // A computer screenshot.
-  &--wide { width: 300px; }
-  &--wide &__frame { aspect-ratio: 16 / 10; border-radius: 12px; }
-
-  figcaption {
-    margin-top: 8px;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.35;
-    text-align: center;
-    color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
-  }
-
-  @media (min-width: 641px) {
-    width: 190px;
-    &--wide { width: 360px; }
-  }
-}
-
-// ── Benefits ───────────────────────────────────────────────────────
-.ftp-bens {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  @media (min-width: 769px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-}
-
-.ftp-ben {
-  position: relative;
-  min-width: 0;
-  padding: 13px 14px 14px;
-  border-radius: 14px;
-  background: rgba(7, 9, 15, 0.38);
-  border: 1px solid var(--unis-border, rgba(255, 255, 255, 0.07));
-  overflow: hidden;
-
-  &__top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 4px;
-  }
-
-  &__t {
-    margin: 0;
-    min-width: 0;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
-    line-height: 1.3;
-    letter-spacing: -0.15px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
-  &__d {
-    margin: 0;
-    font-size: 13.5px;
-    line-height: 1.55;
-    color: var(--unis-text-2, rgba(255, 255, 255, 0.7));
+  &__btn {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--unis-text, #fff);
+    cursor: pointer;
+
+    &--next { background: #f4f5f8; color: $ftp-ground; }
+    &:disabled { opacity: 0.35; cursor: default; }
+    &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   }
 
-  // New benefits get a theme wash and a thin accent edge.
-  &.is-new {
-    border-color: var(--ft-edge);
-    background:
-      linear-gradient(135deg, color-mix(in srgb, var(--unis-primary), transparent 84%), transparent 65%),
-      rgba(7, 9, 15, 0.38);
+  &__progress {
+    height: 3px;
+    background: $ftp-line-2;
 
-    &::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 12px;
-      bottom: 12px;
-      width: 2px;
-      border-radius: 2px;
-      background: var(--ft-accent);
+    span {
+      display: block;
+      height: 100%;
+      background: var(--ftp-accent);
+      transition: width 0.3s ease;
     }
   }
 }
 
-// The features behind each benefit.
-.ftp-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
+// ── Wider pages ────────────────────────────────────────────────────
+@container ftp (min-width: 900px) {
+  .ftp-h1 { font-size: 68px; line-height: 1.03; }
+  .ftp-h2 { font-size: 46px; line-height: 1.09; }
 
-  li {
-    display: inline-flex;
+  .ftp-hero {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
     align-items: center;
-    min-height: 24px;
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.07);
-    font-size: 11.5px;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--unis-text-2, rgba(255, 255, 255, 0.8));
+    gap: 56px;
+    padding-top: 32px;
   }
 
-  .ftp-ben.is-new & li {
-    background: var(--ft-soft);
-    box-shadow: inset 0 0 0 1px var(--ft-edge);
+  .ftp-tracks__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
   }
-}
 
-// ── Footer ─────────────────────────────────────────────────────────
-.ftp-foot {
-  margin-top: 36px;
-  padding-top: 20px;
-  border-top: 1px solid var(--unis-border, rgba(255, 255, 255, 0.07));
-  font-size: 13.5px;
-  line-height: 1.6;
-  color: var(--unis-text-2, rgba(255, 255, 255, 0.68));
+  .ftp-ch__grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: center;
+    gap: 64px;
 
-  p { margin: 0 0 6px; }
-
-  a {
-    color: var(--ft-accent);
-    font-weight: 600;
-    text-decoration: none;
-    &:hover { text-decoration: underline; }
+    &.is-flip > .ftp-ch__visual { order: 2; }
+    &.is-solo { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
   }
+
+  .ftp-also__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+  }
+
+  .ftp-money { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ftp-devices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ftp-ladder__steps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ftp-sec, .ftp-chev, .ftp-shot__frame img { transition: none; }
+  .ftp-btn, .ftp-bar, .ftp-bar__progress span, .ftp-swatch__dot { transition: none; }
 }
