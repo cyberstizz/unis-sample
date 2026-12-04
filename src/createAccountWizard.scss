@@ -64,6 +64,11 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   button, input, select, textarea { font-family: $font; }
   a { color: #fff; text-underline-offset: 3px; }
   :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  // Text boxes light up their whole field instead (.caw-field:focus-within,
+  // .caw-textarea:focus), so no second outline inside the box being typed in.
+  input:not([type='checkbox']):not([type='radio']):focus-visible,
+  select:focus-visible,
+  textarea:focus-visible { outline: none; }
 }
 
 .caw-sr {
