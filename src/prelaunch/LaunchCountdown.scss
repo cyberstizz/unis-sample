@@ -221,11 +221,41 @@
 }
 
 // ---------------------------------------------------------------- mobile ---
+// Compact on phones so the whole Coming soon page fits one screen.
 @media (max-width: 640px) {
-  .lc { width: 100%; }
+  .lc {
+    --lc-digit: clamp(30px, min(10vw, 5.4svh), 48px);
+
+    width: 100%;
+    margin-top: clamp(12px, 2svh, 24px);
+    padding: 12px 16px;
+    border-radius: 20px;
+  }
+
+  .lc-eyebrow {
+    margin-bottom: 6px;
+    font-size: 11px;
+  }
+
   .lc-clock { justify-content: space-between; }
+  .lc-unit { gap: 4px; }
   .lc-label { font-size: 10px; letter-spacing: 0.16em; }
-  .lc-wave { height: 38px; gap: 2px; }
+  .lc-scrubber { margin-top: clamp(6px, 1.2svh, 12px); }
+  .lc-wave { height: clamp(18px, 3svh, 30px); gap: 2px; }
+
+  .lc-track-meta {
+    margin-top: 6px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 640px) and (max-height: 720px) {
+  .lc-track-meta { display: none; }
+}
+
+// Very short phone screens: the clock only.
+@media (max-width: 640px) and (max-height: 640px) {
+  .lc-scrubber { display: none; }
 }
 
 // --------------------------------------------------------- reduced motion ---
