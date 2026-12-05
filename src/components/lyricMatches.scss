@@ -1,0 +1,146 @@
+// src/components/lyricMatches.scss — lyric matches ("find a song by a line")
+// in the header search dropdown (.usb-*--lyric) and on Discover (.lym-*).
+
+// The typed words, underlined in a lighter tint of the theme so it reads on
+// the dark ground (--unis-primary-2 is the theme mixed with white).
+.lym-mark {
+  background: none;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--unis-primary-2, #9fb3ff);
+}
+
+.lym-line {
+  overflow-wrap: anywhere;
+}
+
+// ── Header search dropdown ──
+.usb-row.usb-row--lyric { align-items: flex-start; }
+
+.usb-row__line {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.75);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.usb-section__title--lyric {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.usb-badge.usb-badge--lyrics {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  white-space: nowrap;
+}
+
+.usb-empty__hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #7a7a88;
+}
+
+// ── Discover: "From the lyrics in {place}" ──
+.lym-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lym-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.lym-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px;
+  min-width: 0;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover { background: rgba(255, 255, 255, 0.08); }
+  &:focus-visible { outline: 2px solid var(--unis-primary-2, #9fb3ff); outline-offset: 2px; }
+}
+
+.lym-card__art {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+
+  img { width: 100%; height: 100%; object-fit: cover; display: block; }
+}
+
+.lym-card__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.lym-card__title {
+  max-width: 100%;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lym-card__artist {
+  max-width: 100%;
+  font-size: 13px;
+  color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lym-card__line {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.lym-badge {
+  margin-top: 10px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+// Yellow theme: the tint and badge go dark-on-yellow.
+[data-theme='yellow'] {
+  .lym-badge,
+  .usb-badge.usb-badge--lyrics {
+    background: var(--unis-primary, #C49A0A);
+    color: #0b0d14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lym-card { transition: none; }
+}

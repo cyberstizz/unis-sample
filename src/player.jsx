@@ -19,6 +19,8 @@ import QueuePanel from './QueuePanel';
 import DownloadModal from './DownloadModal';
 import PocketLockOverlay from './PocketLockOverlay';
 import LyricsView from './components/LyricsView'; // timed lyrics view (mic button)
+import NowPlayingLyricLine from './components/NowPlayingLyricLine'; // ★ line under the cover
+import { lyricLineOn, setLyricLineOn } from './utils/lyricLinePref';
 import useArtworkPalette from './hooks/useArtworkPalette';
 import useScrollMotion from './hooks/useScrollMotion';
 import useCompactOnScroll from './hooks/useCompactOnScroll';
@@ -283,6 +285,7 @@ const Player = () => {
   const [npMore, setNpMore] = useState(false);         // Now Playing: More sheet
   const [showComments, setShowComments] = useState(false); // ★ comments: slide-up comment sheet
   const [showLyrics, setShowLyrics] = useState(false); // desktop lyrics view (mic button)
+  const [lyricLine, setLyricLine] = useState(lyricLineOn); // ★ lyric line under the cover (per device)
   const [userId, setUserId] = useState(null);
 
   // Pocket Lock — visual scaffold only for step 1.
@@ -1847,6 +1850,15 @@ const Player = () => {
 
         {npMode === 'main' && (
           <>
+            {/* ★ The line being sung, under the cover. Timed lyrics only;
+                otherwise nothing renders and the cover keeps its full size. */}
+            {!isVideo && lyricLine && (
+              <NowPlayingLyricLine
+                media={currentMedia}
+                mediaRef={audioRef}
+                onOpen={() => switchNpMode('lyrics')}
+              />
+            )}
             <div className="unp-np__meta">
               <div className="unp-np__names">
                 <button type="button" className="unp-link unp-np__title" onClick={handleNavigateToSong}>{title}</button>
@@ -2012,6 +2024,28 @@ const Player = () => {
                 <Moon size={21} fill={sleepActive ? 'currentColor' : 'none'} aria-hidden="true" /><span>Sleep timer</span>
               </button>
             </div>
+            {/* ★ Lyrics under the cover: on/off, remembered on this device. */}
+            {!isVideo && (
+              <div className="unp-more__switch">
+                <label className="unp-more__switch-text" htmlFor="unp-lyric-line">
+                  <strong>Lyrics under the cover</strong>
+                  <span>Shows the line being sung. Off keeps the cover full size. Saved on this device.</span>
+                </label>
+                <button
+                  id="unp-lyric-line"
+                  type="button"
+                  role="switch"
+                  className="unp-switch"
+                  aria-checked={lyricLine}
+                  onClick={() => {
+                    const next = !lyricLine;
+                    setLyricLine(next);
+                    setLyricLineOn(next);
+                    feedback.info(next ? 'Lyrics under the cover: on' : 'Lyrics under the cover: off', { id: 'lyric-line' });
+                  }}
+                />
+              </div>
+            )}
           </div>
         </div>
       )}

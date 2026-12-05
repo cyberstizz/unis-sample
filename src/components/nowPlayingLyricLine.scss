@@ -1,0 +1,178 @@
+// src/components/nowPlayingLyricLine.scss — the line being sung, under the
+// cover on Now Playing (components/NowPlayingLyricLine.jsx).
+//
+// It sits between the stage and the title as a flex: none block of fixed
+// height. The stage above is flex: 1 and sizes the cover from the room left
+// (container units), so the cover shrinks a little to make space and grows
+// back when the line is switched off or the song has no timed lyrics.
+
+.npl {
+  flex: none;
+  width: calc(100% + 20px);
+  height: 68px;
+  margin: 16px -10px 0;
+  padding: 0 10px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease;
+
+  &:hover { background: rgba(255, 255, 255, 0.06); }
+  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+}
+
+.npl__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.npl__now,
+.npl__next {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Readable over a motion cover too, hence the soft shadow.
+.npl__now {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 26px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+  animation: npl-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.npl__next {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: rgba(255, 255, 255, 0.45);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+}
+
+.npl__dots {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fff;
+    animation: npl-dot 1.2s ease-in-out infinite;
+  }
+  i:nth-child(2) { animation-delay: 0.2s; }
+  i:nth-child(3) { animation-delay: 0.4s; }
+}
+
+.npl__open {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes npl-in {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes npl-dot {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.9; }
+}
+
+// Short phones (iPhone SE and the like): just the line being sung, so the
+// cover keeps a decent size and the controls never get pushed down.
+@media (max-height: 700px) {
+  .npl { height: 36px; margin-top: 8px; }
+  .npl__now { font-size: 17px; line-height: 24px; }
+  .npl__dots { height: 24px; }
+  .npl__next { display: none; }
+  .npl__open { width: 28px; height: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .npl__now { animation: none; }
+  .npl__dots i { animation: none; opacity: 0.6; }
+  .npl { transition: none; }
+}
+
+// ── The switch in Now Playing's ⋯ menu ──
+.unp-more__switch {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.unp-more__switch-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+
+  strong { display: block; font-size: 15px; font-weight: 700; color: #fff; }
+  span { display: block; margin-top: 3px; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.66); }
+}
+
+.unp-switch {
+  flex: none;
+  width: 52px;
+  height: 32px;
+  padding: 3px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.24);
+  display: flex;
+  justify-content: flex-start;
+  cursor: pointer;
+  transition: background 0.2s ease;
+
+  &::after {
+    content: '';
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  &[aria-checked='true'] {
+    background: var(--unis-primary, #163387);
+    justify-content: flex-end;
+  }
+
+  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+}
+
+// Yellow theme: a dark knob on the yellow track (white on it is ~2.6:1).
+[data-theme='yellow'] .unp-switch[aria-checked='true']::after { background: #0b0d14; }
+
+@media (prefers-reduced-motion: reduce) {
+  .unp-switch { transition: none; }
+}
+
+// Spacing when the lyric line sits above the title.
+.npl + .unp-np__meta { margin-top: 12px; }

@@ -11,6 +11,7 @@ import AdSlot from "./components/AdSlot";
 
 import "./DiscoverPage.scss";
 import UnisLoader from './components/UnisLoader';
+import { LyricMatchesSection } from './components/LyricMatches';   // ★ find a song by a line
 
 // ----------------------------------------------------------------------------
 // constants
@@ -355,6 +356,7 @@ const DiscoverPage = () => {
   const [gridHasMore, setGridHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [lyricCount, setLyricCount] = useState(0);   // ★ lyric matches found for the query
   const [error, setError] = useState(null);
 
   const [scopeOpen, setScopeOpen] = useState(false);
@@ -640,7 +642,11 @@ const DiscoverPage = () => {
   };
 
   const hasAllResults = RAIL_TYPES.some((t) => buckets[t].length > 0);
-  const showEmpty = !loading && !error && (activeType === "all" ? !hasAllResults : gridItems.length === 0);
+  // ★ Lyric matches show on the All and Songs views; when they're all there
+  // is, the page shouldn't say "Nothing here yet".
+  const showLyrics = !!query && (activeType === "all" || activeType === "song");
+  const lyricsFound = showLyrics && lyricCount > 0;
+  const showEmpty = !loading && !error && !lyricsFound && (activeType === "all" ? !hasAllResults : gridItems.length === 0);
 
   return (
     <Layout>
@@ -789,6 +795,15 @@ const DiscoverPage = () => {
                 )}
               </section>
             )
+          )}
+
+          {showLyrics && (
+            <LyricMatchesSection
+              query={query}
+              jurisdictionId={scopeId}
+              placeName={scopeId ? scopeName : ""}
+              onCount={setLyricCount}
+            />
           )}
 
           <div className="dsc-status" role="status" aria-live="polite">

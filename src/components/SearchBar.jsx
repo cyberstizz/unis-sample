@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { buildUrl } from "../utils/buildUrl";
 import { SearchIcon } from "../icons/UnisIcons";
+import { LyricLine, MicGlyph } from "./LyricMatches";            // ★ find a song by a line
+import { fetchLyricMatches, canSearchLyrics } from "../utils/lyricSearch";
 import "./SearchBar.scss";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
@@ -31,6 +33,8 @@ const SearchBar = ({
   const [recentSearches, setRecentSearches] = useState([]);
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [lyricMatches, setLyricMatches] = useState([]);   // ★ "From the lyrics"
+  const [lyricLoading, setLyricLoading] = useState(false);
 
   const debouncedQuery = useDebounce(query, 250);
 
@@ -80,8 +84,26 @@ const SearchBar = ({
       .finally(() => setLoading(false));
   }, [debouncedQuery]);
 
+  // ★ Lyric matches: fetched on their own (3+ words) and shown under the
+  // normal results, so a lyric match never pushes a named song down.
+  useEffect(() => {
+    let alive = true;
+    if (!canSearchLyrics(debouncedQuery)) { setLyricMatches([]); setLyricLoading(false); return undefined; }
+    setLyricLoading(true);
+    fetchLyricMatches(debouncedQuery, { limit: 4 }).then((list) => {
+      if (!alive) return;
+      setLyricMatches(list);
+      setLyricLoading(false);
+    });
+    return () => { alive = false; };
+  }, [debouncedQuery]);
+
+  const lyricItems = lyricMatches.map((m) => ({
+    id: m.songId, type: "lyric", name: m.title, subtitle: m.artistName, artworkUrl: m.artworkUrl, match: m,
+  }));
+
   const getFlatResults = useCallback(() => {
-    if (!suggestions) return [];
+    if (!suggestions) return lyricItems;
     const flat = [];
     if (suggestions.topResult) flat.push(suggestions.topResult);
     (suggestions.artists || []).forEach((a) => {
@@ -93,15 +115,18 @@ const SearchBar = ({
     (suggestions.jurisdictions || []).forEach((j) => {
       if (!suggestions.topResult || j.id !== suggestions.topResult.id) flat.push(j);
     });
+    lyricItems.forEach((l) => flat.push(l));
     return flat;
-  }, [suggestions]);
+    // lyricItems is rebuilt from lyricMatches every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suggestions, lyricMatches]);
 
   const saveRecentSearch = (item) => {
     try {
       const stored = JSON.parse(localStorage.getItem("unis_recent_searches") || "[]");
       const filtered = stored.filter((s) => s.id !== item.id);
       const updated = [
-        { id: item.id, name: item.name, type: item.type, artworkUrl: item.artworkUrl },
+        { id: item.id, name: item.name, type: item.type === "lyric" ? "song" : item.type, artworkUrl: item.artworkUrl },
         ...filtered,
       ].slice(0, 5);
       localStorage.setItem("unis_recent_searches", JSON.stringify(updated));
@@ -119,6 +144,7 @@ const SearchBar = ({
     switch (item.type) {
       case "artist": navigate(`/artist/${item.id}`); break;
       case "song": navigate(`/song/${item.id}`); break;
+      case "lyric": navigate(`/song/${item.id}`); break;
       case "jurisdiction": navigate(`/jurisdiction/${item.id}`); break;
       default: break;
     }
@@ -168,8 +194,8 @@ const SearchBar = ({
 
   const showDropdown = focused;
   const showZeroState = showDropdown && query.length < 2;
-  const showResults = showDropdown && query.length >= 2 && suggestions;
-  const hasResults = suggestions && suggestions.totalCount > 0;
+  const showResults = showDropdown && query.length >= 2 && (suggestions || lyricMatches.length > 0);
+  const hasResults = (suggestions && suggestions.totalCount > 0) || lyricMatches.length > 0;
 
   const getTypeBadgeClass = (type) => {
     switch (type) {
@@ -301,19 +327,19 @@ const SearchBar = ({
 
           {showResults && hasResults && (
             <>
-              {suggestions.topResult && (
+              {suggestions?.topResult && (
                 <div className="usb-section">
                   <div className="usb-section__head"><span className="usb-section__title">Top Result</span></div>
                   {renderResultRow(suggestions.topResult, 0, true)}
                 </div>
               )}
-              {suggestions.artists?.length > 0 && (
+              {suggestions?.artists?.length > 0 && (
                 <div className="usb-section">
                   <div className="usb-section__head"><span className="usb-section__title">Artists</span></div>
                   {suggestions.artists.filter((a) => !suggestions.topResult || a.id !== suggestions.topResult.id).map((item, i) => renderResultRow(item, 1 + i))}
                 </div>
               )}
-              {suggestions.songs?.length > 0 && (
+              {suggestions?.songs?.length > 0 && (
                 <div className="usb-section">
                   <div className="usb-section__head"><span className="usb-section__title">Songs</span></div>
                   {suggestions.songs.filter((s) => !suggestions.topResult || s.id !== suggestions.topResult.id).map((item, i) => {
@@ -322,7 +348,7 @@ const SearchBar = ({
                   })}
                 </div>
               )}
-              {suggestions.jurisdictions?.length > 0 && (
+              {suggestions?.jurisdictions?.length > 0 && (
                 <div className="usb-section">
                   <div className="usb-section__head"><span className="usb-section__title">Jurisdictions</span></div>
                   {suggestions.jurisdictions.filter((j) => !suggestions.topResult || j.id !== suggestions.topResult.id).map((item, i) => {
@@ -333,6 +359,35 @@ const SearchBar = ({
                   })}
                 </div>
               )}
+              {lyricItems.length > 0 && (
+                <div className="usb-section">
+                  <div className="usb-section__head">
+                    <span className="usb-section__title usb-section__title--lyric"><MicGlyph size={12} />From the lyrics</span>
+                  </div>
+                  {lyricItems.map((item, i) => {
+                    const index = getFlatResults().length - lyricItems.length + i;
+                    const artworkSrc = buildUrl(item.artworkUrl);
+                    return (
+                      <button
+                        key={`lyric-${item.id}`}
+                        className={`usb-row usb-row--lyric ${index === activeIndex ? "usb-row--active" : ""}`}
+                        onClick={() => handleSelect(item)}
+                        onMouseEnter={() => setActiveIndex(index)}
+                      >
+                        <div className="usb-artwork">
+                          {artworkSrc ? <img src={artworkSrc} alt="" loading="lazy" /> : <div className="usb-artwork__placeholder">{getPlaceholderIcon("song")}</div>}
+                        </div>
+                        <div className="usb-row__info">
+                          <span className="usb-row__name">{item.name}</span>
+                          <span className="usb-row__subtitle">{item.subtitle}</span>
+                          <LyricLine match={item.match} className="usb-row__line" />
+                        </div>
+                        <span className="usb-badge usb-badge--lyrics">Lyrics match</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               <button className="usb-see-all" onClick={handleFullSearch}>
                 See all results for &ldquo;{query}&rdquo;
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 2L10 7L5 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -340,8 +395,13 @@ const SearchBar = ({
             </>
           )}
 
-          {showResults && !hasResults && !loading && (
-            <div className="usb-empty">No results for &ldquo;{query}&rdquo;</div>
+          {showResults && !hasResults && !loading && !lyricLoading && (
+            <div className="usb-empty">
+              No results for &ldquo;{query}&rdquo;
+              {canSearchLyrics(query) && (
+                <span className="usb-empty__hint">Checked song names, artists, places and lyrics. Try fewer words, or the part of the line you&rsquo;re surest of.</span>
+              )}
+            </div>
           )}
         </div>
       )}
