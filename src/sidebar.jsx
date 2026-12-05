@@ -40,7 +40,7 @@ import { fetchStandings } from './utils/standings';
 import AuthGateSheet, { useAuthGate } from './AuthGateSheet';
 import { useTeam } from './context/TeamContext';
 import { ALERTS_CHANGED } from './utils/releaseAlerts';
-import { Heart as HeartIcon, History as HistoryIcon } from 'lucide-react';
+import { Heart as HeartIcon, History as HistoryIcon, BarChart3 as StatsIcon } from 'lucide-react';
 
 const DESKTOP_MIN = 1025;          // matches sidebar.scss and player.scss
 const PANEL_W = 268;
@@ -469,6 +469,7 @@ const Sidebar = () => {
   const pins = [
     { key: 'liked', name: 'Liked Songs', meta: 'Playlist · pinned', to: '/liked', icon: <HeartIcon size={18} fill="currentColor" aria-hidden="true" />, cls: 'sb-cover--liked' },
     { key: 'recent', name: 'Recently played', meta: 'Library', to: '/recent', icon: <HistoryIcon size={18} aria-hidden="true" />, cls: 'sb-cover--recent' },
+    { key: 'stats', name: 'Your stats', meta: 'Library', to: '/stats', icon: <StatsIcon size={18} aria-hidden="true" />, cls: 'sb-cover--recent' }, // ★ Your stats
   ];
   const renderPins = (rail) => pins.map((p) => (
     <li key={p.key}>

@@ -5,6 +5,7 @@ import ScrollToTop from './components/ScrollToTop';
 import MorphRouter from './components/MorphRouter'; // ★ Morph: covers fly into their page
 import LightPulse from './components/LightPulse'; // ★ Pulse: the light breathes with the kick
 import { PlayerProvider } from './context/playercontext';
+import ListenMeter from './components/ListenMeter';
 import { RewardProvider } from './context/RewardContext';
 import { FeedbackProvider } from './context/FeedbackContext';
 import Player from './player';
@@ -77,6 +78,8 @@ const PlaybackSettingsPage = lazyWithRetry(() => import('./PlaybackSettings'));
 const MixEditorPage = lazyWithRetry(() => import('./MixEditorPage'));
 const LikedSongsPage = lazyWithRetry(() => import('./LibraryLists').then((m) => ({ default: m.LikedSongsPage })));
 const RecentlyPlayedPage = lazyWithRetry(() => import('./LibraryLists').then((m) => ({ default: m.RecentlyPlayedPage })));
+const StatsPage = lazyWithRetry(() => import('./StatsPage'));   // ★ Your stats
+const RewindPage = lazyWithRetry(() => import('./RewindPage')); // ★ Rewind (year-end recap)
 const ComingSoon = lazyWithRetry(() => import('./prelaunch/ComingSoon'));
 const JoinPage = lazyWithRetry(() => import('./JoinPage'));
 const TeamLanding = lazyWithRetry(() => import('./TeamLanding'));
@@ -244,6 +247,8 @@ const AppLayout = () => {
           <Route path="/plus" element={<PlusPage />} />
           <Route path="/liked" element={<LikedSongsPage />} />
           <Route path="/recent" element={<RecentlyPlayedPage />} />
+          <Route path="/stats" element={<StatsPage />} />
+          <Route path="/rewind/:year" element={<RewindPage />} />
         </Route>
 
         {/* Admin routes — all tiers */}
@@ -305,6 +310,7 @@ const App = () => {
         <RewardScoreSync />
         <TeamProvider>
           <PlayerProvider>
+            <ListenMeter /> {/* ★ listening time for Your stats; only watches the player */}
             <Router>
               <MorphRouter>
                 <AppLayout />

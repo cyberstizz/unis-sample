@@ -1,0 +1,41 @@
+// src/components/rewindBanner.scss — the Home page Rewind banner (RewindBanner.jsx).
+
+.rwb {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(150deg, var(--unis-primary, #163387), #0b0f1c 80%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.rwb__text { flex: 1 1 auto; min-width: 0; }
+
+.rwb__title {
+  display: block;
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.rwb__sub { display: block; margin-top: 4px; font-size: 13.5px; color: rgba(255, 255, 255, 0.82); }
+
+.rwb__btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: #fff;
+  color: #0b0d14;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+
+  &:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+}

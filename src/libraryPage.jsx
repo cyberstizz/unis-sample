@@ -22,7 +22,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Plus, Search, X, ArrowUpDown, ChevronDown, LayoutGrid, List, Music,
   ImagePlus, Lock, EyeOff, Globe, MapPin,
-  Heart, History,
+  Heart, History, BarChart3,
 } from 'lucide-react';
 import Layout from './layout';
 import './playback.scss';
@@ -439,6 +439,10 @@ export default function LibraryPage() {
                 <Link to="/recent" className="lsx-pin">
                   <span className="lsx-pin-art lsx-pin-art--recent" aria-hidden="true"><History size={20} /></span>
                   <span><strong>Recently played</strong><span>Library</span></span>
+                </Link>
+                <Link to="/stats" className="lsx-pin" style={{ gridColumn: '1 / -1' }}>
+                  <span className="lsx-pin-art lsx-pin-art--recent" aria-hidden="true"><BarChart3 size={20} /></span>
+                  <span><strong>Your stats</strong><span>Library</span></span>
                 </Link>
               </div>
             )}

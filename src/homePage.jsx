@@ -33,6 +33,7 @@ import LastWonNotification from './LastWonNotification';
 import AuthGateSheet, { useAuthGate, incrementGateSongCount } from './AuthGateSheet';
 import SongMenu, { KebabIcon, anchorFromEvent, useSongMenuGestures, hasSongMenu } from './SongMenu'; // ★ the one song menu
 import { apiCall } from './components/axiosInstance';
+import RewindBanner from './components/RewindBanner';
 import { buildUrl } from './utils/buildUrl';
 import { fetchStandings, formatCloseTime, describeBoard, playEntry } from './utils/standings';
 import { toLocalISO } from './utils/periodBounds';
@@ -297,6 +298,8 @@ const HomePage = () => {
   return (
     <Layout>
       <div className="hm">
+        <RewindBanner /> {/* ★ Dec 1 – Jan 15 only */}
+
         {/* ── WHAT'S [AREA] PLAYING ── */}
         <section className={`hm-race ${entries.length ? '' : 'is-quiet'}`} aria-label="Today's race">
           {leadArt && <div className="hm-race__wash" style={{ backgroundImage: `url("${leadArt}")` }} aria-hidden="true" />}
