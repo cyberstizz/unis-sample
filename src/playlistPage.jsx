@@ -73,6 +73,7 @@ import { planTransition, planLabel } from './utils/mixPlanner';
 import './playlistPage.scss';
 import './playback.scss';
 import { shareUrl } from './utils/shareLink';
+import { openShareSheet } from './utils/shareCode';   // ★ share sheet
 import SongMenu, { anchorFromEvent, useSongMenuGestures } from './SongMenu'; // ★ the one song menu
 
 const MIX_ON = { transitions: 'mix', mixReleases: true };
@@ -697,18 +698,20 @@ const PlaylistPage = () => {
   };
 
   // ── Header menu actions ──
-  const sharePlaylist = async () => {
+  // ★ Share sheet: link, Unis Code, picture. Private playlists only open for
+  // you, so the sheet says to make it unlisted or public first.
+  const sharePlaylist = () => {
     setMenu(null);
-    const url = await shareUrl('playlist', pid);
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: playlist?.name || 'Playlist', url });
-        return;
-      } catch (err) {
-        if (err?.name === 'AbortError') return; // they closed the share sheet
-      }
-    }
-    copyLink();
+    openShareSheet({
+      kind: 'playlist',
+      id: pid,
+      title: playlist?.name || 'Playlist',
+      subtitle: playlist?.creatorName || '',
+      artUrl: heroImage,
+      blocked: playlist?.visibility === 'private'
+        ? 'This playlist is private, so only you can open it. Make it unlisted or public in Edit details to share it.'
+        : null,
+    });
   };
 
   const copyLink = async () => {

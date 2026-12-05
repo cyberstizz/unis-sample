@@ -21,7 +21,7 @@ import LyricsWizard from './lyricsWizard';
 import LyricsLines from './components/LyricsLines';
 import { parseLrc } from './utils/lrc';
 import {
-  FileText, Heart, Link2, MoreHorizontal, ArrowLeft, Ban, Flag, ChevronRight, Check, Mic, TrendingUp,
+  FileText, Heart, Share2, MoreHorizontal, ArrowLeft, Ban, Flag, ChevronRight, Check, Mic, TrendingUp,
 } from 'lucide-react';
 import { PhotoLightbox } from './artistpage';
 import { VoteIcon } from './icons/UnisIcons';
@@ -44,7 +44,7 @@ import { useTaxonomy } from './utils/taxonomy';
 import { fetchStandings } from './utils/standings';
 import FollowBar from './components/FollowBar';
 import { useFollowBar } from './hooks/useFollowBar';
-import { shareUrl } from './utils/shareLink';
+import { openShareSheet } from './utils/shareCode';
 import { peekMorphSeed } from './utils/morph'; // ★ Morph: the tapped cover, shown while the page loads
 import MotionCover from './components/MotionCover'; // ★ motion cover on the poster
 import { useMotionCover } from './utils/motionCover';
@@ -74,7 +74,6 @@ const SongPage = () => {
   const [showVotingWizard, setShowVotingWizard] = useState(false);
   const [selectedNominee, setSelectedNominee] = useState(null);
   const [isFollowing, setIsFollowing] = useState(false);
-  const [copySuccess, setCopySuccess] = useState(false);
   const [showLyricsWizard, setShowLyricsWizard] = useState(false);
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
@@ -434,15 +433,16 @@ const SongPage = () => {
   const handleReport = () =>
     navigate(`/report?url=${encodeURIComponent(window.location.href)}`);
 
-  const handleCopyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(await shareUrl('song', songId));
-      setCopySuccess(true); setTimeout(() => setCopySuccess(false), 2000);
-      feedback.success('Link copied', { id: 'copy-link' });
-    } catch (err) {
-      console.error('Failed to copy link:', err);
-      feedback.info(`Copy this link: ${window.location.href}`);
-    }
+  // ★ Share sheet: link, Unis Code, picture; Poster when it's your own song.
+  const handleShare = () => {
+    openShareSheet({
+      kind: 'song',
+      id: songId,
+      title: song.title,
+      subtitle: song.artist,
+      artUrl: song.artwork || null,
+      canPoster: !!userId && String(userId) === String(song.artistId),
+    });
   };
 
   const handleArtistClick = () => { if (song?.artistId) navigate(`/artist/${song.artistId}`); };
@@ -687,10 +687,8 @@ const SongPage = () => {
             >
               <Heart size={24} fill={isLiked ? 'currentColor' : 'none'} aria-hidden="true" />
             </button>
-            <button type="button" onClick={handleCopyLink} className="sp-icon-btn" aria-label="Copy link" title="Copy link">
-              <Link2 size={22} aria-hidden="true" />
-              {/* aria-live so screen readers hear the confirmation. */}
-              <span className="sp-sr" aria-live="polite">{copySuccess ? 'Link copied' : ''}</span>
+            <button type="button" onClick={handleShare} className="sp-icon-btn" aria-label={`Share ${song.title}`} title="Share">
+              <Share2 size={22} aria-hidden="true" />
             </button>
             <div className="sp-menu-wrap">
               <button

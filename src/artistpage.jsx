@@ -9,6 +9,7 @@ import './artistpage.scss';
 import theQuiet from './assets/theQuiet.jpg';
 import VotingWizard from './votingWizard';
 import { useAuth } from './context/AuthContext';
+import { openShareSheet } from './utils/shareCode';   // ★ share sheet
 import { useFeedback, errorMessage } from './context/FeedbackContext';
 import AuthGateSheet, { useAuthGate, incrementGateSongCount } from './AuthGateSheet';
 import { buildUrl } from './utils/buildUrl';
@@ -1120,25 +1121,18 @@ const ArtistPage = ({ isOwnProfile = false }) => {
   const requireAccount = useCallback(() => triggerGate('generic'), [triggerGate]);
 
   // ---- Share the artist ------------------------------------------------------
-  const handleShareArtist = async () => {
-    const url = `${window.location.origin}/artist/${artistId}`;
-    const name = artist?.username || 'this artist';
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: name, text: `${name} on Unis`, url });
-        return;
-      } catch (err) {
-        if (err?.name === 'AbortError') return;
-        console.warn('[Artist] share sheet failed, copying instead:', err?.message);
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      feedback.success('Link copied');
-    } catch (err) {
-      console.warn('[Artist] clipboard blocked:', err?.message);
-      feedback.info(`Copy this link: ${url}`);
-    }
+  // ★ Share sheet: link, Unis Code, picture; Poster on your own page.
+  const handleShareArtist = () => {
+    const id = artist?.userId || artistId;
+    openShareSheet({
+      kind: 'artist',
+      id,
+      title: artist?.username || 'Artist',
+      subtitle: artist?.jurisdiction?.name || '',
+      artUrl: artist?.photoUrl ? buildUrl(artist.photoUrl) : null,
+      round: true,
+      canPoster: isOwnProfile || (!!userId && String(userId) === String(id)),
+    });
   };
 
   const goToTab = (id) => {

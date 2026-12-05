@@ -19,6 +19,8 @@ import Layout from './layout';
 import { PlayerContext } from './context/playercontext';
 import { apiCall } from './components/axiosInstance';
 import { useFeedback } from './context/FeedbackContext';
+import { useAuth } from './context/AuthContext';
+import { openShareSheet } from './utils/shareCode';   // ★ share sheet
 import SongMenu, { anchorFromEvent, useSongMenuGestures } from './SongMenu'; // ★ the one song menu
 import { buildUrl } from './utils/buildUrl';
 import { RELEASE_TYPE_LABEL, formatReleaseLength, toSeconds } from './utils/releases';
@@ -101,6 +103,8 @@ const ReleasePage = () => {
   const { releaseId } = useParams();
   const navigate = useNavigate();
   const feedback = useFeedback();
+  const { user } = useAuth();
+  const myId = user?.userId;
   const { requestPlayCollection, queueCollection, requestPlay, queue, currentMedia, isPlaying, togglePlayPause, playQueueIndex } =
     useContext(PlayerContext);
 
@@ -218,19 +222,18 @@ const ReleasePage = () => {
     queueCollection({ tracks: playable, playlist: origin });
   };
 
-  const share = useCallback(async () => {
-    const url = window.location.href;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: release?.title, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      feedback.success('Link copied');
-    } catch (err) {
-      if (err?.name !== 'AbortError') feedback.error('Could not share this release');
-    }
-  }, [release?.title, feedback]);
+  // ★ Share sheet: link, Unis Code, picture; Poster on your own release.
+  const share = useCallback(() => {
+    if (!release) return;
+    openShareSheet({
+      kind: 'release',
+      id: releaseId,
+      title: release.title,
+      subtitle: release.artistName || '',
+      artUrl: cover,
+      canPoster: !!myId && String(myId) === String(release.artistId),
+    });
+  }, [release, releaseId, cover, myId]);
 
   if (status === 'loading') {
     return (

@@ -2,6 +2,7 @@ import React, { Suspense, useEffect } from 'react';
 import lazyWithRetry from './utils/lazyWithRetry';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
+import ShareSheetHost from './components/ShareSheetHost';   // ★ Share sheet with Unis Code
 import MorphRouter from './components/MorphRouter'; // ★ Morph: covers fly into their page
 import LightPulse from './components/LightPulse'; // ★ Pulse: the light breathes with the kick
 import { PlayerProvider } from './context/playercontext';
@@ -79,6 +80,7 @@ const MixEditorPage = lazyWithRetry(() => import('./MixEditorPage'));
 const LikedSongsPage = lazyWithRetry(() => import('./LibraryLists').then((m) => ({ default: m.LikedSongsPage })));
 const RecentlyPlayedPage = lazyWithRetry(() => import('./LibraryLists').then((m) => ({ default: m.RecentlyPlayedPage })));
 const StatsPage = lazyWithRetry(() => import('./StatsPage'));   // ★ Your stats
+const PosterPage = lazyWithRetry(() => import('./PosterPage'));   // ★ Printable poster
 const RewindPage = lazyWithRetry(() => import('./RewindPage')); // ★ Rewind (year-end recap)
 const ComingSoon = lazyWithRetry(() => import('./prelaunch/ComingSoon'));
 const JoinPage = lazyWithRetry(() => import('./JoinPage'));
@@ -180,13 +182,15 @@ const AppLayout = () => {
   // The street team pages and /join links stand alone too.
   const isTeamPage = pathname === '/team' || pathname.startsWith('/team/');
   const isJoinLink = pathname === '/join' || pathname.startsWith('/join/');
-  const chromeless = gate === 'open' || isSponsorPage || isWaitlistPitch || isTeamPage || isJoinLink;
+  const isPosterPage = pathname.startsWith('/poster/');   // ★ printable sheet, no app chrome
+  const chromeless = gate === 'open' || isSponsorPage || isWaitlistPitch || isTeamPage || isJoinLink || isPosterPage;
 
   return (
     <div className="app-wrapper">
       {/* Resets scroll on navigation. Must be inside <Router> to read location,
           and outside <Routes> so it survives route changes. */}
       <ScrollToTop />
+      <ShareSheetHost />
       {!isAuthPage && !chromeless && <Sidebar />}
 
       <Suspense fallback={<PageFallback />}>
@@ -248,6 +252,7 @@ const AppLayout = () => {
           <Route path="/liked" element={<LikedSongsPage />} />
           <Route path="/recent" element={<RecentlyPlayedPage />} />
           <Route path="/stats" element={<StatsPage />} />
+          <Route path="/poster/:kind/:id" element={<PosterPage />} />
           <Route path="/rewind/:year" element={<RewindPage />} />
         </Route>
 

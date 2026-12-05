@@ -38,7 +38,8 @@ import { useFeedback } from './context/FeedbackContext';
 import PlaylistWizard from './playlistWizard';
 import DownloadModal from './DownloadModal';
 import './songMenu.scss';
-import { shareUrl } from './utils/shareLink';
+import { openShareSheet } from './utils/shareCode';
+import { useAuth } from './context/AuthContext';
 
 const PHONE_QUERY = '(max-width: 640px)';
 const LONG_PRESS_MS = 480;
@@ -211,6 +212,8 @@ export default function SongMenu({
   const { queue = [], playNext, playLater } = player;
   const feedback = useFeedback();
   const navigate = useNavigate();
+  const { user } = useAuth();   // ★ for Poster on your own song
+  const userId = user?.userId;
 
   const [view, setView] = useState('menu'); // menu | playlist | download
   const [phone] = useState(isPhone);
@@ -338,28 +341,18 @@ export default function SongMenu({
     setView('download');
   };
 
-  const handleShare = async () => {
-    const url = await shareUrl(isSong ? 'song' : 'video', song.id);
+  // ★ Opens the share sheet (link, Unis Code, picture; Poster on your own song).
+  const handleShare = () => {
     const artistName = song.artistData?.username || song.artist || '';
-    const text = artistName ? `${song.title} by ${artistName} on Unis` : `${song.title} on Unis`;
     dismiss();
-
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: song.title, text, url });
-        return;
-      } catch (err) {
-        if (err?.name === 'AbortError') return; // they closed the share sheet
-        console.warn('[SongMenu] share sheet failed, copying instead:', err?.message);
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      feedback.success('Link copied');
-    } catch (err) {
-      console.warn('[SongMenu] clipboard blocked:', err?.message);
-      feedback.info(`Copy this link: ${url}`);
-    }
+    openShareSheet({
+      kind: isSong ? 'song' : 'video',
+      id: song.id,
+      title: song.title,
+      subtitle: artistName,
+      artUrl: song.artworkUrl || song.artwork || null,
+      canPoster: isSong && !!userId && String(userId) === String(song.artistId),
+    });
   };
 
   const handleGoToSong = () => {
