@@ -141,21 +141,11 @@ body {
   transition: background 0.6s ease;
 }
 
-// ★ PULSE (Dec 2026): a stronger copy of the glow, lit only on the drums while
-// music plays (components/LightPulse.jsx sets --pulse 0–1). Invisible at
-// rest, so the app looks exactly as before. Opacity only: no repaint.
-// Peak: about a quarter of the theme colour in two corners, a soft swell on
-// a dark page, far below a WCAG flash.
-.unis-pulse-glow {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(1000px 680px at 78% 8%, color-mix(in srgb, var(--unis-primary), transparent 72%), transparent 62%),
-    radial-gradient(800px 560px at 12% 92%, color-mix(in srgb, var(--unis-primary), transparent 80%), transparent 62%);
-  opacity: var(--pulse, 0);
-}
+// ★ PULSE: the app-wide pulse glow (.unis-pulse-glow) was removed on Dec 6
+// 2026. It sat behind every frosted-glass panel, so each drum swell made the
+// header, bottom bar and mini player re-blur many times a second and slowed
+// the app while music played. The pulse now lives only in Now Playing and on
+// the song page (utils/lightPulse.js).
 
 // Make sure all app content stacks above the gradient.
 #root > * {

@@ -16,7 +16,8 @@
 //   • Keeps time: the loop's speed is nudged (at most ±10%) so each pass lasts
 //     a whole number of bars at the song's tempo. Without a tempo it plays at
 //     its own speed.
-//   • Pauses while the tab is hidden.
+//   • Pauses while the tab is hidden, and (★ Dec 6 2026, speed) while it's
+//     scrolled off screen, so a loop nobody can see never keeps decoding.
 //
 // Use useMotionCover(songId) (utils/motionCover.js) to know whether a loop may
 // show at all, then render <MotionCover> where it goes. onShow(true|false) tells the parent when
@@ -44,7 +45,21 @@ export default function MotionCover({ songId, active, className = '', onShow }) 
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
-  const shouldRun = !!src && allowed && active && !hidden && !blocked;
+  // ★ Off screen (scrolled away): pause. Where the browser can't tell us,
+  //   it counts as on screen, as before.
+  const [onScreen, setOnScreen] = useState(true);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver((entries) => {
+      const e = entries[entries.length - 1];
+      if (e) setOnScreen(e.isIntersecting);
+    });
+    io.observe(v);
+    return () => { io.disconnect(); setOnScreen(true); };
+  }, [src, allowed, blocked]);
+
+  const shouldRun = !!src && allowed && active && !hidden && onScreen && !blocked;
 
   // Play or freeze with the music.
   useEffect(() => {

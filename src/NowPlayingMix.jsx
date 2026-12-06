@@ -51,13 +51,15 @@ function visible(snap) {
   return true;
 }
 
-export default function NowPlayingMix({ onOpenSettings }) {
+// ★ live: Now Playing is open. Its 5-a-second countdown clock only runs then
+//   (Dec 6 2026, speed); it used to tick behind a closed Now Playing too.
+export default function NowPlayingMix({ onOpenSettings, live = true }) {
   const snap = useEngineSnapshot();
   const [settings, setSettings] = usePlaybackSettings();
   const lastLevel = useRef(settings.level === 'off' ? 'normal' : settings.level);
   if (settings.level !== 'off') lastLevel.current = settings.level;
   const show = visible(snap);
-  const now = useLiveTime(show);
+  const now = useLiveTime(show && live);
   if (!show) return null;
 
   const { plan, outgoing, incoming, a, b } = snap;

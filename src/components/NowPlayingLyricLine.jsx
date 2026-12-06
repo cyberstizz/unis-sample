@@ -9,8 +9,9 @@
 //     takes back the room).
 //   • Intros and instrumental breaks show three soft dots with the line
 //     that's coming next.
-//   • Reads the player's own clock every frame and re-renders only when the
-//     line (or the break) changes. Lyrics come from the same per-visit cache
+//   • Reads the player's clock 10 times a second, only while Now Playing is
+//     open (`live`; ★ Dec 6 2026, speed), and re-renders only when the line
+//     (or the break) changes. Opening Now Playing catches it up at once. Lyrics come from the same per-visit cache
 //     as the Lyrics view, so opening it afterwards is instant.
 //   • On/off is a per-device setting (utils/lyricLinePref.js), switched from
 //     Now Playing's ⋯ menu; player.jsx simply doesn't render this when off.
@@ -45,7 +46,9 @@ function lineState(lines, now) {
   return { index: i, rest: false };
 }
 
-export default function NowPlayingLyricLine({ media, mediaRef, onOpen }) {
+const CHECK_MS = 100;
+
+export default function NowPlayingLyricLine({ media, mediaRef, onOpen, live = true }) {
   const songId = media?.id || media?.songId;
   const [lines, setLines] = useState([]);
   const [pos, setPos] = useState({ index: -1, rest: true });
@@ -60,19 +63,18 @@ export default function NowPlayingLyricLine({ media, mediaRef, onOpen }) {
   }, [songId]);
 
   useEffect(() => {
-    if (!lines.length) return undefined;
-    let raf = 0;
+    if (!lines.length || !live) return undefined;
     let last = '';
     const tick = () => {
       const el = mediaRef?.current;
       const next = lineState(lines, el ? el.currentTime : 0);
       const key = `${next.index}:${next.rest}`;
       if (key !== last) { last = key; setPos(next); }
-      raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [lines, mediaRef]);
+    tick();
+    const id = setInterval(tick, CHECK_MS);
+    return () => clearInterval(id);
+  }, [lines, mediaRef, live]);
 
   const view = useMemo(() => {
     if (!lines.length) return null;

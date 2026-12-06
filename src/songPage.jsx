@@ -32,6 +32,7 @@ import Layout from './layout';
 import UnisLoader from './components/UnisLoader';
 import AdSlot from './components/AdSlot';
 import { PlayerContext } from './context/playercontext';
+import { usePulseSpot } from './utils/lightPulse';   // ★ Pulse runs only while its glow is showing
 import VotingWizard from './votingWizard';
 import CommentSection from './commentSection';
 import { useAuth } from './context/AuthContext';
@@ -57,7 +58,7 @@ const SongPage = () => {
   const morphSeed = useMemo(() => peekMorphSeed(`song:${songId}`), [songId]);
   // ── Player sync: we now also read isPlaying + togglePlayPause so the hero
   //    button can mirror the player's true state for THIS exact song.
-  const { requestPlay, currentMedia, isPlaying, togglePlayPause, audioRef } = useContext(PlayerContext);
+  const { requestPlay, currentMedia, isPlaying, togglePlayPause, audioRef, isExpanded } = useContext(PlayerContext);
   const { user } = useAuth();
   const navigate = useNavigate();
   const { taxonomy } = useTaxonomy(); // language names for the details panel
@@ -341,6 +342,7 @@ const SongPage = () => {
     !!currentMedia && !!song &&
     (currentMedia.id === song.id || currentMedia.songId === song.id);
   const isThisSongPlaying = isThisSongLoaded && isPlaying;
+  usePulseSpot(isThisSongPlaying);   // this page's glow pulses while its song plays
 
   // ★ Motion cover: while this song is the one playing, the poster's cover
   //   becomes its loop (components/MotionCover.jsx); it freezes on pause.
@@ -581,7 +583,7 @@ const SongPage = () => {
           <div className={`sp-poster__art ${motionShown ? 'has-motion' : ''} ${isThisSongPlaying ? '' : 'is-held'}`} data-morph-hero={`song:${song.id}`}>
             <img src={song.artwork} alt={`${song.title} artwork`} />
             {isThisSongLoaded && motionCover.allowed && (
-              <MotionCover songId={song.id} active={isThisSongPlaying} className="sp-poster__motion" onShow={setMotionShown} />
+              <MotionCover songId={song.id} active={isThisSongPlaying && !isExpanded} className="sp-poster__motion" onShow={setMotionShown} />
             )}
           </div>
           {motionCover.allowed && !isThisSongPlaying && (

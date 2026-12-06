@@ -29,7 +29,7 @@ const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout, isGuest, theme } = useAuth();
-  const { audioRef, isPlaying, currentMedia, navDirectionRef } = useContext(PlayerContext) || {};
+  const { audioRef, isPlaying, currentMedia, navDirectionRef, isExpanded } = useContext(PlayerContext) || {};
   const mediaId = currentMedia
     ? (currentMedia.id ?? currentMedia.songId ?? currentMedia.url ?? currentMedia.fileUrl ?? null)
     : null;
@@ -177,7 +177,9 @@ const Header = () => {
       img.style.filter = '';
     };
 
-    if (reduced || !isPulseEnabled() || !isPlaying || !audioRef?.current) {
+    // ★ Dec 6 2026 (speed): also still while Now Playing is open; it covers
+    //   the header, so a dancing logo there is work nobody sees.
+    if (reduced || !isPulseEnabled() || !isPlaying || !audioRef?.current || isExpanded) {
       clear();
       return;
     }
@@ -208,7 +210,7 @@ const Header = () => {
       unsubscribe();
       clear();
     };
-  }, [isPlaying, audioRef]);
+  }, [isPlaying, audioRef, isExpanded]);
 
   const handleHome = () => {
     if (location.pathname !== '/') {

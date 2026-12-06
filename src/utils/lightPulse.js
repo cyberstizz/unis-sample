@@ -9,7 +9,14 @@
 //   • Now Playing: the colour blooms, a halo behind the art, the art itself,
 //     the progress bar (player.jsx / player.scss)
 //   • the song page's glow, while that song is the one playing (songPage)
-//   • the app's theme glow (components/LightPulse.jsx)
+//
+// ★ Dec 6 2026 (speed): the app-wide theme glow is gone. It sat behind every
+//   frosted-glass panel, so each swell made the header, bottom bar and mini
+//   player re-blur their backgrounds many times a second, which slowed the
+//   whole app on mid-range phones while music played. The pulse now runs
+//   only while something that pulses is on screen: Now Playing open, or the
+//   playing song's own page (usePulseSpot below). Anywhere else it does no
+//   work at all.
 //
 // Rules (from the research and the signed-off canvas):
 //   • ★ Dec 2026: the same drums the logo moves to (bassReactor's drumKick /
@@ -23,7 +30,32 @@
 //     "Light pulse" off in Playback settings. Phones that can't analyse audio
 //     (iPhones before iOS 17) just keep a steady light.
 
+import { useEffect, useSyncExternalStore } from 'react';
 import { attachMediaElement, ensureRunning, subscribeBeat } from './bassReactor';
+
+// ── Places that want the pulse right now (besides Now Playing) ──
+// A page with something that pulses calls usePulseSpot(true) while it's
+// showing; components/LightPulse.jsx runs the pulse only while Now Playing is
+// open or at least one spot is on.
+let spots = 0;
+const spotSubs = new Set();
+const setSpots = (n) => { spots = n; spotSubs.forEach((fn) => fn()); };
+
+export function usePulseSpot(active) {
+  useEffect(() => {
+    if (!active) return undefined;
+    setSpots(spots + 1);
+    return () => setSpots(Math.max(0, spots - 1));
+  }, [active]);
+}
+
+export function usePulseSpotsOn() {
+  return useSyncExternalStore(
+    (fn) => { spotSubs.add(fn); return () => spotSubs.delete(fn); },
+    () => spots > 0,
+    () => false,
+  );
+}
 
 export const PULSE = {
   minGapMs: 340,    // ≤ ~3 swells a second

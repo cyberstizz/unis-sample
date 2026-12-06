@@ -31,6 +31,8 @@ import SleepTimerSheet, { SleepChip } from './SleepTimerSheet';
 import { bindSleepMedia, cancelSleepFade, useSleepTimer } from './utils/sleepTimer';
 import MotionCover from './components/MotionCover';
 import { useMotionCover } from './utils/motionCover';
+import { createPlayerClock } from './utils/playerClock';                 // ★ live time, out of React state
+import { ClockText, SeekRange, MiniScrub, WithClock } from './components/PlayerClock';
 import { setPlaybackSettings } from './utils/playbackSettings';
 import './player.scss';
 
@@ -265,7 +267,16 @@ const Player = () => {
   // --- LOCAL STATE ---
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
+  // ★ The live playback time lives in a small store, not in state: a tick
+  //   (~4 a second) redraws only the bars and labels that show it
+  //   (components/PlayerClock.jsx), never the whole Player.
+  const clockRef = useRef(null);
+  if (!clockRef.current) clockRef.current = createPlayerClock();
+  const clock = clockRef.current;
+  // Bumped by the time handler once a song's listening gate is passed, so
+  // the play-count effect below runs then (it used to re-run on every tick).
+  const [playGate, setPlayGate] = useState(0);
+  const gateMediaRef = useRef(null);
   const [duration, setDuration] = useState(0);
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
@@ -565,7 +576,7 @@ const Player = () => {
     trackRealPlay();
   }, [
     currentMedia,
-    currentTime,
+    playGate,
     duration,
     isGuest,
     userId,
@@ -584,7 +595,7 @@ const Player = () => {
       // ★ UNIS MIX: the sound engine already has this song playing on the
       // other deck (a blend just handed it over). Take it as it is.
       if (playbackEngine.consumeHandoff(currentMedia)) {
-        setCurrentTime(media.currentTime || 0);
+        clock.set(media.currentTime || 0);
         setDuration(media.duration || 0);
         setIsPlaying(!media.paused);
         lastPercentRef.current = media.duration ? (media.currentTime / media.duration) * 100 : 0;
@@ -618,7 +629,7 @@ const Player = () => {
               ? Math.min(resumeAt, Math.max(0, media.duration - 1))
               : resumeAt;
           media.currentTime = safeOffset;
-          setCurrentTime(safeOffset);
+          clock.set(safeOffset);
           setIsPlaying(false); // restored paused — user presses play
           media.removeEventListener('loadedmetadata', handleResumeReady);
         };
@@ -633,7 +644,7 @@ const Player = () => {
       // --- Normal track change: start from the top and play ---
       playbackEngine.onTrackChange();
       media.currentTime = 0;
-      setCurrentTime(0);
+      clock.set(0);
       lastPercentRef.current = 0; // ★ PLAY-FLOW: reset progress for the new track
 
       media.src = mediaUrl;
@@ -646,7 +657,7 @@ const Player = () => {
       media.load();
       return () => media.removeEventListener('canplay', handleCanPlay);
     }
-  }, [currentMedia, audioRef]);
+  }, [currentMedia, audioRef, clock]); // clock never changes (one per Player)
 
   // 4b. Audio Listeners — play/pause/time/end/buffering events
   // Re-attached when the media element changes (first song, audio ⇄ video).
@@ -676,7 +687,15 @@ const Player = () => {
         if (step > 0 && step < 1.5) listenedRef.current += step;
       }
       lastTickRef.current = media.currentTime;
-      setCurrentTime(media.currentTime);
+      clock.set(media.currentTime);
+      // ★ Wake the play-count effect once this song's listening gate is
+      //   passed (same rule as the effect: 30 s, or half of a short song).
+      const gm = gateMediaRef.current;
+      if (!playRewardedRef.current && gm && gm.type !== 'video' && (gm.id || gm.songId)) {
+        const d = media.duration;
+        const needed = d > 0 ? Math.min(PLAY_COUNT_SECONDS, d * SHORT_SONG_SHARE) : PLAY_COUNT_SECONDS;
+        if (listenedRef.current >= needed) setPlayGate((n) => n + 1);
+      }
       // ★ PLAY-FLOW: keep the last listened % up to date for completion tracking
       if (media.duration && isFinite(media.duration)) {
         lastPercentRef.current = (media.currentTime / media.duration) * 100;
@@ -717,7 +736,7 @@ const Player = () => {
       media.removeEventListener('loadedmetadata', handleLoadedMetadata);
       media.removeEventListener('ended', handleEnded);
     };
-  }, [next, audioRef, repeatMode, currentMedia?.type, hasMedia, currentMedia?.qid]); // qid: re-attach to the deck a Unis Mix handed over
+  }, [next, audioRef, repeatMode, currentMedia?.type, hasMedia, currentMedia?.qid, clock]); // qid: re-attach to the deck a Unis Mix handed over
 
   useEffect(() => {
     if (audioRef.current) {
@@ -831,7 +850,9 @@ const Player = () => {
   }, [trayOpen]);
 
   const isVideo = currentMedia?.type === 'video';
-  const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
+  gateMediaRef.current = currentMedia;
+  // Progress right now, read when it's needed (a drag starting), not on every tick.
+  const progressNow = () => (duration > 0 ? (clock.get() / duration) * 100 : 0);
 
   // ★ Motion cover (components/MotionCover.jsx): a short loop in place of the
   //   cover while this song plays. Phones: full screen behind the controls.
@@ -1024,7 +1045,7 @@ const Player = () => {
     const newTime = Math.max(0, Math.min(duration, seconds));
     playbackEngine.onUserJump();
     media.currentTime = newTime;
-    setCurrentTime(newTime);
+    clock.set(newTime);
   };
 
   const handleSeek = (e) => seekTo((Number(e.target.value) / 100) * duration);
@@ -1041,8 +1062,9 @@ const Player = () => {
     if (!duration) return;
     const el = e.currentTarget;
     try { el.setPointerCapture(e.pointerId); } catch { /* not supported */ }
-    scrubRef.current = { id: e.pointerId, x0: e.clientX, rect: el.getBoundingClientRect(), moved: false, pct: progress };
-    setScrub({ pct: progress, dragging: false });
+    const pct = progressNow();
+    scrubRef.current = { id: e.pointerId, x0: e.clientX, rect: el.getBoundingClientRect(), moved: false, pct };
+    setScrub({ pct, dragging: false });
   };
   const onScrubMove = (e) => {
     e.stopPropagation();
@@ -1063,7 +1085,7 @@ const Player = () => {
   const onScrubKey = (e) => {
     const steps = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 };
     let to = null;
-    if (e.key in steps) to = currentTime + steps[e.key];
+    if (e.key in steps) to = clock.get() + steps[e.key];
     else if (e.key === 'Home') to = 0;
     else if (e.key === 'End') to = duration - 1;
     if (to == null) return;
@@ -1263,7 +1285,7 @@ const Player = () => {
   const lyricsSeek = (t) => {
     if (!audioRef.current) return;
     audioRef.current.currentTime = t;
-    setCurrentTime(t);
+    clock.set(t);
   };
   const lyricsTogglePlay = () => {
     const media = audioRef.current;
@@ -1277,14 +1299,18 @@ const Player = () => {
   const modalsAndPanels = (
     <div className="unp-layer unp-layer--modals">
       {pocketLockEnabled && currentMedia && (
-        <PocketLockOverlay
-          currentMedia={currentMedia}
-          currentTime={currentTime}
-          duration={duration}
-          isPlaying={isPlaying}
-          onUnlock={handlePocketLockUnlock}
-          formatTime={formatTime}
-        />
+        <WithClock clock={clock}>
+          {(t) => (
+            <PocketLockOverlay
+              currentMedia={currentMedia}
+              currentTime={t}
+              duration={duration}
+              isPlaying={isPlaying}
+              onUnlock={handlePocketLockUnlock}
+              formatTime={formatTime}
+            />
+          )}
+        </WithClock>
       )}
       <SleepTimerSheet open={showSleep} onClose={() => setShowSleep(false)} />
       <PlaylistWizard open={showPlaylistWizard} onClose={() => setShowPlaylistWizard(false)} selectedTrack={currentMedia} />
@@ -1432,7 +1458,6 @@ const Player = () => {
   const fromCaption = fromPlaylist ? `Playing from ${origin.name}` : jurisdiction;
   const queueCount = queue.length;
   const playLabel = isBuffering ? 'Loading' : isPlaying ? 'Pause' : 'Play';
-  const timeText = `${formatTime(currentTime)} of ${formatTime(duration)}`;
 
   const paletteVars = {
     '--unp-glow': palette.glow,
@@ -1441,14 +1466,14 @@ const Player = () => {
     '--unp-rest-2': palette.rest2,
     '--unp-glass': palette.glass,
     '--unp-art': `url("${artUrl}")`,
-    '--unp-progress': `${progress}%`,
+    // ★ --unp-progress is set on the bars themselves (PlayerClock.jsx), not
+    //   here: changing it on the root restyled the whole player every tick.
   };
 
   const voteIcon = <Vote size={19} aria-hidden="true" />;
 
   // Scrubbing: the time under the finger, and where its bubble sits (kept
   // off the player's edges).
-  const scrubTime = scrub ? (scrub.pct / 100) * (duration || 0) : currentTime;
   const scrubEdge = compact ? 22 : 12;
   const scrubBubbleLeft = scrub ? Math.max(scrubEdge, Math.min(100 - scrubEdge, scrub.pct)) : 0;
 
@@ -1528,30 +1553,16 @@ const Player = () => {
           {isBuffering ? <Spinner /> : <PlayPauseGlyph playing={isPlaying} />}
         </button>
       </div>
-      <div
-        className={`unp-scrub ${scrub ? 'is-active' : ''}`}
-        role="slider"
-        tabIndex={0}
-        aria-label="Seek"
-        aria-valuemin={0}
-        aria-valuemax={Math.round(duration || 0)}
-        aria-valuenow={Math.round(scrubTime)}
-        aria-valuetext={`${formatTime(scrubTime)} of ${formatTime(duration)}`}
-        style={scrub ? { '--unp-progress': `${scrub.pct}%` } : undefined}
+      <MiniScrub
+        clock={clock}
+        duration={duration}
+        scrub={scrub}
+        bubbleLeft={scrubBubbleLeft}
         onPointerDown={onScrubDown}
         onPointerMove={onScrubMove}
         onPointerUp={onScrubEnd}
-        onPointerCancel={onScrubEnd}
         onKeyDown={onScrubKey}
-      >
-        <span className="unp-scrub__track" aria-hidden="true"><span className="unp-scrub__fill" /></span>
-        <span className="unp-scrub__knob" aria-hidden="true" />
-        {scrub?.dragging && (
-          <span className="unp-scrub__time" aria-hidden="true" style={{ left: `${scrubBubbleLeft}%` }}>
-            {formatTime(scrubTime)} / {formatTime(duration)}
-          </span>
-        )}
-      </div>
+      />
     </div>
   );
 
@@ -1671,7 +1682,7 @@ const Player = () => {
         </div>
 
         <div className="unp-dock__center">
-          <span className="unp-time">{formatTime(currentTime)}</span>
+          <span className="unp-time"><ClockText clock={clock} /></span>
           <button type="button" className="unp-vote unp-vote--sm" onClick={handleVoteClick}>
             <Vote size={16} aria-hidden="true" /><span>Vote</span>
           </button>
@@ -1740,17 +1751,7 @@ const Player = () => {
           </button>
         </div>
       </div>
-      <input
-        type="range"
-        className="unp-range unp-range--theme unp-dock__seek"
-        min="0"
-        max="100"
-        step="0.1"
-        value={progress}
-        onChange={handleSeek}
-        aria-label="Seek"
-        aria-valuetext={timeText}
-      />
+      <SeekRange clock={clock} duration={duration} className="unp-range unp-range--theme unp-dock__seek" onSeek={handleSeek} />
     </div>
   );
 
@@ -1856,6 +1857,7 @@ const Player = () => {
               <NowPlayingLyricLine
                 media={currentMedia}
                 mediaRef={audioRef}
+                live={isExpanded}
                 onOpen={() => switchNpMode('lyrics')}
               />
             )}
@@ -1880,25 +1882,14 @@ const Player = () => {
               </button>
             </div>
 
-            {!isVideo && <NowPlayingMix onOpenSettings={openPlaybackSettings} />}
+            {!isVideo && <NowPlayingMix onOpenSettings={openPlaybackSettings} live={isExpanded} />}
             <SleepChip className="unp-np__sleep" />
 
             <div className="unp-np__seek">
-              <input
-                type="range"
-                className="unp-range unp-range--theme unp-range--np"
-                data-pulse
-                min="0"
-                max="100"
-                step="0.1"
-                value={progress}
-                onChange={handleSeek}
-                aria-label="Seek"
-                aria-valuetext={timeText}
-              />
+              <SeekRange clock={clock} duration={duration} className="unp-range unp-range--theme unp-range--np" onSeek={handleSeek} pulse />
               <div className="unp-np__times">
-                <span>{formatTime(currentTime)}</span>
-                <span>-{formatTime(Math.max(0, duration - currentTime))}</span>
+                <span><ClockText clock={clock} /></span>
+                <span><ClockText clock={clock} duration={duration} remaining /></span>
               </div>
             </div>
 
@@ -1930,19 +1921,23 @@ const Player = () => {
         {npMode === 'lyrics' && !isVideo && (
           <>
             <div className="unp-np__lyrics">
-              <LyricsView
-                embedded
-                media={currentMedia}
-                mediaRef={audioRef}
-                isPlaying={isPlaying}
-                currentTime={currentTime}
-                duration={duration}
-                onTogglePlay={lyricsTogglePlay}
-                onPrev={() => prev()}
-                onNext={() => next()}
-                onSeek={lyricsSeek}
-                onClose={() => setNpMode('main')}
-              />
+              <WithClock clock={clock}>
+                {(t) => (
+                  <LyricsView
+                    embedded
+                    media={currentMedia}
+                    mediaRef={audioRef}
+                    isPlaying={isPlaying}
+                    currentTime={t}
+                    duration={duration}
+                    onTogglePlay={lyricsTogglePlay}
+                    onPrev={() => prev()}
+                    onNext={() => next()}
+                    onSeek={lyricsSeek}
+                    onClose={() => setNpMode('main')}
+                  />
+                )}
+              </WithClock>
             </div>
             {transport('md')}
           </>
@@ -2072,19 +2067,23 @@ const Player = () => {
 
       {showLyrics && isDesktop && !isExpanded && !isVideo && (
         <div className="unp-layer unp-layer--lyrics">
-          <LyricsView
-            media={currentMedia}
-            mediaRef={audioRef}
-            isPlaying={isPlaying}
-            currentTime={currentTime}
-            duration={duration}
-            full={false}
-            onTogglePlay={lyricsTogglePlay}
-            onPrev={() => prev()}
-            onNext={() => next()}
-            onSeek={lyricsSeek}
-            onClose={closeLyrics}
-          />
+          <WithClock clock={clock}>
+            {(t) => (
+              <LyricsView
+                media={currentMedia}
+                mediaRef={audioRef}
+                isPlaying={isPlaying}
+                currentTime={t}
+                duration={duration}
+                full={false}
+                onTogglePlay={lyricsTogglePlay}
+                onPrev={() => prev()}
+                onNext={() => next()}
+                onSeek={lyricsSeek}
+                onClose={closeLyrics}
+              />
+            )}
+          </WithClock>
         </div>
       )}
 
