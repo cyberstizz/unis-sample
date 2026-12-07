@@ -25,6 +25,12 @@
 //   • Explicit song → step 4; skip, or upload a clean MP3 and link it
 //   • Server errors are shown; the button shows a busy state
 //
+// ⏸ VIDEO PARKED (Dec 2026): full video uploads are off until ad money pays
+// for them (uploadWizard.jsx, and the server refuses them too). The video
+// tests below are switched off with .skip, NOT deleted. When video returns,
+// change each `it.skip` / `describe.skip` marked "VIDEO PARKED" back to
+// `it` / `describe`, and restore the song/video picker in the step-1 test.
+//
 // Pattern notes:
 //   • apiCall is spied (not MSW) because FormData + MSW + axios + jsdom hangs.
 //   • The taxonomy lists come from GET /v1/taxonomy, which the same spy answers.
@@ -171,7 +177,7 @@ async function fillStep2(user, {
   discovery = true,
 } = {}) {
   await goToStep2(user, { mediaType });
-  if (title) await user.type(screen.getByPlaceholderText(/enter song or video title/i), title);
+  if (title) await user.type(screen.getByPlaceholderText(/enter song title/i), title);
   if (isrc) await user.type(screen.getByPlaceholderText(/usrc/i), isrc);
   if (mediaType === 'song' && discovery) await pickDiscovery(user);
   if (explicit) await user.click(screen.getByRole('switch'));
@@ -260,10 +266,12 @@ describe('UploadWizard — step 1 (media type)', () => {
     renderWizard();
     expect(screen.getByText(/step 1 of 3/i)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /upload song/i })).toBeInTheDocument();
-    expect(screen.getByRole('combobox')).toHaveValue('song');
+    // Songs only for now (VIDEO PARKED): step 1 shows a single song card.
+    expect(screen.getByText(/song \(mp3\)/i)).toBeInTheDocument();
   });
 
-  it('switches the heading when video is picked', async () => {
+  // VIDEO PARKED
+  it.skip('switches the heading when video is picked', async () => {
     renderWizard();
     await userEvent.setup().selectOptions(screen.getByRole('combobox'), 'video');
     expect(screen.getByRole('heading', { name: /upload video/i })).toBeInTheDocument();
@@ -292,7 +300,7 @@ describe('UploadWizard — navigation', () => {
   it('Next moves to step 2', async () => {
     renderWizard();
     await goToStep2(userEvent.setup());
-    expect(screen.getByPlaceholderText(/enter song or video title/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/enter song title/i)).toBeInTheDocument();
   });
 
   it('Back from step 2 returns to step 1', async () => {
@@ -310,7 +318,7 @@ describe('UploadWizard — navigation', () => {
     const review = screen.getByRole('button', { name: /^review$/i });
     expect(review).toBeDisabled();
 
-    await user.type(screen.getByPlaceholderText(/enter song or video title/i), 'My Track');
+    await user.type(screen.getByPlaceholderText(/enter song title/i), 'My Track');
     expect(review).toBeDisabled();
 
     selectFile(mediaInput(), fakeFile());
@@ -349,7 +357,8 @@ describe('UploadWizard — sound & discovery', () => {
     expect(await screen.findByRole('group', { name: /sound & discovery/i })).toBeInTheDocument();
   });
 
-  it('hides the discovery block for videos', async () => {
+  // VIDEO PARKED
+  it.skip('hides the discovery block for videos', async () => {
     renderWizard();
     await goToStep2(userEvent.setup(), { mediaType: 'video' });
     expect(screen.queryByText(/sound & discovery/i)).not.toBeInTheDocument();
@@ -395,7 +404,8 @@ describe('UploadWizard — sound & discovery', () => {
     expect(document.querySelector('.uw__error')).toBeNull();
   });
 
-  it('a video reaches review without any discovery picks', async () => {
+  // VIDEO PARKED
+  it.skip('a video reaches review without any discovery picks', async () => {
     renderWizard();
     await goToReview(userEvent.setup(), { mediaType: 'video' });
     expect(screen.getByRole('heading', { name: /review upload/i })).toBeInTheDocument();
@@ -435,11 +445,11 @@ describe('UploadWizard — media file rules', () => {
     expect(document.querySelector('.uw__error')).toBeNull();
   });
 
-  it.each([
+  it.skip.each([
     ['clip.mp4', 'video/mp4'],
     ['clip.mov', 'video/quicktime'],
     ['clip.avi', 'video/x-msvideo'],
-  ])('accepts %s for a video', async (name, type) => {
+  ])('accepts %s for a video' /* VIDEO PARKED */, async (name, type) => {
     renderWizard();
     await goToStep2(userEvent.setup(), { mediaType: 'video' });
     selectFile(mediaInput(), fakeFile({ name, type }));
@@ -447,7 +457,8 @@ describe('UploadWizard — media file rules', () => {
     expect(screen.getByText(new RegExp(`${name.replace('.', '\\.')} —`))).toBeInTheDocument();
   });
 
-  it('rejects an MP3 for a video', async () => {
+  // VIDEO PARKED
+  it.skip('rejects an MP3 for a video', async () => {
     renderWizard();
     await goToStep2(userEvent.setup(), { mediaType: 'video' });
     selectFile(mediaInput(), fakeFile());
@@ -533,7 +544,8 @@ describe('UploadWizard — ISRC, explicit and download policy', () => {
     expect(toggle).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('hides the explicit switch and download policy for videos', async () => {
+  // VIDEO PARKED
+  it.skip('hides the explicit switch and download policy for videos', async () => {
     renderWizard();
     await goToStep2(userEvent.setup(), { mediaType: 'video' });
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
@@ -617,7 +629,8 @@ describe('UploadWizard — review step', () => {
     expect(summaryValue('Download')).toHaveTextContent('Not available');
   });
 
-  it('leaves the song-only rows out for a video', async () => {
+  // VIDEO PARKED
+  it.skip('leaves the song-only rows out for a video', async () => {
     renderWizard();
     await goToReview(userEvent.setup(), { mediaType: 'video' });
     ['Subgenre', 'Mood', 'Explicit', 'Download'].forEach((label) => {
@@ -652,7 +665,8 @@ describe('UploadWizard — rights confirmation', () => {
     expect(screen.getByRole('checkbox')).not.toBeChecked();
   });
 
-  it('words the box for the music in a video', async () => {
+  // VIDEO PARKED
+  it.skip('words the box for the music in a video', async () => {
     renderWizard();
     await goToReview(userEvent.setup(), { mediaType: 'video' });
     expect(screen.getByRole('group', { name: /your rights to the music in this video/i })).toBeInTheDocument();
@@ -861,7 +875,8 @@ describe('UploadWizard — paid download price', () => {
 // ===========================================================================
 // SUBMIT — VIDEO
 // ===========================================================================
-describe('UploadWizard — video upload', () => {
+// VIDEO PARKED
+describe.skip('UploadWizard — video upload', () => {
   it('POSTs to /v1/media/video with no song-only fields', async () => {
     renderWizard();
     const user = userEvent.setup();

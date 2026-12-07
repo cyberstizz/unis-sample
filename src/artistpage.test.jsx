@@ -115,6 +115,7 @@ vi.mock('./AuthGateSheet', () => ({
 import { PlayerContext } from './context/playercontext';
 import * as axiosModule from './components/axiosInstance';
 import ArtistPage from './artistpage';
+import { onShareSheet } from './utils/shareCode';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -329,32 +330,34 @@ describe('ArtistPage — hero', () => {
     expect(navigateSpy).toHaveBeenCalledWith(-1);
   });
 
-  it('Share copies the artist link when the device has no share sheet', async () => {
-    const { user } = await renderLoaded();
-    const write = vi.spyOn(navigator.clipboard, 'writeText');
-    await user.click(within(document.querySelector('.ap3-hero')).getByRole('button', { name: 'Share testartist' }));
-    expect(write).toHaveBeenCalledWith(`${window.location.origin}/artist/artist-1`);
-    await waitFor(() => expect(feedback.success).toHaveBeenCalledWith('Link copied'));
-  });
-
-  it('Share uses the device share sheet when there is one', async () => {
-    const share = vi.fn().mockResolvedValue();
-    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+  // ★ Share sheet (Dec 2026): Share opens the app-wide share sheet
+  // (components/ShareSheetHost.jsx) with this artist's details. Copying the
+  // link and the device share sheet now live in that sheet, not on this page.
+  it('Share opens the share sheet for this artist', async () => {
+    const opened = [];
+    const stop = onShareSheet((payload) => opened.push(payload));
     try {
       const { user } = await renderLoaded();
       await user.click(within(document.querySelector('.ap3-hero')).getByRole('button', { name: 'Share testartist' }));
-      expect(share).toHaveBeenCalledWith({
-        title: 'testartist', text: 'testartist on Unis', url: `${window.location.origin}/artist/artist-1`,
-      });
-      expect(feedback.success).not.toHaveBeenCalled();
+      expect(opened).toHaveLength(1);
+      expect(opened[0]).toMatchObject({ kind: 'artist', id: 'artist-1', title: 'testartist', round: true });
     } finally {
-      delete navigator.share;
+      stop();
     }
   });
-});
 
-// ===========================================================================
-describe('ArtistPage — the action row', () => {
+  it('only offers the poster to the artist themself', async () => {
+    const opened = [];
+    const stop = onShareSheet((payload) => opened.push(payload));
+    try {
+      const { user } = await renderLoaded();
+      await user.click(within(document.querySelector('.ap3-hero')).getByRole('button', { name: 'Share testartist' }));
+      expect(opened[0].canPoster).toBe(false);
+    } finally {
+      stop();
+    }
+  });
+
   it('a visitor gets Follow, Vote, Support, Message, Share, Shuffle and Play', async () => {
     await renderLoaded();
     expect(followButton()).toHaveTextContent('Follow');
@@ -618,7 +621,9 @@ describe('ArtistPage — Music tab', () => {
     expect(screen.getByTestId('ad-slot')).toHaveAttribute('data-placement', 'artist');
   });
 
-  it('shows the featured video when there is one', async () => {
+  // ⏸ VIDEO PARKED (Dec 2026): full videos are off until ad money pays for them.
+  // Switch `it.skip` back to `it` when video returns.
+  it.skip('shows the featured video when there is one', async () => {
     backend.artist = { ...ARTIST, featuredVideoUrl: 'https://cdn.test/v.mp4' };
     await renderLoaded();
     const video = screen.getByRole('region', { name: 'Featured video' }).querySelector('video');
@@ -890,7 +895,12 @@ describe('ArtistPage — standing', () => {
 
 // ===========================================================================
 describe('ArtistPage — awards and the photo strip', () => {
-  it('shows a medal for each award won, artist awards first, with a total', async () => {
+  // ★ Foil trophy case (Nov 2026): one holographic card per award, artist
+  // awards first, with the total in the header.
+  const caseCards = (shelf) =>
+    Array.from(shelf.querySelectorAll('.foil__card')).map((c) => c.getAttribute('aria-label'));
+
+  it('shows a trophy card for each award won, artist awards first, with a total', async () => {
     backend.awards = [
       { entity: 'song', interval: 'daily', count: 1 },
       { entity: 'artist', interval: 'weekly', count: 3 },
@@ -898,18 +908,23 @@ describe('ArtistPage — awards and the photo strip', () => {
     ];
     await renderLoaded();
     const shelf = screen.getByRole('region', { name: 'testartist awards' });
-    expect(shelf).toHaveTextContent('Awards 5 wins');
-    expect(within(shelf).getAllByRole('listitem').map((m) => m.getAttribute('aria-label'))).toEqual([
-      'Artist of the Year, won 1 time',
-      'Artist of the Week, won 3 times',
-      'Song of the Day, won 1 time',
+    expect(shelf).toHaveTextContent('Trophy case');
+    expect(shelf).toHaveTextContent('5 awards');
+    expect(caseCards(shelf)).toEqual([
+      'Artist of the Year: testartist. Won once.',
+      'Artist of the Week: testartist. Won 3 times.',
+      'Song of the Day: A winning song. Won once.',
     ]);
   });
 
-  it('also reads awards sent as a plain map', async () => {
+  it('also reads awards sent as a plain map, and keeps the Year slot open until it is won', async () => {
     backend.awards = { 'artist-daily': 2 };
     await renderLoaded();
-    expect(screen.getByRole('listitem', { name: 'Artist of the Day, won 2 times' })).toBeInTheDocument();
+    const shelf = screen.getByRole('region', { name: 'testartist awards' });
+    expect(caseCards(shelf)).toEqual([
+      'Artist of the Day: testartist. Won 2 times.',
+      "Artist of the Year: not won yet. The race closes December 31. Vote in today's races.",
+    ]);
   });
 
   it('shows no shelf or photo strip when there is nothing to show', async () => {

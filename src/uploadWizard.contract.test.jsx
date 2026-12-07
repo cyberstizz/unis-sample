@@ -82,8 +82,10 @@ const submitUpload = async ({ mediaType, file, confirmRights = true }) => {
   const next = () => document.querySelector('.uw__btn--next');
 
   // Step 1 — media type
+  // ⏸ VIDEO PARKED: the wizard is songs-only for now, so there is no picker.
+  // When video returns, the picker comes back and this selects it again.
   const typeSelect = document.querySelector('select.uw__select');
-  if (mediaType === 'video') await user.selectOptions(typeSelect, 'video');
+  if (mediaType === 'video' && typeSelect) await user.selectOptions(typeSelect, 'video');
   await user.click(next());
 
   // Step 2 — title + file
@@ -122,7 +124,9 @@ describe('UploadWizard — upload payload contract', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('sends only VideoUploadRequest fields for a video upload', async () => {
+  // ⏸ VIDEO PARKED (Dec 2026): video uploads are off until ad money pays for
+  // them. Switch `it.skip` back to `it` when video returns.
+  it.skip('sends only VideoUploadRequest fields for a video upload', async () => {
     const captured = captureRequest();
     const { onUploadSuccess } = await submitUpload({
       mediaType: 'video',
@@ -166,8 +170,8 @@ describe('UploadWizard — upload payload contract', () => {
   it('uses an upload-sized timeout rather than the 10s global default', async () => {
     const captured = captureRequest();
     const { onUploadSuccess } = await submitUpload({
-      mediaType: 'video',
-      file: fakeFile({ name: 'clip.mp4', type: 'video/mp4', sizeMB: 45 }),
+      mediaType: 'song',
+      file: fakeFile({ name: 'track.mp3', type: 'audio/mpeg', sizeMB: 45 }),
     });
 
     await waitFor(() => expect(onUploadSuccess).toHaveBeenCalled());
@@ -179,13 +183,13 @@ describe('UploadWizard — upload payload contract', () => {
   it('refuses to upload until the rights box is ticked, and says why', async () => {
     const spy = vi.spyOn(axiosModule, 'apiCall').mockResolvedValue({ data: {} });
     await submitUpload({
-      mediaType: 'video',
-      file: fakeFile({ name: 'clip.mp4', type: 'video/mp4' }),
+      mediaType: 'song',
+      file: fakeFile({ name: 'track.mp3', type: 'audio/mpeg' }),
       confirmRights: false,
     });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/check the box to upload this video/i);
-    expect(spy).not.toHaveBeenCalledWith(expect.objectContaining({ url: '/v1/media/video' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/check the box to upload this song/i);
+    expect(spy).not.toHaveBeenCalledWith(expect.objectContaining({ url: '/v1/media/song' }));
 
     // Ticking it clears the alert.
     await userEvent.setup().click(screen.getByRole('checkbox', { name: /all of this is true/i }));

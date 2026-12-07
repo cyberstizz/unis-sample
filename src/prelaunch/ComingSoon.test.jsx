@@ -16,7 +16,7 @@
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -185,8 +185,20 @@ describe('ComingSoon — no way into the app', () => {
     renderPage();
     expect(screen.queryByRole('link', { name: /log ?in|sign in/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /log ?in|sign in/i })).not.toBeInTheDocument();
-    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
-    expect(hrefs.every((href) => ['/help', '/terms', '/privacy', '/waitlist'].includes(href))).toBe(true);
+    // In-app links go only to these pages. The footer's social profiles
+    // (marketing item 19) are the only outside links, and they open in a new tab.
+    const inApp = ['/help', '/terms', '/privacy', '/waitlist'];
+    const social = within(screen.getByRole('navigation', { name: /unis on social media/i })).getAllByRole('link');
+    for (const a of screen.getAllByRole('link')) {
+      const href = a.getAttribute('href');
+      if (social.includes(a)) {
+        expect(href).toMatch(/^https:\/\//);
+        expect(a).toHaveAttribute('target', '_blank');
+        expect(a).toHaveAttribute('rel', expect.stringContaining('noopener'));
+      } else {
+        expect(inApp).toContain(href);
+      }
+    }
   });
 
   it('links only to pages that are open before launch', () => {

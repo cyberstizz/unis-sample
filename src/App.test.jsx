@@ -23,9 +23,15 @@ vi.mock('./context/AuthContext', () => ({
 }));
  
 // Player context
-vi.mock('./context/playercontext', () => ({
-  PlayerProvider: ({ children }) => <>{children}</>,
-}));
+vi.mock('./context/playercontext', async () => {
+  const React = await import('react');
+  return {
+    PlayerProvider: ({ children }) => <>{children}</>,
+    // LightPulse (mounted app-wide) reads the player through this context.
+    // An empty value means nothing is playing, so it stays dark.
+    PlayerContext: React.createContext({}),
+  };
+});
  
 // Activity tracker — side-effect hook, no UI
 vi.mock('./hooks/useActivityTracker', () => ({ default: vi.fn() }));
@@ -201,7 +207,6 @@ describe('App', () => {
       ['/artist/artist-1',            'ArtistPage'],
       ['/song/song-1',                'SongPage'],
       ['/playlist/pl-1',              'PlaylistPage'],
-      ['/video/vid-1',                'VideoPage'],
       ['/user/user-1',                'ListenerPage'],
       ['/award/award-1',              'AwardPage'],
       ['/browse/mood/hype',           'BrowseTagPage'],
@@ -211,6 +216,15 @@ describe('App', () => {
       renderAt(path);
       // Pages load on demand (React.lazy), so they appear a moment after the first render.
       expect(await screen.findByTestId(testId)).toBeInTheDocument();
+    });
+
+    // ⏸ VIDEO PARKED (Dec 2026): full videos are off until ad money pays for
+    // them, so old video links land on Home. When video returns, delete this
+    // test and put ['/video/vid-1', 'VideoPage'] back in the list above.
+    it('sends old video links to Home while video is parked', async () => {
+      renderAt('/video/vid-1');
+      expect(await screen.findByTestId('HomePage')).toBeInTheDocument();
+      expect(window.location.pathname).toBe('/');
     });
 
     // /search was folded into Discover. Old links and bookmarks still work,

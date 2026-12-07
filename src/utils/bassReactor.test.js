@@ -57,7 +57,14 @@ const beats = (from, every, until) => {
   return out;
 };
 const kicksAt = (hits) => voice(hits, 40, 130, 235, 0.12);
-const snaresAt = (hits) => [voice(hits, 1800, 5000, 210, 0.08), voice(hits, 180, 400, 190, 0.08)];
+// Snares: crack plus body, and (since the Nov 30 piano-intro fix) the sizzle
+// up top that every real snare has. The detector now requires all three, so a
+// piano note's crack-band energy can't pass for a snare.
+const snaresAt = (hits) => [
+  voice(hits, 1800, 5000, 210, 0.08),
+  voice(hits, 180, 400, 190, 0.08),
+  voice(hits, 6000, 14000, 170, 0.05),
+];
 // Hats: sizzle up top plus some crack, but no snare body.
 const hatsAt = (hits) => [voice(hits, 6000, 14000, 190, 0.03), voice(hits, 1800, 5000, 150, 0.03)];
 

@@ -14,6 +14,7 @@ import { callTracker } from './test/mocks/handlers';
 import { renderWithProviders } from './test/utils';
 import cacheService from './services/cacheService';
 import SongPage from './songPage';
+import { onShareSheet } from './utils/shareCode';
 
 const API = 'http://localhost:8080/api';
 // The page's own action row (the follow bar repeats the Like button).
@@ -245,7 +246,9 @@ describe('SongPage', () => {
       expect(screen.getByRole('dialog', { name: /photos, 2 of 2/i })).toBeInTheDocument();
     });
 
-    it("shows the artist's videos, newest first", async () => {
+    // ⏸ VIDEO PARKED (Dec 2026): full videos are off until ad money pays for
+    // them. Switch `it.skip` back to `it` when video returns.
+    it.skip("shows the artist's videos, newest first", async () => {
       withMedia();
       renderWithProviders(<SongPage />, { as: 'listener' });
       await screen.findByRole('heading', { name: /Track One/i });
@@ -282,24 +285,21 @@ describe('SongPage', () => {
   });
 
   // ========================================================================
-  // Copy link
+  // Share — ★ Share sheet (Dec 2026): Share opens the app-wide share sheet
+  // (components/ShareSheetHost.jsx), which handles copying the link.
   // ========================================================================
-  it('copies the link and confirms it', async () => {
-    renderWithProviders(<SongPage />, { as: 'listener' });
-
-    await screen.findByRole('heading', { name: /Track One/i });
-
-    // userEvent.setup() installs its own clipboard stub on navigator.clipboard
-    // (see @testing-library/user-event/dist/esm/utils/dataTransfer/Clipboard.js).
-    // Any spy installed before setup() gets overwritten by that stub. So we
-    // spy on user-event's installed stub AFTER setup runs.
-    const user = userEvent.setup();
-    const writeTextSpy = vi.spyOn(navigator.clipboard, 'writeText');
-
-    await user.click(screen.getByRole('button', { name: /copy link/i }));
-
-    // The toast confirms it, and a live region tells screen readers.
-    expect((await screen.findAllByText(/link copied/i)).length).toBeGreaterThan(0);
-    expect(writeTextSpy).toHaveBeenCalled();
+  it('Share opens the share sheet for this song', async () => {
+    const opened = [];
+    const stop = onShareSheet((payload) => opened.push(payload));
+    try {
+      renderWithProviders(<SongPage />, { as: 'listener' });
+      await screen.findByRole('heading', { name: /Track One/i });
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: /^share track one/i }));
+      expect(opened).toHaveLength(1);
+      expect(opened[0]).toMatchObject({ kind: 'song', id: 'song-001', title: 'Track One' });
+    } finally {
+      stop();
+    }
   });
 });

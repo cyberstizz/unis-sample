@@ -146,9 +146,11 @@ describe('EditSongWizard — visibility', () => {
 // INITIAL STATE — PRE-POPULATION FROM SONG PROP
 // ===========================================================================
 describe('EditSongWizard — initial state pre-population', () => {
-  it('shows the song title in the heading intro copy', () => {
+  // The title also appears in the motion cover preview (★ Dec 2026), so look
+  // for it in the dialog's heading specifically.
+  it('shows the song title as the heading', () => {
     renderWizard();
-    expect(screen.getByText(/Midnight Uptown/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Midnight Uptown/ })).toBeInTheDocument();
   });
 
   it('pre-fills the description textarea', () => {

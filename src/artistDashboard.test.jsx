@@ -400,7 +400,9 @@ describe('ArtistDashboard', () => {
       expect(screen.getByTestId('delete-song-modal')).toHaveTextContent('Delete Second?');
     });
 
-    it('lists the artist videos', async () => {
+    // ⏸ VIDEO PARKED (Dec 2026): full videos are off until ad money pays for them.
+    // Switch `it.skip` back to `it` when video returns.
+    it.skip('lists the artist videos', async () => {
       await loadDashboard({ videos: [{ videoId: 'v-1', title: 'Live on 125th', playCount: 12, likes: 3 }] });
       const user = userEvent.setup();
       await user.click(tab('Music'));

@@ -140,13 +140,13 @@ describe('DiscoverPage', () => {
 
   // ── the reported bug: "All" only rendered Videos and Users ────────────────
   describe('All view', () => {
-    it('renders every category, not just users and videos', async () => {
+    it('renders every category', async () => {
       renderDiscover();
 
       expect(await railFor('Users')).toBeInTheDocument();
       expect(await railFor('Playlists')).toBeInTheDocument();
       expect(await railFor('Songs')).toBeInTheDocument();
-      expect(await railFor('Videos')).toBeInTheDocument();
+      // ⏸ VIDEO PARKED: add `expect(await railFor('Videos'))` back when video returns.
     });
 
     it('requests playlists through search so the jurisdiction rollup applies', async () => {
@@ -204,7 +204,9 @@ describe('DiscoverPage', () => {
       expect(screen.queryByText('3000:00')).not.toBeInTheDocument();
     });
 
-    it('converts video durations from milliseconds to mm:ss', async () => {
+    // ⏸ VIDEO PARKED (Dec 2026): Discover has no Videos rail until video returns.
+    // Switch `it.skip` back to `it` then (see DiscoverPage.jsx TYPES).
+    it.skip('converts video durations from milliseconds to mm:ss', async () => {
       renderDiscover();
       expect(await screen.findByText('4:06')).toBeInTheDocument();
     });
@@ -369,7 +371,9 @@ describe('DiscoverPage', () => {
       );
     });
 
-    it('filters videos client-side, since the endpoint takes no query', async () => {
+    // ⏸ VIDEO PARKED (Dec 2026): Discover has no Videos rail until video returns.
+    // Switch `it.skip` back to `it` then (see DiscoverPage.jsx TYPES).
+    it.skip('filters videos client-side, since the endpoint takes no query', async () => {
       const user = userEvent.setup();
       renderDiscover();
       await screen.findByText('Live at the Apollo');
@@ -447,13 +451,19 @@ describe('DiscoverPage', () => {
       expect(mockNavigate).toHaveBeenCalledWith('/user/user-listener-001');
     });
 
-    it('opens playlists and videos on their own routes', async () => {
+    it('opens playlists on their own route', async () => {
       const user = userEvent.setup();
       renderDiscover();
       await user.click(await screen.findByRole('button', { name: /Playlist Harlem Heat/ }));
       expect(mockNavigate).toHaveBeenCalledWith('/playlist/pl-001');
+    });
 
-      await user.click(screen.getByRole('button', { name: /Play video Live at the Apollo/ }));
+    // ⏸ VIDEO PARKED (Dec 2026): Discover has no Videos rail until video returns.
+    // Switch `it.skip` back to `it` then (see DiscoverPage.jsx TYPES).
+    it.skip('opens videos on their own route', async () => {
+      const user = userEvent.setup();
+      renderDiscover();
+      await user.click(await screen.findByRole('button', { name: /Play video Live at the Apollo/ }));
       expect(mockNavigate).toHaveBeenCalledWith('/video/vid-001');
     });
   });
@@ -539,13 +549,18 @@ describe('DiscoverPage', () => {
 
     it('logs a failure rather than swallowing it', async () => {
       const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      // The Songs rail fails; the others still load.
       server.use(
-        http.get(`${API}/v1/media/videos/jurisdiction/:id`, () => new HttpResponse(null, { status: 500 }))
+        http.get(`${API}/v1/search`, ({ request }) => {
+          const type = new URL(request.url).searchParams.get('type');
+          if (type === 'song') return new HttpResponse(null, { status: 500 });
+          return HttpResponse.json({ results: [] });
+        })
       );
       renderDiscover();
       await waitFor(() =>
         expect(spy).toHaveBeenCalledWith(
-          expect.stringContaining('[Discover] rail "video" failed:'),
+          expect.stringContaining('[Discover] rail "song" failed:'),
           expect.anything()
         )
       );
