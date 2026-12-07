@@ -11,7 +11,7 @@ import buildUrl from './utils/buildUrl';         // ★ canonical media URL buil
 import SoundDiscoveryFields from './SoundDiscoveryFields';
 import RightsConfirm from './RightsConfirm';
 import { getSignupCampaign } from './utils/signupCampaign';
-import { cleanReferral, getStoredReferral } from './utils/referralLink';
+import { cleanReferral, getStoredReferral, joinLink } from './utils/referralLink';
 import HarlemCheckSheet from './components/HarlemCheckSheet';
 import { useFeedback } from './context/FeedbackContext';
 import {
@@ -273,6 +273,10 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
 
   const [, setVerificationSent] = useState(false);  
   const [verificationEmail, setVerificationEmail] = useState(''); 
+  // The new member's own invite code, shown on the finish screen. Before
+  // launch nobody can sign in, so this and the confirm email are the only
+  // places they can get it.
+  const [myCode, setMyCode] = useState('');
 
   // ★ a11y: modal shell ref + Escape/focus-trap/focus-restore hook.
   // Guarded by `show` so the trap is only active while the wizard is open.
@@ -703,7 +707,7 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
         return formData.songTitle.trim() && formData.songFile && formData.songArtworkFile
           && isDiscoveryComplete(songDiscovery);
       case 'listenerProfile':
-        return !!formData.listenerPhotoFile && formData.bio.trim().length >= 10;
+        return true; // photo and bio are both optional: they can be added later
       case 'supportArtist':
         return !!formData.supportedArtistId;
       case 'review':
@@ -905,7 +909,8 @@ const handleSubmit = async () => {
           method: 'post',
           data: registerPayload,
         });
-        reg = registerResponse.data; // { userId, role, signupToken, emailVerificationSent }
+        reg = registerResponse.data; // { userId, role, signupToken, emailVerificationSent, referralCode }
+        setMyCode(reg?.referralCode || '');
       } catch (regErr) {
         const serverMsg = regErr.response?.data?.message || '';
         const status = regErr.response?.status;
@@ -1372,7 +1377,7 @@ const handleSubmit = async () => {
 
   const renderListenerProfile = () => (
     <>
-      <Head title="Put a" accent="face" after=" to it." why="Artists and neighbors see this when you vote, comment or message." />
+      <Head title="Put a" accent="face" after=" to it." why="Artists and neighbors see this when you vote, comment or message. Optional: you can add it later." />
       <div className="caw-me">
         <div className="caw-me__photo">
           {formData.listenerPhotoPreview
@@ -1398,7 +1403,7 @@ const handleSubmit = async () => {
       {fileError('listenerPhoto')}
 
       <label className="caw-area-label" htmlFor="wizard-listener-bio">
-        Your bio <span className="caw-note">{formData.bio.length} / 500</span>
+        Your bio · optional <span className="caw-note">{formData.bio.length} / 500</span>
       </label>
       <textarea
         id="wizard-listener-bio"
@@ -1411,7 +1416,7 @@ const handleSubmit = async () => {
         aria-describedby="wizard-bio-hint"
       />
       <div id="wizard-bio-hint" className="caw-note caw-under">
-        {formData.bio.trim().length < 10 ? 'At least 10 characters. Stuck? Start with one of these:' : 'Stuck? Start with one of these:'}
+        Stuck? Start with one of these:
       </div>
       <div className="caw-starters">
         {BIO_STARTERS.map((s) => (
@@ -1714,6 +1719,31 @@ const handleSubmit = async () => {
     );
   };
 
+  const copyMyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(joinLink(myCode));
+      feedback.success('Invite link copied');
+    } catch {
+      feedback.info(`Your code: ${myCode}`);
+    }
+  };
+
+  const shareMyInvite = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Join me on Unis',
+          text: `Unis is invite-only. Here’s my invite: ${myCode}`,
+          url: joinLink(myCode),
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    copyMyInvite();
+  };
+
   const renderDone = () => (
     <div className="caw-done">
       <div className="caw-done__mark" role="img" aria-label="Email sent">
@@ -1743,6 +1773,18 @@ const handleSubmit = async () => {
         <li><b>3</b>{prelaunch ? 'We’ll email you the moment Unis opens' : partialSuccess ? 'Log in and add your track from your dashboard' : 'Come back and log in'}</li>
       </ol>
       <div className="caw-note caw-center">Nothing yet? Give it a minute and check your spam folder.</div>
+      {myCode && (
+        <div className="caw-card caw-mycode">
+          <div className="caw-label-sm">Your invite code</div>
+          <div className="caw-invite__value">{myCode}</div>
+          <div className="caw-note">
+            {prelaunch
+              ? 'Unis is invite-only. Friends can join with your code now, before we open. It’s in your email too.'
+              : 'Unis is invite-only. Friends join with your code. It’s in your email too.'}
+          </div>
+          <button type="button" className="caw-btn caw-btn--ghost" onClick={shareMyInvite}>Share my invite</button>
+        </div>
+      )}
     </div>
   );
 
@@ -1766,6 +1808,7 @@ const handleSubmit = async () => {
   let ctaLabel = 'Continue';
   if (currentStepData?.id === 'location') ctaLabel = 'This is home';
   else if (currentStepData?.id === 'role') ctaLabel = isArtist ? 'Continue as an artist' : formData.role ? 'Continue as a listener' : 'Continue';
+  else if (currentStepData?.id === 'listenerProfile' && !formData.listenerPhotoFile && !formData.bio.trim()) ctaLabel = 'Skip for now';
   else if (currentStepData?.id === 'supportArtist') ctaLabel = formData.supportedArtistId ? `Support ${formData.supportedArtistName}` : 'Choose an artist to continue';
   else if (isLast) ctaLabel = loading ? (SUBMIT_PHASE_MESSAGES[submitPhase] || 'Creating…') : 'Create my account';
 

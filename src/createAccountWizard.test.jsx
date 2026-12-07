@@ -897,6 +897,30 @@ describe('CreateAccountWizard', () => {
         { timeout: 5000 }
       );
       expect(screen.getByText('new@test.com')).toBeInTheDocument();
+      // No code in the answer (an older backend): no empty code card.
+      expect(screen.queryByText('Your invite code')).not.toBeInTheDocument();
+    }, 30000);
+
+    it('LISTENER: finish screen shows their own invite code and shares the join link', async () => {
+      await withMockedApiCall({
+        register: () => ({ data: { userId: 'new-id', role: 'listener', referralCode: 'TESTUSER-X7K2Q' } }),
+      });
+      const share = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+      try {
+        renderWithProviders(<CreateAccountWizard show={true} prelaunch onClose={() => {}} />);
+        const user = userEvent.setup();
+        await advanceToListenerReview(user);
+        await user.click(nextBtn());
+
+        expect(await screen.findByText('TESTUSER-X7K2Q', {}, { timeout: 5000 })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Share my invite' }));
+        expect(share).toHaveBeenCalledWith(expect.objectContaining({
+          url: expect.stringContaining('/join/TESTUSER-X7K2Q'),
+        }));
+      } finally {
+        delete navigator.share;
+      }
     }, 30000);
 
     it('ARTIST: full path runs photo -> register -> signup-song with the token', async () => {
@@ -1199,20 +1223,23 @@ describe('CreateAccountWizard', () => {
       await waitFor(() => expect(nextBtn()).toBeEnabled(), { timeout: 2000 });
     });
 
-    it('listener profile needs a photo and a bio of 10+ characters', async () => {
+    it('listener photo and bio are optional: the button reads Skip for now until one is added', async () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await advanceToRoleStep(user);
       await user.click(screen.getByRole('radio', { name: /^Listener/ }));
       await user.click(nextBtn());
       await screen.findByText(/Put a/i);
-      fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [smallPhoto()] } });
-      await waitFor(() => expect(screen.getByAltText('Your profile photo')).toBeInTheDocument());
-
-      await user.type(screen.getByLabelText(/Your bio/i), 'too short');
-      expect(nextBtn()).toBeDisabled();
-      await user.type(screen.getByLabelText(/Your bio/i), ' but now long enough');
       expect(nextBtn()).toBeEnabled();
+      expect(nextBtn()).toHaveTextContent('Skip for now');
+
+      await user.type(screen.getByLabelText(/Your bio/i), 'Short');
+      expect(nextBtn()).toBeEnabled();
+      expect(nextBtn()).toHaveTextContent('Continue');
+
+      await user.clear(screen.getByLabelText(/Your bio/i));
+      await user.click(nextBtn());
+      expect(await screen.findByText(/Back an/i)).toBeInTheDocument();
     });
 
     it('artist photo: rejects a wrong MIME type at selection', async () => {
