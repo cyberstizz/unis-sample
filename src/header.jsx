@@ -1,10 +1,8 @@
 import React, { useState, useRef, useEffect, useContext, useCallback } from "react";
 import "./header.scss";
 import { useNavigate, useLocation } from 'react-router-dom';
-import SearchBar from './components/SearchBar';
 import { useAuth } from './context/AuthContext';
 import { PlayerContext } from './context/playercontext';
-import AuthGateSheet, { useAuthGate } from './AuthGateSheet';
 import { isPrelaunch, canEnterApp } from './prelaunch/prelaunchConfig';
 import { buildUrl } from './utils/buildUrl';
 import { attachMediaElement, subscribeBeat, ensureRunning, isPulseEnabled } from './utils/bassReactor';
@@ -13,9 +11,7 @@ import {
   GESTURE_CONFIG, playLogoGesture, isGestureRunning, createPlaybackGestureTracker,
 } from './utils/logoGestures';
 import { onSplashGone } from './boot/bootSplash';
-import { FindIcon, VoteIcon, AwardsIcon, EarningsIcon, MenuIcon, SearchIcon, SignInIcon, MessagesIcon } from './icons/UnisIcons';
-import useUnreadMessages from './hooks/useUnreadMessages';
-import { useTeam } from './context/TeamContext';
+import { MenuIcon, SignInIcon } from './icons/UnisIcons';
 import logoblue from './assets/unisLogoThree.svg';
 import logoorange from './assets/logo-orange.png';
 import logored from './assets/logo-red.png';
@@ -24,6 +20,12 @@ import logopurple from './assets/logo-purple.png';
 import logoyellow from './assets/logo-gold.png';
 import logodianna from './assets/logo-dianna.png';
 
+// Computers (the sidebar is always there): your picture opens the account
+// menu. Phones and tablets: it opens the sidebar drawer.
+const DESKTOP_QUERY = '(min-width: 1025px)';
+const isDesktopNow = () => typeof window !== 'undefined'
+  && typeof window.matchMedia === 'function'
+  && !!window.matchMedia(DESKTOP_QUERY)?.matches;
 
 const Header = () => {
   const navigate = useNavigate();
@@ -33,15 +35,12 @@ const Header = () => {
   const mediaId = currentMedia
     ? (currentMedia.id ?? currentMedia.songId ?? currentMedia.url ?? currentMedia.fileUrl ?? null)
     : null;
-  const { triggerGate, gateProps } = useAuthGate();
-  // Phones and tablets: Messages lives in the header now (with its badge),
-  // and your picture opens the menu (Nov 2026 bottom bar).
-  const unreadMessages = useUnreadMessages(!!user && !isGuest);
-  // Team invites wait in Messages too, so they count toward the badge.
-  const { invites: teamInvites } = useTeam();
-  const unread = unreadMessages + (teamInvites?.length || 0);
+  // ★ Dec 2026: one header everywhere, just your picture and the logo.
+  //   Search moved to the sidebar (computers) and the bottom bar's Search
+  //   tab (phones); Vote, Awards, Find, Earnings and Messages live in the
+  //   sidebar.
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [desktop, setDesktop] = useState(isDesktopNow);
   const [shouldBreathe, setShouldBreathe] = useState(false);
   const menuRef = useRef(null);
   const logoImgRef = useRef(null);
@@ -217,21 +216,27 @@ const Header = () => {
       navigate('/');
     }
   };
-  const handleMilestones = () => navigate('/milestones');
-  const handleFind = () => navigate('/findpage');
 
-  // Gated nav handlers — these require auth
-  const handleClick = () => {
-    if (isGuest) { triggerGate('vote'); return; }
-    navigate('/voteawards');
+  const handleLogout = async () => { setUserMenuOpen(false); logout(); };
+
+  // Which screen we're on decides what your picture opens.
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return undefined;
+    const m = window.matchMedia(DESKTOP_QUERY);
+    if (!m) return undefined;
+    const onChange = () => {
+      setDesktop(!!m.matches);
+      if (!m.matches) setUserMenuOpen(false);
+    };
+    onChange();
+    m.addEventListener?.('change', onChange);
+    return () => m.removeEventListener?.('change', onChange);
+  }, []);
+
+  const handleMe = () => {
+    if (desktop) { setUserMenuOpen((o) => !o); return; }
+    window.dispatchEvent(new CustomEvent('unis:toggle-sidebar'));
   };
-
-  const handleEarnings = () => {
-    if (isGuest) { triggerGate('earnings'); return; }
-    navigate('/earnings');
-  };
-
-  const handleLogout = async () => { logout(); };
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -242,8 +247,6 @@ const Header = () => {
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
-
-  const currentPath = location.pathname;
 
   const LOGO_MAP = {
     blue: logoblue,
@@ -333,33 +336,9 @@ const Header = () => {
     tileColorMeta.setAttribute("content", cssThemeColor);
   }, [theme, isGuest]);
 
-  const navItems = [
-    { label: "Vote", path: "/voteawards", handler: handleClick, icon: "vote" },
-    { label: "Awards", path: "/milestones", handler: handleMilestones, icon: "awards" },
-    { label: "Find", path: "/findpage", handler: handleFind, icon: "find" },
-    { label: "Earnings", path: "/earnings", handler: handleEarnings, icon: "earnings" },
-  ];
-
   const getInitial = () => {
     if (user?.username) return user.username.charAt(0).toUpperCase();
     return "U";
-  };
-
-  // Unis Glow icons — outline when idle, gradient-filled when the page is active.
-  const renderIcon = (type, isActive) => {
-    const iconProps = { className: "nav-icon", size: 15, active: isActive };
-    switch (type) {
-      case "vote":
-        return <VoteIcon {...iconProps} />;
-      case "awards":
-        return <AwardsIcon {...iconProps} />;
-      case "find":
-        return <FindIcon {...iconProps} />;
-      case "earnings":
-        return <EarningsIcon {...iconProps} />;
-      default:
-        return null;
-    }
   };
 
   // Before launch, the pages anyone can open (Help, Terms, Privacy…) show only
@@ -370,7 +349,7 @@ const Header = () => {
   return (
     <header className={`app-header ${isGuest ? 'app-header--guest' : ''}`}>
       <div className="header-inner">
-        {/* Left: Hamburger + Logo */}
+        {/* Left: menu (signed out, phones) or your picture, then the logo */}
         <div className="header-left">
           {!locked && !user && <button
             type="button"
@@ -381,18 +360,44 @@ const Header = () => {
             <MenuIcon size={18} />
           </button>}
 
-          {/* Phones and tablets, signed in: your picture opens the menu. */}
+          {/* Signed in: your picture. Phones open the menu; computers open
+              the account menu (Profile or Dashboard, Log out). */}
           {!locked && user && (
-            <button
-              type="button"
-              className="header-me"
-              onClick={() => window.dispatchEvent(new CustomEvent('unis:toggle-sidebar'))}
-              aria-label="Open menu"
-            >
-              {buildUrl(user?.photoUrl)
-                ? <img src={buildUrl(user.photoUrl)} alt="" />
-                : <span className="header-me__initial">{getInitial()}</span>}
-            </button>
+            <div className="header-acct" ref={menuRef}>
+              <button
+                type="button"
+                className="header-me"
+                onClick={handleMe}
+                aria-label={desktop ? 'Account menu' : 'Open menu'}
+                {...(desktop ? { 'aria-expanded': userMenuOpen } : {})}
+              >
+                {buildUrl(user?.photoUrl)
+                  ? <img src={buildUrl(user.photoUrl)} alt="" />
+                  : <span className="header-me__initial">{getInitial()}</span>}
+              </button>
+
+              {desktop && userMenuOpen && (
+                <div className="user-dropdown">
+                  <div className="dropdown-user-info">
+                    <span className="dropdown-username">{user.username}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="dropdown-item"
+                    onClick={() => {
+                      navigate(user?.role === 'artist' ? '/artistDashboard' : '/profile');
+                      setUserMenuOpen(false);
+                    }}
+                  >
+                    {user?.role === 'artist' ? 'Dashboard' : 'Profile'}
+                  </button>
+                  <div className="dropdown-divider" />
+                  <button type="button" className="dropdown-item logout" onClick={handleLogout}>
+                    Log out
+                  </button>
+                </div>
+              )}
+            </div>
           )}
 
           <button
@@ -418,116 +423,11 @@ const Header = () => {
           </button>
         </div>
 
-        {/* Center: Search */}
-        {!locked && <div className="header-center">
-          <SearchBar />
-        </div>}
-
-        {/* Right: Nav items + User/Guest buttons */}
-        {!locked && <div className="header-right">
-          {/* Mobile-only search trigger */}
-          <button
-            className="mobile-search-trigger"
-            onClick={() => setMobileSearchOpen(true)}
-            aria-label="Search"
-          >
-            <SearchIcon size={18} />
-          </button>
-
-          {/* Fullscreen mobile search overlay */}
-          {mobileSearchOpen && (
-            <div className="mobile-search-overlay" onClick={(e) => {
-              if (e.target === e.currentTarget) setMobileSearchOpen(false);
-            }}>
-              <div className="mobile-search-container">
-                <SearchBar
-                  autoFocusOnMount
-                  openOnMount
-                  onMobileSelect={() => setMobileSearchOpen(false)}
-                />
-                <button
-                  className="mobile-search-close"
-                  onClick={() => setMobileSearchOpen(false)}
-                  aria-label="Close search"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
-
-          <nav className="header-nav">
-            {navItems.map((item) => (
-              <button
-                key={item.label}
-                className={`nav-item ${currentPath === item.path ? "active" : ""}`}
-                onClick={item.handler}
-              >
-                {renderIcon(item.icon, currentPath === item.path)}
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </nav>
-
-          <div className="header-divider" />
-
-          {/* Phones and tablets, signed in: Messages with its unread badge. */}
-          {user && (
+        {/* Right: Sign In for signed-out visitors */}
+        {!locked && isGuest && (
+          <div className="header-right">
             <button
               type="button"
-              className="header-msgs"
-              onClick={() => navigate('/messages')}
-              aria-label={unread > 0 ? `Messages, ${unread} unread` : 'Messages'}
-            >
-              <MessagesIcon size={22} />
-              {unread > 0 && <span className="header-msgs__badge">{unread > 99 ? '99+' : unread}</span>}
-            </button>
-          )}
-
-          {/* Authenticated: User avatar + dropdown */}
-          {user && (
-            <div className="header-user" ref={menuRef}>
-              <button
-                className="user-avatar"
-                onClick={() => setUserMenuOpen(!userMenuOpen)}
-                aria-label="User menu"
-              >
-                {buildUrl(user?.photoUrl) ? (
-                  <img
-                    src={buildUrl(user.photoUrl)}
-                    alt="User avatar"
-                    className="avatar-image"
-                  />
-                ) : (
-                  <span className="avatar-initial">{getInitial()}</span>
-                )}
-              </button>
-              {userMenuOpen && (
-                <div className="user-dropdown">
-                  <div className="dropdown-user-info">
-                    <span className="dropdown-username">{user.username}</span>
-                  </div>
-                  <button
-                    className="dropdown-item"
-                    onClick={() => {
-                      navigate(user?.role === 'artist' ? '/artistDashboard' : '/profile');
-                      setUserMenuOpen(false);
-                    }}
-                  >
-                    {user?.role === 'artist' ? 'Dashboard' : 'Profile'}
-                  </button>
-                  <div className="dropdown-divider" />
-                  <button className="dropdown-item logout" onClick={handleLogout}>
-                    Log out
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-  {/* Guest: Single Sign In button */}
-          {isGuest && (
-            <button
               className="header-signin-btn"
               onClick={() => navigate('/login')}
               aria-label="Sign in to Unis"
@@ -535,12 +435,9 @@ const Header = () => {
               <SignInIcon size={14} tone="on" />
               <span className="header-signin-btn__label">Sign In</span>
             </button>
-          )}
-        </div>}
+          </div>
+        )}
       </div>
-
-      {/* Auth gate bottom sheet */}
-      <AuthGateSheet {...gateProps} />
     </header>
   );
 };

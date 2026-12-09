@@ -1,0 +1,75 @@
+// src/components/searchOverlay.scss — the centred search on phones and
+// tablets (SearchOverlay.jsx). Same look as the old header overlay: a dark
+// blurred backdrop with the search pill a little above the middle.
+
+.sov {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;                       // over the bar, the player and the drawer
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: max(15vh, calc(24px + env(safe-area-inset-top, 0px)));
+  background: rgba(0, 0, 0, 0.85);
+  -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
+  animation: sov-in 0.18s ease-out both;
+}
+
+.sov__box {
+  width: 92%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+
+  // SearchBar hides itself on small screens when it isn't in here.
+  .usb-container {
+    display: block;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .usb-input-wrap {
+    border-color: color-mix(in srgb, var(--unis-primary), white 18%);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--unis-primary), transparent 82%);
+  }
+
+  .usb-magnifier { color: var(--unis-primary-2); }
+
+  // Room for the keyboard: the results scroll inside the visible area.
+  .usb-dropdown { max-height: min(420px, 52svh); }
+}
+
+.sov__cancel {
+  background: none;
+  border: none;
+  color: #aaa;
+  font-size: 15px;
+  font-family: var(--unis-font-sans, 'Inter', sans-serif);
+  cursor: pointer;
+  padding: 8px 20px;
+  border-radius: 20px;
+  transition: color 0.15s, background 0.15s;
+
+  &:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.4);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes sov-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sov { animation: none; }
+}

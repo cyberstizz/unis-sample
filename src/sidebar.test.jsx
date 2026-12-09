@@ -1,20 +1,23 @@
 // src/sidebar.test.jsx
 //
-// Unit tests for the Sidebar (v3 redesign). Covers:
-// - The six links route correctly; Find / Earnings live in the header only,
-//   and nothing links to Leaderboards any more
+// Unit tests for the Sidebar (v3 redesign, attached frame Dec 2026). Covers:
+// - The links route correctly; on computers Messages, Find, Awards and
+//   Earnings are here (the header is just your picture and the logo), Log
+//   out isn't (it's in the account menu), and nothing links to Leaderboards
+// - Search: the real search bar on computers, none in the phone drawer
 // - Auth gating (Messages, Unis Plus, Settings) and artist vs listener settings
-// - Your turf: jurisdiction name + tonight's #1, and the signed-out card
+// - Your turf: the name opens the neighborhood, tonight's #1 opens the song,
+//   and the signed-out card
 // - Your playlists: list, navigation, "playing" equaliser, new playlist,
 //   empty state, and the signed-out "Make it yours" card
 // - Admin link visibility
-// - The phone/tablet drawer: header toggle, overlay, Escape, close button,
-//   auto-close after navigating
-// - Collapse / expand and the --sidebar-width the content column reads
+// - The phone/tablet drawer: Messages and Log out in it, the bottom bar's
+//   tabs left out, header toggle, overlay, Escape, close button, auto-close
+// - No collapse any more, and the --sidebar-width the content column reads
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act, waitFor } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PlayerContext } from './context/playercontext';
 
@@ -55,6 +58,10 @@ vi.mock('./utils/standings', () => ({
 
 vi.mock('./utils/buildUrl', () => ({
   buildUrl: (u) => (u ? `https://cdn.test/${u}` : null),
+}));
+
+vi.mock('./components/SearchBar', () => ({
+  default: ({ placeholder }) => <div data-testid="SearchBar" data-placeholder={placeholder} />,
 }));
 
 vi.mock('./sidebar.scss', () => ({}));
@@ -116,7 +123,6 @@ describe('Sidebar', () => {
 
   afterEach(() => {
     document.documentElement.style.removeProperty('--sidebar-width');
-    document.documentElement.classList.remove('sb-animating');
   });
 
   // =========================================================================
@@ -132,11 +138,29 @@ describe('Sidebar', () => {
       expect(mockNavigate).toHaveBeenCalledWith(path);
     });
 
-    it('does not repeat the header-only links (Find, Earnings) or link Leaderboards', () => {
+    // The header lost its Vote / Awards / Find / Earnings icons (Dec 2026),
+    // so on computers they all live here.
+    it.each([
+      ['Messages',        '/messages'],
+      ['Find on the map', '/findpage'],
+      ['Awards',          '/milestones'],
+      ['Earnings',        '/earnings'],
+    ])('on computers, "%s" is here and goes to %s', async (label, path) => {
+      const { user } = signedIn();
+      await user.click(screen.getByRole('button', { name: label }));
+      expect(mockNavigate).toHaveBeenCalledWith(path);
+    });
+
+    it('leaves Log out to the account menu on computers, and never links Leaderboards', () => {
       signedIn();
-      expect(screen.queryByRole('button', { name: 'Find' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Earnings' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Log out' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Leaderboards' })).toBeNull();
+    });
+
+    it('tags each link with its key (the welcome tour points at them)', () => {
+      signedIn();
+      expect(screen.getByRole('button', { name: 'Vote' })).toHaveAttribute('data-key', 'vote');
+      expect(screen.getByRole('button', { name: 'Earnings' })).toHaveAttribute('data-key', 'earnings');
     });
 
     it('marks the current page with aria-current', () => {
@@ -151,6 +175,25 @@ describe('Sidebar', () => {
         Promise.resolve({ data: url.includes('conversations/summary') ? { unread: 3 } : {} }));
       signedIn();
       expect(await screen.findByLabelText('3 unread')).toBeInTheDocument();
+    });
+  });
+
+  // =========================================================================
+  describe('search', () => {
+    it('has the real search bar on computers, inviting lyric searches', () => {
+      signedIn();
+      expect(screen.getByTestId('SearchBar')).toHaveAttribute('data-placeholder', 'Search songs, artists, lyrics');
+    });
+
+    it('shows it to signed-out visitors too', () => {
+      renderSidebar();
+      expect(screen.getByTestId('SearchBar')).toBeInTheDocument();
+    });
+
+    it('is not in the phone drawer (phones search from the bottom bar)', () => {
+      setViewportWidth(800);
+      signedIn();
+      expect(screen.queryByTestId('SearchBar')).toBeNull();
     });
   });
 
@@ -197,6 +240,48 @@ describe('Sidebar', () => {
     it('opens the jurisdiction page by name (the route looks places up by name)', async () => {
       const { user } = signedIn();
       await user.click(screen.getByText('Downtown Harlem'));
+      expect(mockNavigate).toHaveBeenCalledWith('/jurisdiction/Downtown%20Harlem');
+    });
+
+    describe('with a #1 tonight', () => {
+      beforeEach(() => {
+        mockFetchStandings.mockResolvedValue({
+          state: 'LIVE',
+          entries: [{ id: 's1', songId: 's1', name: 'no more heroes', artistName: 'stizz', points: 12 }],
+        });
+      });
+
+      it('the #1 line opens that song', async () => {
+        const { user } = signedIn();
+        await user.click(await screen.findByRole('button', { name: /#1 tonight: no more heroes by stizz/i }));
+        expect(mockNavigate).toHaveBeenCalledWith('/song/s1');
+        expect(mockNavigate).not.toHaveBeenCalledWith('/jurisdiction/Downtown%20Harlem');
+      });
+
+      it('the name and the "Open" button open the neighborhood', async () => {
+        const { user } = signedIn();
+        await user.click(await screen.findByRole('button', { name: 'Open Downtown Harlem' }));
+        await user.click(screen.getByText('Downtown Harlem'));
+        expect(mockNavigate).toHaveBeenCalledTimes(2);
+        expect(mockNavigate).toHaveBeenNthCalledWith(1, '/jurisdiction/Downtown%20Harlem');
+        expect(mockNavigate).toHaveBeenNthCalledWith(2, '/jurisdiction/Downtown%20Harlem');
+      });
+
+      it("says Yesterday's #1 once the race has closed", async () => {
+        mockFetchStandings.mockResolvedValue({
+          state: 'FINAL',
+          entries: [{ id: 's1', name: 'no more heroes', artistName: 'stizz', points: 12 }],
+        });
+        signedIn();
+        expect(await screen.findByText('Yesterday’s #1')).toBeInTheDocument();
+      });
+    });
+
+    it('with no #1 yet, there is one way in: the neighborhood', async () => {
+      const { user } = signedIn();
+      expect(screen.getByText('Open your neighborhood')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Open Downtown Harlem$/ })).toBeNull();
+      await user.click(screen.getByText('Open your neighborhood'));
       expect(mockNavigate).toHaveBeenCalledWith('/jurisdiction/Downtown%20Harlem');
     });
 
@@ -320,20 +405,45 @@ describe('Sidebar', () => {
       expect(mockNavigate).toHaveBeenCalledWith('/charts');
       expect(container.querySelector('.sidebar')).not.toHaveClass('open');
     });
+
+    // Dec 2026: Messages left the phone header for the drawer.
+    it('has Messages (with its badge) and Log out', async () => {
+      mockApiCall.mockImplementation(({ url }) =>
+        Promise.resolve({ data: url.includes('conversations/summary') ? { unread: 2 } : {} }));
+      setViewportWidth(800);
+      const logout = vi.fn();
+      const { user } = renderSidebar({ user: LISTENER, isGuest: false, logout });
+      openDrawer();
+      expect(await screen.findByLabelText('2 unread')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /^Messages/ }));
+      expect(mockNavigate).toHaveBeenCalledWith('/messages');
+      expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+    });
+
+    it('leaves out what the bottom bar already has', () => {
+      setViewportWidth(800);
+      signedIn();
+      ['Home', 'Feed', 'Discover', 'Vote'].forEach((name) => {
+        expect(screen.queryByRole('button', { name })).toBeNull();
+      });
+      ['Charts', 'Find on the map', 'Awards', 'Earnings', 'Unis Plus'].forEach((name) => {
+        expect(screen.getByRole('button', { name })).toBeInTheDocument();
+      });
+    });
   });
 
   // =========================================================================
-  describe('collapse and --sidebar-width', () => {
+  describe('--sidebar-width (no collapse)', () => {
     it('reserves 0px on phones and tablets', () => {
       setViewportWidth(800);
       renderSidebar();
       expect(sidebarWidth()).toBe('0px');
     });
 
-    it('reserves the panel width on desktop', () => {
+    it('reserves exactly the panel width on computers (flush, no gaps)', () => {
       setViewportWidth(1400);
       renderSidebar();
-      expect(sidebarWidth()).toBe('284px');
+      expect(sidebarWidth()).toBe('268px');
     });
 
     it('updates when the viewport crosses the breakpoint', () => {
@@ -343,24 +453,17 @@ describe('Sidebar', () => {
       expect(sidebarWidth()).toBe('0px');
     });
 
-    it('collapses to the rail, remembers it, and expands again', async () => {
-      const { user, container } = signedIn();
-      await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
-      expect(container.querySelector('.sidebar')).toHaveClass('sidebar--rail');
-      expect(sidebarWidth()).toBe('102px');
-      expect(localStorage.getItem('unis-sidebar-collapsed')).toBe('1');
-
-      await user.click(screen.getByRole('button', { name: 'Expand sidebar' }));
-      expect(container.querySelector('.sidebar')).not.toHaveClass('sidebar--rail');
-      await waitFor(() => expect(localStorage.getItem('unis-sidebar-collapsed')).toBe('0'));
+    it('has no collapse or expand button', () => {
+      signedIn();
+      expect(screen.queryByRole('button', { name: /collapse sidebar|expand sidebar/i })).toBeNull();
     });
 
-    it('starts collapsed when that was the last choice', () => {
+    it('opens full width even if it was left collapsed before', () => {
       localStorage.setItem('unis-sidebar-collapsed', '1');
+      setViewportWidth(1400);
       const { container } = signedIn();
-      expect(container.querySelector('.sidebar')).toHaveClass('sidebar--rail');
-      // Labels stay visible in the rail (never hover-only)
-      expect(screen.getByText('Unis Plus')).toBeInTheDocument();
+      expect(container.querySelector('.sidebar')).not.toHaveClass('sidebar--rail');
+      expect(sidebarWidth()).toBe('268px');
     });
   });
 });

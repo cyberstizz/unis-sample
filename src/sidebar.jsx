@@ -1,33 +1,39 @@
 // src/sidebar.jsx
 // ─────────────────────────────────────────────────────────────
-// The Unis sidebar (v3, Nov 2026 redesign).
+// The Unis sidebar (v3, Nov 2026 redesign; attached frame Dec 2026).
 //
-// Desktop (>1024px): a floating rounded panel down the left side.
+// Desktop (>1024px): a panel attached to the left edge, from under the
+//   header down to the bottom of the screen, 268px wide. The player dock
+//   sits flush beside it. (Dec 2026: no gaps, no rounded floating panel, and
+//   no collapse: the slim rail was buggy and it's gone.)
+//   • Search: the real search bar (songs, artists, places and lyrics) sits at
+//     the top. The header is just your picture and the logo now.
 //   • Your turf: the user's jurisdiction in the serif italic the feed uses,
 //     a live equaliser, and tonight's #1 song (today's song race, the same
 //     standings call and URL the feed makes, so on the feed it comes from
-//     the cache). Signed-out visitors get a "Now live · Harlem" card that
+//     the cache). The name opens the neighborhood page; the #1 line opens
+//     that song. Signed-out visitors get a "Now live · Harlem" card that
 //     opens Find.
-//   • Six links: Home, Discover, Charts, Vote, Messages (unread badge),
-//     Unis Plus (+ Admin for admins). Vote is also in the header on purpose:
-//     it's the heart of Unis. Awards, Find and Earnings are header-only.
+//   • Links: Home, Feed, Discover, Charts, Vote, Messages (unread badge),
+//     Find on the map, Awards, Earnings, Unis Plus (+ Artist pages, Admin).
 //     (Leaderboards was dropped in Nov 2026: it read the same standings as
 //     Charts, which shows everything it did and more. The page still exists
 //     at /leaderboards, but nothing links to it.)
 //   • Your playlists: the user's own and followed playlists with their
 //     covers (already loaded by PlayerContext, no extra request). The one
-//     the current song came from shows a moving equaliser. Only this list
-//     scrolls, so no link is ever pushed out of view.
+//     the current song came from shows a moving equaliser.
 //   • Account row: avatar, lifetime earnings, Settings and Help buttons.
-//   • Collapse: shrinks to a slim rail (icons keep small labels, playlists
-//     show as covers). Remembered per device. The content column follows
-//     through --sidebar-width.
 // Phone and tablet (≤1024px): the same panel as a drawer over the page,
-//   opened by the header's menu button ('unis:toggle-sidebar').
+//   opened by the header's menu button ('unis:toggle-sidebar'). It leaves out
+//   what the bottom bar already has (Home, Feed, Discover, Vote) and adds
+//   Log out. Messages is in here (Dec 2026), not in the header.
+//
+// The panel itself never moves. When it's short, the playlists give up their
+// room first (their list scrolls); only on a very short window do the links
+// scroll too. Search, your turf and the account row always stay put.
 //
 // Every control is a real <button> or link, so the browser's focus ring
-// shows for keyboard users only (never after a click), and the panel itself
-// never scrolls.
+// shows for keyboard users only (never after a click).
 // ─────────────────────────────────────────────────────────────
 import React, { useState, useContext, useRef, useEffect, useMemo } from 'react';
 import './sidebar.scss';
@@ -40,13 +46,11 @@ import { fetchStandings } from './utils/standings';
 import AuthGateSheet, { useAuthGate } from './AuthGateSheet';
 import { useTeam } from './context/TeamContext';
 import { ALERTS_CHANGED } from './utils/releaseAlerts';
+import SearchBar from './components/SearchBar';
 import { Heart as HeartIcon, History as HistoryIcon, BarChart3 as StatsIcon } from 'lucide-react';
 
 const DESKTOP_MIN = 1025;          // matches sidebar.scss and player.scss
-const PANEL_W = 268;
-const RAIL_W = 86;
-const GUTTER = 8;                  // space around the floating panel
-const COLLAPSE_KEY = 'unis-sidebar-collapsed';
+const PANEL_W = 268;               // the content column and the dock start here
 
 // Signed-out visitors (and accounts without a jurisdiction yet) see the
 // launch area. Change this when Unis opens beyond Harlem.
@@ -55,13 +59,6 @@ const GUEST_TURF = { name: 'Harlem', line: 'See who’s #1 uptown and downtown',
 const THEMES = ['blue', 'orange', 'red', 'green', 'purple', 'yellow', 'dianna'];
 
 const isDesktop = () => typeof window !== 'undefined' && window.innerWidth >= DESKTOP_MIN;
-
-const readCollapsed = () => {
-  try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; }
-};
-
-const initials = (name) => (name || '')
-  .split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'U';
 
 // ★ Custom inline-SVG icon set (outline by default, duotone when active).
 //   Inline SVGs are required here: Lucide does not render reliably inside
@@ -161,16 +158,9 @@ const ICONS = {
     </svg>
   ),
   // ── Panel controls (drawn to the same rules) ──
-  collapse: (
+  chevron: (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
-      <path d="M9.5 4.5v15M15.5 10l-2 2 2 2" />
-    </svg>
-  ),
-  expand: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
-      <path d="M9.5 4.5v15M13.5 10l2 2-2 2" />
+      <path d="M9.5 6.5 15 12l-5.5 5.5" />
     </svg>
   ),
   add: (
@@ -237,7 +227,6 @@ const formatMoney = (amount) => {
 
 const Sidebar = () => {
   const [isOpen, setIsOpen] = useState(false);          // the phone/tablet drawer
-  const [collapsed, setCollapsed] = useState(readCollapsed);
   const [desktop, setDesktop] = useState(isDesktop);
   const { user, isGuest, theme, logout } = useAuth();
   const { triggerGate, gateProps } = useAuthGate();
@@ -252,11 +241,9 @@ const Sidebar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const sidebarRef = useRef(null);
-  const animTimer = useRef(null);
 
   const path = location?.pathname || '/';
   const signedIn = !!user && !isGuest;
-  const rail = desktop && collapsed;
 
   // ── Unread messages badge ──────────────────────────────────
   const [unreadCount, setUnreadCount] = useState(0);
@@ -335,7 +322,12 @@ const Sidebar = () => {
         if (!alive) return;
         const top = (board?.entries || []).find((e) => e.points > 0);
         setLeader(top
-          ? { name: top.name, artistName: top.artistName, live: (board.state || 'LIVE') === 'LIVE' }
+          ? {
+            songId: top.songId ?? top.id ?? null,
+            name: top.name,
+            artistName: top.artistName,
+            live: (board.state || 'LIVE') === 'LIVE',
+          }
           : null);
       })
       .catch((err) => {
@@ -351,34 +343,19 @@ const Sidebar = () => {
   }, [jId]);
 
   // ── Width the content column leaves for us ──────────────────
+  // The panel sits flush against the left edge, so the content column and
+  // the player dock start exactly at its width.
   useEffect(() => {
     const apply = () => {
       const d = isDesktop();
       setDesktop(d);
       if (d) setIsOpen(false);
-      const width = d ? (collapsed ? RAIL_W : PANEL_W) + GUTTER * 2 : 0;
-      document.documentElement.style.setProperty('--sidebar-width', `${width}px`);
+      document.documentElement.style.setProperty('--sidebar-width', `${d ? PANEL_W : 0}px`);
     };
     apply();
     window.addEventListener('resize', apply);
     return () => window.removeEventListener('resize', apply);
-  }, [collapsed]);
-
-  useEffect(() => {
-    try { localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0'); } catch { /* private mode */ }
-  }, [collapsed]);
-
-  useEffect(() => () => clearTimeout(animTimer.current), []);
-
-  // The content column glides with the panel only while it's being toggled
-  // (sidebar.scss → .sb-animating), never on page load.
-  const toggleCollapsed = () => {
-    const root = document.documentElement;
-    root.classList.add('sb-animating');
-    clearTimeout(animTimer.current);
-    animTimer.current = setTimeout(() => root.classList.remove('sb-animating'), 450);
-    setCollapsed((c) => !c);
-  };
+  }, []);
 
   // ── The drawer (phone / tablet) ─────────────────────────────
   useEffect(() => {
@@ -424,18 +401,19 @@ const Sidebar = () => {
   const onEarnings = () => { if (isGuest) { triggerGate('profile'); return; } handleNav('/earnings'); };
   const onLogout = () => { setIsOpen(false); logout(); };
 
-  // bar: also in the phone bottom bar or header, so the phone menu leaves it
-  //      out. menu: phone menu only (the desktop header already has these).
+  // bar: also in the phone bottom bar, so the phone menu leaves it out.
+  // phoneOnly: phone menu only (on computers, Log out is in the account menu
+  //      under your picture in the header).
   const allLinks = [
     { key: 'home',         label: 'Home',         icon: 'home',         onClick: () => handleNav('/'),             match: (p) => p === '/', bar: true },
     { key: 'feed',         label: 'Feed',         icon: 'feed',         onClick: () => handleNav('/feed'),         match: (p) => p.startsWith('/feed'), bar: true },
     { key: 'discover',     label: 'Discover',     icon: 'discover',     onClick: () => handleNav('/discover'),     match: (p) => p.startsWith('/discover'), bar: true },
     { key: 'charts',       label: 'Charts',       icon: 'charts',       onClick: () => handleNav('/charts'),       match: (p) => p.startsWith('/charts') },
     { key: 'vote',         label: 'Vote',         icon: 'vote',         onClick: () => handleNav('/voteawards'),   match: (p) => p.startsWith('/voteawards'), bar: true },
-    { key: 'messages',     label: 'Messages',     icon: 'messages',     onClick: onMessages, badge: unreadCount + alertCount,  match: (p) => p.startsWith('/messages'), bar: true },
-    { key: 'find',         label: 'Find on the map', icon: 'find',      onClick: () => handleNav('/findpage'),     match: (p) => p.startsWith('/findpage'), menu: true },
-    { key: 'awards',       label: 'Awards',       icon: 'awards',       onClick: () => handleNav('/milestones'),   match: (p) => p.startsWith('/milestones'), menu: true },
-    { key: 'earnings',     label: 'Earnings',     icon: 'earnings',     onClick: onEarnings,                       match: (p) => p.startsWith('/earnings'), menu: true },
+    { key: 'messages',     label: 'Messages',     icon: 'messages',     onClick: onMessages, badge: unreadCount + alertCount,  match: (p) => p.startsWith('/messages') },
+    { key: 'find',         label: 'Find on the map', icon: 'find',      onClick: () => handleNav('/findpage'),     match: (p) => p.startsWith('/findpage') },
+    { key: 'awards',       label: 'Awards',       icon: 'awards',       onClick: () => handleNav('/milestones'),   match: (p) => p.startsWith('/milestones') },
+    { key: 'earnings',     label: 'Earnings',     icon: 'earnings',     onClick: onEarnings,                       match: (p) => p.startsWith('/earnings') },
     { key: 'plus',         label: 'Unis Plus',    icon: 'plus',         onClick: onPlus,                          match: (p) => p.startsWith('/plus') },
     // Someone on an artist's team (and not an artist themself): their way into the dashboard.
     ...(signedIn && user?.role !== 'artist' && managing.length > 0
@@ -445,10 +423,10 @@ const Sidebar = () => {
       ? [{ key: 'admin', label: 'Admin', icon: 'admin', onClick: () => handleNav('/admin'), match: (p) => p.startsWith('/admin') }]
       : []),
     ...(signedIn
-      ? [{ key: 'logout', label: 'Log out', icon: 'logout', onClick: onLogout, match: () => false, menu: true }]
+      ? [{ key: 'logout', label: 'Log out', icon: 'logout', onClick: onLogout, match: () => false, phoneOnly: true }]
       : []),
   ];
-  const links = allLinks.filter((it) => (desktop ? !it.menu : !it.bar));
+  const links = allLinks.filter((it) => (desktop ? !it.phoneOnly : !it.bar));
 
   // Own playlists first, then followed ones, never the same one twice.
   const library = useMemo(() => {
@@ -471,23 +449,19 @@ const Sidebar = () => {
     { key: 'recent', name: 'Recently played', meta: 'Library', to: '/recent', icon: <HistoryIcon size={18} aria-hidden="true" />, cls: 'sb-cover--recent' },
     { key: 'stats', name: 'Your stats', meta: 'Library', to: '/stats', icon: <StatsIcon size={18} aria-hidden="true" />, cls: 'sb-cover--recent' }, // ★ Your stats
   ];
-  const renderPins = (rail) => pins.map((p) => (
+  const renderPins = () => pins.map((p) => (
     <li key={p.key}>
       <button
         type="button"
         className={`sb-pl ${path === p.to ? 'active' : ''}`}
         onClick={() => handleNav(p.to)}
         aria-current={path === p.to ? 'page' : undefined}
-        title={rail ? p.name : undefined}
-        aria-label={rail ? p.name : undefined}
       >
         <span className={`sb-cover ${p.cls}`} aria-hidden="true">{p.icon}</span>
-        {!rail && (
-          <span className="sb-pl__text">
-            <span className="sb-pl__name">{p.name}</span>
-            <span className="sb-pl__meta">{p.meta}</span>
-          </span>
-        )}
+        <span className="sb-pl__text">
+          <span className="sb-pl__name">{p.name}</span>
+          <span className="sb-pl__meta">{p.meta}</span>
+        </span>
       </button>
     </li>
   ));
@@ -496,6 +470,10 @@ const Sidebar = () => {
     ? currentMedia.origin.playlistId
     : null;
 
+  // Your turf has two ways in (Dec 2026): the neighborhood's name opens its
+  // page, and tonight's #1 opens that song. (The whole card used to open
+  // the neighborhood page, whose banner shows the #1 artist, so it read as
+  // "a random artist's page".)
   const turf = jName
     ? {
       eyebrow: 'Your turf',
@@ -504,24 +482,20 @@ const Sidebar = () => {
       // so the link carries the name. It used to carry the id, which the
       // page couldn't find ("Couldn't load …").
       open: () => handleNav(`/jurisdiction/${encodeURIComponent(jName)}`),
-      line: leader
-        ? (
-          <>
-            <span className="sb-turf__rank">{leader.live ? '#1 tonight' : 'Yesterday’s #1'}</span>
-            <span aria-hidden="true">·</span>
-            <span className="sb-turf__song">
-              {leader.name}{leader.artistName ? ` — ${leader.artistName}` : ''}
-            </span>
-          </>
-        )
-        : <span className="sb-turf__song">Open your neighborhood</span>,
+      leader,
+      line: <span className="sb-turf__song">Open your neighborhood</span>,
     }
     : {
       eyebrow: 'Now live',
       name: GUEST_TURF.name,
       open: () => handleNav(GUEST_TURF.path),
+      leader: null,
       line: <span className="sb-turf__song">{GUEST_TURF.line}</span>,
     };
+  const openLeader = () => {
+    if (turf.leader?.songId) handleNav(`/song/${encodeURIComponent(turf.leader.songId)}`);
+    else turf.open();
+  };
 
   const safeTheme = signedIn && THEMES.includes(theme) ? theme : 'blue';
   const wordmark = `/brand/splash/wordmark-${safeTheme}.${safeTheme === 'blue' ? 'svg' : 'png'}`;
@@ -532,7 +506,7 @@ const Sidebar = () => {
   return (
     <>
       <nav
-        className={`sidebar ${isOpen ? 'open' : ''} ${rail ? 'sidebar--rail' : ''} ${isGuest ? 'sidebar--guest' : ''}`}
+        className={`sidebar ${isOpen ? 'open' : ''} ${isGuest ? 'sidebar--guest' : ''}`}
         ref={sidebarRef}
         aria-label="Sidebar"
       >
@@ -546,201 +520,171 @@ const Sidebar = () => {
           </div>
         )}
 
-        {/* ── Your turf ── */}
-        {rail ? (
-          <button
-            type="button"
-            className="sb-turf-badge"
-            onClick={turf.open}
-            title={turf.name}
-            aria-label={turf.name}
-          >
-            <Equalizer />
-            <span className="sb-turf-badge__initials">{initials(turf.name)}</span>
-          </button>
-        ) : (
-          <div className="sb-turf">
-            <div className="sb-turf__top">
-              <Equalizer />
-              <span className="sb-turf__eyebrow">{turf.eyebrow}</span>
-              {desktop && (
-                <button
-                  type="button"
-                  className="sb-icon-btn sb-icon-btn--sm"
-                  onClick={toggleCollapsed}
-                  aria-label="Collapse sidebar"
-                  aria-expanded="true"
-                  title="Collapse sidebar"
-                >
-                  {ICONS.collapse}
-                </button>
-              )}
-            </div>
-            <button type="button" className="sb-turf__open" onClick={turf.open}>
-              <span className="sb-turf__name">{turf.name}</span>
-              <span className="sb-turf__line">{turf.line}</span>
-            </button>
+        {/* ── Search (computers; phones search from the bottom bar) ── */}
+        {desktop && (
+          <div className="sb-search">
+            <SearchBar placeholder="Search songs, artists, lyrics" />
           </div>
         )}
 
-        {/* ── Links ── */}
-        <ul className="sb-links">
-          {links.map((it) => {
-            const active = it.match(path);
-            return (
-              <li key={it.key}>
-                <button
-                  type="button"
-                  className={`sb-link ${active ? 'active' : ''}`}
-                  onClick={it.onClick}
-                  aria-current={active ? 'page' : undefined}
-                  title={rail ? it.label : undefined}
-                >
-                  <span className="sb-link__icon">
-                    {ICONS[it.icon]}
-                    {rail && it.badge > 0 && (
-                      <span className="sb-badge sb-badge--corner">{it.badge > 9 ? '9+' : it.badge}</span>
-                    )}
-                  </span>
-                  <span className="sb-link__label">{it.label}</span>
-                  {!rail && it.badge > 0 && (
-                    <span className="sb-badge" aria-label={`${it.badge} unread`}>{it.badge > 99 ? '99+' : it.badge}</span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-
-        <div className="sb-divider" />
-
-        {/* ── Your playlists ──
-            Everything in this zone gives way (shrinks, then scrolls) before
-            the account row below it does: Settings is never pushed off. */}
-        <div className="sb-zone">
-        {!signedIn ? (
-          !rail && (
-            <div className="sb-card">
-              <p className="sb-card__title">Make it yours</p>
-              <p className="sb-card__body">
-                Sign in to save songs, build playlists and earn from every listener you bring.
-              </p>
-              <button type="button" className="sb-card__btn sb-card__btn--light" onClick={() => handleNav('/login')}>
-                Sign in
+        {/* ── Your turf ── */}
+        <div className="sb-turf">
+          <div className="sb-turf__top">
+            <Equalizer />
+            <span className="sb-turf__eyebrow">{turf.eyebrow}</span>
+            {turf.leader && (
+              <button
+                type="button"
+                className="sb-turf__go"
+                onClick={turf.open}
+                aria-label={`Open ${turf.name}`}
+              >
+                Open {ICONS.chevron}
               </button>
-            </div>
-          )
-        ) : library.length === 0 ? (
-          rail ? (
-            <button type="button" className="sb-icon-btn" onClick={handleNewPlaylist} aria-label="New playlist" title="New playlist">
-              {ICONS.add}
-            </button>
-          ) : (
-            <>
-              <div className="sb-lib-head">
-                <button type="button" className="sb-lib-head__title sb-lib-head__link" onClick={handleLibrary}>Your playlists</button>
-              </div>
-              <ul className="sb-lib" aria-label="Pinned">{renderPins(false)}</ul>
-              {/* One playlist-sized row, not a card, so it never crowds out
-                  the account row. */}
-              <button type="button" className="sb-pl sb-pl--new" onClick={handleNewPlaylist} aria-label="New playlist">
-                <span className="sb-cover sb-cover--new" aria-hidden="true">{ICONS.add}</span>
-                <span className="sb-pl__text">
-                  <span className="sb-pl__name">Create your first playlist</span>
-                  <span className="sb-pl__meta">Collect the songs you love</span>
-                </span>
-              </button>
-            </>
-          )
-        ) : (
-          <>
-            {rail ? (
-              <button type="button" className="sb-icon-btn sb-rail-add" onClick={handleNewPlaylist} aria-label="New playlist" title="New playlist">
-                {ICONS.add}
-              </button>
-            ) : (
-              <div className="sb-lib-head">
-                <button type="button" className="sb-lib-head__title sb-lib-head__link" onClick={handleLibrary}>Your playlists</button>
-                <button type="button" className="sb-icon-btn" onClick={handleNewPlaylist} aria-label="New playlist" title="New playlist">
-                  {ICONS.add}
-                </button>
-              </div>
             )}
-            <ul className="sb-lib" aria-label="Your playlists">
-              {renderPins(rail)}
-              {library.map((pl) => {
-                const playing = playingFrom && String(playingFrom) === String(pl.id);
-                const here = currentPlaylistId && String(currentPlaylistId) === String(pl.id);
-                const meta = pl.mine || !pl.creatorName
-                  ? `Playlist · ${songsWord(pl.songCount || 0)}`
-                  : `Playlist · ${pl.creatorName}`;
-                return (
-                  <li key={pl.id}>
-                    <button
-                      type="button"
-                      className={`sb-pl ${playing ? 'is-playing' : ''} ${here ? 'active' : ''}`}
-                      onClick={() => handleNav(`/playlist/${pl.id}`)}
-                      aria-current={here ? 'page' : undefined}
-                      title={rail ? pl.name : undefined}
-                      aria-label={rail ? `${pl.name}${playing ? ', playing' : ''}` : undefined}
-                    >
-                      <PlaylistCover playlist={pl} />
-                      {!rail && (
-                        <>
+          </div>
+          <button type="button" className="sb-turf__open" onClick={turf.open}>
+            <span className="sb-turf__name">{turf.name}</span>
+            {!turf.leader && <span className="sb-turf__line">{turf.line}</span>}
+          </button>
+          {turf.leader && (
+            <button
+              type="button"
+              className="sb-turf__line sb-turf__leader"
+              onClick={openLeader}
+              aria-label={`${turf.leader.live ? '#1 tonight' : 'Yesterday’s #1'}: ${turf.leader.name}${turf.leader.artistName ? ` by ${turf.leader.artistName}` : ''}. Open the song`}
+            >
+              <span className="sb-turf__rank">{turf.leader.live ? '#1 tonight' : 'Yesterday’s #1'}</span>
+              <span aria-hidden="true">·</span>
+              <span className="sb-turf__song">
+                {turf.leader.name}{turf.leader.artistName ? ` — ${turf.leader.artistName}` : ''}
+              </span>
+              <span className="sb-turf__chev" aria-hidden="true">{ICONS.chevron}</span>
+            </button>
+          )}
+        </div>
+
+        {/* ── Links, then your playlists ──
+            This middle part gives way when the panel is short: the
+            playlists shrink (their list scrolls) first, and only on a very
+            short window do the links scroll too. Search, your turf and the
+            account row never move. */}
+        <div className="sb-mid">
+          <ul className="sb-links">
+            {links.map((it) => {
+              const active = it.match(path);
+              return (
+                <li key={it.key}>
+                  <button
+                    type="button"
+                    className={`sb-link ${active ? 'active' : ''}`}
+                    data-key={it.key}
+                    onClick={it.onClick}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <span className="sb-link__icon">{ICONS[it.icon]}</span>
+                    <span className="sb-link__label">{it.label}</span>
+                    {it.badge > 0 && (
+                      <span className="sb-badge" aria-label={`${it.badge} unread`}>{it.badge > 99 ? '99+' : it.badge}</span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="sb-divider" />
+
+          <div className="sb-zone">
+            {!signedIn ? (
+              <div className="sb-card">
+                <p className="sb-card__title">Make it yours</p>
+                <p className="sb-card__body">
+                  Sign in to save songs, build playlists and earn from every listener you bring.
+                </p>
+                <button type="button" className="sb-card__btn sb-card__btn--light" onClick={() => handleNav('/login')}>
+                  Sign in
+                </button>
+              </div>
+            ) : library.length === 0 ? (
+              <>
+                <div className="sb-lib-head">
+                  <button type="button" className="sb-lib-head__title sb-lib-head__link" onClick={handleLibrary}>Your playlists</button>
+                </div>
+                <ul className="sb-lib" aria-label="Pinned">{renderPins()}</ul>
+                {/* One playlist-sized row, not a card, so it never crowds out
+                    the account row. */}
+                <button type="button" className="sb-pl sb-pl--new" onClick={handleNewPlaylist} aria-label="New playlist">
+                  <span className="sb-cover sb-cover--new" aria-hidden="true">{ICONS.add}</span>
+                  <span className="sb-pl__text">
+                    <span className="sb-pl__name">Create your first playlist</span>
+                    <span className="sb-pl__meta">Collect the songs you love</span>
+                  </span>
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="sb-lib-head">
+                  <button type="button" className="sb-lib-head__title sb-lib-head__link" onClick={handleLibrary}>Your playlists</button>
+                  <button type="button" className="sb-icon-btn" onClick={handleNewPlaylist} aria-label="New playlist" title="New playlist">
+                    {ICONS.add}
+                  </button>
+                </div>
+                <ul className="sb-lib" aria-label="Your playlists">
+                  {renderPins()}
+                  {library.map((pl) => {
+                    const playing = playingFrom && String(playingFrom) === String(pl.id);
+                    const here = currentPlaylistId && String(currentPlaylistId) === String(pl.id);
+                    const meta = pl.mine || !pl.creatorName
+                      ? `Playlist · ${songsWord(pl.songCount || 0)}`
+                      : `Playlist · ${pl.creatorName}`;
+                    return (
+                      <li key={pl.id}>
+                        <button
+                          type="button"
+                          className={`sb-pl ${playing ? 'is-playing' : ''} ${here ? 'active' : ''}`}
+                          onClick={() => handleNav(`/playlist/${pl.id}`)}
+                          aria-current={here ? 'page' : undefined}
+                        >
+                          <PlaylistCover playlist={pl} />
                           <span className="sb-pl__text">
                             <span className="sb-pl__name">{pl.name}</span>
                             <span className="sb-pl__meta">{meta}</span>
                           </span>
                           {playing && <Equalizer label="Playing" />}
-                        </>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </div>
         </div>
 
         {/* ── Account ── */}
         <div className="sb-foot">
-          {rail && (
-            <button type="button" className="sb-icon-btn" onClick={toggleCollapsed} aria-label="Expand sidebar" aria-expanded="false" title="Expand sidebar">
-              {ICONS.expand}
-            </button>
-          )}
           {signedIn ? (
-            rail ? (
-              <button type="button" className="sb-avatar-btn" onClick={handleProfile} aria-label="Your profile" title={user?.username || 'Your profile'}>
+            <div className="sb-account">
+              <button type="button" className="sb-account__me" onClick={handleProfile}>
                 <span className="sb-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : initial}</span>
-              </button>
-            ) : (
-              <div className="sb-account">
-                <button type="button" className="sb-account__me" onClick={handleProfile}>
-                  <span className="sb-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : initial}</span>
-                  <span className="sb-account__id">
-                    <span className="sb-account__name">{user?.username || 'You'}</span>
-                    <span className="sb-account__sub">
-                      {lifetime != null
-                        ? <>Lifetime <span className="sb-account__money">{formatMoney(lifetime)}</span></>
-                        : `@${user?.username || 'you'}`}
-                    </span>
+                <span className="sb-account__id">
+                  <span className="sb-account__name">{user?.username || 'You'}</span>
+                  <span className="sb-account__sub">
+                    {lifetime != null
+                      ? <>Lifetime <span className="sb-account__money">{formatMoney(lifetime)}</span></>
+                      : `@${user?.username || 'you'}`}
                   </span>
-                </button>
-                <button type="button" className="sb-icon-btn" onClick={onSettings} aria-label="Settings" title="Settings">{ICONS.settings}</button>
-                <button type="button" className="sb-icon-btn" onClick={() => handleNav('/help')} aria-label="Help" title="Help">{ICONS.help}</button>
-              </div>
-            )
-          ) : (
-            rail ? (
+                </span>
+              </button>
+              <button type="button" className="sb-icon-btn" onClick={onSettings} aria-label="Settings" title="Settings">{ICONS.settings}</button>
               <button type="button" className="sb-icon-btn" onClick={() => handleNav('/help')} aria-label="Help" title="Help">{ICONS.help}</button>
-            ) : (
-              <div className="sb-account">
-                <button type="button" className="sb-account__join" onClick={() => handleNav('/login?signup=1')}>Create account</button>
-                <button type="button" className="sb-icon-btn" onClick={() => handleNav('/help')} aria-label="Help" title="Help">{ICONS.help}</button>
-              </div>
-            )
+            </div>
+          ) : (
+            <div className="sb-account">
+              <button type="button" className="sb-account__join" onClick={() => handleNav('/login?signup=1')}>Create account</button>
+              <button type="button" className="sb-icon-btn" onClick={() => handleNav('/help')} aria-label="Help" title="Help">{ICONS.help}</button>
+            </div>
           )}
         </div>
       </nav>

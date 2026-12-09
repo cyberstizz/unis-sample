@@ -3,7 +3,7 @@
 // Four surfaces, one look:
 //   .unp-mini   phones / tablets: floating mini player
 //   .unp-tray   phones / tablets: song actions tray (the arrow)
-//   .unp-dock   computers: floating dock beside the sidebar
+//   .unp-dock   computers: dock attached beside the sidebar
 //   .unp-np     Now Playing, full screen
 //
 // Colour rule: the artwork paints the surfaces (--unp-* from
@@ -797,13 +797,17 @@ $theme-glow: 0 0 8px color-mix(in srgb, var(--unis-primary), transparent 30%);
 
 // ═══════════════════════════════════════
 //  DOCK — computers
+//  ★ Dec 2026: attached to the frame. Flush with the bottom and right
+//  edges and with the sidebar's edge (--sidebar-width), square, with one
+//  hairline on top, so header, sidebar and player read as one frame.
 // ═══════════════════════════════════════
 .unp-dock {
-  left: var(--sidebar-width, 8px);
-  right: 8px;
-  bottom: 8px;
+  left: var(--sidebar-width, 0px);
+  right: 0;
+  bottom: 0;
   height: 78px;
-  border-radius: 10px;
+  border-radius: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .unp-dock__row {

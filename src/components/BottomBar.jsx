@@ -11,6 +11,10 @@
 //   • It never shrinks, hides or moves while scrolling. It steps aside only
 //     while the keyboard is up and while Now Playing is open.
 //   • Tapping the tab you're on scrolls back to the top.
+//   • ★ Dec 2026: Search opens a small card with two choices instead of
+//     going straight to Discover: Search (the centred search overlay, with
+//     lyric matches) and Community (Discover). The tab still lights up on
+//     Discover.
 //
 // It tells the rest of the app it's there:
 //   • --unis-bar-lift on <html> (56px while shown, else 0) lifts the mini
@@ -19,10 +23,11 @@
 //   • body.unis-typing (phones/tablets, keyboard up) tucks the player away.
 // =============================================================================
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AuthGateSheet, { useAuthGate } from '../AuthGateSheet';
+import SearchOverlay from './SearchOverlay';
 import './bottomBar.scss';
 
 const QUERY = '(max-width: 1024px)';
@@ -60,6 +65,13 @@ const ICONS = {
       <path d="M16.4 5.2l3.5 14.4" />
     </svg>
   ),
+  // The Search card's second choice (Discover)
+  community: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle className="fs" cx="9.5" cy="8.5" r="3.4" />
+      <path d="M3.6 19c.7-3 3-4.8 5.9-4.8s5.2 1.8 5.9 4.8M15.6 5.4a3.3 3.3 0 0 1 0 6.3M17.4 14.6c1.6.6 2.6 2.2 3 4.4" />
+    </svg>
+  ),
 };
 
 const TABS = [
@@ -86,11 +98,13 @@ export default function BottomBar() {
   const { isGuest } = useAuth();
   const { triggerGate, gateProps } = useAuthGate();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   const [small, setSmall] = useState(() => !!mql()?.matches);
   const [typing, setTyping] = useState(false);
   const [npOpen, setNpOpen] = useState(() => typeof document !== 'undefined' && document.body.classList.contains('unp-np-open'));
+  const [cardOpen, setCardOpen] = useState(false);       // Search / Community
+  const [searchOpen, setSearchOpen] = useState(false);   // the centred search
 
   // Phones and tablets only.
   useEffect(() => {
@@ -142,9 +156,43 @@ export default function BottomBar() {
     };
   }, [shown, small, typing]);
 
+  // Any page change closes the card and the search (Enter and "See all
+  // results" in the search go to Discover).
+  useEffect(() => {
+    setCardOpen(false);
+    setSearchOpen(false);
+  }, [pathname, search]);
+
+  // The card goes when the bar steps aside; Escape closes it too.
+  useEffect(() => { if (!shown) setCardOpen(false); }, [shown]);
+  useEffect(() => {
+    if (!cardOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setCardOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [cardOpen]);
+
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+
   if (!small) return null;
 
+  const openSearch = () => {
+    setCardOpen(false);
+    setSearchOpen(true);
+  };
+
+  const openCommunity = () => {
+    setCardOpen(false);
+    if (pathname.startsWith('/discover')) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.querySelector('.layout-content')?.scrollTo?.({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    navigate('/discover');
+  };
+
   const go = (tab) => {
+    if (tab.key === 'search') { setCardOpen((o) => !o); return; }
     if (tab.key === 'vote' && isGuest) { triggerGate('vote'); return; }
     if (tab.match(pathname)) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -167,6 +215,22 @@ export default function BottomBar() {
               </button>
             );
           }
+          if (tab.key === 'search') {
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                className={`unis-bar__tab ${active || cardOpen ? 'is-on' : ''}`}
+                onClick={() => go(tab)}
+                aria-current={active ? 'page' : undefined}
+                aria-expanded={cardOpen}
+                aria-controls="unis-bar-pop"
+              >
+                {ICONS.search}
+                <span className="unis-bar__label">{tab.label}</span>
+              </button>
+            );
+          }
           return (
             <button key={tab.key} type="button" className={`unis-bar__tab ${active ? 'is-on' : ''}`} onClick={() => go(tab)} aria-current={active ? 'page' : undefined}>
               {ICONS[tab.key]}
@@ -175,6 +239,31 @@ export default function BottomBar() {
           );
         })}
       </nav>
+
+      {/* Search tab: Search or Community */}
+      {cardOpen && (
+        <>
+          <div className="unis-bar-pop__scrim" onClick={() => setCardOpen(false)} aria-hidden="true" />
+          <div className="unis-bar-pop" id="unis-bar-pop" role="group" aria-label="Search or Community">
+            <button type="button" className="unis-bar-pop__item" onClick={openSearch}>
+              <span className="unis-bar-pop__icon">{ICONS.search}</span>
+              <span className="unis-bar-pop__text">
+                <span className="unis-bar-pop__title">Search</span>
+                <span className="unis-bar-pop__sub">Songs, artists, places, lyrics</span>
+              </span>
+            </button>
+            <button type="button" className="unis-bar-pop__item" onClick={openCommunity}>
+              <span className="unis-bar-pop__icon">{ICONS.community}</span>
+              <span className="unis-bar-pop__text">
+                <span className="unis-bar-pop__title">Community</span>
+                <span className="unis-bar-pop__sub">People and playlists near you</span>
+              </span>
+            </button>
+          </div>
+        </>
+      )}
+
+      <SearchOverlay open={searchOpen} onClose={closeSearch} />
       <AuthGateSheet {...gateProps} />
     </>
   );

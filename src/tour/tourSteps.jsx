@@ -8,6 +8,8 @@
 //            where the layout differs (the sidebar is a drawer on phones,
 //            so the menu step points at the menu button there). When no
 //            target is found the step still shows, as a centered card.
+//            (Dec 2026: Vote, Find and Earnings moved from the header to
+//            the sidebar links, which carry data-key.)
 //   title    a string with one *starred* phrase, set in the serif italic
 //   guest    an extra line shown only to signed-out visitors
 //
@@ -49,7 +51,7 @@ export const TOUR_STEPS = [
   {
     id: 'vote',
     kind: 'spot',
-    targets: ['.header-nav .nav-item:nth-child(1)'],
+    targets: ['.sidebar .sb-link[data-key="vote"]'],
     glyph: VoteIcon,
     eyebrow: 'Vote',
     title: 'Your vote *picks the winners*',
@@ -59,7 +61,7 @@ export const TOUR_STEPS = [
   {
     id: 'find',
     kind: 'spot',
-    targets: ['.header-nav .nav-item:nth-child(3)'],
+    targets: ['.sidebar .sb-link[data-key="find"]'],
     glyph: FindIcon,
     eyebrow: 'Find',
     title: 'Hear any *neighborhood*',
@@ -68,7 +70,7 @@ export const TOUR_STEPS = [
   {
     id: 'earnings',
     kind: 'spot',
-    targets: ['.header-nav .nav-item:nth-child(4)'],
+    targets: ['.sidebar .sb-link[data-key="earnings"]'],
     glyph: EarningsIcon,
     eyebrow: 'Earnings',
     title: 'Bring people in. *Get paid.*',

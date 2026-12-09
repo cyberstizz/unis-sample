@@ -68,13 +68,14 @@ $header-height: 75px;
 }
 
 // ─── SINGLE-ROW LAYOUT ──────────────────────────────────────────
+// ★ Dec 2026: one header on every screen: your picture (or the menu
+// button), the logo, and Sign In for signed-out visitors. Full width, so
+// the picture and logo sit over the sidebar on computers.
 .header-inner {
   display: flex;
   align-items: center;
   height: 100%;
   padding: 0 24px;
-  max-width: 1600px;
-  margin: 0 auto;
   gap: 24px;
 }
 
@@ -246,172 +247,67 @@ $header-height: 75px;
   }
 }
 
-// ─── AVATAR (LOGGED-IN) ─────────────────────────────────────────
-// The oval bug: .user-avatar is a flex container and .avatar-image is a flex
-// child. A flex child's default `min-width: auto` resolves to the image's
-// INTRINSIC width. When an uploaded photo is wider than 36px, that min-width
-// overrides `width: 100%` and stretches the image horizontally inside the
-// 36px-tall box → oval. `min-width/height: 0` kills that; aspect-ratio +
-// overflow keep it perfectly circular regardless of the source image.
-.avatar-image {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  object-fit: cover;
-  display: block;
-  border-radius: 50%;
-}
-
-// Mobile search trigger: hidden on desktop
-.mobile-search-trigger {
-  display: none;
-}
-
-// ─── SEARCH AREA ─────────────────────────────────────────────────
-.header-center {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-width: 0;
-}
-
-// ─── THEME-AWARE SEARCH CTA ─────────────────────────────────────
-// ─── SUBTLE THEME-AWARE SEARCH ──────────────────────────────────
-// Keeps the searchbar surface neutral while making the affordance
-// theme-aware through the icon, border, and focus state only.
-.header-center {
-  .usb-container {
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: none;
-    transition:
-      border-color 0.18s ease,
-      box-shadow 0.18s ease;
-  }
-
-  .usb-container:hover,
-  .usb-container:focus-within {
-    border-color: color-mix(in srgb, var(--unis-primary), white 22%);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--unis-primary), transparent 78%);
-  }
-
-  .usb-container svg {
-    color: var(--unis-primary-2);
-  }
-
-  .usb-container input::placeholder {
-    color: rgba(255, 255, 255, 0.48);
-  }
-}
-
-// ─── RIGHT SECTION ──────────────────────────────────────────────
+// ─── RIGHT SECTION (Sign In) ────────────────────────────────────
 .header-right {
   display: flex;
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
-// ─── NAVIGATION ─────────────────────────────────────────────────
-.header-nav {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border-radius: 100px;
-  border: none;
-  background: transparent;
-  color: $text-muted;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0.2px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-
-  .nav-icon {
-    flex-shrink: 0;
-    opacity: 0.65;
-    transition: opacity 0.2s ease;
-  }
-
-  &:hover {
-    color: $text-primary;
-    background: rgba(255, 255, 255, 0.05);
-    .nav-icon { opacity: 1; }
-  }
-
-  &.active {
-    color: $header-primary-2;
-    background: $header-primary-soft;
-    border: 1px solid $header-primary-glow;
-
-    .nav-icon {
-      opacity: 1;
-    }
-  }
-
-}
-
-// ─── DIVIDER ────────────────────────────────────────────────────
-.header-divider {
-  width: 1px;
-  height: 26px;
-  background: $border-subtle;
-  margin: 0 10px;
-  flex-shrink: 0;
-}
-
-// ─── USER AVATAR ────────────────────────────────────────────────
-.header-user {
+// ─── YOUR PICTURE ───────────────────────────────────────────────
+// Phones and tablets: opens the sidebar drawer. Computers: opens the
+// account menu under it.
+.header-acct {
   position: relative;
   flex-shrink: 0;
+  display: flex;
 }
 
-.user-avatar {
-  width: 36px;
-  height: 36px;
-  aspect-ratio: 1 / 1;          // guarantee a square box no matter what
-  overflow: hidden;            // clip the photo to the circle
-  border-radius: 50%;
-  border: 1.5px solid rgba($unis-silver, 0.25);
-  background: $unis-blue;
-  display: flex;
+.header-me {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   padding: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--unis-primary), #07090f 40%);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
 
-  &:hover {
-    border-color: rgba($unis-silver, 0.5);
-    transform: scale(1.05);
-  }
+  // The oval bug: an <img> flex child's min-width is its natural width, so
+  // min-width/height 0 keep a wide photo from stretching the circle.
+  img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; display: block; }
 
-  .avatar-initial {
-    color: rgba(255, 255, 255, 0.9);
-    font-family: 'Inter', sans-serif;
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    line-height: 1;
+  &:hover { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.5); }
+  &:active { transform: scale(0.94); }
+
+  &:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.4);
+    outline-offset: 2px;
   }
 }
 
-// ─── DROPDOWN ───────────────────────────────────────────────────
+.header-me__initial {
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+// ─── ACCOUNT MENU (computers) ───────────────────────────────────
 .user-dropdown {
   position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 180px;
+  top: calc(100% + 10px);
+  left: 0;
+  width: 200px;
   background: $bg-elevated;
   border: 1px solid $border-hover;
   border-radius: 10px;
@@ -456,6 +352,11 @@ $header-height: 75px;
       color: $text-primary;
     }
 
+    &:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, 0.35);
+      outline-offset: -2px;
+    }
+
     &.logout {
       color: #c45555;
       &:hover {
@@ -471,24 +372,15 @@ $header-height: 75px;
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-// ─── RESPONSIVE: TABLET ─────────────────────────────────────────
-// At ≤1024px the sidebar slides out, so the hamburger appears.
+// ─── RESPONSIVE: PHONES AND TABLETS ─────────────────────────────
+// At ≤1024px the sidebar slides out, so signed-out visitors get the menu
+// button (signed-in people open it with their picture).
 @media (max-width: 1024px) {
   .header-hamburger {
     display: inline-flex;
   }
 }
 
-// ─── RESPONSIVE: COMPACT NAV ────────────────────────────────────
-@media (max-width: 1100px) {
-  .nav-item span { display: none; }
-  .nav-item {
-    padding: 8px 10px;
-    .nav-icon { width: 16px; height: 16px; }
-  }
-}
-
-// ─── RESPONSIVE: MOBILE ─────────────────────────────────────────
 @media (max-width: 768px) {
   .app-header {
     height: 72px;
@@ -513,111 +405,7 @@ $header-height: 75px;
     gap: 6px;
   }
 
-  .header-nav { gap: 0; }
-
-  .nav-item {
-    padding: 7px 8px;
-    span { display: none; }
-    .nav-icon { width: 15px; height: 15px; }
-  }
-
-  .header-divider {
-    margin: 0 6px;
-    height: 20px;
-  }
-
-  .user-avatar {
-    width: 30px;
-    height: 30px;
-    .avatar-initial { font-size: 11px; }
-  }
-
-  .mobile-search-trigger {
-    display: flex;
-    align-items: center;
-    background: none;
-    border: none;
-    color: var(--unis-primary-2);
-    cursor: pointer;
-    padding: 7px 8px;
-    border-radius: 8px;
-    transition: color 0.15s ease, background 0.15s ease;
-
-    svg {
-      width: 18px;
-      height: 18px;
-      stroke-width: 2.2;
-    }
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.08);
-      color: color-mix(in srgb, var(--unis-primary), white 34%);
-    }
-
-    &:focus-visible {
-      outline: 2px solid color-mix(in srgb, var(--unis-primary), white 24%);
-      outline-offset: 2px;
-    }
-  }
-
-  .mobile-search-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.85);
-    backdrop-filter: blur(8px);
-    z-index: 9999;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding-top: 15vh;
-  }
-
-  .mobile-search-container {
-    width: 92%;
-    max-width: 480px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-
-    .usb-container {
-      display: flex !important;
-      width: 100%;
-      max-width: none;
-    }
-  }
-
-  //my little replacement
-
-  .mobile-search-container {
-  .usb-container {
-    border-color: color-mix(in srgb, var(--unis-primary), white 18%);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--unis-primary), transparent 82%);
-
-    svg {
-      color: var(--unis-primary-2);
-    }
-  }
-}
-
-  .mobile-search-close {
-    background: none;
-    border: none;
-    color: #aaa;
-    font-size: 15px;
-    font-family: "Roboto", "Arial", sans-serif;
-    cursor: pointer;
-    padding: 8px 20px;
-    border-radius: 20px;
-    transition: color 0.15s, background 0.15s;
-
-    &:hover {
-      color: #fff;
-      background: rgba(255, 255, 255, 0.08);
-    }
-  }
-
-.header-signin-btn {
+  .header-signin-btn {
     padding: 7px 10px;
     font-size: 11.5px;
     gap: 0;
@@ -629,39 +417,26 @@ $header-height: 75px;
       display: none;
     }
   }
-
 }
 
-// ─── EXTRA SMALL SCREENS ────────────────────────────────────────
 @media (max-width: 420px) {
   .header-inner {
     padding: 0 8px;
     gap: 8px;
   }
 
-  .header-right {
-    gap: 2px;
-  }
-
-  .nav-item {
-    padding: 6px 6px;
-  }
-
-  .header-divider {
-    margin: 0 3px;
-  }
-
   .header-signin-btn {
     padding: 6px 8px;
   }
 }
+
 // ─── OVER ARTWORK (playlist and song pages, phones) ─────────────
 // Those pages run their artwork edge to edge under the header
 // (hooks/useArtHero sets the body classes). The header turns to glass
 // over the art, keeping the theme line and the logo, then fills with the
 // art's deep colour once the art has scrolled away.
 // The glass lives on ::after: a backdrop-filter on .app-header itself
-// would trap the fixed search overlay inside the header's box.
+// would trap any fixed child inside the header's box.
 @media (max-width: 767px) {
   body.unis-art-page .app-header {
     background: transparent;
@@ -690,82 +465,4 @@ $header-height: 75px;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-}
-
-// ─── PHONES AND TABLETS WITH THE BOTTOM BAR (Nov 2026) ──────────
-// Search, Vote and the other nav moved to the bottom bar and the menu
-// (components/BottomBar.jsx), so the header slims to: your picture (opens
-// the menu) · your themed logo · Messages with its badge. Signed-out
-// visitors keep the menu button and Sign in.
-.header-me,
-.header-msgs { display: none; }
-
-@media (max-width: 1024px) {
-  .mobile-search-trigger,
-  .header-nav,
-  .header-divider,
-  .header-user { display: none !important; }
-
-  .header-right { margin-left: auto; }
-
-  .header-me {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    flex: 0 0 36px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    overflow: hidden;
-    background: color-mix(in srgb, var(--unis-primary), #07090f 40%);
-    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25);
-    cursor: pointer;
-
-    img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  }
-
-  .header-me__initial {
-    color: #fff;
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  .header-msgs {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    color: rgba(255, 255, 255, 0.9);
-    cursor: pointer;
-
-    &:hover { background: rgba(255, 255, 255, 0.06); }
-  }
-
-  .header-msgs__badge {
-    position: absolute;
-    top: 6px;
-    right: 4px;
-    min-width: 17px;
-    height: 17px;
-    padding: 0 4px;
-    box-sizing: border-box;
-    border-radius: 9px;
-    background: var(--unis-primary);
-    color: #fff;
-    font-size: 10px;
-    font-weight: 800;
-    line-height: 17px;
-    text-align: center;
-    box-shadow: 0 0 0 2px #0b0d16;
-  }
-
-  [data-theme='yellow'] .header-msgs__badge { color: #111318; }
 }

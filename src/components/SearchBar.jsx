@@ -21,6 +21,9 @@ const SearchBar = ({
   onMobileSelect,
   autoFocusOnMount = false,
   openOnMount = false,
+  // ★ Dec 2026: the sidebar and the phone search overlay say "lyrics" so
+  //   people know they can find a song by a line.
+  placeholder = "Search artists, songs, jurisdictions...",
 }) => {
   const navigate = useNavigate();
   const inputRef = useRef(null);
@@ -257,7 +260,7 @@ const SearchBar = ({
           ref={inputRef}
           type="text"
           className="usb-field"
-          placeholder="Search artists, songs, jurisdictions..."
+          placeholder={placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setFocused(true)}
