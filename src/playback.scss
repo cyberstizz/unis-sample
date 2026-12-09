@@ -2514,6 +2514,8 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
 .jbi-card {
   @include mx-reset-btn;
+  position: relative;
+  isolation: isolate;      // the colour stays under the tile's content
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
   grid-template-rows: 1fr 1fr;
@@ -2521,14 +2523,25 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   height: 56px;
   overflow: hidden;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
+  background: #10131d;
   color: #fff;
   text-align: left;
   text-decoration: none;
   transition: background 0.15s ease;
   @include mx-focus;
 
-  &:hover { background: rgba(255, 255, 255, 0.13); }
+  // A shade over the colour so the words read; it lifts a little on hover.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(7, 9, 15, 0.18), rgba(7, 9, 15, 0.46));
+    transition: opacity 0.15s ease;
+  }
+
+  &:hover::after { opacity: 0.7; }
 
   strong {
     align-self: end;
@@ -2552,6 +2565,28 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     column-gap: 12px;
     height: 64px;
     strong { font-size: 14.5px; }
+  }
+}
+
+// ★ Dec 2026: each tile takes the colour of its own artwork, the way the
+// player and Home's race card do: a soft, blurred copy behind it. Kept small
+// and light, since there can be eight at once.
+.jbi-wash {
+  position: absolute;
+  inset: -60% -10%;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  filter: blur(18px) saturate(1.5);
+  opacity: 0.8;
+  pointer-events: none;
+
+  // Liked Songs: the theme colour of its heart.
+  &--liked {
+    inset: 0;
+    filter: none;
+    opacity: 0.6;
+    background: linear-gradient(90deg, var(--unis-primary), color-mix(in srgb, var(--unis-primary), #07090f 55%));
   }
 }
 

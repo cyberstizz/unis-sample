@@ -172,8 +172,8 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
   @media (max-width: $hm-phone) {
     flex-direction: column;
-    gap: 0;
-    margin-top: 6px;
+    gap: 8px;
+    margin-top: 8px;
   }
 }
 
@@ -183,21 +183,63 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   min-width: 0;
   border-radius: 14px;
   padding: 12px;
+  overflow: hidden;      // keeps the artwork colour inside the card
+  isolation: isolate;    // …and under the card's own content
   background: rgba(7, 9, 15, 0.35);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 
   &--ghost { min-height: 240px; background: rgba(255, 255, 255, 0.05); }
 
+  // Phones: each song is a rounded row with its own colour too.
   @media (max-width: $hm-phone) {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 8px 0;
-    background: none;
-    box-shadow: none;
-    border-radius: 0;
+    padding: 8px 10px 8px 4px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
 
-    &--ghost { min-height: 62px; margin: 4px 0; border-radius: 10px; background: rgba(255, 255, 255, 0.06); }
+    &--ghost { min-height: 70px; padding: 0; background: rgba(255, 255, 255, 0.06); }
+  }
+}
+
+// ★ Dec 2026: every card takes the colour of its own artwork, the way the
+// race card and the player do: a soft, blurred copy behind it, then a shade
+// that deepens toward the bottom (desktop) or the right (phones) so the
+// names stay easy to read.
+.hm-entry__wash {
+  position: absolute;
+  inset: -30%;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  filter: blur(30px) saturate(1.5);
+  opacity: 0.85;
+  pointer-events: none;
+
+  @media (max-width: $hm-phone) {
+    inset: -60% -20%;
+    filter: blur(22px) saturate(1.5);
+  }
+}
+
+.hm-entry.has-wash {
+  background: #10131d;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(7, 9, 15, 0.12) 0%, rgba(7, 9, 15, 0.28) 55%, rgba(7, 9, 15, 0.62) 100%);
+  }
+
+  @media (max-width: $hm-phone) {
+    &::after {
+      background: linear-gradient(90deg, rgba(7, 9, 15, 0.22), rgba(7, 9, 15, 0.5));
+    }
   }
 }
 
@@ -280,7 +322,8 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 .hm-entry__name { font-size: 16px; font-weight: 700; @media (max-width: $hm-phone) { font-size: 15.5px; } }
 .hm-entry__sub { margin-top: 2px; font-size: 13.5px; color: rgba(255, 255, 255, 0.66); @media (max-width: $hm-phone) { font-size: 13px; } }
 
-// Glass play button: over the artwork on desktop, at the end of the row on phones.
+// Play button in the theme colour (★ Dec 2026): over the artwork on desktop,
+// at the end of the row on phones.
 .hm-entry__play {
   position: absolute;
   right: 22px;
@@ -292,14 +335,21 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(7, 9, 15, 0.38);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+  background: var(--unis-primary);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
   color: #fff;
   cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
 
   svg { margin-left: 2px; }
+
+  &:hover { filter: brightness(1.1); transform: scale(1.04); }
+  &:active { transform: scale(0.94); }
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
 
   @media (max-width: $hm-phone) {
     position: static;
@@ -572,6 +622,8 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 }
 
 .hm-tile {
+  position: relative;
+  isolation: isolate;
   height: 64px;
   display: flex;
   align-items: center;
@@ -590,6 +642,23 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
   &:hover { background: rgba(255, 255, 255, 0.12); }
 
+  // ★ Dec 2026: the tile takes its cover's colour, shaded so the name reads.
+  &.has-wash {
+    background: #10131d;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgba(7, 9, 15, 0.18), rgba(7, 9, 15, 0.46));
+      transition: opacity 0.15s ease;
+    }
+
+    &:hover::after { opacity: 0.7; }
+  }
+
   @media (max-width: 1024px) {
     height: 56px;
     gap: 10px;
@@ -598,6 +667,18 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     // Phones and tablets show six.
     &:nth-child(n + 7) { display: none; }
   }
+}
+
+// A small, light blur: there can be eight of these at once.
+.hm-tile__wash {
+  position: absolute;
+  inset: -60% -10%;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  filter: blur(18px) saturate(1.5);
+  opacity: 0.8;
+  pointer-events: none;
 }
 
 .hm-tile__cover {
@@ -712,7 +793,8 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   @media (hover: none) { opacity: 1; transform: none; width: 44px; height: 44px; right: 6px; bottom: 6px; }
 }
 
-[data-theme='yellow'] .hm-card__play { color: #111318; }
+[data-theme='yellow'] .hm-card__play,
+[data-theme='yellow'] .hm-entry__play { color: #111318; }
 
 .hm-card__title,
 .hm-card__sub {

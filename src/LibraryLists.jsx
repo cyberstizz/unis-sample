@@ -336,18 +336,25 @@ export function JumpBackIn() {
         <Link to="/recent" className="jbi-all">See all <ChevronRight size={15} aria-hidden="true" /></Link>
       </div>
       <div className="jbi-row">
+        {/* ★ Dec 2026: each tile takes the colour of its own artwork (Liked
+            Songs takes the theme colour of its heart). */}
         <Link to="/liked" className="jbi-card jbi-card--liked">
+          <span className="jbi-wash jbi-wash--liked" aria-hidden="true" />
           <span className="jbi-art jbi-art--liked" aria-hidden="true"><Heart size={34} fill="currentColor" /></span>
           <strong>Liked Songs</strong>
           <span>Playlist</span>
         </Link>
-        {items.map((t) => (
-          <button key={t.id} type="button" className="jbi-card" onClick={() => requestPlay(t)}>
-            <span className="jbi-art"><img src={t.artworkUrl || '/assets/placeholder.jpg'} alt="" /></span>
-            <strong>{t.title}</strong>
-            <span>{t.artist}</span>
-          </button>
-        ))}
+        {items.map((t) => {
+          const art = t.artworkUrl || '/assets/placeholder.jpg';
+          return (
+            <button key={t.id} type="button" className="jbi-card" onClick={() => requestPlay(t)}>
+              <span className="jbi-wash" style={{ backgroundImage: `url("${art}")` }} aria-hidden="true" />
+              <span className="jbi-art"><img src={art} alt="" /></span>
+              <strong>{t.title}</strong>
+              <span>{t.artist}</span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );

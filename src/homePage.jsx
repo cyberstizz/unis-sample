@@ -28,6 +28,9 @@
 //     only) either yesterday's winner or the newest song in the area, picked
 //     at random on each visit. Fallbacks: the other of those two, this
 //     week's top artist, and last of all the "spot is open" card.
+//   • Each card (and each phone row) takes the colour of its own artwork,
+//     with the play buttons in the theme colour. No points: just the names.
+//   • "Jump back in" tiles take the colour of their playlist covers.
 
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -422,6 +425,13 @@ const HomePage = () => {
     }
   }
 
+  // Each race card (and each "Jump back in" tile) takes the colour of its own
+  // artwork: a soft, blurred copy behind it, the same as the race card itself
+  // and the player.
+  const washOf = (art, cls = 'hm-entry__wash') => (art
+    ? <span className={cls} style={{ backgroundImage: `url("${art}")` }} aria-hidden="true" />
+    : null);
+
   // ── Race card fillers: what goes in the open spots ──
   const need = short ? 3 - entries.length : 0;
   const fillersLoading = need > 0 && (
@@ -462,7 +472,8 @@ const HomePage = () => {
       const a = f.artist;
       const sub = [a.area, followersLine(a.followers)].filter(Boolean).join(' · ') || 'Artist';
       return (
-        <li key={f.key} className="hm-entry hm-entry--artist">
+        <li key={f.key} className={`hm-entry hm-entry--artist ${a.photo ? 'has-wash' : ''}`}>
+          {washOf(a.photo)}
           <span className="hm-entry__rank hm-entry__rank--glyph" aria-hidden="true"><PersonGlyph size={18} /></span>
           <button type="button" className="hm-entry__art hm-entry__art--artist" onClick={() => navigate(`/artist/${a.id}`)} aria-label={`${f.tag}: ${a.name}. Open their page`}>
             {a.photo ? <img src={a.photo} alt="" /> : <span className="hm-card__empty"><PersonGlyph /></span>}
@@ -479,7 +490,8 @@ const HomePage = () => {
     }
     const s = f.song;
     return (
-      <li key={f.key} className={`hm-entry hm-entry--extra hm-entry--${f.kind}`}>
+      <li key={f.key} className={`hm-entry hm-entry--extra hm-entry--${f.kind} ${s.artwork ? 'has-wash' : ''}`}>
+        {washOf(s.artwork)}
         <span className="hm-entry__rank hm-entry__rank--glyph" aria-hidden="true">{f.kind === 'winner' ? <TrophyGlyph /> : <SparkGlyph />}</span>
         <button type="button" className="hm-entry__art" onClick={() => openSong(s)} aria-label={`${f.tag}: ${s.title} by ${s.artist}. Open the song`}>
           {s.artwork ? <img src={s.artwork} alt="" data-morph={`song:${s.id}`} /> : <span className="hm-card__empty"><NoteGlyph /></span>}
@@ -534,7 +546,8 @@ const HomePage = () => {
           ) : entries.length > 0 ? (
             <ol className="hm-race__list">
               {entries.map((e, i) => (
-                <li key={e.id} className="hm-entry">
+                <li key={e.id} className={`hm-entry ${e.artwork ? 'has-wash' : ''}`}>
+                  {washOf(e.artwork)}
                   <span className={`hm-entry__rank ${i === 0 ? 'is-first' : ''}`}>{i + 1}</span>
                   <button type="button" className="hm-entry__art" onClick={() => navigate(`/song/${e.id}`)} aria-label={`Open ${e.name}`}>
                     {e.artwork ? <img src={e.artwork} alt="" data-morph={`song:${e.id}`} /> : <span className="hm-card__empty"><NoteGlyph /></span>}
@@ -542,7 +555,7 @@ const HomePage = () => {
                   </button>
                   <button type="button" className="hm-entry__text" onClick={() => navigate(`/song/${e.id}`)}>
                     <span className="hm-entry__name">{e.name}</span>
-                    <span className="hm-entry__sub">{e.artistName} · {e.points.toLocaleString('en-US')} pts</span>
+                    <span className="hm-entry__sub">{e.artistName}</span>
                   </button>
                   <button type="button" className="hm-entry__play" onClick={() => playRaceEntry(e)} aria-label={`Play ${e.name}`}>
                     <PlayIcon size={18} />
@@ -615,7 +628,8 @@ const HomePage = () => {
               {library.map((pl) => {
                 const cover = playlistCover(pl);
                 return (
-                  <button key={pl.id} type="button" className="hm-tile" onClick={() => navigate(`/playlist/${pl.id}`)}>
+                  <button key={pl.id} type="button" className={`hm-tile ${cover ? 'has-wash' : ''}`} onClick={() => navigate(`/playlist/${pl.id}`)}>
+                    {washOf(cover, 'hm-tile__wash')}
                     <span className="hm-tile__cover">{cover ? <img src={cover} alt="" loading="lazy" data-morph={`playlist:${pl.id}`} /> : <NoteGlyph />}</span>
                     <span className="hm-tile__name">{pl.name || 'Playlist'}</span>
                   </button>

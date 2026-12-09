@@ -4,7 +4,9 @@
 // three cards: with one or two songs in today's race, the open spots fill
 // with the artist behind the #1 song, then (one song only) yesterday's
 // winner or the newest song in the area, picked at random per visit, with
-// fallbacks down to the "spot is open" card. Also: the Apollo background.
+// fallbacks down to the "spot is open" card. Also: the Apollo background,
+// each card taking its own artwork's colour, no points, and the "Jump back
+// in" tiles taking their covers' colour.
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -30,15 +32,19 @@ vi.mock('./SongMenu', () => ({
   useSongMenuGestures: () => ({}),
   hasSongMenu: () => false,
 }));
-vi.mock('./context/AuthContext', () => ({ useAuth: () => ({ user: null, isGuest: true }) }));
+const mockAuth = { user: null, isGuest: true };
+vi.mock('./context/AuthContext', () => ({ useAuth: () => mockAuth }));
 vi.mock('./context/FeedbackContext', () => ({
   useFeedback: () => ({ info: vi.fn(), success: vi.fn(), error: vi.fn() }),
 }));
 const mockRequestPlay = vi.fn();
+const mockPlayer = { playlists: [], followedPlaylists: [] };
 vi.mock('./context/playercontext', async () => {
   const React = await import('react');
   return {
-    PlayerContext: React.createContext({ requestPlay: (...a) => mockRequestPlay(...a), playlists: [], followedPlaylists: [] }),
+    PlayerContext: React.createContext(new Proxy({}, {
+      get: (_, key) => (key === 'requestPlay' ? (...a) => mockRequestPlay(...a) : mockPlayer[key]),
+    })),
   };
 });
 vi.mock('./utils/releaseAlerts', () => ({
@@ -126,6 +132,52 @@ describe('HomePage race card', () => {
 
   afterEach(() => {
     random.mockRestore();
+    mockAuth.user = null;
+    mockAuth.isGuest = true;
+    mockPlayer.playlists = [];
+  });
+
+  it('gives every card its own artwork colour, and shows no points', async () => {
+    setup({ entries: [song(1), song(2), song(3)] });
+    const { container } = renderHome();
+    await screen.findByText('Song 3');
+    const washes = [...container.querySelectorAll('.hm-race .hm-entry__wash')].map((w) => w.style.backgroundImage);
+    expect(washes).toEqual(['url("/art1.jpg")', 'url("/art2.jpg")', 'url("/art3.jpg")']);
+    raceCards().forEach((li) => expect(li).toHaveClass('has-wash'));
+    expect(within(race()).queryByText(/pts/)).toBeNull();
+    expect(within(race()).getByText('Artist 2')).toBeInTheDocument();
+  });
+
+  it('colours the artist card with their photo and the extra card with its artwork', async () => {
+    setup({ entries: [song(1)] });
+    const { container } = renderHome();
+    await screen.findByRole('button', { name: /^Yesterday’s winner: Winner Song/ });
+    const washes = [...container.querySelectorAll('.hm-race .hm-entry__wash')].map((w) => w.style.backgroundImage);
+    expect(washes).toEqual(['url("/art1.jpg")', 'url("/a1.jpg")', 'url("/w1.jpg")']);
+  });
+
+  it('leaves a card without artwork uncoloured', async () => {
+    setup({ entries: [song(1), song(2, { artwork: null }), song(3)] });
+    renderHome();
+    await screen.findByText('Song 3');
+    expect(raceCards()[1]).not.toHaveClass('has-wash');
+    expect(raceCards()[1].querySelector('.hm-entry__wash')).toBeNull();
+  });
+
+  it('colours each "Jump back in" tile with its cover', async () => {
+    mockAuth.user = { userId: 'u1', username: 'charles', jurisdiction: { name: 'Harlem' } };
+    mockAuth.isGuest = false;
+    mockPlayer.playlists = [
+      { id: 'p1', name: 'Lenox nights', coverImageUrl: '/p1.jpg' },
+      { id: 'p2', name: 'Empty one' },
+    ];
+    setup({ entries: [song(1), song(2), song(3)] });
+    renderHome();
+    const tile = await screen.findByRole('button', { name: 'Lenox nights' });
+    expect(tile).toHaveClass('has-wash');
+    expect(tile.querySelector('.hm-tile__wash').style.backgroundImage).toBe('url("/p1.jpg")');
+    const bare = screen.getByRole('button', { name: 'Empty one' });
+    expect(bare).not.toHaveClass('has-wash');
   });
 
   it('puts the Apollo behind the card', async () => {
