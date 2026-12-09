@@ -808,6 +808,9 @@ $theme-glow: 0 0 8px color-mix(in srgb, var(--unis-primary), transparent 30%);
   height: 78px;
   border-radius: 0;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  // Square now, so nothing needs clipping, and the seek bar's knob can sit
+  // on the top edge whole.
+  overflow: visible;
 }
 
 .unp-dock__row {
@@ -887,17 +890,20 @@ $theme-glow: 0 0 8px color-mix(in srgb, var(--unis-primary), transparent 30%);
 
 .unp-volume { width: 76px; }
 
-// The strip on the dock's bottom edge is the seek bar: it thickens on hover
-// (or keyboard focus) and shows its handle.
+// The strip on the dock's top edge is the seek bar (★ Dec 2026: it was on
+// the bottom edge, which is now the bottom of the screen, so its knob showed
+// as a half moon). The line runs along the edge; on hover (or keyboard
+// focus) it thickens and its knob shows whole, above everything, ready to
+// drag. YouTube Music's player bar works the same way.
 .unp-dock__seek {
   --track: 3px;
   --thumb: 0;
   position: absolute;
   left: 10px;
   right: 10px;
-  bottom: -5px;
-  height: 14px;
-  z-index: 2;
+  top: -9px;
+  height: 18px;
+  z-index: 3;
 }
 .unp-dock:hover .unp-dock__seek,
 .unp-dock__seek:focus-visible {

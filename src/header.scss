@@ -303,16 +303,19 @@ $header-height: 75px;
 }
 
 // ─── ACCOUNT MENU (computers) ───────────────────────────────────
+// ★ Dec 2026: drawn straight into #root, over everything (the header sits
+// in the page column, which the sidebar covers). header.jsx places it under
+// your picture with top/left.
 .user-dropdown {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 0;
+  position: fixed;
+  top: 85px;
+  left: 24px;
   width: 200px;
   background: $bg-elevated;
   border: 1px solid $border-hover;
   border-radius: 10px;
   padding: 6px;
-  z-index: 1100;
+  z-index: 3000;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
   animation: dropdownIn 0.15s ease-out;
 
@@ -365,6 +368,13 @@ $header-height: 75px;
       }
     }
   }
+}
+
+// The global `#root > * { position: relative; z-index: 1 }` rule would
+// pull it back into the page; this ID rule outranks it.
+#root > .user-dropdown {
+  position: fixed;
+  z-index: 3000;
 }
 
 @keyframes dropdownIn {

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useContext, useCallback } from "react";
+import { createPortal } from "react-dom";
 import "./header.scss";
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
@@ -40,7 +41,10 @@ const Header = () => {
   //   tab (phones); Vote, Awards, Find, Earnings and Messages live in the
   //   sidebar.
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState(null);   // where the account menu opens
   const [desktop, setDesktop] = useState(isDesktopNow);
+  const dropRef = useRef(null);
+  const meBtnRef = useRef(null);
   const [shouldBreathe, setShouldBreathe] = useState(false);
   const menuRef = useRef(null);
   const logoImgRef = useRef(null);
@@ -233,20 +237,46 @@ const Header = () => {
     return () => m.removeEventListener?.('change', onChange);
   }, []);
 
-  const handleMe = () => {
-    if (desktop) { setUserMenuOpen((o) => !o); return; }
+  const handleMe = (e) => {
+    if (desktop) {
+      // ★ The menu is drawn in a layer over the whole app (the header sits
+      //   in the page column, which the sidebar covers), placed under the
+      //   picture.
+      const r = e.currentTarget.getBoundingClientRect();
+      setMenuPos({ top: Math.round(r.bottom + 10), left: Math.round(r.left) });
+      setUserMenuOpen((o) => !o);
+      return;
+    }
     window.dispatchEvent(new CustomEvent('unis:toggle-sidebar'));
   };
 
+  // Closes on a click outside the picture and the menu, on Escape (focus
+  // goes back to the picture), and when the window is resized.
   useEffect(() => {
     const handleOutside = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
-        setUserMenuOpen(false);
-      }
+      const inPicture = menuRef.current && menuRef.current.contains(e.target);
+      const inMenu = dropRef.current && dropRef.current.contains(e.target);
+      if (!inPicture && !inMenu) setUserMenuOpen(false);
     };
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
+
+  useEffect(() => {
+    if (!userMenuOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setUserMenuOpen(false);
+      meBtnRef.current?.focus();
+    };
+    const onResize = () => setUserMenuOpen(false);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [userMenuOpen]);
 
   const LOGO_MAP = {
     blue: logoblue,
@@ -365,6 +395,7 @@ const Header = () => {
           {!locked && user && (
             <div className="header-acct" ref={menuRef}>
               <button
+                ref={meBtnRef}
                 type="button"
                 className="header-me"
                 onClick={handleMe}
@@ -376,8 +407,12 @@ const Header = () => {
                   : <span className="header-me__initial">{getInitial()}</span>}
               </button>
 
-              {desktop && userMenuOpen && (
-                <div className="user-dropdown">
+              {desktop && userMenuOpen && createPortal(
+                <div
+                  ref={dropRef}
+                  className="user-dropdown"
+                  style={menuPos ? { top: menuPos.top, left: menuPos.left } : undefined}
+                >
                   <div className="dropdown-user-info">
                     <span className="dropdown-username">{user.username}</span>
                   </div>
@@ -395,7 +430,8 @@ const Header = () => {
                   <button type="button" className="dropdown-item logout" onClick={handleLogout}>
                     Log out
                   </button>
-                </div>
+                </div>,
+                document.getElementById('root') || document.body,
               )}
             </div>
           )}

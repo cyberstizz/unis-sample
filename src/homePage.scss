@@ -41,6 +41,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 }
 
 // ── Today's race ──
+// (The fillers for a short race, Dec 2026, are at the end of this section.)
 .hm-race {
   position: relative;
   overflow: hidden;
@@ -54,6 +55,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   column-gap: 26px;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   background: #121522;
+  isolation: isolate;   // the photo blends with this card only
 
   @media (max-width: $hm-phone) {
     padding: 16px 16px 14px;
@@ -74,14 +76,36 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   pointer-events: none;
 }
 
+// ★ Dec 2026: the Apollo on 125th Street, in black and white. 'luminosity'
+// keeps the card's colour (the #1 artwork wash, or navy) and takes only the
+// photo's light and dark, so the street shows through in the card's own
+// colour. Kept dim and a little soft so signs don't read as words.
+.hm-race__photo {
+  position: absolute;
+  inset: -8px;           // the blur's soft edge stays outside the card
+  pointer-events: none;
+  background-size: cover;
+  background-position: 42% 58%;
+  filter: grayscale(1) contrast(1.15) blur(2.5px);
+  mix-blend-mode: luminosity;
+  opacity: 0.5;
+
+  @media (max-width: $hm-phone) {
+    background-position: 42% 40%;
+    opacity: 0.42;
+  }
+}
+
 .hm-race__shade {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(7, 9, 15, 0.55), rgba(7, 9, 15, 0.7));
+  // Darker on the left, where the words sit; lighter behind the cards so
+  // the photo shows between them.
+  background: linear-gradient(90deg, rgba(7, 9, 15, 0.66) 0%, rgba(7, 9, 15, 0.5) 32%, rgba(7, 9, 15, 0.42) 100%);
 
   @media (max-width: $hm-phone) {
-    background: linear-gradient(180deg, rgba(7, 9, 15, 0.35), rgba(7, 9, 15, 0.72));
+    background: linear-gradient(180deg, rgba(7, 9, 15, 0.42), rgba(7, 9, 15, 0.78) 62%);
   }
 }
 
@@ -336,6 +360,87 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   font-size: 13.5px;
   line-height: 1.45;
   color: rgba(255, 255, 255, 0.72);
+}
+
+// ── Fillers for a short race (Dec 2026): the artist behind the #1, then
+// yesterday's winner or the newest song. Same size as the song cards. ──
+
+// A label on the picture, where song cards show their big rank.
+.hm-entry__tag {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  max-width: calc(100% - 20px);
+  box-sizing: border-box;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(7, 9, 15, 0.58);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  @media (max-width: $hm-phone) { display: none; }
+}
+
+// The artist's first line of bio, over the bottom of their photo.
+.hm-entry__bio {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 34px 12px 11px;
+  background: linear-gradient(180deg, transparent, rgba(7, 9, 15, 0.88) 58%);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+
+  @media (max-width: $hm-phone) { display: none; }
+}
+
+// Phones show the tag as a small line above the name instead.
+.hm-entry__label {
+  display: none;
+
+  @media (max-width: $hm-phone) {
+    display: block;
+    margin-bottom: 1px;
+    color: $hm-t2;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+// Phones: a small symbol where the rank number goes.
+.hm-entry__rank--glyph {
+  @media (max-width: $hm-phone) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: $hm-t2;
+  }
+}
+
+// Artists get a round photo on phones (the usual sign for "a person").
+.hm-entry__art--artist {
+  @media (max-width: $hm-phone) { border-radius: 50%; }
 }
 
 .hm-race__cta {

@@ -287,6 +287,34 @@ describe('Header', () => {
       expect(logout).toHaveBeenCalled();
     });
 
+    // Dec 2026: the header sits in the page column, which the sidebar
+    // covers, so the menu is drawn outside it, over everything.
+    it('opens outside the header, in the top layer, under your picture', async () => {
+      const { user } = renderHeader({ user: loggedInUser, isGuest: false });
+      await user.click(screen.getByRole('button', { name: 'Account menu' }));
+      const menu = screen.getByRole('button', { name: /log out/i }).closest('.user-dropdown');
+      expect(menu).not.toBeNull();
+      expect(menu.closest('.app-header')).toBeNull();
+      expect(menu.style.top).toMatch(/px$/);
+      expect(menu.style.left).toMatch(/px$/);
+    });
+
+    it('stays open while you use it', async () => {
+      const logout = vi.fn();
+      const { user } = renderHeader({ user: loggedInUser, isGuest: false, logout });
+      await user.click(screen.getByRole('button', { name: 'Account menu' }));
+      await user.click(screen.getByText('alice'));
+      expect(screen.getByRole('button', { name: /log out/i })).toBeInTheDocument();
+    });
+
+    it('closes on Escape and puts focus back on your picture', async () => {
+      const { user } = renderHeader({ user: loggedInUser, isGuest: false });
+      await user.click(screen.getByRole('button', { name: 'Account menu' }));
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByText(/log out/i)).toBeNull());
+      expect(screen.getByRole('button', { name: 'Account menu' })).toHaveFocus();
+    });
+
     it('closes when you click outside it', async () => {
       const { user } = renderHeader({ user: loggedInUser, isGuest: false });
       await user.click(screen.getByRole('button', { name: 'Account menu' }));
