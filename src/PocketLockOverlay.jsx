@@ -3,13 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Lock, Unlock, Music2 } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 
-import logoblue from './assets/unisLogoThree.svg';
-import logoorange from './assets/logo-orange.png';
-import logored from './assets/logo-red.png';
-import logogreen from './assets/logo-green.png';
-import logopurple from './assets/logo-purple.png';
-import logoyellow from './assets/logo-gold.png';
-import logodianna from './assets/logo-dianna.png';
+import { themeLogo } from './utils/themeLogo';
 import './pocketLockOverlay.scss';
 
 const UNLOCK_HOLD_MS = 1100;
@@ -30,17 +24,8 @@ const PocketLockOverlay = ({
 
   const { theme } = useAuth();
 
-  const LOGO_MAP = {
-    blue: logoblue,
-    orange: logoorange,
-    red: logored,
-    green: logogreen,
-    purple: logopurple,
-    yellow: logoyellow,
-    dianna: logodianna,
-  };
-
-  const activeLogo = LOGO_MAP[theme] || logoblue;
+  // ★ Dec 2026: the remastered logo, same footprint as the old picture.
+  const activeLogo = themeLogo(theme);
 
   const artwork = useMemo(() => {
     return (

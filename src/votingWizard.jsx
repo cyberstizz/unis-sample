@@ -21,6 +21,10 @@ import './votingWizard.scss';
 
 // Theme-aware logo — mirrors the Header component so the wizard logo
 // follows the user's active theme instead of always being blue.
+// ★ Dec 2026: the screens show the remastered logo (utils/themeLogo). The
+// downloadable vote card still draws the old picture files below until the
+// share images are redone, so these imports stay for now.
+import { themeLogo } from './utils/themeLogo';
 import logoblue from './assets/unisLogoThree.svg';
 import logoorange from './assets/logo-orange.png';
 import logored from './assets/logo-red.png';
@@ -338,7 +342,8 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
   const { setScoreTotal, displayedScore } = useReward();
   const { theme, user, isGuest, refreshUser } = useAuth();
   const navigate = useNavigate();
-  const activeLogo = LOGO_MAP[theme] || logoblue;
+  const activeLogo = themeLogo(theme);              // on screen (remastered)
+  const shareCardLogo = LOGO_MAP[theme] || logoblue; // vote card image (old art, for now)
 
   const [artistNameForward, setArtistNameForward] = useState('');
   const [artistNameBackward, setArtistNameBackward] = useState('');
@@ -1014,7 +1019,7 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
       closes: `Voting for this ${intervalNoun} closes ${resultsWhen}`,
       artworkUrl: artworkSrc,
       themeColor: readThemePrimary(),
-      logoSrc: activeLogo,
+      logoSrc: shareCardLogo,
     };
 
     // The link carries the voter's referral code, so anyone who joins from

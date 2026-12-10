@@ -40,14 +40,6 @@ vi.mock('./utils/buildUrl', () => ({
   buildUrl: (path) => (path ? `https://cdn.test${path}` : null),
 }));
 
-// Stub asset imports — Vitest needs these resolved
-vi.mock('./assets/unisLogoThree.svg', () => ({ default: '/logo-blue.svg' }));
-vi.mock('./assets/logo-orange.png',   () => ({ default: '/logo-orange.png' }));
-vi.mock('./assets/logo-red.png',      () => ({ default: '/logo-red.png' }));
-vi.mock('./assets/logo-green.png',    () => ({ default: '/logo-green.png' }));
-vi.mock('./assets/logo-purple.png',   () => ({ default: '/logo-purple.png' }));
-vi.mock('./assets/logo-gold.png',     () => ({ default: '/logo-gold.png' }));
-vi.mock('./assets/logo-dianna.png',   () => ({ default: '/logo-dianna.png' }));
 vi.mock('./header.scss', () => ({}));
 
 import Header from './header';
@@ -117,32 +109,42 @@ describe('Header', () => {
     // mark, so the header never shows the last user's theme after they log out.
     const signedIn = { user: loggedInUser, isGuest: false };
 
+    // ★ Dec 2026: the header draws the remastered wordmark (UnisWordmark)
+    // inline; the theme it's drawn in shows on data-theme-logo.
+    const logo = () => screen.getByRole('img', { name: 'UNIS' });
+    const drawnThemes = () => [...logo().querySelectorAll('.unis-wordmark')].map((el) => el.dataset.themeLogo);
+
     it('renders the blue logo by default', () => {
       renderHeader({ ...signedIn, theme: 'blue' });
-      expect(screen.getByAltText('UNIS').getAttribute('src')).toBe('/logo-blue.svg');
+      expect(logo().dataset.themeLogo).toBe('blue');
+      expect(drawnThemes()).toEqual(['blue', 'blue']);
     });
 
-    it.each([
-      ['orange', '/logo-orange.png'],
-      ['red',    '/logo-red.png'],
-      ['green',  '/logo-green.png'],
-      ['purple', '/logo-purple.png'],
-      ['yellow', '/logo-gold.png'],
-      ['dianna', '/logo-dianna.png'],
-    ])('renders the %s logo for a signed-in user (%s)', (theme, expectedSrc) => {
-      renderHeader({ ...signedIn, theme });
-      expect(screen.getByAltText('UNIS').getAttribute('src')).toBe(expectedSrc);
+    it.each(['orange', 'red', 'green', 'purple', 'yellow', 'dianna'])(
+      'renders the %s logo for a signed-in user', (theme) => {
+        renderHeader({ ...signedIn, theme });
+        expect(logo().dataset.themeLogo).toBe(theme);
+        expect(drawnThemes()).toEqual([theme, theme]);
+      });
+
+    it('draws the 20px cut for computers and the 15px cut for phones', () => {
+      renderHeader({ ...signedIn, theme: 'red' });
+      const cuts = [...logo().querySelectorAll('.unis-wordmark')].map((el) => el.dataset.cut);
+      expect(cuts).toEqual(['20', '15']);
+      expect(logo().querySelectorAll('svg')).toHaveLength(2);
     });
 
     it('falls back to the blue logo when theme is unknown', () => {
       renderHeader({ ...signedIn, theme: 'puce' });
-      expect(screen.getByAltText('UNIS').getAttribute('src')).toBe('/logo-blue.svg');
+      expect(logo().dataset.themeLogo).toBe('blue');
+      expect(drawnThemes()).toEqual(['blue', 'blue']);
     });
 
     it.each(['orange', 'red', 'dianna'])(
       'a guest sees the blue logo even when a %s theme is left over', (theme) => {
         renderHeader({ user: null, isGuest: true, theme });
-        expect(screen.getByAltText('UNIS').getAttribute('src')).toBe('/logo-blue.svg');
+        expect(logo().dataset.themeLogo).toBe('blue');
+        expect(drawnThemes()).toEqual(['blue', 'blue']);
       });
 
     it('navigates to / when the logo is clicked from a non-home page', async () => {
@@ -164,7 +166,7 @@ describe('Header', () => {
   describe('breathe animation', () => {
     it('applies logo-breathe on first render of the session', () => {
       renderHeader();
-      expect(screen.getByAltText('UNIS').className).toMatch(/logo-breathe/);
+      expect(screen.getByRole('img', { name: 'UNIS' }).className).toMatch(/logo-breathe/);
     });
 
     it('sets sessionStorage flag after first render', () => {
@@ -175,7 +177,7 @@ describe('Header', () => {
     it('does NOT apply logo-breathe if the flag is already set', () => {
       sessionStorage.setItem('unis-logo-breathed', 'true');
       renderHeader();
-      expect(screen.getByAltText('UNIS').className).not.toMatch(/logo-breathe/);
+      expect(screen.getByRole('img', { name: 'UNIS' }).className).not.toMatch(/logo-breathe/);
     });
 
     it('does not throw when sessionStorage is unavailable', () => {

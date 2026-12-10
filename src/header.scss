@@ -156,10 +156,12 @@ $header-height: 75px;
     transition-duration: 0.08s;
   }
 
+  // ★ Dec 2026: the remastered wordmark (components/UnisWordmark). Two
+  // pixel-tuned cuts, one shown: 20px letters on computers, 15px on phones.
+  // (The old art was a 92px square with the letters in its middle band.)
   .logo-img {
-    height: 92px;
-    width: auto;
     display: block;
+    line-height: 0;
     pointer-events: none;
     user-select: none;
     transform-origin: center center;
@@ -168,6 +170,8 @@ $header-height: 75px;
     &.logo-breathe {
       animation: logoStretch 1.5s linear 0.4s 1 both;
     }
+
+    .logo-img__narrow { display: none !important; }
   }
 }
 
@@ -402,8 +406,8 @@ $header-height: 75px;
   }
 
   .header-logo .logo-img {
-    height: 68px;
-    padding-top: 6px;
+    .logo-img__wide { display: none !important; }
+    .logo-img__narrow { display: inline-block !important; }
   }
 
   .header-hamburger {

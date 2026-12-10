@@ -19,18 +19,25 @@
 //             'section' (a shorter block; for one part of a page)
 //   className extra classes for the wrapper
 //
-// Styles: components/unisLoader.scss. The wordmark files are the launch
-// splash's (public/brand/splash/), so the logo always matches the theme.
+// Styles: components/unisLoader.scss. ★ Dec 2026: the wordmark is the
+// remastered one (utils/wordmarkArt), in the user's theme (blue for guests),
+// handed to the stylesheet as --ul-word / --ul-mask.
 // ─────────────────────────────────────────────────────────────
 import React from 'react';
+import { useWordmarkTheme } from './UnisWordmark';
+import { wordmarkUrl } from '../utils/wordmarkArt';
 import './unisLoader.scss';
 
 export default function UnisLoader({ label = 'Loading...', size = 'page', className = '' }) {
+  const theme = useWordmarkTheme();
+  const word = `url("${wordmarkUrl(theme, { frame: 'splash' })}")`;
+  const mask = `url("${wordmarkUrl('blue', { frame: 'splash' })}")`; // only its shape is used
   return (
     <div
       className={`unis-loader unis-loader--${size} ${className}`.trim()}
       role="status"
       aria-live="polite"
+      style={{ '--ul-word': word, '--ul-mask': mask }}
     >
       <div className="unis-loader__mark" aria-hidden="true">
         <span className="unis-loader__glow"><i /></span>

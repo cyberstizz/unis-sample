@@ -2,8 +2,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiCall } from '../components/axiosInstance';
-import unisLogo from '../assets/unisLogoThree.svg';
+import { themeLogo } from '../utils/themeLogo';
 import { isPrelaunch } from '../prelaunch/prelaunchConfig';
+
+// The remastered logo (blue), same footprint as the old file.
+const unisLogo = themeLogo('blue');
 
 const wrap = {
   position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',

@@ -13,13 +13,8 @@ import {
 } from './utils/logoGestures';
 import { onSplashGone } from './boot/bootSplash';
 import { MenuIcon, SignInIcon } from './icons/UnisIcons';
-import logoblue from './assets/unisLogoThree.svg';
-import logoorange from './assets/logo-orange.png';
-import logored from './assets/logo-red.png';
-import logogreen from './assets/logo-green.png';
-import logopurple from './assets/logo-purple.png';
-import logoyellow from './assets/logo-gold.png';
-import logodianna from './assets/logo-dianna.png';
+import UnisWordmark from './components/UnisWordmark';
+import { themeKey } from './utils/wordmarkArt';
 
 // Computers (the sidebar is always there): your picture opens the account
 // menu. Phones and tablets: it opens the sidebar drawer.
@@ -278,19 +273,10 @@ const Header = () => {
     };
   }, [userMenuOpen]);
 
-  const LOGO_MAP = {
-    blue: logoblue,
-    orange: logoorange,
-    red: logored,
-    green: logogreen,
-    purple: logopurple,
-    yellow: logoyellow,
-    dianna: logodianna,
-  };
-
-  // When the user is a guest, force the brand logo back to the default blue
-  // mark so the header never shows the last logged-in user's themed logo.
-  const activeLogo = isGuest ? logoblue : (LOGO_MAP[theme] || logoblue);
+  // The logo follows the signed-in user's theme; a guest always gets the
+  // blue one, so the header never shows the last user's themed logo.
+  // UnisWordmark applies the same rule; data-theme-logo records it.
+  const logoTheme = isGuest ? 'blue' : themeKey(theme);
 
 
   const FAVICON_MAP = {
@@ -447,15 +433,22 @@ const Header = () => {
             onPointerCancel={releaseLogo}
             aria-label="Go to Unis home"
           >
-            <img
+            {/* ★ Dec 2026: the remastered wordmark, drawn by the browser in the
+                user's theme. Two pixel-tuned cuts: 20px on computers, 15px on
+                phones (header.scss shows one). Gestures and the beat pops move
+                this wrapper. */}
+            <span
               ref={logoImgRef}
-              src={activeLogo}
-              alt="UNIS"
+              role="img"
+              aria-label="UNIS"
+              data-theme-logo={logoTheme}
               className={`logo-img ${shouldBreathe ? 'logo-breathe' : ''}`}
               style={shouldBreathe === 'landing' ? { animationDelay: '0s' } : undefined}
-              draggable="false"
               onAnimationEnd={() => setShouldBreathe(false)}
-            />
+            >
+              <UnisWordmark height={20} className="logo-img__wide" decorative />
+              <UnisWordmark height={15} className="logo-img__narrow" decorative />
+            </span>
           </button>
         </div>
 

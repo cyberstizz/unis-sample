@@ -1,33 +1,28 @@
 // src/utils/themeLogo.js
-// The Unis logo in the user's theme colour, for pages that draw their own
-// header instead of using the app's (sponsor, waitlist, team, sign-in).
-// The app header, voting wizard and Pocket Lock keep their own copies of
-// this map; new code should use this one.
+// The Unis logo in the user's theme colour, as an image URL, for the places
+// that show it with an <img>: pages that draw their own header (sponsor,
+// waitlist, team, sign-in, poster), the Now Playing brand, Pocket Lock, the
+// voting wizard, sign-up and Coming Soon.
+//
+// ★ Dec 2026: these are now the remastered wordmark (utils/wordmarkArt.js),
+// drawn by the browser instead of shrunk from a 1280px picture, in the same
+// footprint as the old files (a square with the letters in its middle band),
+// so every <img> sized for the old art shows the new logo in the same place.
+// For a new spot, prefer <UnisWordmark height={…} /> (components/), which
+// also has the pixel-tuned small cuts.
 //
 //   themeLogo('green')  → the green logo's URL (blue for anything unknown)
 //   useThemeLogo()      → the logo for the signed-in user's theme (blue for
 //                         guests, and outside the auth provider, e.g. tests)
 import { useAuth } from '../context/AuthContext';
-import logoBlue from '../assets/unisLogoThree.svg';
-import logoOrange from '../assets/logo-orange.png';
-import logoRed from '../assets/logo-red.png';
-import logoGreen from '../assets/logo-green.png';
-import logoPurple from '../assets/logo-purple.png';
-import logoYellow from '../assets/logo-gold.png';
-import logoDianna from '../assets/logo-dianna.png';
+import { squareLogoUrl, WORDMARK_THEMES } from './wordmarkArt';
 
-export const THEME_LOGOS = {
-  blue: logoBlue,
-  orange: logoOrange,
-  red: logoRed,
-  green: logoGreen,
-  purple: logoPurple,
-  yellow: logoYellow,
-  dianna: logoDianna,
-};
+export const THEME_LOGOS = Object.fromEntries(
+  Object.keys(WORDMARK_THEMES).map((t) => [t, squareLogoUrl(t)]),
+);
 
 export function themeLogo(theme) {
-  return THEME_LOGOS[theme] || logoBlue;
+  return THEME_LOGOS[theme] || THEME_LOGOS.blue;
 }
 
 const useSignedInTheme = () => {

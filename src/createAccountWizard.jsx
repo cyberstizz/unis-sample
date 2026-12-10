@@ -19,19 +19,9 @@ import {
   describeDiscovery, useTaxonomy,
 } from './utils/taxonomy';
 import './createAccountWizard.scss';
-import logoBlue from './assets/unisLogoThree.svg';
-import logoOrange from './assets/logo-orange.png';
-import logoRed from './assets/logo-red.png';
-import logoGreen from './assets/logo-green.png';
-import logoPurple from './assets/logo-purple.png';
-import logoYellow from './assets/logo-gold.png';
-import logoDianna from './assets/logo-dianna.png';
-
-// The themed logo, same set as the header, so it repaints with the color picker.
-const THEME_LOGOS = {
-  blue: logoBlue, orange: logoOrange, red: logoRed, green: logoGreen,
-  purple: logoPurple, yellow: logoYellow, dianna: logoDianna,
-};
+// The themed logo (the remastered one, utils/themeLogo), so it repaints with
+// the color picker.
+import { themeLogo } from './utils/themeLogo';
 
 
 // ============================================
@@ -1007,7 +997,7 @@ const handleSubmit = async () => {
   // ============================================
 
   const theme = formData.themePreference || 'blue';
-  const logo = THEME_LOGOS[theme] || logoBlue;
+  const logo = themeLogo(theme);
   const done = success || partialSuccess;
   const isArtist = formData.role === 'artist';
   const age = ageFrom(formData.dateOfBirth);

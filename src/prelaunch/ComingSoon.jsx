@@ -23,14 +23,9 @@ import { useAuth } from '../context/AuthContext';
 import CreateAccountWizard from '../createAccountWizard';
 import LaunchCountdown from './LaunchCountdown';
 import { getLaunchLabel } from './prelaunchConfig';
-// Same logo files the app header uses, picked the same way (see header.jsx).
-import logoblue from '../assets/unisLogoThree.svg';
-import logoorange from '../assets/logo-orange.png';
-import logored from '../assets/logo-red.png';
-import logogreen from '../assets/logo-green.png';
-import logopurple from '../assets/logo-purple.png';
-import logoyellow from '../assets/logo-gold.png';
-import logodianna from '../assets/logo-dianna.png';
+// The remastered logo (utils/themeLogo), picked the same way as the header:
+// guests always see blue.
+import { themeLogo } from '../utils/themeLogo';
 
 const SOCIAL_LINKS = [
   { label: 'Instagram', href: 'https://www.instagram.com/joinunis' },
@@ -39,16 +34,6 @@ const SOCIAL_LINKS = [
   { label: 'YouTube', href: 'https://www.youtube.com/@joinunis' },
 ];
 import './ComingSoon.scss';
-
-const LOGO_MAP = {
-  blue: logoblue,
-  orange: logoorange,
-  red: logored,
-  green: logogreen,
-  purple: logopurple,
-  yellow: logoyellow,
-  dianna: logodianna,
-};
 
 const BAR_COUNT = 96;
 
@@ -115,7 +100,7 @@ export default function ComingSoon({ autoSignup = false, initialReferralCode = '
 
   const handle = user?.username || user?.displayName || null;
   // Guests always get the default blue mark, exactly as the header does.
-  const activeLogo = isGuest ? logoblue : (LOGO_MAP[theme] || logoblue);
+  const activeLogo = themeLogo(isGuest ? 'blue' : theme);
 
   return (
     <div className="cs-page">

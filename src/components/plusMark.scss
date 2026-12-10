@@ -1,6 +1,6 @@
 // PlusMark — the Unis Plus lockup (see PlusMark.jsx).
-// --pm-h is the cap height in px; everything below is proportional to it, using
-// the same measurements as the wordmark (205-unit cap height).
+// --pm-h is the letter height in px; everything below is proportional to it.
+// Below 28px, PlusMark.jsx rounds the gap and the "+" to whole pixels.
 
 .plus-mark {
   display: inline-flex;
@@ -13,9 +13,7 @@
 }
 
 .plus-mark__word {
-  flex: none;
-  background-repeat: no-repeat;
-  // width/height/background-size/position are set inline from the crop table.
+  flex: none; // the remastered <UnisWordmark />; it sizes itself
 }
 
 .plus-mark__plus {

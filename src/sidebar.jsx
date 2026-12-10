@@ -48,6 +48,7 @@ import { useTeam } from './context/TeamContext';
 import { ALERTS_CHANGED } from './utils/releaseAlerts';
 import SearchBar from './components/SearchBar';
 import { Heart as HeartIcon, History as HistoryIcon, BarChart3 as StatsIcon } from 'lucide-react';
+import { wordmarkUrl } from './utils/wordmarkArt';
 
 const DESKTOP_MIN = 1025;          // matches sidebar.scss and player.scss
 const PANEL_W = 268;               // the content column and the dock start here
@@ -498,7 +499,9 @@ const Sidebar = () => {
   };
 
   const safeTheme = signedIn && THEMES.includes(theme) ? theme : 'blue';
-  const wordmark = `/brand/splash/wordmark-${safeTheme}.${safeTheme === 'blue' ? 'svg' : 'png'}`;
+  // ★ Dec 2026: the remastered logo (utils/wordmarkArt), same box as the old
+  // splash file; no edge line at this size.
+  const wordmark = wordmarkUrl(safeTheme, { frame: 'splash', edge: false });
   const avatarUrl = buildUrl(user?.photoUrl);
   const initial = (user?.username || 'U').charAt(0).toUpperCase();
   const currentPlaylistId = path.startsWith('/playlist/') ? path.split('/')[2] : null;

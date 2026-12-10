@@ -40,6 +40,7 @@ vi.mock('../createAccountWizard', () => ({
 }));
 
 import ComingSoon, { buildSkyline } from './ComingSoon';
+import { themeLogo } from '../utils/themeLogo';
 
 function renderPage(props = {}) {
   const user = userEvent.setup();
@@ -210,11 +211,13 @@ describe('ComingSoon — no way into the app', () => {
 });
 
 // ===========================================================================
+// ★ Dec 2026: the logo is the remastered wordmark (utils/themeLogo), a data:
+// URL, so compare against the URL for each theme.
 describe('ComingSoon — logo', () => {
   it('a visitor always gets the blue logo, even if a theme was left behind', () => {
     authState.theme = 'orange';
     renderPage();
-    expect(screen.getByAltText('UNIS').getAttribute('src')).toMatch(/unisLogoThree/);
+    expect(screen.getByAltText('UNIS').getAttribute('src')).toBe(themeLogo('blue'));
   });
 
   it('a signed-in user gets their theme\'s logo', () => {
@@ -222,7 +225,7 @@ describe('ComingSoon — logo', () => {
     authState.isGuest = false;
     authState.theme = 'orange';
     renderPage();
-    expect(screen.getByAltText('UNIS').getAttribute('src')).toMatch(/logo-orange/);
+    expect(screen.getByAltText('UNIS').getAttribute('src')).toBe(themeLogo('orange'));
   });
 
   it('an unknown theme falls back to blue', () => {
@@ -230,7 +233,7 @@ describe('ComingSoon — logo', () => {
     authState.isGuest = false;
     authState.theme = 'puce';
     renderPage();
-    expect(screen.getByAltText('UNIS').getAttribute('src')).toMatch(/unisLogoThree/);
+    expect(screen.getByAltText('UNIS').getAttribute('src')).toBe(themeLogo('blue'));
   });
 });
 

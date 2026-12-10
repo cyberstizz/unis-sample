@@ -27,6 +27,7 @@ import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { TOUR_STEPS, renderTitle } from './tourSteps';
 import './unisTour.scss';
+import { wordmarkUrl } from '../utils/wordmarkArt';
 
 const PAD = 8;            // breathing room around the highlighted element
 const GAP = 16;           // between the window and the card
@@ -330,7 +331,9 @@ export default function UnisTour({ isGuest = false, onClose, onAction, steps = T
   }), []);
 
   const safeTheme = !isGuest && THEMES.includes(theme) ? theme : 'blue';
-  const wordmark = `/brand/splash/wordmark-${safeTheme}.${safeTheme === 'blue' ? 'svg' : 'png'}`;
+  // ★ Dec 2026: the remastered logo (utils/wordmarkArt), same box as the old
+  // splash file. The glint is cut to the same letters (--ut-word-mask).
+  const wordmark = wordmarkUrl(safeTheme, { frame: 'splash' });
 
   const Glyph = step.glyph;
   const Art = step.art;
@@ -344,7 +347,7 @@ export default function UnisTour({ isGuest = false, onClose, onAction, steps = T
         {Art ? (
           <div className="ut-art ut-art--hero" aria-hidden="true"><Art /></div>
         ) : (
-          <div className="ut-hero" aria-hidden="true">
+          <div className="ut-hero" aria-hidden="true" style={{ '--ut-word-mask': `url("${wordmark}")` }}>
             <span className="ut-hero__aura" />
             <img className="ut-hero__word" src={wordmark} alt="" draggable="false" />
           </div>

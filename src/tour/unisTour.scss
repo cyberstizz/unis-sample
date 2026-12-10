@@ -537,8 +537,8 @@
     width: 196px;
     aspect-ratio: 931.2 / 207.2;
     translate: -50% -50%;
-    -webkit-mask: url(/brand/splash/wordmark-blue.svg) center / 100% 100% no-repeat;
-            mask: url(/brand/splash/wordmark-blue.svg) center / 100% 100% no-repeat;
+    -webkit-mask: var(--ut-word-mask, url(/brand/splash/wordmark-blue.svg)) center / 100% 100% no-repeat;
+            mask: var(--ut-word-mask, url(/brand/splash/wordmark-blue.svg)) center / 100% 100% no-repeat;
     background: linear-gradient(100deg, transparent 41%, rgba(255, 255, 255, 0.85) 50%, transparent 59%) 100% 0 / 300% 100% no-repeat;
     mix-blend-mode: screen;
     animation: ut-glint 4s cubic-bezier(0.45, 0, 0.2, 1) 0.9s infinite;

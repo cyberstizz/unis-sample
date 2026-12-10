@@ -7,10 +7,11 @@
 //   <PlusMark height={14} />            ad-card / inline size
 //   <PlusMark height={28} theme="blue" /> force a theme (emails, previews)
 //
-// `height` is the cap height of the letters in px; the lockup is about
-// 5.3× that wide. The wordmark is the same per-theme asset the header shows,
-// cropped to the letters, so the two always match. The "+" is inline SVG that
-// reads --unis-primary, so it re-colours with the theme on its own.
+// `height` is the letter height in px; the lockup is about 5.3× that wide.
+// ★ Dec 2026: the wordmark is the remastered <UnisWordmark /> (pixel-tuned at
+// 15 and 20px, the full drawing from 28px up), the same piece the header
+// draws, so the two always match. The "+" is inline SVG that reads
+// --unis-primary, so it re-colours with the theme on its own.
 //
 // A static blue version lives at /public/brand/unis-plus.svg (and .png) for
 // emails, social posts and anything outside the app.
@@ -18,29 +19,8 @@
 
 import React, { useId } from 'react';
 import { useAuth } from '../context/AuthContext';
-import logoblue from '../assets/unisLogoThree.svg';
-import logoorange from '../assets/logo-orange.png';
-import logored from '../assets/logo-red.png';
-import logogreen from '../assets/logo-green.png';
-import logopurple from '../assets/logo-purple.png';
-import logoyellow from '../assets/logo-gold.png';
-import logodianna from '../assets/logo-dianna.png';
+import UnisWordmark from './UnisWordmark';
 import './plusMark.scss';
-
-// Where the letters sit inside each source image, as fractions of the image
-// side (all sources are square). Measured once; used to crop to the letters.
-const SVG_CROP = { x: 47 / 1024, y: 370.5 / 1024, w: 930 / 1024, h: 205 / 1024 };
-const PNG_CROP = { x: 59 / 1280, y: 463 / 1280, w: 1164 / 1280, h: 257 / 1280 };
-
-const WORDMARKS = {
-  blue: { src: logoblue, crop: SVG_CROP },
-  orange: { src: logoorange, crop: PNG_CROP },
-  red: { src: logored, crop: PNG_CROP },
-  green: { src: logogreen, crop: PNG_CROP },
-  purple: { src: logopurple, crop: PNG_CROP },
-  yellow: { src: logoyellow, crop: PNG_CROP },
-  dianna: { src: logodianna, crop: PNG_CROP },
-};
 
 // The "+" glyph: 112 units square, 32-unit arms, 7-unit corners (the letters'
 // stroke is ~45 units on a 205-unit cap, so this sits a step lighter).
@@ -55,26 +35,18 @@ const PLUS_PATH = `${rrect((S - T) / 2, 0, T, S, R)} ${rrect(0, (S - T) / 2, S, 
 const PlusMark = ({ height = 28, theme: forcedTheme, className = '', title = 'Unis Plus' }) => {
   const { theme, isGuest } = useAuth();
   const key = forcedTheme || (isGuest ? 'blue' : theme);
-  const mark = WORDMARKS[key] || WORDMARKS.blue;
-  const { crop } = mark;
   const uid = useId().replace(/:/g, '');
-
-  // Crop the square source down to the letters: scale it so the letter band is
-  // `height` tall, then shift it so the band's top-left lands at 0,0.
-  const scale = height / crop.h; // rendered side of the full source image
-  const wordStyle = {
-    width: `${crop.w * scale}px`,
-    height: `${height}px`,
-    backgroundImage: `url(${mark.src})`,
-    backgroundSize: `${scale}px ${scale}px`,
-    backgroundPosition: `${-crop.x * scale}px ${-crop.y * scale}px`,
-  };
+  // The "+" on whole pixels at the small sizes, so it stays as sharp as the
+  // letters beside it.
+  const small = height < 28;
+  const plusSize = small ? Math.round(height * 0.6) : height * 0.546;
 
   return (
     <span className={`plus-mark ${className}`.trim()} role="img" aria-label={title}
-      style={{ '--pm-h': `${height}px` }}>
-      <span className="plus-mark__word" style={wordStyle} aria-hidden="true" />
-      <svg className="plus-mark__plus" viewBox={`0 0 ${S} ${S}`} aria-hidden="true" focusable="false">
+      style={{ '--pm-h': `${height}px`, ...(small && { gap: `${Math.round(height * 0.195)}px` }) }}>
+      <UnisWordmark height={height} theme={key} className="plus-mark__word" decorative />
+      <svg className="plus-mark__plus" viewBox={`0 0 ${S} ${S}`} aria-hidden="true" focusable="false"
+        style={{ width: `${plusSize}px`, height: `${plusSize}px`, ...(small && { marginTop: '-1px' }) }}>
         <defs>
           <linearGradient id={`${uid}-chrome`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#eceef0" />

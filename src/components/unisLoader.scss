@@ -17,7 +17,8 @@
 // ─────────────────────────────────────────────────────────────
 
 .unis-loader {
-  // The logo for this theme (same files as the launch splash).
+  // The logo for this theme. ★ Dec 2026: UnisLoader.jsx sets both to the
+  // remastered wordmark; these are only the fallback.
   --ul-word: url(/brand/splash/wordmark-blue.svg);
   --ul-mask: url(/brand/splash/wordmark-blue.svg);
 
@@ -63,12 +64,6 @@
   }
 }
 
-[data-theme='orange'] .unis-loader { --ul-word: url(/brand/splash/wordmark-orange.png); }
-[data-theme='red']    .unis-loader { --ul-word: url(/brand/splash/wordmark-red.png); }
-[data-theme='green']  .unis-loader { --ul-word: url(/brand/splash/wordmark-green.png); }
-[data-theme='purple'] .unis-loader { --ul-word: url(/brand/splash/wordmark-purple.png); }
-[data-theme='yellow'] .unis-loader { --ul-word: url(/brand/splash/wordmark-yellow.png); }
-[data-theme='dianna'] .unis-loader { --ul-word: url(/brand/splash/wordmark-dianna.png); }
 
 .unis-loader__mark {
   position: relative;
