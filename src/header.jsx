@@ -389,9 +389,12 @@ const Header = () => {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </button>
             </div>
-            <div className="header-search">
-              <SearchBar placeholder="Search songs, artists, places, lyrics" />
-            </div>
+            {/* Discover has its own search for its place: one search box per page. */}
+            {location.pathname !== '/discover' && (
+              <div className="header-search">
+                <SearchBar placeholder="Search songs, artists, places, lyrics" />
+              </div>
+            )}
           </div>
         )}
 
