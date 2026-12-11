@@ -165,7 +165,8 @@ describe('Concern B — Nominee fairness and rotation', () => {
     const { default: VoteAwards } = await import('../../voteawards');
     renderWithProviders(<VoteAwards />, { as: 'guest' });
 
-    expect(await screen.findByRole('heading', { level: 3, name: 'Artist B' })).toBeInTheDocument();
+    // Dec 2026 Vote tab: the leader gets the big card.
+    expect(await screen.findByText('Artist B', { selector: '.va-leader__name' })).toBeInTheDocument();
     expect(calledGet).toBe(true);
   }, 5000);
 
@@ -185,26 +186,26 @@ describe('Concern B — Nominee fairness and rotation', () => {
     const { default: VoteAwards } = await import('../../voteawards');
     renderWithProviders(<VoteAwards />, { as: 'listener' });
 
-    await waitFor(
-      () => expect(document.querySelector('.va-no-nominees'))
-        .toHaveTextContent('No Rap artists in Harlem yet.'),
-      { timeout: 3000 }
-    );
+    expect(await screen.findByRole('heading', { name: 'No rap artists in Harlem yet' }, { timeout: 3000 }))
+      .toBeInTheDocument();
   });
 
-  it('countdown display is present with valid HH:MM:SS format', async () => {
-    // The countdown uses EST timezone (America/New_York) by design.
-    // Rather than time-travel (which causes timer leaks), we just verify
-    // that the countdown renders AT ALL in a valid format.
+  it('the countdown follows the race’s own close time', async () => {
+    // Dec 2026 Vote tab: the time left comes from closesAt on the board (the
+    // race's own clock), shown as hours and minutes.
+    const closesAt = new Date(Date.now() + (3 * 60 + 15) * 60000 + 30000).toISOString();
+    server.use(
+      http.get(`${API}/v1/awards/standings`, () =>
+        HttpResponse.json({
+          type: 'artist', state: 'LIVE', interval: 'Daily', total: 1, closesAt,
+          entries: [{ rank: 1, targetId: 'u-B', targetType: 'artist', name: 'Artist B', totalPoints: 10 }],
+        }))
+    );
     const { default: VoteAwards } = await import('../../voteawards');
     renderWithProviders(<VoteAwards />, { as: 'listener' });
 
-    await waitFor(() => expect(screen.getByText(/Poll ends in/i)).toBeInTheDocument());
-
-    const timeEl = document.querySelector('.va-countdown-time');
-    expect(timeEl).not.toBeNull();
-    // Format: HH:MM:SS
-    expect(timeEl.textContent).toMatch(/^\d{2}:\d{2}:\d{2}$/);
+    expect(await screen.findByText('Closes in')).toBeInTheDocument();
+    expect(document.querySelector('.va-race__time').textContent).toMatch(/^\d+h \d+m$/);
   });
 });
 

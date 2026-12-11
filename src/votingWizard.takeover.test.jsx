@@ -1,14 +1,12 @@
 // src/votingWizard.takeover.test.jsx
 //
-// Exercises the NEW full-bleed success takeover end-to-end. The main suite's
-// step-2→3 navigation is flaky under jsdom because framer-motion's
-// AnimatePresence mode="wait" never resolves its exit animation. Here we mock
-// framer-motion to render synchronously, so we can drive a real vote to
-// success and assert the takeover — including the EXACT before→after score.
+// "Your vote is in" (Dec 2026 redesign): a real vote driven to success, then
+// the full-screen done view — nominee, race, places, the EXACT score after
+// the vote, Share and Done. framer-motion renders synchronously here.
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from './test/mocks/server';
@@ -17,10 +15,6 @@ import { renderWithProviders } from './test/utils';
 
 const API = 'http://localhost:8080/api';
 
-// Confetti is a no-op in jsdom.
-vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
-
-// Render motion.* and AnimatePresence synchronously (strip animation props).
 vi.mock('framer-motion', () => {
   const MOTION_PROPS = new Set([
     'initial', 'animate', 'exit', 'variants', 'transition', 'custom',
@@ -33,59 +27,53 @@ vi.mock('framer-motion', () => {
     return out;
   };
   const make = (tag) =>
-    React.forwardRef((props, ref) =>
-      React.createElement(tag, { ref, ...clean(props) }, props.children)
-    );
+    React.forwardRef((props, ref) => React.createElement(tag, { ref, ...clean(props) }, props.children));
   const cache = {};
-  const motion = new Proxy({}, {
-    get: (_t, tag) => (cache[tag] || (cache[tag] = make(tag))),
-  });
+  const motion = new Proxy({}, { get: (_t, tag) => (cache[tag] || (cache[tag] = make(tag))) });
   return {
     motion,
     AnimatePresence: ({ children }) => React.createElement(React.Fragment, null, children),
   };
 });
 
-// Import AFTER the mocks are registered.
 const VotingWizard = (await import('./votingWizard')).default;
 
-const makeNominee = (overrides = {}) => ({
+const HARLEM = '1cf6ceb1-aae6-4113-98c0-d9fe8ad8b5e3';
+const UPTOWN = '52740de0-e4e9-4c9e-b68e-1e170f6788c4';
+
+const makeNominee = () => ({
   id: 'nominee-001',
   name: 'Tony Fadd',
   type: 'artist',
   genreKey: 'rap',
-  jurisdiction: {
-    jurisdictionId: '1cf6ceb1-aae6-4113-98c0-d9fe8ad8b5e3',
-    name: 'Harlem',
-  },
-  ...overrides,
+  jurisdiction: { jurisdictionId: UPTOWN, name: 'Uptown Harlem' },
 });
 
-describe('VotingWizard — success takeover', () => {
+describe('Vote sheet — your vote is in', () => {
   beforeEach(() => {
     callTracker.reset();
     server.use(
-      // Breadcrumb hierarchy so jurisdiction resolves.
       http.get(`${API}/v1/jurisdictions/:id/breadcrumb`, () =>
         HttpResponse.json([
-          { jurisdictionId: '1cf6ceb1-aae6-4113-98c0-d9fe8ad8b5e3', name: 'Harlem', votingEnabled: true },
+          { jurisdictionId: HARLEM, name: 'Harlem' },
+          { jurisdictionId: UPTOWN, name: 'Uptown Harlem' },
         ])
       ),
-      // A phone-verified listener with a real score so the takeover can show
-      // an exact before→after (7,325 → 7,327) and pass the submit gate.
+      http.get(`${API}/v1/vote/eligible-jurisdictions`, () =>
+        HttpResponse.json([
+          { jurisdictionId: UPTOWN, name: 'Uptown Harlem' },
+          { jurisdictionId: HARLEM, name: 'Harlem' },
+        ])
+      ),
+      // A phone-verified listener with a real score: 7,325 → 7,327.
       http.get(`${API}/v1/users/profile/:userId`, () =>
-        HttpResponse.json({
-          ...fixtures.users.listener,
-          phoneVerified: true,
-          score: 7325,
-        })
+        HttpResponse.json({ ...fixtures.users.listener, phoneVerified: true, score: 7325 })
       ),
       http.post(`${API}/v1/vote/submit`, () => HttpResponse.json({ success: true })),
     );
   });
 
-  it('renders the full-bleed takeover with exact score on a successful vote', async () => {
-    const user = userEvent.setup();
+  const voteAndWait = async (props = {}) => {
     renderWithProviders(
       <VotingWizard
         show={true}
@@ -93,41 +81,41 @@ describe('VotingWizard — success takeover', () => {
         onVoteSuccess={() => {}}
         nominee={makeNominee()}
         userId="user-listener-001"
-        filters={{ selectedType: 'artist', selectedInterval: 'weekly' }}
+        filters={{ selectedType: 'artist', selectedInterval: 'weekly', fromBallot: true }}
+        {...props}
       />,
       { as: 'listener' }
     );
+    const hold = await screen.findByRole('button', { name: /hold to vote for tony fadd/i });
+    await waitFor(() => expect(hold).toBeEnabled());
+    fireEvent.click(hold);
+    fireEvent.click(screen.getByRole('button', { name: /tap again to vote for tony fadd/i }));
+    return screen.findByRole('heading', { name: /your vote is in for/i });
+  };
 
-    await screen.findByText(/Tony Fadd/);
-    // Next stays disabled until the voter + eligible race have loaded.
-    const next = screen.getByRole('button', { name: /next/i });
-    await waitFor(() => expect(next).toBeEnabled());
-    await user.click(next);
-    await screen.findByText(/Final Confirmation/i);
-    await user.click(screen.getByRole('button', { name: /next/i }));
-    await screen.findByText(/Type the name/i);
+  it('names the nominee and the race, most local place first', async () => {
+    const head = await voteAndWait();
+    expect(head).toHaveTextContent('Your vote is in for Tony Fadd');
+    expect(screen.getByText('Artist of the Week · Uptown Harlem')).toBeInTheDocument();
+  });
 
-    const inputs = screen.getAllByRole('textbox');
-    await user.type(inputs[0], 'Tony Fadd');
-    await user.type(inputs[1], 'ddaF ynoT');
-    await user.click(screen.getByRole('button', { name: /cast vote/i }));
+  it('lists every place it counted and the exact score after (+2)', async () => {
+    await voteAndWait();
+    const line = document.querySelector('.vw-done__line');
+    expect(line).toHaveTextContent('Counted in Uptown Harlem and Harlem.');
+    expect(line).toHaveTextContent('You’re at 7,327 points (+2).');
+  });
 
-    // Takeover appears.
-    await waitFor(() =>
-      expect(screen.getByText(/vote counted/i)).toBeInTheDocument()
-    );
-    const cel = document.querySelector('.vw-cel');
+  it('Done hands back to the page', async () => {
+    const onVoteSuccess = vi.fn();
+    const user = userEvent.setup();
+    await voteAndWait({ onVoteSuccess });
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onVoteSuccess).toHaveBeenCalledWith('nominee-001');
+  });
 
-    // Headline names the nominee; the race line names the category.
-    expect(cel.querySelector('.vw-cel__head')).toHaveTextContent('You backed Tony Fadd');
-    expect(cel.querySelector('.vw-cel__race')).toHaveTextContent(/Artist of the week/i);
-    // The SAME value the backend awards (+2). It used to say +25 while the
-    // server gave +2.
-    const points = cel.querySelector('.vw-cel__points');
-    expect(points).toHaveTextContent('+2 points for you');
-    // EXACT score after the vote — not "7.3K".
-    expect(points).toHaveTextContent('score 7,327');
-    // Single dismiss pill.
-    expect(screen.getByRole('button', { name: /done/i })).toBeInTheDocument();
+  it('offers Share my vote', async () => {
+    await voteAndWait();
+    expect(screen.getByRole('button', { name: 'Share my vote' })).toBeInTheDocument();
   });
 });

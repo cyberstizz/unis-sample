@@ -1,36 +1,66 @@
 // src/votingWizard.test.jsx
 //
-// Tests for VotingWizard — the 3-step vote confirmation flow.
+// Tests for the vote sheet (Dec 2026 redesign: one sheet, hold to vote).
+//
+// framer-motion is rendered synchronously here, so the sheet's enter and
+// exit animations never hold a test up. The hold itself has its own suite
+// (components/HoldToVote.test.jsx); here the vote is cast the way a screen
+// reader does it: activate once to arm, again to confirm.
 //
 // Covers:
-//   - Step navigation (1 → 2 → 3)
-//   - Name-forward / name-backward validation (case, smart quotes, emoji)
-//   - Error code handling (409 duplicate, 403 ineligible, 500 server error)
-//   - Jurisdiction resolution: object, string, missing (fetched from nominee)
-//   - Dropdown = nominee's chain ∩ voter's eligible jurisdictions
-//   - Upfront blockers: guest, phone not verified, no overlap
-//   - Points shown match the backend (VOTE_POINTS)
+//   - The sheet: nominee, race, where the vote counts (nominee's chain ∩
+//     voter's eligible places, most local first), what each side gets
+//   - Which race: fixed from the Vote tab, a period row everywhere else
+//   - Problem sheets before anything is sent: signed out, phone not
+//     verified, outside every race the voter is part of (refused), a race
+//     that couldn't load (retry)
+//   - The request: every id resolved, one submit only
+//   - Server answers: 409 already voted, 403 refused, 500, no connection
+//   - "Your vote is in": nominee, race, places, exact score, Done
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from './test/mocks/server';
 import { callTracker, fixtures } from './test/mocks/handlers';
 import { renderWithProviders } from './test/utils';
 import { VOTE_POINTS } from './data/helpContent';
-import VotingWizard from './votingWizard';
+
+// Render motion.* and AnimatePresence synchronously (strip animation props).
+vi.mock('framer-motion', () => {
+  const MOTION_PROPS = new Set([
+    'initial', 'animate', 'exit', 'variants', 'transition', 'custom',
+    'whileHover', 'whileTap', 'whileFocus', 'whileInView', 'layout',
+    'layoutId', 'drag', 'mode', 'onAnimationComplete',
+  ]);
+  const clean = (props) => {
+    const out = {};
+    for (const k in props) if (!MOTION_PROPS.has(k)) out[k] = props[k];
+    return out;
+  };
+  const make = (tag) =>
+    React.forwardRef((props, ref) => React.createElement(tag, { ref, ...clean(props) }, props.children));
+  const cache = {};
+  const motion = new Proxy({}, { get: (_t, tag) => (cache[tag] || (cache[tag] = make(tag))) });
+  return {
+    motion,
+    AnimatePresence: ({ children }) => React.createElement(React.Fragment, null, children),
+  };
+});
+
+const VotingWizard = (await import('./votingWizard')).default;
 
 const API = 'http://localhost:8080/api';
-
-// Stub canvas-confetti so it doesn't blow up in jsdom
-vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
 
 const UNIS = '00000000-0000-0000-0000-000000000001';
 const HARLEM = '1cf6ceb1-aae6-4113-98c0-d9fe8ad8b5e3';
 const UPTOWN = '52740de0-e4e9-4c9e-b68e-1e170f6788c4';
 const DOWNTOWN = '4b09eaa2-03bc-4778-b7c2-db8b42c9e732';
+const RAP = '00000000-0000-0000-0000-000000000101';
+const DAILY = '00000000-0000-0000-0000-000000000201';
+const WEEKLY = '00000000-0000-0000-0000-000000000202';
 
 const LISTENER_ID = fixtures.users.listener.userId;
 
@@ -38,7 +68,7 @@ const NOMINEE_PROFILE = {
   userId: 'nominee-001',
   username: 'Tony Fadd',
   jurisdiction: { jurisdictionId: HARLEM, name: 'Harlem' },
-  genre: { genreId: '00000000-0000-0000-0000-000000000101', name: 'Rap' },
+  genre: { genreId: RAP, name: 'Rap' },
   photoUrl: 'https://cdn.test/tony.jpg',
 };
 
@@ -51,22 +81,16 @@ const makeNominee = (overrides = {}) => ({
   ...overrides,
 });
 
-// Profile handler serving both the signed-in voter and the nominee.
-const profileHandler = ({ voter = {}, nominee = NOMINEE_PROFILE, nomineeId = 'nominee-001' } = {}) =>
+const profileHandler = ({ voter = {} } = {}) =>
   http.get(`${API}/v1/users/profile/:userId`, ({ params }) => {
     if (params.userId === LISTENER_ID) {
-      return HttpResponse.json({
-        ...fixtures.users.listener,
-        phoneVerified: true,
-        score: 7325,
-        ...voter,
-      });
+      return HttpResponse.json({ ...fixtures.users.listener, phoneVerified: true, score: 7325, ...voter });
     }
-    if (params.userId === nomineeId) return HttpResponse.json(nominee);
+    if (params.userId === 'nominee-001') return HttpResponse.json(NOMINEE_PROFILE);
     return new HttpResponse(null, { status: 404 });
   });
 
-const renderWizard = (props = {}, as = 'listener') =>
+const renderSheet = (props = {}, as = 'listener') =>
   renderWithProviders(
     <VotingWizard
       show={true}
@@ -74,35 +98,23 @@ const renderWizard = (props = {}, as = 'listener') =>
       onVoteSuccess={() => {}}
       nominee={makeNominee()}
       userId={LISTENER_ID}
-      filters={{}}
+      filters={{ fromBallot: true }}
       {...props}
     />,
     { as }
   );
 
-// Next is disabled until auth + the eligible race have loaded.
-const clickNext = async (user) => {
-  const next = screen.getByRole('button', { name: /next/i });
-  await waitFor(() => expect(next).toBeEnabled());
-  await user.click(next);
+const holdButton = () => screen.getByRole('button', { name: /hold to vote for|tap again to vote for/i });
+
+// Arm, then confirm (the screen-reader path: activations with no press).
+const castVote = async () => {
+  const btn = holdButton();
+  await waitFor(() => expect(btn).toBeEnabled());
+  fireEvent.click(btn);
+  fireEvent.click(holdButton());
 };
 
-const goToStep3 = async () => {
-  const user = userEvent.setup();
-  await screen.findByText(/Tony Fadd/);
-  await clickNext(user);
-  await screen.findByText(/Final Confirmation/i);
-  await clickNext(user);
-  await screen.findByText(/Type the name/i);
-  return user;
-};
-
-const typeNames = async (user, forward, backward) => {
-  await user.type(screen.getByLabelText(/forward/i), forward);
-  await user.type(screen.getByLabelText(/backward/i), backward);
-};
-
-describe('VotingWizard', () => {
+describe('Vote sheet', () => {
   beforeEach(() => {
     callTracker.reset();
     server.use(
@@ -114,7 +126,6 @@ describe('VotingWizard', () => {
           { jurisdictionId: HARLEM, name: 'Harlem' },
         ])
       ),
-      // Where THIS voter can vote (voting-enabled ancestors of their home).
       http.get(`${API}/v1/vote/eligible-jurisdictions`, () =>
         HttpResponse.json([
           { jurisdictionId: UPTOWN, name: 'Uptown Harlem' },
@@ -126,324 +137,213 @@ describe('VotingWizard', () => {
   });
 
   // ========================================================================
-  // Rendering
-  // ========================================================================
-  describe('rendering', () => {
-    it('returns null when show is false', () => {
-      const { container } = renderWithProviders(
-        <VotingWizard show={false} onClose={() => {}} nominee={makeNominee()} userId="u1" />
-      );
-      expect(container.firstChild).toBeNull();
+  describe('the sheet', () => {
+    it('renders nothing when closed', () => {
+      renderSheet({ show: false });
+      expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it('renders nominee name in step 1', async () => {
-      renderWizard();
-      expect(await screen.findByText(/Tony Fadd/)).toBeInTheDocument();
-      expect(screen.getByText(/Confirm Your Vote For/i)).toBeInTheDocument();
+    it('names the nominee and the race', async () => {
+      renderSheet();
+      const dialog = await screen.findByRole('dialog', { name: 'Vote for Tony Fadd' });
+      expect(within(dialog).getByRole('heading', { name: 'Tony Fadd' })).toBeInTheDocument();
+      expect(within(dialog).getByText('Artist of the Day · Rap')).toBeInTheDocument();
     });
 
-    it('offers every defined interval, including Midterm', async () => {
-      renderWizard({ filters: { selectedInterval: 'midterm' } });
-      const select = await screen.findByLabelText(/interval/i);
-      const labels = within(select).getAllByRole('option').map((o) => o.textContent);
-      expect(labels).toEqual(['Day', 'Week', 'Month', 'Quarter', 'Midterm', 'Year']);
-      expect(select).toHaveValue('midterm');
+    it('shows the rank line when the Vote tab passes one', async () => {
+      renderSheet({ nominee: makeNominee({ rank: 1, points: 900, jurisdiction: 'Uptown Harlem' }) });
+      expect(await screen.findByText('#1 in Uptown Harlem · 900 pts')).toBeInTheDocument();
     });
-  });
 
-  // ========================================================================
-  // Jurisdiction resolution — 3 code paths
-  // ========================================================================
-  describe('jurisdiction resolution', () => {
-    it('resolves from a full jurisdiction object (Path 1)', async () => {
-      let breadcrumbCalledWith = null;
+    it('lists every place the vote counts, most local first', async () => {
+      renderSheet();
+      await screen.findByText('Your vote counts in');
+      await waitFor(() => {
+        const chips = [...document.querySelectorAll('.vw-chain .vw-chip:not(.vw-chip--loading)')].map((c) => c.textContent);
+        expect(chips).toEqual(['Harlem', 'Unis']);
+      });
+    });
+
+    it('leaves out places the voter can’t vote in and places with voting off', async () => {
       server.use(
-        http.get(`${API}/v1/jurisdictions/:id/breadcrumb`, ({ params }) => {
-          breadcrumbCalledWith = params.id;
-          return HttpResponse.json([{ jurisdictionId: HARLEM, name: 'Harlem' }]);
-        })
-      );
-
-      renderWizard();
-      await waitFor(() => expect(breadcrumbCalledWith).toBe(HARLEM));
-    });
-
-    it('resolves from a string jurisdiction name (Path 2)', async () => {
-      let breadcrumbCalledWith = null;
-      server.use(
-        http.get(`${API}/v1/jurisdictions/:id/breadcrumb`, ({ params }) => {
-          breadcrumbCalledWith = params.id;
-          return HttpResponse.json([]);
-        })
-      );
-
-      renderWizard({ nominee: makeNominee({ jurisdiction: 'harlem' }) });
-      await waitFor(() => expect(breadcrumbCalledWith).toBe(HARLEM));
-    });
-
-    it('fetches the nominee profile when jurisdiction is missing (Path 3)', async () => {
-      let breadcrumbCalledWith = null;
-      server.use(
-        // Own id: profile responses are cached app-wide between tests.
-        profileHandler({
-          nomineeId: 'nominee-003',
-          nominee: { ...NOMINEE_PROFILE, userId: 'nominee-003', jurisdiction: { jurisdictionId: DOWNTOWN, name: 'Downtown Harlem' } },
-        }),
-        http.get(`${API}/v1/jurisdictions/:id/breadcrumb`, ({ params }) => {
-          breadcrumbCalledWith = params.id;
-          return HttpResponse.json([]);
-        })
-      );
-
-      renderWizard({ nominee: makeNominee({ id: 'nominee-003', jurisdiction: null }) });
-      await waitFor(() => expect(breadcrumbCalledWith).toBe(DOWNTOWN), { timeout: 3000 });
-    });
-
-    it('shows every race the vote counts in: the ones nominee and voter share (no picker)', async () => {
-      server.use(
-        // Nominee is from Downtown Harlem; voter lives in Uptown Harlem.
         http.get(`${API}/v1/jurisdictions/:id/breadcrumb`, () =>
           HttpResponse.json([
             { jurisdictionId: UNIS, name: 'Unis' },
-            { jurisdictionId: 'manhattan-id', name: 'Manhattan' }, // voting off
+            { jurisdictionId: 'manhattan-id', name: 'Manhattan', votingEnabled: false },
             { jurisdictionId: HARLEM, name: 'Harlem' },
             { jurisdictionId: DOWNTOWN, name: 'Downtown Harlem' },
           ])
         )
       );
-
-      renderWizard({
-        nominee: makeNominee({ jurisdiction: { jurisdictionId: DOWNTOWN, name: 'Downtown Harlem' } }),
+      renderSheet({ nominee: makeNominee({ jurisdiction: { jurisdictionId: DOWNTOWN, name: 'Downtown Harlem' } }) });
+      await waitFor(() => {
+        const chips = [...document.querySelectorAll('.vw-chain .vw-chip:not(.vw-chip--loading)')].map((c) => c.textContent);
+        expect(chips).toEqual(['Harlem', 'Unis']);
       });
-
-      // Most local first; Downtown (voter not eligible) and Manhattan (voting
-      // off) are gone. One vote counts in both.
-      const countsIn = await screen.findByRole('note', { name: /counts in/i });
-      await waitFor(() => expect(countsIn).toHaveTextContent('Harlem · Unis'));
-      expect(screen.queryByLabelText(/jurisdiction/i)).not.toBeInTheDocument();
     });
 
-    it('blocks with a clear notice when there is no overlap', async () => {
+    it('says what each side gets: the period’s weight and the voter’s points', async () => {
+      renderSheet();
+      expect(await screen.findByText('+10 award pts')).toBeInTheDocument();
+      expect(screen.getByText(`+${VOTE_POINTS} points`)).toBeInTheDocument();
+      expect(screen.getByText(/This is your one artist vote for today/)).toBeInTheDocument();
+    });
+
+    it('the hold button waits until the race has loaded', async () => {
+      renderSheet();
+      const btn = await screen.findByRole('button', { name: /hold to vote for tony fadd/i });
+      await waitFor(() => expect(btn).toBeEnabled());
+    });
+  });
+
+  // ========================================================================
+  describe('which race', () => {
+    it('from the Vote tab the race is fixed: no period row', async () => {
+      renderSheet();
+      await screen.findByRole('dialog');
+      expect(screen.queryByRole('group', { name: 'Which race' })).toBeNull();
+    });
+
+    it('from anywhere else the voter picks the period, and it is what gets sent', async () => {
+      const user = userEvent.setup();
+      server.use(http.post(`${API}/v1/vote/submit`, async ({ request }) => {
+        callTracker.store('vote', await request.json());
+        return HttpResponse.json({ success: true });
+      }));
+      renderSheet({ filters: { selectedInterval: 'daily' } });
+      const row = await screen.findByRole('group', { name: 'Which race' });
+      await user.click(within(row).getByRole('button', { name: 'This week' }));
+      expect(screen.getByText('Artist of the Week · Rap')).toBeInTheDocument();
+      await castVote();
+      await waitFor(() => expect(callTracker.retrieve('vote')).toBeTruthy());
+      expect(callTracker.retrieve('vote').intervalId).toBe(WEEKLY);
+    });
+  });
+
+  // ========================================================================
+  describe('problems shown before anything is sent', () => {
+    it('signed out: asks to create an account or sign in', async () => {
+      renderSheet({}, 'guest');
+      expect(await screen.findByRole('heading', { name: 'Sign in to vote for Tony Fadd' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Create an account' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'I have an account' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /hold to vote/i })).toBeNull();
+    });
+
+    it('phone not verified: asks to verify first', async () => {
+      server.use(profileHandler({ voter: { phoneVerified: false } }));
+      renderSheet();
+      expect(await screen.findByRole('heading', { name: 'Verify your phone to vote' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Verify my phone' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /hold to vote/i })).toBeNull();
+    });
+
+    it('outside every race the voter is part of: refused', async () => {
       server.use(
         http.get(`${API}/v1/jurisdictions/:id/breadcrumb`, () =>
           HttpResponse.json([{ jurisdictionId: DOWNTOWN, name: 'Downtown Harlem' }])
+        ),
+        http.get(`${API}/v1/vote/eligible-jurisdictions`, () =>
+          HttpResponse.json([{ jurisdictionId: 'compton-id', name: 'Compton' }])
         )
       );
-
-      renderWizard({
-        nominee: makeNominee({ jurisdiction: { jurisdictionId: DOWNTOWN, name: 'Downtown Harlem' } }),
-      });
-
-      expect(await screen.findByText(/Outside your voting area/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /next/i })).toBeDisabled();
-    });
-  });
-
-  // ========================================================================
-  // Upfront blockers — shown on step 1, before any typing
-  // ========================================================================
-  describe('upfront blockers', () => {
-    it('asks guests to sign in instead of letting them through', async () => {
-      renderWizard({}, 'guest');
-      expect(await screen.findByText(/Sign in to vote/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /next/i })).toBeDisabled();
-    });
-
-    it('asks unverified users to verify their phone on step 1', async () => {
-      server.use(profileHandler({ voter: { phoneVerified: false } }));
-      renderWizard();
-      expect(await screen.findByText(/Verify your phone to vote/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /next/i })).toBeDisabled();
-    });
-  });
-
-  // ========================================================================
-  // Step navigation
-  // ========================================================================
-  describe('step navigation', () => {
-    it('Next button advances step 1 → step 2', async () => {
-      renderWizard();
+      const onClose = vi.fn();
       const user = userEvent.setup();
-      await screen.findByText(/Tony Fadd/);
-      await clickNext(user);
-      expect(await screen.findByText(/Final Confirmation/i)).toBeInTheDocument();
+      renderSheet({ onClose, nominee: makeNominee({ jurisdiction: { jurisdictionId: DOWNTOWN, name: 'Downtown Harlem' } }) });
+      expect(await screen.findByRole('heading', { name: 'You can’t vote in this race' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /hold to vote/i })).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Pick someone nearby' }));
+      expect(onClose).toHaveBeenCalled();
     });
 
-    it('Back button returns from step 2 to step 1', async () => {
-      renderWizard();
+    it('a race that couldn’t load offers a retry', async () => {
+      let fail = true;
+      server.use(http.get(`${API}/v1/jurisdictions/:id/breadcrumb`, () => (fail
+        ? new HttpResponse(null, { status: 500 })
+        : HttpResponse.json([{ jurisdictionId: HARLEM, name: 'Harlem' }]))));
       const user = userEvent.setup();
-      await screen.findByText(/Tony Fadd/);
-      await clickNext(user);
-      await screen.findByText(/Final Confirmation/i);
-
-      await user.click(screen.getByRole('button', { name: /back/i }));
-      expect(await screen.findByText(/Confirm Your Vote For/i)).toBeInTheDocument();
-    });
-
-    it('advances step 2 → step 3 (security check)', async () => {
-      renderWizard();
-      await goToStep3();
-      expect(screen.getByRole('button', { name: /cast vote/i })).toBeInTheDocument();
+      renderSheet();
+      expect(await screen.findByRole('heading', { name: 'Couldn’t load this race' })).toBeInTheDocument();
+      fail = false;
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(await screen.findByRole('button', { name: /hold to vote for tony fadd/i })).toBeInTheDocument();
     });
   });
 
   // ========================================================================
-  // Security check: name forward + backward validation
-  // ========================================================================
-  describe('name-reversal security check', () => {
-    it('keeps Cast Vote disabled when name forward is wrong', async () => {
-      renderWizard();
-      const user = await goToStep3();
-      await typeNames(user, 'Wrong Name', 'ddaF ynoT');
-
-      expect(screen.getByRole('button', { name: /cast vote/i })).toBeDisabled();
-      expect(callTracker.get('vote-submit')).toBe(0);
-    });
-
-    it('keeps Cast Vote disabled when name backward is wrong', async () => {
-      renderWizard();
-      const user = await goToStep3();
-      await typeNames(user, 'Tony Fadd', 'Wrong Reversed');
-
-      expect(screen.getByRole('button', { name: /cast vote/i })).toBeDisabled();
-      expect(callTracker.get('vote-submit')).toBe(0);
-    });
-
-    it('accepts case-insensitive matches and stray spaces', async () => {
-      renderWizard();
-      const user = await goToStep3();
-      await typeNames(user, '  tony fadd ', 'DDAF YNOT');
-      await user.click(screen.getByRole('button', { name: /cast vote/i }));
-
+  describe('the request', () => {
+    it('sends every id, resolved: most local shared place, genre, period', async () => {
+      server.use(http.post(`${API}/v1/vote/submit`, async ({ request }) => {
+        callTracker.track('vote-submit');
+        callTracker.store('vote', await request.json());
+        return HttpResponse.json({ success: true });
+      }));
+      renderSheet();
+      await castVote();
       await waitFor(() => expect(callTracker.get('vote-submit')).toBe(1));
-    });
-
-    it("accepts iPhone smart quotes for a name like Don't Stop", async () => {
-      renderWizard({ nominee: makeNominee({ name: "Don't Stop" }) });
-      const user = userEvent.setup();
-      await screen.findByText(/Don't Stop/);
-      await clickNext(user);
-      await screen.findByText(/Final Confirmation/i);
-      await clickNext(user);
-      await screen.findByText(/Type the name/i);
-
-      await typeNames(user, 'Don’t Stop', 'potS t’noD');
-      expect(screen.getByRole('button', { name: /cast vote/i })).toBeEnabled();
-    });
-
-    it('reverses emoji names per character, not per code unit', async () => {
-      renderWizard({ nominee: makeNominee({ name: 'Lil 🔥' }) });
-      const user = userEvent.setup();
-      await screen.findByText('Lil 🔥');
-      await clickNext(user);
-      await screen.findByText(/Final Confirmation/i);
-      await clickNext(user);
-      await screen.findByText(/Type the name/i);
-
-      expect(screen.getByText('🔥 liL')).toBeInTheDocument();
-    });
-  });
-
-  // ========================================================================
-  // Submit results
-  // ========================================================================
-  describe('submit handling', () => {
-    const submitValidVote = async (user) => {
-      await typeNames(user, 'Tony Fadd', 'ddaF ynoT');
-      await user.click(screen.getByRole('button', { name: /cast vote/i }));
-    };
-
-    it('shows the full-bleed success takeover with the real point value', async () => {
-      server.use(
-        http.post(`${API}/v1/vote/submit`, () => HttpResponse.json({ success: true }))
-      );
-
-      renderWizard();
-      const user = await goToStep3();
-      await submitValidVote(user);
-
-      expect(await screen.findByText(/vote counted/i)).toBeInTheDocument();
-      expect(screen.getByText(/You backed/i)).toBeInTheDocument();
-      // Same number the backend awards and the help center quotes.
-      expect(screen.getAllByText(new RegExp(`\\+${VOTE_POINTS}`)).length).toBeGreaterThan(0);
-      expect(screen.getByRole('button', { name: /done/i })).toBeInTheDocument();
-    });
-
-    it('shows "Already Voted" on 409 duplicate', async () => {
-      server.use(
-        http.post(`${API}/v1/vote/submit`, () =>
-          HttpResponse.json({ message: 'Duplicate vote' }, { status: 409 })
-        )
-      );
-
-      renderWizard();
-      const user = await goToStep3();
-      await submitValidVote(user);
-
-      expect(await screen.findByText(/Already Voted/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /change selection/i })).toBeInTheDocument();
-    });
-
-    it('shows ineligible error on 403', async () => {
-      server.use(
-        http.post(`${API}/v1/vote/submit`, () =>
-          HttpResponse.json({ message: 'Not eligible' }, { status: 403 })
-        )
-      );
-
-      renderWizard();
-      const user = await goToStep3();
-      await submitValidVote(user);
-
-      expect(await screen.findByText(/Vote Rejected/i)).toBeInTheDocument();
-    });
-
-    it('shows the server error (not "Connection Failed") on 500', async () => {
-      server.use(
-        http.post(`${API}/v1/vote/submit`, () =>
-          HttpResponse.json({ message: 'Server error' }, { status: 500 })
-        )
-      );
-
-      renderWizard();
-      const user = await goToStep3();
-      await submitValidVote(user);
-
-      expect(await screen.findByRole('heading', { name: /Server Error/i })).toBeInTheDocument();
-      expect(screen.queryByText(/Connection Failed/i)).toBeNull();
-    });
-  });
-
-  // ========================================================================
-  // Submission payload correctness
-  // ========================================================================
-  describe('submission payload', () => {
-    it('includes all required fields with correct UUIDs', async () => {
-      let capturedPayload = null;
-      server.use(
-        http.post(`${API}/v1/vote/submit`, async ({ request }) => {
-          capturedPayload = await request.json();
-          return HttpResponse.json({ success: true });
-        })
-      );
-
-      renderWizard();
-      const user = await goToStep3();
-      await typeNames(user, 'Tony Fadd', 'ddaF ynoT');
-      await user.click(screen.getByRole('button', { name: /cast vote/i }));
-
-      await waitFor(() => expect(capturedPayload).toBeTruthy());
-
-      expect(capturedPayload).toMatchObject({
+      expect(callTracker.retrieve('vote')).toEqual({
         userId: LISTENER_ID,
         targetType: 'artist',
         targetId: 'nominee-001',
-        genreId: '00000000-0000-0000-0000-000000000101', // rap
+        genreId: RAP,
         jurisdictionId: HARLEM,
-        intervalId: '00000000-0000-0000-0000-000000000201', // daily
+        intervalId: DAILY,
       });
-      // The server stamps the date in the platform timezone.
-      expect(capturedPayload.voteDate).toBeUndefined();
+    });
+
+    it('arming alone sends nothing', async () => {
+      server.use(http.post(`${API}/v1/vote/submit`, () => {
+        callTracker.track('vote-submit');
+        return HttpResponse.json({ success: true });
+      }));
+      renderSheet();
+      const btn = holdButton();
+      await waitFor(() => expect(btn).toBeEnabled());
+      fireEvent.click(btn);
+      expect(await screen.findByText('Tap again to confirm')).toBeInTheDocument();
+      expect(callTracker.get('vote-submit')).toBe(0);
+    });
+  });
+
+  // ========================================================================
+  describe('server answers', () => {
+    const answer = (status, body) => server.use(
+      http.post(`${API}/v1/vote/submit`, () => HttpResponse.json(body, { status }))
+    );
+
+    it('409: already voted, with the server’s words', async () => {
+      answer(409, { code: 'ALREADY_VOTED', message: 'You already cast your daily Rap artist vote today.' });
+      renderSheet();
+      await castVote();
+      expect(await screen.findByRole('heading', { name: 'You already voted in this race' })).toBeInTheDocument();
+      expect(screen.getByText(/already cast your daily Rap artist vote/)).toBeInTheDocument();
+    });
+
+    it('403: not accepted, with the reason', async () => {
+      answer(403, { code: 'NOT_ELIGIBLE', message: 'You can only vote where you live.' });
+      renderSheet();
+      await castVote();
+      expect(await screen.findByRole('heading', { name: 'This vote wasn’t accepted' })).toBeInTheDocument();
+      expect(screen.getByText('You can only vote where you live.')).toBeInTheDocument();
+    });
+
+    it('500: not sent, and a retry goes back to the sheet', async () => {
+      answer(500, { message: 'Database timeout' });
+      const user = userEvent.setup();
+      renderSheet();
+      await castVote();
+      expect(await screen.findByRole('heading', { name: 'Your vote wasn’t sent' })).toBeInTheDocument();
+      expect(screen.queryByText(/Couldn’t reach Unis/)).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(screen.getByRole('button', { name: /hold to vote for tony fadd/i })).toBeInTheDocument();
+    });
+
+    it('no connection: says so, and the vote was not counted', async () => {
+      server.use(http.post(`${API}/v1/vote/submit`, () => HttpResponse.error()));
+      renderSheet();
+      await castVote();
+      expect(await screen.findByRole('heading', { name: 'Couldn’t reach Unis' })).toBeInTheDocument();
+      expect(screen.getByText(/Your vote was not counted/)).toBeInTheDocument();
     });
   });
 });

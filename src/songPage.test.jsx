@@ -155,9 +155,8 @@ describe('SongPage', () => {
       expect(voteCard).toHaveTextContent(/moves it up the harlem rankings/i);
       await user.click(voteCard);
 
-      await waitFor(() =>
-        expect(screen.getByText(/Confirm Your Vote For/i)).toBeInTheDocument()
-      );
+      // The vote sheet (Dec 2026): one dialog, hold to vote.
+      expect(await screen.findByRole('dialog', { name: /vote for track one/i })).toBeInTheDocument();
     });
 
     it('the desktop Vote pill opens it too', async () => {
@@ -171,9 +170,8 @@ describe('SongPage', () => {
       expect(pill).not.toBeNull();
       await user.click(pill);
 
-      await waitFor(() =>
-        expect(screen.getByText(/Confirm Your Vote For/i)).toBeInTheDocument()
-      );
+      // The vote sheet (Dec 2026): one dialog, hold to vote.
+      expect(await screen.findByRole('dialog', { name: /vote for track one/i })).toBeInTheDocument();
     });
   });
 

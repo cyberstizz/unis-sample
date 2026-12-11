@@ -1,16 +1,16 @@
-// src/Header.test.jsx
+// src/header.test.jsx
 //
-// Unit tests for Header. Covers:
-// - Logo: theme-driven asset, click → home, breathe animation gating via sessionStorage
-// - One header everywhere (Dec 2026): no search, no nav icons, no Messages
-//   (search is in the sidebar and the bottom bar; the rest is in the sidebar)
-// - Your picture: opens the drawer on phones, the account menu on computers
-//   (avatar fallback, Profile / Dashboard, Log out, outside-click close)
-// - Guest actions: Sign In routes to /login; the menu button opens the drawer
+// Unit tests for Header (Dec 2026 redesign). Covers:
+// - Logo: theme-driven wordmark, breathe animation gating via sessionStorage
+// - No profile picture anywhere in the header
+// - Phones and tablets: the logo pill opens the menu (sidebar drawer); a dot
+//   on it when something is new
+// - Messages on the right with its unread count (99+ cap); Sign in for guests
+// - Computers: logo goes home, back and forward, search in the middle
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 // ---------------------------------------------------------------------------
@@ -30,8 +30,8 @@ vi.mock('./context/AuthContext', () => ({
   useAuth: () => mockUseAuth(),
 }));
 
-// The header no longer has a search bar; if it ever imports one again,
-// this stand-in makes the "no search" test fail.
+// Search sits in the header on computers (Dec 2026); a stand-in keeps the
+// real one (and its requests) out of these tests.
 vi.mock('./components/SearchBar', () => ({
   default: () => <div data-testid="SearchBar" />,
 }));
@@ -41,6 +41,12 @@ vi.mock('./utils/buildUrl', () => ({
 }));
 
 vi.mock('./header.scss', () => ({}));
+
+// Unread Messages count (shared hook); each test sets the number.
+const mockInbox = { value: 0 };
+vi.mock('./hooks/useUnreadMessages', () => ({
+  default: (signedIn) => (signedIn ? mockInbox.value : 0),
+}));
 
 import Header from './header';
 
@@ -94,6 +100,7 @@ describe('Header', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.clear();
+    mockInbox.value = 0;
     setDesktop(false);
   });
 
@@ -147,13 +154,15 @@ describe('Header', () => {
         expect(drawnThemes()).toEqual(['blue', 'blue']);
       });
 
-    it('navigates to / when the logo is clicked from a non-home page', async () => {
+    it('on computers, navigates to / when the logo is clicked from a non-home page', async () => {
+      setDesktop(true);
       const { user } = renderHeader({}, '/song/abc');
       await user.click(screen.getByLabelText(/go to unis home/i));
       expect(mockNavigate).toHaveBeenCalledWith('/');
     });
 
-    it('does NOT navigate when the logo is clicked while already on /', async () => {
+    it('on computers, does NOT navigate when the logo is clicked while already on /', async () => {
+      setDesktop(true);
       const { user } = renderHeader({}, '/');
       await user.click(screen.getByLabelText(/go to unis home/i));
       expect(mockNavigate).not.toHaveBeenCalled();
@@ -190,176 +199,126 @@ describe('Header', () => {
   });
 
   // =========================================================================
-  // One header everywhere (Dec 2026)
+  // Dec 2026 redesign: no picture; logo pill on phones; search on computers
   // =========================================================================
-  describe('one header on every screen', () => {
-    it.each([true, false])('has no search bar, nav icons or Messages (computer: %s)', (desktop) => {
+  describe('no profile picture', () => {
+    it.each([true, false])('never shows your picture (computer: %s)', (desktop) => {
       setDesktop(desktop);
+      renderHeader({ user: { ...loggedInUser, photoUrl: '/me.jpg' }, isGuest: false });
+      expect(document.querySelector('.header-me')).toBeNull();
+      expect(screen.queryByRole('img', { name: /alice/i })).toBeNull();
+      expect(document.querySelector('img[src*="me.jpg"]')).toBeNull();
+    });
+
+    it('has no account menu in the header any more', () => {
+      setDesktop(true);
+      renderHeader({ user: loggedInUser, isGuest: false });
+      expect(screen.queryByRole('button', { name: /account menu/i })).toBeNull();
+      expect(screen.queryByText(/log out/i)).toBeNull();
+    });
+  });
+
+  describe('phones and tablets: the logo pill', () => {
+    it('the logo pill opens the menu', async () => {
+      const spy = vi.fn();
+      window.addEventListener('unis:toggle-sidebar', spy);
+      const { user } = renderHeader({ user: loggedInUser, isGuest: false });
+      await user.click(screen.getByRole('button', { name: /open menu/i }));
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).not.toHaveBeenCalled();
+      window.removeEventListener('unis:toggle-sidebar', spy);
+    });
+
+    it('holds the menu mark and the logo in one button', () => {
+      renderHeader({ user: loggedInUser, isGuest: false });
+      const pill = screen.getByRole('button', { name: /open menu/i });
+      expect(pill).toHaveClass('header-logo--pill');
+      expect(pill.querySelector('.header-menu-mark')).not.toBeNull();
+      expect(within(pill).getByRole('img', { name: 'UNIS' })).toBeInTheDocument();
+    });
+
+    it('shows no search bar or back and forward on phones', () => {
       renderHeader({ user: loggedInUser, isGuest: false });
       expect(screen.queryByTestId('SearchBar')).toBeNull();
-      ['Vote', 'Awards', 'Find', 'Earnings'].forEach((name) => {
-        expect(screen.queryByRole('button', { name })).toBeNull();
-      });
-      expect(screen.queryByRole('button', { name: /messages/i })).toBeNull();
-      expect(screen.queryByRole('button', { name: /^search$/i })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     });
 
-    it('shows only your picture and the logo to a signed-in user', () => {
-      renderHeader({ user: loggedInUser, isGuest: false });
-      expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label')))
-        .toEqual(['Open menu', 'Go to Unis home']);
-    });
-  });
-
-  // =========================================================================
-  // Your picture — phones and tablets
-  // =========================================================================
-  describe('your picture on phones and tablets', () => {
-    it('opens the sidebar drawer', async () => {
-      const onToggle = vi.fn();
-      window.addEventListener('unis:toggle-sidebar', onToggle);
-      const { user } = renderHeader({ user: loggedInUser, isGuest: false });
-      await user.click(screen.getByRole('button', { name: 'Open menu' }));
-      expect(onToggle).toHaveBeenCalledTimes(1);
-      expect(screen.queryByText(/log out/i)).toBeNull();
-      window.removeEventListener('unis:toggle-sidebar', onToggle);
-    });
-
-    it('shows the username initial, or "U" without one', () => {
-      const { unmount } = renderHeader({ user: { ...loggedInUser, username: 'alice' }, isGuest: false });
-      expect(document.querySelector('.header-me__initial')).toHaveTextContent('A');
-      unmount();
-      renderHeader({ user: { ...loggedInUser, username: null }, isGuest: false });
-      expect(document.querySelector('.header-me__initial')).toHaveTextContent('U');
-    });
-
-    it('shows the photo when there is one', () => {
-      renderHeader({ user: { ...loggedInUser, photoUrl: '/photo.jpg' }, isGuest: false });
-      const img = document.querySelector('.header-me img');
-      expect(img.getAttribute('src')).toBe('https://cdn.test/photo.jpg');
+    it('signed-out visitors get the pill too', async () => {
+      const spy = vi.fn();
+      window.addEventListener('unis:toggle-sidebar', spy);
+      const { user } = renderHeader();
+      await user.click(screen.getByRole('button', { name: /open menu/i }));
+      expect(spy).toHaveBeenCalledTimes(1);
+      window.removeEventListener('unis:toggle-sidebar', spy);
     });
   });
 
-  // =========================================================================
-  // Your picture — computers: the account menu
-  // =========================================================================
-  describe('account menu on computers', () => {
-    beforeEach(() => setDesktop(true));
+  describe('Messages', () => {
+    it('signed in: Messages opens /messages', async () => {
+      const { user } = renderHeader({ user: loggedInUser, isGuest: false });
+      await user.click(screen.getByRole('button', { name: /^messages$/i }));
+      expect(mockNavigate).toHaveBeenCalledWith('/messages');
+    });
 
-    it('labels the picture as the account menu and keeps it closed at first', () => {
+    it('shows the unread count on Messages and a dot on the pill', () => {
+      mockInbox.value = 3;
       renderHeader({ user: loggedInUser, isGuest: false });
-      const me = screen.getByRole('button', { name: 'Account menu' });
-      expect(me).toHaveAttribute('aria-expanded', 'false');
-      expect(screen.queryByText(/log out/i)).toBeNull();
+      const btn = screen.getByRole('button', { name: /messages, 3 unread/i });
+      expect(btn).toHaveTextContent('3');
+      expect(screen.getByRole('button', { name: /open menu, something new inside/i })).toBeInTheDocument();
+      expect(document.querySelector('.header-menu-dot')).not.toBeNull();
     });
 
-    it('opens under the picture with your name, Profile and Log out', async () => {
-      const onToggle = vi.fn();
-      window.addEventListener('unis:toggle-sidebar', onToggle);
-      const { user } = renderHeader({ user: loggedInUser, isGuest: false });
-      await user.click(screen.getByRole('button', { name: 'Account menu' }));
-      expect(screen.getByText('alice')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Profile' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /log out/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Account menu' })).toHaveAttribute('aria-expanded', 'true');
-      expect(onToggle).not.toHaveBeenCalled();
-      window.removeEventListener('unis:toggle-sidebar', onToggle);
-    });
-
-    it('Profile goes to /profile and closes the menu', async () => {
-      const { user } = renderHeader({ user: loggedInUser, isGuest: false });
-      await user.click(screen.getByRole('button', { name: 'Account menu' }));
-      await user.click(screen.getByRole('button', { name: 'Profile' }));
-      expect(mockNavigate).toHaveBeenCalledWith('/profile');
-      await waitFor(() => expect(screen.queryByRole('button', { name: /log out/i })).toBeNull());
-    });
-
-    it('artists get Dashboard, to /artistDashboard', async () => {
-      const { user } = renderHeader({ user: { ...loggedInUser, role: 'artist' }, isGuest: false });
-      await user.click(screen.getByRole('button', { name: 'Account menu' }));
-      await user.click(screen.getByRole('button', { name: 'Dashboard' }));
-      expect(mockNavigate).toHaveBeenCalledWith('/artistDashboard');
-    });
-
-    it('Log out logs out', async () => {
-      const logout = vi.fn();
-      const { user } = renderHeader({ user: loggedInUser, isGuest: false, logout });
-      await user.click(screen.getByRole('button', { name: 'Account menu' }));
-      await user.click(screen.getByRole('button', { name: /log out/i }));
-      expect(logout).toHaveBeenCalled();
-    });
-
-    // Dec 2026: the header sits in the page column, which the sidebar
-    // covers, so the menu is drawn outside it, over everything.
-    it('opens outside the header, in the top layer, under your picture', async () => {
-      const { user } = renderHeader({ user: loggedInUser, isGuest: false });
-      await user.click(screen.getByRole('button', { name: 'Account menu' }));
-      const menu = screen.getByRole('button', { name: /log out/i }).closest('.user-dropdown');
-      expect(menu).not.toBeNull();
-      expect(menu.closest('.app-header')).toBeNull();
-      expect(menu.style.top).toMatch(/px$/);
-      expect(menu.style.left).toMatch(/px$/);
-    });
-
-    it('stays open while you use it', async () => {
-      const logout = vi.fn();
-      const { user } = renderHeader({ user: loggedInUser, isGuest: false, logout });
-      await user.click(screen.getByRole('button', { name: 'Account menu' }));
-      await user.click(screen.getByText('alice'));
-      expect(screen.getByRole('button', { name: /log out/i })).toBeInTheDocument();
-    });
-
-    it('closes on Escape and puts focus back on your picture', async () => {
-      const { user } = renderHeader({ user: loggedInUser, isGuest: false });
-      await user.click(screen.getByRole('button', { name: 'Account menu' }));
-      await user.keyboard('{Escape}');
-      await waitFor(() => expect(screen.queryByText(/log out/i)).toBeNull());
-      expect(screen.getByRole('button', { name: 'Account menu' })).toHaveFocus();
-    });
-
-    it('closes when you click outside it', async () => {
-      const { user } = renderHeader({ user: loggedInUser, isGuest: false });
-      await user.click(screen.getByRole('button', { name: 'Account menu' }));
-      expect(screen.getByText(/log out/i)).toBeInTheDocument();
-      await user.click(document.body);
-      await waitFor(() => expect(screen.queryByText(/log out/i)).toBeNull());
-    });
-
-    it('does not show the guest Sign In button', () => {
+    it('caps a big count at 99+', () => {
+      mockInbox.value = 140;
       renderHeader({ user: loggedInUser, isGuest: false });
-      expect(screen.queryByRole('button', { name: /sign in/i })).toBeNull();
-    });
-  });
-
-  // =========================================================================
-  // Guest actions
-  // =========================================================================
-  describe('guest actions', () => {
-    it('renders a single Sign In button (sign-up starts from the login page)', () => {
-      renderHeader({ user: null, isGuest: true });
-      expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /sign up/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /messages, 140 unread/i })).toHaveTextContent('99+');
     });
 
-    it('does not render your picture', () => {
-      renderHeader({ user: null, isGuest: true });
-      expect(screen.queryByRole('button', { name: /open menu|account menu/i })).toBeNull();
+    it('no count and no dot when nothing is new', () => {
+      renderHeader({ user: loggedInUser, isGuest: false });
+      expect(document.querySelector('.header-count')).toBeNull();
+      expect(document.querySelector('.header-menu-dot')).toBeNull();
     });
 
-    it('the menu button opens the sidebar drawer', async () => {
-      const onToggle = vi.fn();
-      window.addEventListener('unis:toggle-sidebar', onToggle);
-      const { user } = renderHeader({ user: null, isGuest: true });
-      await user.click(screen.getByRole('button', { name: /toggle navigation menu/i }));
-      expect(onToggle).toHaveBeenCalledTimes(1);
-      window.removeEventListener('unis:toggle-sidebar', onToggle);
+    it('signed-out visitors get Sign in instead of Messages', () => {
+      renderHeader();
+      expect(screen.queryByRole('button', { name: /^messages/i })).toBeNull();
+      expect(screen.getByRole('button', { name: /sign in to unis/i })).toHaveTextContent('Sign in');
     });
 
-    it('navigates to /login when Sign In is clicked', async () => {
-      const { user } = renderHeader({ user: null, isGuest: true });
-      await user.click(screen.getByRole('button', { name: /sign in/i }));
+    it('Sign in goes to /login', async () => {
+      const { user } = renderHeader();
+      await user.click(screen.getByRole('button', { name: /sign in to unis/i }));
       expect(mockNavigate).toHaveBeenCalledWith('/login');
     });
+  });
 
+  describe('computers: back, forward and search', () => {
+    beforeEach(() => setDesktop(true));
+
+    it('shows the search bar in the middle', () => {
+      renderHeader({ user: loggedInUser, isGuest: false });
+      expect(screen.getByTestId('SearchBar')).toBeInTheDocument();
+    });
+
+    it('back and forward move through history', async () => {
+      const { user } = renderHeader({ user: loggedInUser, isGuest: false });
+      await user.click(screen.getByRole('button', { name: 'Back' }));
+      expect(mockNavigate).toHaveBeenLastCalledWith(-1);
+      await user.click(screen.getByRole('button', { name: 'Forward' }));
+      expect(mockNavigate).toHaveBeenLastCalledWith(1);
+    });
+
+    it('the logo is a plain home link, not a menu', () => {
+      renderHeader({ user: loggedInUser, isGuest: false });
+      expect(screen.queryByRole('button', { name: /open menu/i })).toBeNull();
+      expect(screen.getByRole('button', { name: /go to unis home/i })).toBeInTheDocument();
+    });
+
+    it('keeps Messages on the right', () => {
+      renderHeader({ user: loggedInUser, isGuest: false });
+      expect(screen.getByRole('button', { name: /^messages/i })).toBeInTheDocument();
+    });
   });
 });

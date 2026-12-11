@@ -2,17 +2,19 @@
 //
 // Unit tests for the Sidebar (v3 redesign, attached frame Dec 2026). Covers:
 // - The links route correctly; on computers Messages, Find, Awards and
-//   Earnings are here (the header is just your picture and the logo), Log
-//   out isn't (it's in the account menu), and nothing links to Leaderboards
-// - Search: the real search bar on computers, none in the phone drawer
+//   Earnings are here, Log out isn't a link (it's in the account menu), and
+//   nothing links to Leaderboards
+// - Search: none in the panel (it's in the header since Dec 2026)
 // - Auth gating (Messages, Unis Plus, Settings) and artist vs listener settings
+// - The account menu on computers (Profile or Dashboard, Settings, Help, Log out)
 // - Your turf: the name opens the neighborhood, tonight's #1 opens the song,
 //   and the signed-out card
 // - Your playlists: list, navigation, "playing" equaliser, new playlist,
 //   empty state, and the signed-out "Make it yours" card
 // - Admin link visibility
-// - The phone/tablet drawer: Messages and Log out in it, the bottom bar's
-//   tabs left out, header toggle, overlay, Escape, close button, auto-close
+// - The phone/tablet drawer: account card, your neighborhood, Messages,
+//   Settings/Help/Log out at the foot, the bottom bar's tabs and the
+//   playlists left out, header toggle, overlay, Escape, close, auto-close
 // - No collapse any more, and the --sidebar-width the content column reads
 
 import React from 'react';
@@ -180,14 +182,10 @@ describe('Sidebar', () => {
 
   // =========================================================================
   describe('search', () => {
-    it('has the real search bar on computers, inviting lyric searches', () => {
+    // Dec 2026: search moved into the header on computers.
+    it('is not in the panel on computers any more', () => {
       signedIn();
-      expect(screen.getByTestId('SearchBar')).toHaveAttribute('data-placeholder', 'Search songs, artists, lyrics');
-    });
-
-    it('shows it to signed-out visitors too', () => {
-      renderSidebar();
-      expect(screen.getByTestId('SearchBar')).toBeInTheDocument();
+      expect(screen.queryByTestId('SearchBar')).toBeNull();
     });
 
     it('is not in the phone drawer (phones search from the bottom bar)', () => {
@@ -208,16 +206,83 @@ describe('Sidebar', () => {
       expect(mockNavigate).not.toHaveBeenCalled();
     });
 
-    it('Settings goes to /profile for listeners', async () => {
+    it('Settings opens the settings tab of /profile for listeners', async () => {
       const { user } = signedIn();
-      await user.click(screen.getByRole('button', { name: 'Settings' }));
-      expect(mockNavigate).toHaveBeenCalledWith('/profile');
+      await user.click(screen.getByRole('button', { name: /account menu/i }));
+      await user.click(screen.getByRole('menuitem', { name: 'Settings' }));
+      expect(mockNavigate).toHaveBeenCalledWith('/profile#settings');
     });
 
-    it('Settings goes to /artistDashboard for artists', async () => {
+    it('Settings opens the settings tab of /artistDashboard for artists', async () => {
       const { user } = signedIn({ role: 'artist' });
-      await user.click(screen.getByRole('button', { name: 'Settings' }));
+      await user.click(screen.getByRole('button', { name: /account menu/i }));
+      await user.click(screen.getByRole('menuitem', { name: 'Settings' }));
+      expect(mockNavigate).toHaveBeenCalledWith('/artistDashboard#settings');
+    });
+  });
+
+  // =========================================================================
+  // Dec 2026: the account menu moved here from the header's picture.
+  describe('account menu (computers)', () => {
+    it('stays closed until the account row is pressed', () => {
+      signedIn();
+      const row = screen.getByRole('button', { name: /account menu for stizz/i });
+      expect(row).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+
+    it('holds Profile, Settings, Help and Log out', async () => {
+      const { user } = signedIn();
+      await user.click(screen.getByRole('button', { name: /account menu/i }));
+      const items = screen.getAllByRole('menuitem').map((el) => el.textContent);
+      expect(items).toEqual(['Profile', 'Settings', 'Help', 'Log out']);
+    });
+
+    it('artists get Dashboard first', async () => {
+      const { user } = signedIn({ role: 'artist' });
+      await user.click(screen.getByRole('button', { name: /account menu/i }));
+      await user.click(screen.getByRole('menuitem', { name: 'Dashboard' }));
       expect(mockNavigate).toHaveBeenCalledWith('/artistDashboard');
+    });
+
+    it('Profile and Help go to their pages', async () => {
+      const { user } = signedIn();
+      await user.click(screen.getByRole('button', { name: /account menu/i }));
+      await user.click(screen.getByRole('menuitem', { name: 'Profile' }));
+      expect(mockNavigate).toHaveBeenCalledWith('/profile');
+      await user.click(screen.getByRole('button', { name: /account menu/i }));
+      await user.click(screen.getByRole('menuitem', { name: 'Help' }));
+      expect(mockNavigate).toHaveBeenCalledWith('/help');
+    });
+
+    it('Log out logs out', async () => {
+      const logout = vi.fn();
+      const { user } = renderSidebar({ user: LISTENER, isGuest: false, logout });
+      await user.click(screen.getByRole('button', { name: /account menu/i }));
+      await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
+      expect(logout).toHaveBeenCalled();
+    });
+
+    it('closes on Escape and puts focus back on the account row', async () => {
+      const { user } = signedIn();
+      const row = screen.getByRole('button', { name: /account menu/i });
+      await user.click(row);
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(row).toHaveFocus();
+    });
+
+    it('closes on a click outside it', async () => {
+      const { user } = signedIn();
+      await user.click(screen.getByRole('button', { name: /account menu/i }));
+      await user.click(document.body);
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+
+    it('signed-out visitors get Create account and Help instead', () => {
+      renderSidebar();
+      expect(screen.queryByRole('button', { name: /account menu/i })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument();
     });
   });
 
@@ -406,7 +471,6 @@ describe('Sidebar', () => {
       expect(container.querySelector('.sidebar')).not.toHaveClass('open');
     });
 
-    // Dec 2026: Messages left the phone header for the drawer.
     it('has Messages (with its badge) and Log out', async () => {
       mockApiCall.mockImplementation(({ url }) =>
         Promise.resolve({ data: url.includes('conversations/summary') ? { unread: 2 } : {} }));
@@ -418,6 +482,54 @@ describe('Sidebar', () => {
       await user.click(screen.getByRole('button', { name: /^Messages/ }));
       expect(mockNavigate).toHaveBeenCalledWith('/messages');
       expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+    });
+
+    it('starts with your account card, which opens your profile', async () => {
+      setViewportWidth(800);
+      const { user } = signedIn();
+      openDrawer();
+      const card = screen.getByRole('button', { name: /stizz/i });
+      expect(card).toHaveTextContent(/view profile/i);
+      await user.click(card);
+      expect(mockNavigate).toHaveBeenCalledWith('/profile');
+    });
+
+    it('artists see Your dashboard on the card', () => {
+      setViewportWidth(800);
+      signedIn({ role: 'artist' });
+      expect(screen.getByRole('button', { name: /stizz/i })).toHaveTextContent(/your dashboard/i);
+    });
+
+    it('lists your neighborhood as a link that opens its page', async () => {
+      setViewportWidth(800);
+      const { user } = signedIn();
+      await user.click(screen.getByRole('button', { name: 'Downtown Harlem' }));
+      expect(mockNavigate).toHaveBeenCalledWith('/jurisdiction/Downtown%20Harlem');
+    });
+
+    it('keeps Settings, Help and Log out at the foot', async () => {
+      setViewportWidth(800);
+      const logout = vi.fn();
+      const { user } = renderSidebar({ user: LISTENER, isGuest: false, logout });
+      await user.click(screen.getByRole('button', { name: 'Settings' }));
+      expect(mockNavigate).toHaveBeenCalledWith('/profile#settings');
+      await user.click(screen.getByRole('button', { name: 'Help' }));
+      expect(mockNavigate).toHaveBeenCalledWith('/help');
+      await user.click(screen.getByRole('button', { name: 'Log out' }));
+      expect(logout).toHaveBeenCalled();
+    });
+
+    it('leaves the playlists to the Library tab', () => {
+      setViewportWidth(800);
+      signedIn({}, { playlists: [{ playlistId: 'p1', name: 'Gym Rap', songCount: 3 }] });
+      expect(screen.queryByText('Gym Rap')).toBeNull();
+    });
+
+    it('asks signed-out visitors to sign in at the top', () => {
+      setViewportWidth(800);
+      renderSidebar();
+      expect(screen.getByText('Make it yours')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Log out' })).toBeNull();
     });
 
     it('leaves out what the bottom bar already has', () => {
