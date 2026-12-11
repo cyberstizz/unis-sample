@@ -1,0 +1,276 @@
+// =============================================================================
+// FindMyCode.scss — the "Find your invite code" sheet. A sheet from the bottom
+// on phones, a card in the middle on wider screens. Theme-aware through the
+// --unis-* tokens on #root, where it is portaled.
+// =============================================================================
+
+$tip: color-mix(in srgb, var(--unis-primary, #163387), white 58%);
+$ring: color-mix(in srgb, var(--unis-primary, #163387), white 30%);
+$ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+.fmc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(3, 4, 8, 0.74);
+  backdrop-filter: blur(6px);
+  font-family: var(--unis-font-sans, 'Inter', system-ui, sans-serif);
+  color: var(--unis-text, #fff);
+  animation: fmc-fade 0.25s ease both;
+}
+
+// #root gives its direct children position: relative; the sheet must stay fixed.
+#root > .fmc-overlay {
+  position: fixed;
+  z-index: 10000;
+}
+
+.fmc-sheet {
+  width: min(440px, 100%);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100svh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 10px 22px 26px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  background: #0d1018;
+  box-shadow: 0 30px 90px -20px rgba(0, 0, 0, 0.8);
+  outline: none;
+  animation: fmc-rise 0.32s $ease both;
+}
+
+.fmc-grip {
+  display: none;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 8px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.fmc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 6px 0 10px;
+}
+
+.fmc-kicker {
+  margin: 0;
+  font-family: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
+  font-style: italic;
+  font-size: 20px;
+  color: $tip;
+}
+
+.fmc-close {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+
+  path { stroke: #fff; stroke-width: 2; stroke-linecap: round; fill: none; }
+  &:hover { background: rgba(255, 255, 255, 0.1); }
+}
+
+.fmc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fmc-body--center {
+  align-items: stretch;
+  text-align: center;
+}
+
+.fmc-title {
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.fmc-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
+}
+
+.fmc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.fmc-input {
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font: 400 16px var(--unis-font-sans, 'Inter', sans-serif); // 16px: no zoom-in on iPhone
+
+  &::placeholder { color: rgba(255, 255, 255, 0.38); }
+  &:focus { outline: none; border-color: $tip; }
+}
+
+.fmc-error {
+  margin: -2px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #ff9a9a;
+}
+
+.fmc-primary,
+.fmc-secondary {
+  height: 52px;
+  border-radius: 999px;
+  font: 600 16px/1 var(--unis-font-sans, 'Inter', sans-serif);
+  cursor: pointer;
+}
+
+.fmc-primary {
+  border: 1px solid $ring;
+  background: var(--unis-primary, #163387);
+  color: #fff;
+
+  &:hover:not(:disabled) { background: color-mix(in srgb, var(--unis-primary, #163387), white 12%); }
+  &:disabled { opacity: 0.7; cursor: progress; }
+}
+
+.fmc-secondary {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+
+  &:hover { background: rgba(255, 255, 255, 0.1); }
+}
+
+.fmc-link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.75);
+  font: 500 14px var(--unis-font-sans, 'Inter', sans-serif);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.25);
+  text-underline-offset: 4px;
+  cursor: pointer;
+
+  &:hover { color: #fff; }
+}
+
+.fmc-link--quiet { color: rgba(255, 255, 255, 0.55); font-size: 13px; }
+
+.fmc-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  border-radius: 18px;
+}
+
+.fmc-code {
+  margin: 0;
+  font: 700 34px/1.1 'SF Mono', Menlo, Consolas, monospace;
+  letter-spacing: 0.14em;
+  word-break: break-all;
+  text-align: center;
+}
+
+.fmc-qr {
+  width: 156px;
+  height: 156px;
+  border-radius: 12px;
+}
+
+.fmc-small {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.65);
+  text-align: center;
+  word-break: break-word;
+}
+
+.fmc-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fmc-check {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.04);
+
+  path { fill: none; stroke: #34d399; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+}
+
+.fmc-overlay :is(button, a, input):focus-visible {
+  outline: 2px solid $tip;
+  outline-offset: 3px;
+}
+
+@keyframes fmc-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes fmc-rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: none; }
+}
+
+// Phones: a sheet from the bottom.
+@media (max-width: 640px) {
+  .fmc-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .fmc-sheet {
+    width: 100%;
+    max-height: 92vh;
+    max-height: 92svh;
+    padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+    border-radius: 24px 24px 0 0;
+    border-bottom: 0;
+  }
+
+  .fmc-grip { display: block; }
+  .fmc-title { font-size: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fmc-overlay,
+  .fmc-sheet { animation: fmc-fade 0.2s ease both; }
+}

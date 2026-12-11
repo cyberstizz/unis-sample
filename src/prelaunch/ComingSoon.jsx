@@ -8,8 +8,12 @@
 //
 // "Sign up" opens the real CreateAccountWizard in place. Closing it (X, Escape,
 // or the Done button) leaves the visitor right here — never on the login page.
-// "How Unis works" opens the help center (/help is open before launch), and
-// the waitlist link opens the pitch page for people outside Harlem.
+// "What is Unis?" (ExplainerVideo) plays the one-minute explainer in a pop-up,
+// and only shows once a video address is set (getExplainerVideo). Its end card
+// opens sign-up. "How Unis works" opens the help center (/help is open before
+// launch), "Find your invite code" (FindMyCode) gives someone who already
+// signed up their code back, and the waitlist link opens the pitch page for
+// people outside Harlem.
 //
 // The "Doors open in" countdown (LaunchCountdown) only shows when a launch date
 // is set (VITE_LAUNCH_AT, see prelaunchConfig). With a date it sits beside the
@@ -17,12 +21,14 @@
 // says "Opening soon in Harlem" and the copy fills the full width.
 // =============================================================================
 
-import { useMemo, useState, useEffect } from 'react';
+import { useCallback, useMemo, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import CreateAccountWizard from '../createAccountWizard';
 import LaunchCountdown from './LaunchCountdown';
-import { getLaunchLabel } from './prelaunchConfig';
+import ExplainerVideo from './ExplainerVideo';
+import FindMyCode from './FindMyCode';
+import { getLaunchLabel, getExplainerVideo } from './prelaunchConfig';
 // The remastered logo (utils/themeLogo), picked the same way as the header:
 // guests always see blue.
 import { themeLogo } from '../utils/themeLogo';
@@ -87,6 +93,10 @@ export default function ComingSoon({ autoSignup = false, initialReferralCode = '
   const { user, logout, isGuest, theme } = useAuth();
   const [showSignup, setShowSignup] = useState(autoSignup);
   const [justSignedUp, setJustSignedUp] = useState(false);
+  const [showFindCode, setShowFindCode] = useState(false);
+  const closeFindCode = useCallback(() => setShowFindCode(false), []);
+  // { src, poster } once VITE_EXPLAINER_VIDEO_URL is set; null hides the button.
+  const video = useMemo(() => getExplainerVideo(), []);
   const bars = useMemo(() => buildSkyline(), []);
   // e.g. "January 1st", or null while no launch date is set.
   const launchLabel = useMemo(() => getLaunchLabel(), []);
@@ -132,7 +142,7 @@ export default function ComingSoon({ autoSignup = false, initialReferralCode = '
 
         {launchLabel && <LaunchCountdown />}
 
-        <div className="cs-actions" aria-live="polite">
+        <div className={`cs-actions${video ? ' cs-actions--video' : ''}`} aria-live="polite">
           {user ? (
             <div className="cs-note">
               <p>
@@ -159,9 +169,21 @@ export default function ComingSoon({ autoSignup = false, initialReferralCode = '
               >
                 Sign up
               </button>
+              {video && (
+                <ExplainerVideo
+                  src={video.src}
+                  poster={video.poster}
+                  onSignup={() => setShowSignup(true)}
+                />
+              )}
               <Link to="/help" className="cs-help">
                 How Unis works
               </Link>
+              {/* Ends the buttons row: the text links start on a new line. */}
+              <span className="cs-break" aria-hidden="true" />
+              <button type="button" className="cs-find" onClick={() => setShowFindCode(true)}>
+                <span className="cs-find__lead">Already signed up? </span>Find your invite code
+              </button>
               <Link to="/waitlist" className="cs-waitlist">
                 Not in Harlem? Join the waitlist
               </Link>
@@ -201,6 +223,8 @@ export default function ComingSoon({ autoSignup = false, initialReferralCode = '
           ))}
         </nav>
       </footer>
+
+      <FindMyCode open={showFindCode} onClose={closeFindCode} />
 
       <CreateAccountWizard
         show={showSignup}

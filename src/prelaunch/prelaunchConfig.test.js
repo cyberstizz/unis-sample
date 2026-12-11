@@ -14,6 +14,8 @@
 //     team), which keep working
 //   • the login form only exists at the secret backstage path
 //   • a backstage pass belongs to ONE account in that browser
+//   • the "What is Unis?" video only exists once its address is set, and only
+//     a web address or a path on this site counts
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
@@ -28,6 +30,7 @@ import {
   clearBackstagePass,
   canEnterApp,
   resolveGate,
+  getExplainerVideo,
 } from './prelaunchConfig';
 
 const BACKSTAGE = '/backstage-k7q2m9xw';
@@ -326,5 +329,41 @@ describe('prelaunch — the launch date', () => {
     // 03:00 UTC on the 6th is still 10 PM on the 5th in New York.
     vi.stubEnv('VITE_LAUNCH_AT', '2026-12-06T03:00:00Z');
     expect(getLaunchLabel()).toBe('December 5th');
+  });
+});
+
+describe('prelaunch — the "What is Unis?" video', () => {
+  it('is off until a video address is set', () => {
+    vi.stubEnv('VITE_EXPLAINER_VIDEO_URL', '');
+    expect(getExplainerVideo()).toBeNull();
+  });
+
+  it('gives the video and its cover image once they are set', () => {
+    vi.stubEnv('VITE_EXPLAINER_VIDEO_URL', ' https://media.unismusic.com/what-is-unis.mp4 ');
+    vi.stubEnv('VITE_EXPLAINER_POSTER_URL', 'https://media.unismusic.com/what-is-unis.jpg');
+    expect(getExplainerVideo()).toEqual({
+      src: 'https://media.unismusic.com/what-is-unis.mp4',
+      poster: 'https://media.unismusic.com/what-is-unis.jpg',
+    });
+  });
+
+  it('works without a cover image, and with a path on this site', () => {
+    vi.stubEnv('VITE_EXPLAINER_VIDEO_URL', '/video/what-is-unis.mp4');
+    vi.stubEnv('VITE_EXPLAINER_POSTER_URL', '');
+    expect(getExplainerVideo()).toEqual({ src: '/video/what-is-unis.mp4', poster: null });
+  });
+
+  it.each(['javascript:alert(1)', '//elsewhere.com/v.mp4', 'what-is-unis.mp4', 'https://x.com/a b.mp4'])(
+    'refuses %s',
+    (value) => {
+      vi.stubEnv('VITE_EXPLAINER_VIDEO_URL', value);
+      expect(getExplainerVideo()).toBeNull();
+    },
+  );
+
+  it('drops a cover image that is not a web address', () => {
+    vi.stubEnv('VITE_EXPLAINER_VIDEO_URL', 'https://media.unismusic.com/v.mp4');
+    vi.stubEnv('VITE_EXPLAINER_POSTER_URL', 'javascript:alert(1)');
+    expect(getExplainerVideo().poster).toBeNull();
   });
 });

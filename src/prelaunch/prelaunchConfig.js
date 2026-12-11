@@ -65,6 +65,23 @@ export function getLaunchLabel() {
   return `${month} ${day}${suffix}`;
 }
 
+// ── "WHAT IS UNIS?" VIDEO ───────────────────────────────────────────────────
+// The short explainer the Coming soon page plays in a pop-up. OPTIONAL: with
+// no video address set, the page shows no video button at all, so the page can
+// ship before the video is made.
+//   VITE_EXPLAINER_VIDEO_URL   the MP4 (vertical, captions burned in), e.g. its
+//                              public address in the Unis R2 media bucket
+//   VITE_EXPLAINER_POSTER_URL  optional: the cover image shown before it plays
+// Only https:// (http:// for local work) or a path on this site ("/...") count.
+const MEDIA_URL = /^(https?:\/\/[^\s]+|\/(?!\/)[^\s]*)$/i;
+
+export function getExplainerVideo() {
+  const src = String(import.meta.env.VITE_EXPLAINER_VIDEO_URL ?? '').trim();
+  if (!MEDIA_URL.test(src)) return null;
+  const poster = String(import.meta.env.VITE_EXPLAINER_POSTER_URL ?? '').trim();
+  return { src, poster: MEDIA_URL.test(poster) ? poster : null };
+}
+
 export function isPrelaunch() {
   const flag = String(import.meta.env.VITE_PRELAUNCH ?? '').trim().toLowerCase();
   if (flag === 'true') return true;

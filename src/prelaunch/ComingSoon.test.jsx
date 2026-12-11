@@ -10,6 +10,9 @@
 //   • sign-up: opens the wizard in pre-launch mode, carries a referral code,
 //     ?autoSignup, and the "check your inbox" note afterwards
 //   • a signed-up visitor sees their handle and Sign out — no way in
+//   • the "What is Unis?" video button only once a video is set, right after
+//     Sign up, and its end card opens sign-up
+//   • "Find your invite code" opens its sheet (visitors only)
 //   • there is no login link or button anywhere on the page
 //   • Help / Terms / Privacy / waitlist links
 //   • the skyline is the same on every load
@@ -25,10 +28,22 @@ vi.mock('./LaunchCountdown', () => ({ default: () => <div data-testid="countdown
 
 const { authState, launch } = vi.hoisted(() => ({
   authState: { user: null, logout: vi.fn(), isGuest: true, theme: 'blue' },
-  launch: { label: null },
+  launch: { label: null, video: null },
 }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => authState }));
-vi.mock('./prelaunchConfig', () => ({ getLaunchLabel: () => launch.label }));
+vi.mock('./prelaunchConfig', () => ({
+  getLaunchLabel: () => launch.label,
+  getExplainerVideo: () => launch.video,
+}));
+// The video and the find-your-code sheet have their own tests.
+vi.mock('./ExplainerVideo', () => ({
+  default: ({ src, onSignup }) => <button data-src={src} onClick={onSignup}>stub-video</button>,
+}));
+vi.mock('./FindMyCode', () => ({
+  default: ({ open, onClose }) => (open ? (
+    <div data-testid="find-code"><button onClick={onClose}>find-close</button></div>
+  ) : null),
+}));
 
 vi.mock('../createAccountWizard', () => ({
   default: ({ show, prelaunch, initialReferralCode, onClose, onSuccess }) => (show ? (
@@ -54,6 +69,7 @@ beforeEach(() => {
   authState.isGuest = true;
   authState.theme = 'blue';
   launch.label = null;
+  launch.video = null;
   document.title = 'Unis';
 });
 
@@ -268,5 +284,47 @@ describe('ComingSoon — skyline', () => {
 
   it('draws as many bars as it is asked for', () => {
     expect(buildSkyline(12)).toHaveLength(12);
+  });
+});
+
+// ===========================================================================
+describe('ComingSoon — the video and finding your code', () => {
+  const VIDEO = { src: 'https://media.unismusic.com/what-is-unis.mp4', poster: null };
+
+  it('shows no video button until a video address is set', () => {
+    renderPage();
+    expect(screen.queryByRole('button', { name: 'stub-video' })).not.toBeInTheDocument();
+  });
+
+  it('with a video set, What is Unis? sits right after Sign up', () => {
+    launch.video = VIDEO;
+    renderPage();
+    const buttons = screen.getAllByRole('button').map((b) => b.textContent);
+    expect(buttons.indexOf('stub-video')).toBe(buttons.indexOf('Sign up') + 1);
+    expect(screen.getByRole('button', { name: 'stub-video' })).toHaveAttribute('data-src', VIDEO.src);
+  });
+
+  it('the video’s Sign up opens the wizard in pre-launch mode', async () => {
+    launch.video = VIDEO;
+    const { user } = renderPage();
+    await user.click(screen.getByRole('button', { name: 'stub-video' }));
+    expect(screen.getByTestId('signup-wizard')).toHaveAttribute('data-prelaunch', 'true');
+  });
+
+  it('Find your invite code opens its sheet, and closing it leaves the page as it was', async () => {
+    const { user } = renderPage();
+    await user.click(screen.getByRole('button', { name: 'Already signed up? Find your invite code' }));
+    expect(screen.getByTestId('find-code')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'find-close' }));
+    expect(screen.queryByTestId('find-code')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
+  });
+
+  it('someone already signed up does not get Find your invite code', () => {
+    authState.user = { username: 'kaybeats' };
+    authState.isGuest = false;
+    renderPage();
+    expect(screen.queryByRole('button', { name: /find your invite code/i })).not.toBeInTheDocument();
   });
 });
