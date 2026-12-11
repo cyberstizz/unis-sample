@@ -62,6 +62,7 @@ import heroDefault from './assets/biglpic.jpg';
 import { buildUrl } from './utils/buildUrl';
 import WinnersTimeline from './winnersTimeline';
 import RankMove from './components/RankMove';
+import PaintFight from './components/PaintFight';
 import { fetchStandings, describeBoard } from './utils/standings';
 
 
@@ -184,9 +185,18 @@ const toPlace = (row) => ({
   isDistrict: !!row.hasChildren,
 });
 
+// A slug in the address ("harlem", "uptown-harlem") shows as a name
+// ("Harlem", "Uptown Harlem"); real names and ids pass through untouched.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const placeTitle = (raw) => {
+  const name = String(raw || '').trim();
+  if (!/^[a-z0-9-]+$/.test(name) || UUID_RE.test(name)) return name;
+  return name.split('-').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+};
+
 const JurisdictionPage = ({ jurisdiction = 'Harlem' }) => {
   const { jurisdiction: jurNameFromParams } = useParams();
-  const jurName = jurNameFromParams || jurisdiction;
+  const jurName = placeTitle(jurNameFromParams || jurisdiction);
   const navigate = useNavigate();
   const { requestPlay, requestPlayCollection, currentMedia, isPlaying, togglePlayPause } = useContext(PlayerContext);
   const { user } = useAuth();
@@ -804,45 +814,16 @@ const JurisdictionPage = ({ jurisdiction = 'Harlem' }) => {
                 </div>
               ) : (
                 <>
-                  <div className="jp-duel">
-                    <button
-                      type="button"
-                      className="jp-duelist jp-duelist--lead"
-                      onClick={() => handleViewArtist(first.id)}
-                      aria-label={`Open ${first.name}, first with ${fmt(first.points)} points`}
-                    >
-                      <img src={first.photo} alt="" />
-                      <span className="jp-duelist__txt">
-                        <span className="jp-duelist__rank">01</span>
-                        <span className="jp-duelist__name">{first.name}</span>
-                        <span className="jp-duelist__pts">{fmt(first.points)} pts</span>
-                      </span>
-                    </button>
-                    <span className="jp-vs" aria-hidden="true">vs</span>
-                    {second ? (
-                      <button
-                        type="button"
-                        className="jp-duelist jp-duelist--r"
-                        onClick={() => handleViewArtist(second.id)}
-                        aria-label={`Open ${second.name}, second with ${fmt(second.points)} points`}
-                      >
-                        <img src={second.photo} alt="" />
-                        <span className="jp-duelist__txt">
-                          <span className="jp-duelist__rank">02</span>
-                          <span className="jp-duelist__name">{second.name}</span>
-                          <span className="jp-duelist__pts">{fmt(second.points)} pts</span>
-                        </span>
-                      </button>
-                    ) : (
-                      <span className="jp-duelist jp-duelist--r jp-duelist--open">
-                        <span className="jp-open-slot" aria-hidden="true">?</span>
-                        <span className="jp-duelist__txt">
-                          <span className="jp-duelist__rank">02</span>
-                          <span className="jp-duelist__name jp-duelist__name--muted">Open spot</span>
-                        </span>
-                      </span>
-                    )}
-                  </div>
+                  {/* The race as a paint fight (Dec 2026): each artist's photo is
+                      their paint, covering their share of the top two's points. */}
+                  <PaintFight
+                    first={first}
+                    second={second}
+                    dry={state === 'PREVIOUS_FINAL'}
+                    formatPoints={fmt}
+                    onOpenFirst={() => handleViewArtist(first.id)}
+                    onOpenSecond={() => second && handleViewArtist(second.id)}
+                  />
 
                   <div
                     className="jp-meter"
@@ -1076,9 +1057,6 @@ const JurisdictionPage = ({ jurisdiction = 'Harlem' }) => {
             </div>
           </section>
 
-          {/* ═══════ AD SPACE (none for Unis Plus) ═══════ */}
-          <AdSlot placement="jurisdiction" />
-
           {/* ═══════ 5 · HALL OF FAME — one timeline, one instance ═══════ */}
           <section className="jp-section jp-winners">
             <WinnersTimeline
@@ -1090,6 +1068,11 @@ const JurisdictionPage = ({ jurisdiction = 'Harlem' }) => {
               initialCount={5}
             />
           </section>
+
+          {/* ═══════ AD SPACE (none for Unis Plus) ═══════
+              After the last section, never between a heading and what it heads
+              (Dec 2026, Unis style: it used to sit right above Hall of fame). */}
+          <AdSlot placement="jurisdiction" />
         </div>
       </div>
     </Layout>

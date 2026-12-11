@@ -135,7 +135,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   position: relative;
   height: 440px;
   overflow: hidden;
-  background: #0d0f16;
+  background: #0c1018;
 
   @media (max-width: $jp-phone) { height: clamp(380px, 54vh, 440px); }
 
@@ -233,7 +233,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 
   &__name {
     margin: 0;
-    font-family: $jp-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
     font-weight: 400;
     font-size: clamp(64px, 8vw, 112px);
@@ -352,7 +352,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #fff;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 
@@ -398,13 +398,13 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 
   b {
     color: #fff;
-    font-weight: 650;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
 
   @media (max-width: $jp-phone) {
     margin-top: 6px;
-    font-size: 13.5px;
+    font-size: 13px;
   }
 }
 
@@ -422,7 +422,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     width: 46px;
     height: 46px;
     flex: 0 0 auto;
-    border-radius: 12px;
+    border-radius: 14px;
     object-fit: cover;
   }
 
@@ -451,7 +451,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   }
 
   &__n {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
@@ -465,7 +465,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     right: max(40px, calc((100% - 1120px) / 2 + 40px));
     max-width: 300px;
     padding: 8px 16px 8px 8px;
-    border-radius: 16px;
+    border-radius: 14px;
     border: 1px solid rgba(255, 255, 255, 0.2);
     background: rgba(10, 10, 16, 0.58);
     backdrop-filter: blur(10px);
@@ -488,8 +488,8 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     background: $jp-panel;
 
     img { width: 44px; height: 44px; }
-    .jp-crown__k { font-size: 10.5px; }
-    .jp-crown__n { font-size: 15.5px; }
+    .jp-crown__k { font-size: 11px; }
+    .jp-crown__n { font-size: 15px; }
 
     @media (min-width: $jp-phone + 1) { display: none; }
   }
@@ -550,8 +550,8 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 
   b {
     color: #fff;
-    font-size: 13.5px;
-    font-weight: 650;
+    font-size: 13px;
+    font-weight: 600;
   }
 }
 
@@ -567,7 +567,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   border: 1px solid rgba(255, 255, 255, 0.32);
   background: transparent;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
@@ -590,7 +590,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   @media (max-width: $jp-phone) {
     height: 44px;
     padding: 0 16px;
-    font-size: 13.5px;
+    font-size: 13px;
 
     &--vote { flex: 1 1 auto; }
   }
@@ -626,7 +626,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   line-height: 1.55;
   color: var(--unis-text-3);
 
-  @media (max-width: $jp-phone) { font-size: 13.5px; }
+  @media (max-width: $jp-phone) { font-size: 13px; }
 }
 
 // ═════════════════════════════════════════════════
@@ -651,7 +651,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 .jp-card {
   background: $jp-panel;
   border: 1px solid $jp-line;
-  border-radius: 18px;
+  border-radius: 22px;
 }
 
 .jp-sechead {
@@ -666,27 +666,27 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 
 .jp-h2 {
   margin: 0;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: #fff;
 
   em {
-    font-family: $jp-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
     font-weight: 400;
     font-size: 1.16em;
     color: $jp-p3;
   }
 
-  @media (max-width: $jp-phone) { font-size: 21px; }
+  @media (max-width: $jp-phone) { font-size: 22px; }
 }
 
 .jp-status {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--unis-text-2);
   white-space: nowrap;
@@ -713,7 +713,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   border-radius: 999px;
   border: 1px solid $jp-p2;
   background: $jp-pt;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   color: #fff;
   white-space: nowrap;
@@ -734,7 +734,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 
     p {
       margin: 0;
-      font-size: 14.5px;
+      font-size: 14px;
       line-height: 1.5;
       color: var(--unis-text-2);
     }
@@ -746,14 +746,14 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     line-height: 1.5;
     color: var(--unis-text-2);
 
-    b { color: #fff; font-weight: 650; }
+    b { color: #fff; font-weight: 600; }
 
     @media (max-width: $jp-phone) { font-size: 14px; }
   }
 
   &__foot {
     margin: 10px 0 0;
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--unis-text-3);
   }
 }
@@ -771,113 +771,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   &:hover { color: #fff; }
 }
 
-.jp-duel {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 14px;
-
-  @media (max-width: $jp-phone) { gap: 8px; }
-}
-
-.jp-duelist {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-
-  img,
-  .jp-open-slot {
-    width: 56px;
-    height: 56px;
-    flex: 0 0 auto;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid $jp-line-hi;
-  }
-
-  &--lead img {
-    border-color: $jp-p2;
-    box-shadow: 0 0 0 4px $jp-pt;
-  }
-
-  &--r {
-    flex-direction: row-reverse;
-    text-align: right;
-  }
-
-  &--open { cursor: default; }
-
-  &__txt {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
-
-  &__rank {
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    color: var(--unis-text-4);
-  }
-
-  &__name {
-    font-size: 16px;
-    font-weight: 700;
-    color: #fff;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-
-    &--muted { color: var(--unis-text-3); font-weight: 600; }
-  }
-
-  &__pts {
-    font-size: 13px;
-    color: var(--unis-text-2);
-    font-variant-numeric: tabular-nums;
-  }
-
-  &:not(.jp-duelist--open):hover .jp-duelist__name { text-decoration: underline; text-underline-offset: 3px; }
-
-  // Phones: stacked, photo above the name.
-  @media (max-width: $jp-phone) {
-    flex-direction: column;
-    text-align: center;
-    gap: 6px;
-
-    &--r { flex-direction: column; text-align: center; }
-
-    img,
-    .jp-open-slot { width: 60px; height: 60px; }
-
-    &__txt { max-width: 100%; }
-    &__name { font-size: 15px; }
-    &__pts { font-size: 12.5px; }
-  }
-}
-
-.jp-open-slot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-style: dashed !important;
-  color: var(--unis-text-4);
-  font-size: 18px;
-}
-
-.jp-vs {
-  font-family: $jp-serif;
-  font-style: italic;
-  font-size: 22px;
-  color: var(--unis-text-4);
-}
+// The two artists now fight as paint: see components/paintFight.scss (Dec 2026).
 
 .jp-meter {
   display: flex;
@@ -931,14 +825,14 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     object-fit: cover;
     box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7);
 
-    @media (max-width: $jp-phone) { width: 96px; height: 96px; border-radius: 12px; }
+    @media (max-width: $jp-phone) { width: 96px; height: 96px; border-radius: 14px; }
   }
 
   &__ph {
     width: 96px;
     height: 96px;
     flex: 0 0 auto;
-    border-radius: 12px;
+    border-radius: 14px;
     border: 1.5px dashed $jp-line-hi;
     display: flex;
     align-items: center;
@@ -975,7 +869,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
       &:hover { text-decoration: underline; text-underline-offset: 3px; }
     }
 
-    @media (max-width: $jp-phone) { font-size: 18px; }
+    @media (max-width: $jp-phone) { font-size: 17px; }
   }
 
   &__artist {
@@ -1002,7 +896,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     align-items: center;
     gap: 8px;
     margin: 6px 0 14px;
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--unis-text-3);
     font-variant-numeric: tabular-nums;
 
@@ -1020,7 +914,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   text-transform: uppercase;
   color: $jp-p3;
 
-  @media (max-width: $jp-phone) { margin-bottom: 4px; font-size: 10.5px; }
+  @media (max-width: $jp-phone) { margin-bottom: 4px; font-size: 11px; }
 }
 
 .jp-muted {
@@ -1040,7 +934,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   border-radius: 999px;
   background: $jp-p;
   color: #fff;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   transition: filter 0.15s ease, transform 0.15s ease;
@@ -1089,7 +983,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     display: block;
     margin-top: 24px;
 
-    &__label { margin: 0 0 10px; font-size: 11.5px; }
+    &__label { margin: 0 0 10px; font-size: 11px; }
 
     &__row {
       flex-wrap: nowrap;
@@ -1111,11 +1005,11 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   gap: 12px;
   height: 48px;
   padding: 0 14px 0 16px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid $jp-line;
   background: $jp-panel;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   color: #fff;
   text-align: left;
   cursor: pointer;
@@ -1132,7 +1026,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     line-height: 1.25;
 
     small {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 500;
       color: var(--unis-text-3);
     }
@@ -1200,7 +1094,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     color: var(--jp-accent-2);
   }
 
-  @media (max-width: 620px) { font-size: 24px; }
+  @media (max-width: 620px) { font-size: 22px; }
 }
 
 .jp-empty {
@@ -1235,14 +1129,14 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 
   @media (max-width: 620px) {
     padding: 20px;
-    border-radius: 20px;
+    border-radius: 22px;
   }
 }
 
 .jp-board-title {
   margin: 0 0 16px;
   color: var(--unis-text);
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.03em;
 
@@ -1268,7 +1162,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   align-items: center;
   gap: 12px;
   padding: 11px 12px;
-  border-radius: 15px;
+  border-radius: 14px;
   background: var(--unis-panel);
   border: 1px solid rgba(255, 255, 255, 0.045);
   cursor: pointer;
@@ -1294,7 +1188,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   > img {
     width: 48px;
     height: 48px;
-    border-radius: 12px;
+    border-radius: 14px;
     object-fit: cover;
     border: 1px solid var(--unis-border-hi);
   }
@@ -1317,12 +1211,12 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   gap: 3px;
   color: var(--unis-text-4);
   font-size: 15px;
-  font-weight: 900;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
-.jp-row-move { font-size: 10px; }
+.jp-row-move { font-size: 11px; }
 
 // "See the full … chart" — opens /charts for this place.
 .jp-fullchart {
@@ -1376,7 +1270,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     display: block;
     color: var(--unis-text);
     font-size: 13px;
-    font-weight: 900;
+    font-weight: 800;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }
@@ -1385,7 +1279,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     display: block;
     margin-top: 3px;
     color: var(--unis-text-4);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -1447,7 +1341,7 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: 14px;
   background: radial-gradient(circle at 30% 25%, $jp-p3, $jp-p 75%);
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25);
   color: #fff;
@@ -1481,9 +1375,9 @@ $jp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   .jp-play,
   .jp-listen,
   .jp-row-play,
-  .jp-bar__pin { color: #1a1300; }
+  .jp-bar__pin { color: #111624; }
 
-  .jp-row-play svg { fill: #1a1300 !important; }
+  .jp-row-play svg { fill: #111624 !important; }
 }
 
 // ── Reduced motion — freeze everything ──────────────────────────────────────

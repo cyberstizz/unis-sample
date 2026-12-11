@@ -1,0 +1,159 @@
+// ============================================================================
+// paintFight.scss — the race as two paints fighting for the card.
+// (Dec 2026, canvas "Unis Discover and the paint-fight race".)
+// Sizes and colours come from the Unis style tokens.
+// ============================================================================
+
+.pf {
+  position: relative;
+  height: 210px;
+  border-radius: var(--unis-radius, 14px);
+  overflow: hidden;
+  background: var(--unis-surface-1, #0c1018);
+  isolation: isolate;
+
+  @media (min-width: 720px) { height: 240px; }
+
+  &__art {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  &__bare { fill: var(--unis-surface-1, #0c1018); }
+
+  // The wet edge between the paints
+  &__edge-shade {
+    fill: none;
+    stroke: rgba(0, 0, 0, 0.55);
+    stroke-width: 7;
+  }
+
+  &__edge-shine {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.32);
+    stroke-width: 1.2;
+  }
+
+  // Keeps the names readable on any photo
+  &__fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 92px;
+    background: linear-gradient(180deg, rgba(7, 9, 15, 0), rgba(7, 9, 15, 0.84));
+    pointer-events: none;
+  }
+
+  &__pct {
+    position: absolute;
+    top: 12px;
+    font-size: 28px;
+    line-height: 30px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+    pointer-events: none;
+
+    &--a { left: 14px; }
+    &--b { right: 14px; }
+  }
+
+  // "vs" rides the paint edge
+  &__vs {
+    position: absolute;
+    top: 50%;
+    width: 34px;
+    height: 34px;
+    margin: -17px 0 0 -17px;
+    border-radius: 50%;
+    background: var(--unis-bg, #07090f);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--unis-font-italic);
+    font-style: italic;
+    font-size: 15px;
+    color: var(--unis-text, #f3f5fa);
+    pointer-events: none;
+  }
+
+  // The two artists: name buttons in the bottom corners
+  &__who {
+    position: absolute;
+    bottom: 10px;
+    max-width: 44%;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 4px;
+    margin: -4px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+
+    &--a { left: 12px; align-items: flex-start; text-align: left; }
+    &--b { right: 12px; align-items: flex-end; text-align: right; }
+    &--open { cursor: default; }
+
+    &:focus-visible {
+      outline: 2px solid var(--unis-tint, #93abf2);
+      outline-offset: 2px;
+    }
+
+    &:not(.pf__who--open):hover .pf__name {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  &__rank {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.75);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__name {
+    max-width: 100%;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    .pf__who--open & { font-size: 15px; font-weight: 600; color: var(--unis-text-3, #a3abbd); }
+  }
+
+  &__pts {
+    font-size: 12px;
+    line-height: 16px;
+    color: rgba(255, 255, 255, 0.82);
+    font-variant-numeric: tabular-nums;
+  }
+
+  // The unpainted corner waiting for a second artist
+  &__open-slot {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 6px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--unis-line-strong, #262d3d);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--unis-text-4, #8b93a6);
+    font-weight: 700;
+  }
+}
