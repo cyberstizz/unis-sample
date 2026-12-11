@@ -67,8 +67,6 @@ vi.mock('./artistpage',          () => ({ default: stub('ArtistPage') }));
 vi.mock('./songPage',            () => ({ default: stub('SongPage') }));
 vi.mock('./voteawards',          () => ({ default: stub('VoteAwards') }));
 vi.mock('./profile',             () => ({ default: stub('Profile') }));
-vi.mock('./milestonesPage',      () => ({ default: stub('MilestonesPage') }));
-vi.mock('./leaderboardsPage',    () => ({ default: stub('Leaderboards') }));
 vi.mock('./earnings',            () => ({ default: stub('Earnings') }));
 vi.mock('./findpage',            () => ({ default: stub('FindPage') }));
 vi.mock('./privacyPolicy',       () => ({ default: stub('PrivacyPolicy') }));
@@ -98,7 +96,6 @@ vi.mock('./DiscoverPage',        () => ({ default: stub('DiscoverPage') }));
 vi.mock('./BrowseTagPage',       () => ({ default: stub('BrowseTagPage') }));
 vi.mock('./ListenerPage',        () => ({ default: stub('ListenerPage') }));
 vi.mock('./AwardPage',           () => ({ default: stub('AwardPage') }));
-vi.mock('./winnersTimelinePage', () => ({ default: stub('WinnersTimelinePage') }));
 vi.mock('./MessagePage',         () => ({ default: stub('MessagesPage') }));
 vi.mock('./PlusPage',            () => ({ default: stub('PlusPage') }));
 vi.mock('./admin/AdminDashboard',    () => ({ default: stub('AdminDashboard') }));
@@ -198,8 +195,6 @@ describe('App', () => {
     it.each([
       ['/',           'HomePage'],
       ['/feed',       'Feed'],
-      ['/milestones', 'MilestonesPage'],
-      ['/leaderboards','Leaderboards'],
       ['/findpage',   'FindPage'],
       ['/charts',     'ChartsPage'],
       ['/discover',   'DiscoverPage'],
@@ -211,7 +206,6 @@ describe('App', () => {
       ['/award/award-1',              'AwardPage'],
       ['/browse/mood/hype',           'BrowseTagPage'],
       ['/jurisdiction/Harlem',        'JurisdictionPage'],
-      ['/jurisdiction/Harlem/winners', 'WinnersTimelinePage'],
     ])('renders %s for a guest user', async (path, testId) => {
       renderAt(path);
       // Pages load on demand (React.lazy), so they appear a moment after the first render.
@@ -225,6 +219,19 @@ describe('App', () => {
       renderAt('/video/vid-1');
       expect(await screen.findByTestId('HomePage')).toBeInTheDocument();
       expect(window.location.pathname).toBe('/');
+    });
+
+    // Charts is the one rankings page (Dec 2026). Leaderboards, Milestones and
+    // the winners archive redirect there, keeping what they pointed at.
+    it.each([
+      ['/leaderboards', '/charts', ''],
+      ['/milestones', '/charts', '?tab=winners'],
+      ['/jurisdiction/Uptown%20Harlem/winners?interval=month&category=artist', '/charts', '?tab=winners&place=uptown-harlem&period=monthly&type=artist'],
+    ])('sends %s to Charts', async (path, pathname, search) => {
+      renderAt(path);
+      expect(await screen.findByTestId('ChartsPage')).toBeInTheDocument();
+      expect(window.location.pathname).toBe(pathname);
+      expect(window.location.search).toBe(search);
     });
 
     // /search was folded into Discover. Old links and bookmarks still work,

@@ -349,7 +349,7 @@ describe('WinnersTimeline', () => {
       expect(await screen.findByText('no more heroes')).toBeInTheDocument();
     });
 
-    it('embedded variant sends "See the full archive" to the archive route', async () => {
+    it('embedded variant sends "See the full archive" to the Charts Winners tab', async () => {
       trackAwards(() => [songAward()]);
       const user = userEvent.setup();
 
@@ -359,7 +359,7 @@ describe('WinnersTimeline', () => {
       await user.click(screen.getByRole('button', { name: 'See the full archive' }));
 
       expect(mockNavigate).toHaveBeenCalledWith(
-        '/jurisdiction/Uptown%20Harlem/winners?interval=week&category=song'
+        '/charts?tab=winners&place=uptown-harlem&period=weekly&type=song'
       );
     });
 

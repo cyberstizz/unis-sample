@@ -55,14 +55,14 @@ describe('Concern A — Award winner tallying', () => {
       )
     );
 
-    const { default: LeaderboardsPage } = await import('../../leaderboardsPage');
-    renderWithProviders(<LeaderboardsPage />, { as: 'listener' });
-    await userEvent.setup().click(screen.getByRole('button', { name: /show standings/i }));
+    // Leaderboards folded into Charts (Dec 2026).
+    const { default: ChartsPage } = await import('../../chartsPage');
+    renderWithProviders(<ChartsPage />, { as: 'listener', route: '/charts?type=artist' });
 
-    // Leader plate first, then the chase in API order.
-    expect(await screen.findByRole('heading', { level: 2, name: 'Artist B' })).toBeInTheDocument();
-    const chase = Array.from(document.querySelectorAll('.lb-chase-title')).map((el) => el.textContent);
-    expect(chase).toEqual(['Artist C', 'Artist A']);
+    // The #1 hero first, then the rest in API order.
+    expect(await screen.findByRole('region', { name: 'Number one: Artist B' })).toBeInTheDocument();
+    const rest = Array.from(document.querySelectorAll('.chx-row .chx-name')).map((el) => el.textContent);
+    expect(rest).toEqual(['Artist C', 'Artist A']);
   });
 
   it('LastWonNotification does not render future-dated awards', async () => {

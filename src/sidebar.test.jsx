@@ -1,9 +1,9 @@
 // src/sidebar.test.jsx
 //
 // Unit tests for the Sidebar (v3 redesign, attached frame Dec 2026). Covers:
-// - The links route correctly; on computers Messages, Find, Awards and
-//   Earnings are here, Log out isn't a link (it's in the account menu), and
-//   nothing links to Leaderboards
+// - The links route correctly; on computers Messages, Find and Earnings are
+//   here, Log out isn't a link (it's in the account menu), and nothing links
+//   to Leaderboards or Awards (both are part of Charts since Dec 2026)
 // - Search: none in the panel (it's in the header since Dec 2026)
 // - Auth gating (Messages, Unis Plus, Settings) and artist vs listener settings
 // - The account menu on computers (Profile or Dashboard, Settings, Help, Log out)
@@ -145,7 +145,6 @@ describe('Sidebar', () => {
     it.each([
       ['Messages',        '/messages'],
       ['Find on the map', '/findpage'],
-      ['Awards',          '/milestones'],
       ['Earnings',        '/earnings'],
     ])('on computers, "%s" is here and goes to %s', async (label, path) => {
       const { user } = signedIn();
@@ -153,10 +152,12 @@ describe('Sidebar', () => {
       expect(mockNavigate).toHaveBeenCalledWith(path);
     });
 
-    it('leaves Log out to the account menu on computers, and never links Leaderboards', () => {
+    it('leaves Log out to the account menu on computers, and never links Leaderboards or Awards', () => {
       signedIn();
       expect(screen.queryByRole('button', { name: 'Log out' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Leaderboards' })).toBeNull();
+      // Awards is the Charts page's Winners tab now.
+      expect(screen.queryByRole('button', { name: 'Awards' })).toBeNull();
     });
 
     it('tags each link with its key (the welcome tour points at them)', () => {
@@ -538,7 +539,7 @@ describe('Sidebar', () => {
       ['Home', 'Feed', 'Discover', 'Vote'].forEach((name) => {
         expect(screen.queryByRole('button', { name })).toBeNull();
       });
-      ['Charts', 'Find on the map', 'Awards', 'Earnings', 'Unis Plus'].forEach((name) => {
+      ['Charts', 'Find on the map', 'Earnings', 'Unis Plus'].forEach((name) => {
         expect(screen.getByRole('button', { name })).toBeInTheDocument();
       });
     });

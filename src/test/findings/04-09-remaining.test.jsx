@@ -250,8 +250,9 @@ describe('Finding 8 — Leaderboard score consistency', () => {
       )
     );
 
-    const { default: LeaderboardsPage } = await import('../../leaderboardsPage');
-    renderWithProviders(<LeaderboardsPage />, { as: 'listener' });
+    // Leaderboards folded into Charts (Dec 2026); it reads /v1/awards/standings.
+    const { default: ChartsPage } = await import('../../chartsPage');
+    renderWithProviders(<ChartsPage />, { as: 'listener' });
     // Can't assert DOM here without triggering filter dropdowns; the
     // backend-side test `VoteServiceLeaderboardTest.java` is the authoritative
     // one for Finding 8.

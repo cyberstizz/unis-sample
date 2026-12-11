@@ -14,10 +14,10 @@
 //     that song. Signed-out visitors get a "Now live · Harlem" card that
 //     opens Find.
 //   • Links: Home, Feed, Discover, Charts, Vote, Messages (unread badge),
-//     Find on the map, Awards, Earnings, Unis Plus (+ Artist pages, Admin).
-//     (Leaderboards was dropped in Nov 2026: it read the same standings as
-//     Charts, which shows everything it did and more. The page still exists
-//     at /leaderboards, but nothing links to it.)
+//     Find on the map, Earnings, Unis Plus (+ Artist pages, Admin).
+//     (Dec 2026: Charts became the one rankings page, with Live and Winners
+//     tabs. Awards (/milestones) and Leaderboards redirect there, so the
+//     Awards link is gone.)
 //   • Your playlists: the user's own and followed playlists with their
 //     covers (already loaded by PlayerContext, no extra request). The one
 //     the current song came from shows a moving equaliser.
@@ -419,7 +419,6 @@ const Sidebar = () => {
     { key: 'vote',         label: 'Vote',         icon: 'vote',         onClick: () => handleNav('/voteawards'),   match: (p) => p.startsWith('/voteawards'), bar: true },
     { key: 'messages',     label: 'Messages',     icon: 'messages',     onClick: onMessages, badge: inboxCount,  match: (p) => p.startsWith('/messages') },
     { key: 'find',         label: 'Find on the map', icon: 'find',      onClick: () => handleNav('/findpage'),     match: (p) => p.startsWith('/findpage') },
-    { key: 'awards',       label: 'Awards',       icon: 'awards',       onClick: () => handleNav('/milestones'),   match: (p) => p.startsWith('/milestones') },
     { key: 'earnings',     label: 'Earnings',     icon: 'earnings',     onClick: onEarnings,                       match: (p) => p.startsWith('/earnings') },
     { key: 'plus',         label: 'Unis Plus',    icon: 'plus',         onClick: onPlus,                          match: (p) => p.startsWith('/plus') },
     // Someone on an artist's team (and not an artist themself): their way into the dashboard.

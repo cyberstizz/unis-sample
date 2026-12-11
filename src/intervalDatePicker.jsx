@@ -122,7 +122,7 @@ const useIsCompact = () => {
   return compact;
 };
 
-const IntervalDatePicker = ({ interval, value, onChange, maxDate, minDate }) => {
+const IntervalDatePicker = ({ interval, value, onChange, maxDate, minDate, placeholder = 'Select…' }) => {
   const initial = fromLocalISO(value) || fromLocalISO(maxDate) || new Date();
 
   const [selectedYear, setSelectedYear] = useState(() => initial.getFullYear());
@@ -232,7 +232,7 @@ const IntervalDatePicker = ({ interval, value, onChange, maxDate, minDate }) => 
 
   const getDisplayText = () => {
     const date = fromLocalISO(value);
-    if (!date) return 'Select…';
+    if (!date) return placeholder;
     const year = date.getFullYear();
     const month = date.getMonth();
 

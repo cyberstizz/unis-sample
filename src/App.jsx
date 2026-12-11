@@ -50,9 +50,9 @@ const LibraryPage = lazyWithRetry(() => import('./libraryPage'));
 // until video uploads come back.
 const VoteAwards = lazyWithRetry(() => import('./voteawards'));
 const Profile = lazyWithRetry(() => import('./profile'));
-const MilestonesPage = lazyWithRetry(() => import('./milestonesPage'));
-const Leaderboards = lazyWithRetry(() => import('./leaderboardsPage'));
 const ChartsPage = lazyWithRetry(() => import('./chartsPage'));
+// Old ranking addresses (Leaderboards, Milestones, the winners archive) all land on Charts.
+import { LeaderboardsRedirect, MilestonesRedirect, WinnersArchiveRedirect } from './chartsRedirects';
 const Earnings = lazyWithRetry(() => import('./earnings'));
 const FindPage = lazyWithRetry(() => import('./findpage'));
 const PrivacyPolicy = lazyWithRetry(() => import('./privacyPolicy'));
@@ -67,7 +67,6 @@ const JurisdictionPage = lazyWithRetry(() => import('./jurisdictionPage'));
 const Login = lazyWithRetry(() => import('./pages/Login'));
 const ResetPassword = lazyWithRetry(() => import('./pages/ResetPassword'));
 const WaitlistPage = lazyWithRetry(() => import('./WaitlistPage'));
-const WinnersTimelinePage = lazyWithRetry(() => import('./winnersTimelinePage'));
 const VerifyEmail = lazyWithRetry(() => import('./pages/VerifyEmail'));
 const DiscoverPage = lazyWithRetry(() => import('./DiscoverPage'));
 const BrowseTagPage = lazyWithRetry(() => import('./BrowseTagPage'));
@@ -229,8 +228,8 @@ const AppLayout = () => {
           {/* Full videos are off for now: old video links land on Home. */}
           <Route path="/video/:videoId" element={<Navigate to="/" replace />} />
           <Route path="/jurisdiction/:jurisdiction" element={<JurisdictionPage />} />
-          <Route path="/milestones" element={<MilestonesPage />} />
-          <Route path="/leaderboards" element={<Leaderboards />} />
+          <Route path="/milestones" element={<MilestonesRedirect />} />
+          <Route path="/leaderboards" element={<LeaderboardsRedirect />} />
           <Route path="/charts" element={<ChartsPage />} />
           <Route path="/findpage" element={<FindPage />} />
           <Route path="/discover" element={<DiscoverPage />} />        
@@ -239,7 +238,7 @@ const AppLayout = () => {
           <Route path="/award/:awardId" element={<AwardPage />} />
           <Route path="/search" element={<SearchRedirect />} />        
           <Route path="/voteawards" element={<VoteAwards />} />   
-          <Route path="/jurisdiction/:jurisdiction/winners" element={<WinnersTimelinePage />} />
+          <Route path="/jurisdiction/:jurisdiction/winners" element={<WinnersArchiveRedirect />} />
         </Route>
 
         {/* Protected routes — must be logged in */}
