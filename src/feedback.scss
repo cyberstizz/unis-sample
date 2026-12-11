@@ -37,7 +37,7 @@ body > .ufb-layer {
 // ── Toast stack ──────────────────────────────────────────────
 .ufb-stack {
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 86px); // just under the 75px header
+  top: calc(env(safe-area-inset-top, 0px) + var(--unis-header-h, 56px) + 11px); // just under the header
   left: 0;
   right: 0;
   display: flex;

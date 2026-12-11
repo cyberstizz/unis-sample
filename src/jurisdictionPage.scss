@@ -17,7 +17,7 @@
 //  one column ≤900px.
 // ═══════════════════════════════════════════════════════════════════════════
 
-$jp-header-h: 75px; // keep in sync with $header-height in header.scss
+$jp-header-h: var(--unis-header-h); // set in header.scss
 $jp-phone: 767px;
 
 $jp-p: var(--unis-primary, #163387);

@@ -1,1461 +1,530 @@
-// =========================================================================
-// VotingWizard — refined dark surface with artwork-ambient background.
-// All class names live in the .vw- namespace to avoid collision.
+// votingWizard.scss — the vote sheet (Dec 2026 redesign). See votingWizard.jsx.
 //
-// Theme system:
-//   --unis-primary / --unis-primary-2 / --unis-primary-glow  → user theme
-//   --vw-art  → "R, G, B" pulled from the artwork (set inline by the JSX);
-//               falls back to the theme-secondary components when absent.
-// =========================================================================
+// Phones: a bottom sheet over the page. Computers: the same sheet as a
+// centered card. After the vote: "Your vote is in" fills the screen (a tall
+// card on computers), tinted by the nominee's artwork.
+//
+// Inter, with Instrument Serif italic for the name on the done screen.
+// Theme colour from --unis-primary; the yellow theme gets dark text on fills.
 
-$vw-primary:      var(--unis-primary, #163387);
-$vw-primary-2:    var(--unis-primary-2, #3a5fcf);
-$vw-primary-glow: var(--unis-primary-glow, rgba(22, 51, 135, 0.55));
-
-$vw-art: var(--vw-art, 58, 95, 207);
-
-$vw-text: #ffffff;
-$vw-text-mute: rgba(255, 255, 255, 0.62);
-$vw-text-dim: rgba(255, 255, 255, 0.38);
-
-$vw-line: rgba(255, 255, 255, 0.08);
-$vw-line-strong: rgba(255, 255, 255, 0.14);
-
-$vw-surface-1: #0a0a0c;
-$vw-surface-2: #131418;
-
-$vw-success: #2fa86b;
-$vw-warn: #e0a93c;
-$vw-error: #d85a3b;
-
-// ── DISPLAY FONT ────────────────────────────────────────────────────────
-// Was "Bitcount Grid Double". That declaration dated from May 11, but the
-// font was never actually loaded by any stylesheet, so it silently fell back
-// to system-ui and nobody saw it. On Jul 22 findpage.scss added
-//   @import url('...family=Bitcount+Grid+Double...')
-// and because CSS is global, the font suddenly resolved everywhere it was
-// declared — including here. The wizard "changed" without being touched.
-// Switched to the app's actual display face (Plus Jakarta Sans, 30 uses
-// across the codebase, same as .artist-of-week-name).
-$vw-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-$vw-body: system-ui, -apple-system, "Segoe UI", sans-serif;
-
-$vw-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-// -------------------------------------------------------------------------
-// Overlay
-// -------------------------------------------------------------------------
 .vw-overlay {
+  --vw-accent: var(--unis-primary, #163387);
+  --vw-on-accent: #ffffff;
+  --vw-tint: color-mix(in srgb, var(--vw-accent), white 48%);
+  --vw-text: #f3f5fa;
+  --vw-muted: #a3abbd;
+  --vw-dim: #8b93a6;
+
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 1500;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(14px) saturate(120%);
-  -webkit-backdrop-filter: blur(14px) saturate(120%);
-  padding: 16px;
+  background: rgba(3, 4, 8, 0.62);
+  font-family: var(--unis-font-sans, 'Inter', sans-serif);
+  color: var(--vw-text);
+  -webkit-font-smoothing: antialiased;
 
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 50% 0%, rgba($vw-art, 0.22), transparent 50%);
-    pointer-events: none;
-  }
-}
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 
-// -------------------------------------------------------------------------
-// Modal shell — base dark surface; artwork ambient sits above it (below content)
-// -------------------------------------------------------------------------
-.vw-modal {
-  position: relative;
-  width: 100%;
-  max-width: 460px;
-  // Never taller than the screen. Before this, a short phone (or landscape)
-  // pushed the Done / Cast Vote buttons off-screen with no way to scroll.
-  // The inner content scrolls instead (see .vw-modal__inner / .vw-cel__frame).
-  max-height: calc(100vh - 32px);
-  max-height: calc(100dvh - 32px);
-  display: flex;
-  flex-direction: column;
-  background: linear-gradient(180deg, $vw-surface-2 0%, $vw-surface-1 100%);
-  border: 1px solid $vw-line;
-  border-radius: 18px;
-  overflow: hidden;
-  isolation: isolate;
-  box-shadow:
-    0 30px 60px -20px rgba(0, 0, 0, 0.8),
-    0 0 0 1px rgba(255, 255, 255, 0.03) inset,
-    0 0 56px -16px rgba($vw-art, 0.42);
-  transition: box-shadow 0.4s ease, border-color 0.4s ease;
-
-  &::before {
-    content: "";
-    position: absolute;
-    top: -1px;
-    left: 20%;
-    right: 20%;
-    height: 1px;
-    z-index: 2;
-    background: linear-gradient(90deg, transparent, rgba($vw-art, 0.95) 50%, transparent);
-    opacity: 0.85;
-  }
-
-  &--success {
-    border-color: rgba($vw-art, 0.45);
-    box-shadow:
-      0 30px 60px -20px rgba(0, 0, 0, 0.8),
-      0 0 0 1px rgba($vw-art, 0.22) inset,
-      0 0 90px -10px rgba($vw-art, 0.55);
-  }
-}
-
-// -------------------------------------------------------------------------
-// Ambient artwork layer — blurred cover/photo + readability scrim.
-// Opacity + scrim tuned so the artwork is clearly present but text stays
-// crisp.
-// -------------------------------------------------------------------------
-.vw-ambient {
-  position: absolute;
-  inset: -25%;
-  z-index: 0;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  filter: blur(46px) saturate(1.65) brightness(0.98);
-  transform: scale(1.2);
-  opacity: 0.85;
-  pointer-events: none;
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(135% 100% at 50% 0%,
-        rgba($vw-surface-1, 0.22),
-        rgba($vw-surface-1, 0.74) 78%),
-      linear-gradient(180deg,
-        rgba(10, 10, 12, 0.45) 0%,
-        rgba(10, 10, 12, 0.82) 100%);
-  }
-}
-
-.vw-modal__inner {
-  position: relative;
-  z-index: 1;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-// -------------------------------------------------------------------------
-// Header
-// -------------------------------------------------------------------------
-.vw-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 20px 12px;
-}
-
-.vw-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-
-  &__logo {
-    width: 28px;
-    height: auto;
-    opacity: 0.95;
-  }
-
-  &__step {
-    font-family: $vw-body;
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: $vw-text-mute;
-    padding-left: 12px;
-    border-left: 1px solid $vw-line;
-  }
-}
-
-.vw-close {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid $vw-line;
-  border-radius: 8px;
-  color: $vw-text-mute;
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
-
-  &:hover:not(:disabled) {
-    color: $vw-text;
-    border-color: $vw-line-strong;
-    background: rgba(255, 255, 255, 0.06);
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-}
-
-// -------------------------------------------------------------------------
-// Progress rail — driven by the user's THEME (primary → primary-2)
-// -------------------------------------------------------------------------
-.vw-progress {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 6px;
-  padding: 4px 20px 8px;
-
-  &__seg {
-    height: 3px;
-    background: rgba(255, 255, 255, 0.14);
-    border-radius: 999px;
-    overflow: hidden;
-    transition: box-shadow 0.32s $vw-ease;
-
-    &--active {
-      box-shadow: 0 0 10px $vw-primary-glow;
+    &:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, 0.55);
+      outline-offset: 2px;
     }
   }
+}
 
-  &__fill {
-    height: 100%;
-    width: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, $vw-primary 0%, $vw-primary-2 100%);
+// The global `#root > * { position: relative; z-index: 1 }` rule would pull
+// the sheet back into the page; this ID rule outranks it.
+#root > .vw-overlay {
+  position: fixed;
+  z-index: 1500;
+}
+
+[data-theme='yellow'] .vw-overlay { --vw-on-accent: #111111; }
+
+// ── The sheet ───────────────────────────────────────────────
+.vw-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 10px 20px calc(26px + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px 28px 0 0;
+  background: #10141f;
+  border-top: 1px solid #222a3a;
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5);
+}
+
+@media (min-width: 768px) {
+  .vw-overlay { align-items: center; padding: 24px; }
+
+  .vw-sheet {
+    max-width: 440px;
+    border-radius: 28px;
+    border: 1px solid #222a3a;
+    padding-bottom: 26px;
   }
 }
 
-// -------------------------------------------------------------------------
-// Body
-// -------------------------------------------------------------------------
-.vw-body {
-  padding: 24px 28px 8px;
-  min-height: 320px;
-  position: relative;
+.vw-grabber {
+  display: block;
+  width: 40px;
+  height: 5px;
+  margin: 0 auto 18px;
+  border-radius: 3px;
+  background: #2f3748;
 }
 
-.vw-step {
-  display: flex;
-  flex-direction: column;
+@media (min-width: 768px) {
+  .vw-grabber { visibility: hidden; margin-bottom: 8px; }
 }
 
-.vw-step__head {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 22px;
-}
-
-.vw-step__head-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.vw-thumb {
-  flex-shrink: 0;
-  width: 78px;
-  height: 78px;
-  border-radius: 12px;
+.vw-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow:
-    0 10px 22px -10px rgba(0, 0, 0, 0.65),
-    0 0 0 1px rgba($vw-art, 0.35),
-    0 0 20px -4px rgba($vw-art, 0.45);
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// ── Who ─────────────────────────────────────────────────────
+.vw-pic {
+  flex: 0 0 auto;
+  display: inline-block;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--vw-tint), white 20%), var(--vw-accent) 60%, #0b0e16);
 
   img {
     width: 100%;
     height: 100%;
+    min-width: 0;
+    min-height: 0;
     object-fit: cover;
     display: block;
-    animation: vwFadeIn 0.25s $vw-ease;
   }
 
-  // Holds its space while the artwork loads, so nothing jumps when it arrives.
-  &--loading {
-    background:
-      linear-gradient(110deg,
-        rgba(255, 255, 255, 0.03) 30%,
-        rgba(255, 255, 255, 0.09) 50%,
-        rgba(255, 255, 255, 0.03) 70%);
-    background-size: 220% 100%;
-    animation: vwShimmer 1.2s linear infinite;
-  }
+  &--song { border-radius: 18%; }
 }
 
-@keyframes vwFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes vwShimmer {
-  from { background-position: 120% 0; }
-  to { background-position: -120% 0; }
-}
-
-// -------------------------------------------------------------------------
-// Notice (step 1) — guest, phone not verified, race couldn't load, or the
-// nominee isn't on any ballot this user can vote in. Shown BEFORE the user
-// types anything, instead of failing after step 3.
-// -------------------------------------------------------------------------
-.vw-notice {
+.vw-who {
   display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 10px 12px;
-  margin: 0 0 18px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: rgba(224, 169, 60, 0.10);
-  border: 1px solid rgba(224, 169, 60, 0.28);
+  gap: 14px;
+  align-items: center;
 
-  &__dot {
-    width: 6px;
-    height: 6px;
-    margin-top: 6px;
-    border-radius: 50%;
-    background: $vw-warn;
-    box-shadow: 0 0 8px $vw-warn;
-    flex-shrink: 0;
-  }
+  &__text { min-width: 0; }
 
-  &__text {
-    flex: 1 1 200px;
-    min-width: 0;
-
-    strong {
-      display: block;
-      font-size: 13px;
-      font-weight: 650;
-      color: $vw-text;
-    }
-
-    p {
-      margin: 4px 0 0;
-      font-size: 12px;
-      line-height: 1.45;
-      color: $vw-text-mute;
-    }
-  }
-
-  &__btn {
-    margin-left: auto;
-    align-self: center;
-    padding: 8px 14px;
-    border-radius: 999px;
-    border: none;
-    background: $vw-primary;
-    color: #fff;
-    font-family: $vw-body;
+  &__eyebrow {
+    margin: 0;
     font-size: 12px;
-    font-weight: 650;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: transform 0.15s $vw-ease, box-shadow 0.15s $vw-ease;
-
-    &:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 16px -6px $vw-primary-glow;
-    }
-  }
-
-  &--area {
-    background: rgba(216, 90, 59, 0.10);
-    border-color: rgba(216, 90, 59, 0.28);
-
-    .vw-notice__dot {
-      background: $vw-error;
-      box-shadow: 0 0 8px $vw-error;
-    }
-  }
-}
-
-.vw-eyebrow {
-  display: block;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: $vw-primary-2;
-  margin-bottom: 14px;
-}
-
-.vw-title {
-  font-family: $vw-body;
-  font-size: 18px;
-  font-weight: 500;
-  color: $vw-text;
-  margin: 0 0 4px;
-  letter-spacing: -0.01em;
-  line-height: 1.3;
-
-  em {
-    font-style: italic;
-    color: $vw-primary-2;
-    font-weight: 400;
-  }
-}
-
-.vw-sub {
-  font-size: 13px;
-  color: $vw-text-mute;
-  margin: 0 0 22px;
-  line-height: 1.5;
-}
-
-.vw-nominee {
-  font-family: $vw-display;
-  font-size: 30px;
-  font-weight: 700;
-  margin: 4px 0 0;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  line-height: 1.1;
-  word-break: break-word;
-
-  // Theme-aware. This was a flat white-to-grey gradient since it was written
-  // on May 11 — it has never picked up --unis-primary. Now it fades from white
-  // into the user's theme, so the nominee name reads as part of the app.
-  background: linear-gradient(
-    180deg,
-    #ffffff 0%,
-    var(--unis-primary-2, #3a5fcf) 115%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-
-  // Safari/Firefox occasionally drop background-clip: text on reflow; without
-  // a fallback colour the name would render fully invisible rather than merely
-  // unstyled.
-  @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
-    background: none;
-    -webkit-text-fill-color: currentColor;
-    color: $vw-text;
-  }
-}
-
-// -------------------------------------------------------------------------
-// Fields (step 1)
-// -------------------------------------------------------------------------
-.vw-fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px 12px;
-  margin-bottom: 8px;
-}
-
-.vw-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  label {
-    font-size: 10px;
     font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: $vw-text-dim;
-  }
-}
-
-.vw-chip {
-  padding: 10px 12px;
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid $vw-line;
-  border-radius: 8px;
-  font-size: 13px;
-  color: $vw-text;
-  font-weight: 500;
-  backdrop-filter: blur(2px);
-
-  &--locked {
-    // ★ theme: fixed selections (genre, category) show in the user's theme
-    //   color to distinguish them from the toggleable fields below
-    color: var(--unis-primary-2);
-    font-weight: 650;
-    border-color: var(--unis-primary-soft, rgba(255, 255, 255, 0.08));
-  }
-}
-
-.vw-select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding: 10px 32px 10px 12px;
-  background-color: rgba(0, 0, 0, 0.30);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.5)' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  border: 1px solid $vw-line;
-  border-radius: 8px;
-  font-size: 13px;
-  color: $vw-text;
-  font-family: $vw-body;
-  cursor: pointer;
-  backdrop-filter: blur(2px);
-  transition: border-color 0.15s, background-color 0.15s;
-
-  &:hover {
-    border-color: $vw-line-strong;
-  }
-  &:focus {
-    outline: none;
-    border-color: $vw-primary;
-    background-color: rgba($vw-art, 0.16);
-  }
-
-  option {
-    background: $vw-surface-1;
-    color: $vw-text;
-  }
-}
-
-// -------------------------------------------------------------------------
-// Summary (step 2)
-// -------------------------------------------------------------------------
-.vw-summary {
-  display: flex;
-  flex-direction: column;
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid $vw-line;
-  border-radius: 10px;
-  overflow: hidden;
-  margin: 8px 0 18px;
-  backdrop-filter: blur(2px);
-
-  &__row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 14px;
-    border-bottom: 1px solid $vw-line;
-    gap: 14px;
-
-    &:last-child {
-      border-bottom: 0;
-    }
-
-    span {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: $vw-text-dim;
-      flex-shrink: 0;
-    }
-    strong {
-      font-size: 14px;
-      color: $vw-text;
-      font-weight: 500;
-      text-align: right;
-    }
-  }
-}
-
-.vw-warning {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  color: $vw-text-mute;
-  margin: 0;
-  padding: 12px 14px;
-  background: rgba(216, 90, 59, 0.10);
-  border: 1px solid rgba(216, 90, 59, 0.25);
-  border-radius: 8px;
-
-  &__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: $vw-error;
-    box-shadow: 0 0 8px $vw-error;
-    flex-shrink: 0;
-  }
-}
-
-// -------------------------------------------------------------------------
-// Form (step 3) — type forward + backward
-// -------------------------------------------------------------------------
-.vw-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.vw-input-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  &--match {
-    .vw-input-wrap input {
-      border-color: rgba(47, 168, 107, 0.5);
-    }
-  }
-}
-
-.vw-input-meta {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-
-  label {
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: $vw-text-dim;
-  }
-}
-
-.vw-ref {
-  font-family: $vw-display;
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  color: $vw-primary-2;
-  text-transform: uppercase;
-  max-width: 60%;
-  text-align: right;
-  word-break: break-all;
-
-  &--reverse {
-    color: $vw-text-mute;
-  }
-}
-
-.vw-input-wrap {
-  position: relative;
-
-  input {
-    width: 100%;
-    padding: 12px 38px 12px 12px;
-    background: rgba(0, 0, 0, 0.30);
-    border: 1px solid $vw-line;
-    border-radius: 8px;
-    font-size: 14px;
-    color: $vw-text;
-    font-family: $vw-body;
-    backdrop-filter: blur(2px);
-    transition: border-color 0.15s, background-color 0.15s;
-
-    &::placeholder {
-      color: $vw-text-dim;
-    }
-    &:hover {
-      border-color: $vw-line-strong;
-    }
-    &:focus {
-      outline: none;
-      border-color: $vw-primary;
-      background-color: rgba($vw-art, 0.16);
-    }
-    &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-  }
-}
-
-.vw-check {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: $vw-success;
-  color: white;
-  transform: translateY(-50%);
-  animation: vwCheckPop 0.32s $vw-ease;
-}
-
-@keyframes vwCheckPop {
-  0% {
-    transform: translateY(-50%) scale(0.4);
-    opacity: 0;
-  }
-  60% {
-    transform: translateY(-50%) scale(1.1);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-50%) scale(1);
-    opacity: 1;
-  }
-}
-
-// -------------------------------------------------------------------------
-// Footer + buttons
-// -------------------------------------------------------------------------
-.vw-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px 20px;
-  border-top: 1px solid $vw-line;
-  margin-top: 8px;
-
-  &__hint {
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: $vw-text-dim;
-    text-align: right;
-  }
-}
-
-.vw-btn {
-  font-family: $vw-body;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  padding: 11px 22px;
-  border-radius: 8px;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: all 0.18s $vw-ease;
-
-  &--primary {
-    background: $vw-primary;
-    color: white;
-    box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.15) inset,
-      0 0 0 1px rgba($vw-art, 0.40);
-
-    &:hover:not(:disabled) {
-      transform: translateY(-1px);
-      box-shadow:
-        0 6px 18px -4px rgba($vw-art, 0.55),
-        0 1px 0 rgba(255, 255, 255, 0.2) inset;
-    }
-
-    &:active:not(:disabled) {
-      transform: translateY(0);
-    }
-
-    &:disabled {
-      background: rgba(255, 255, 255, 0.08);
-      color: $vw-text-dim;
-      box-shadow: none;
-      cursor: not-allowed;
-    }
-  }
-
-  &--ghost {
-    background: rgba(0, 0, 0, 0.25);
-    color: $vw-text-mute;
-    border-color: $vw-line;
-
-    &:hover:not(:disabled) {
-      color: $vw-text;
-      border-color: $vw-line-strong;
-      background: rgba(255, 255, 255, 0.05);
-    }
-
-    &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-  }
-
-  &--full {
-    width: 100%;
-    padding: 13px 22px;
-  }
-
-  &--loading {
-    position: relative;
-    color: transparent !important;
-
-    &::after {
-      content: "";
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 16px;
-      height: 16px;
-      margin: -8px 0 0 -8px;
-      border: 2px solid rgba(255, 255, 255, 0.3);
-      border-top-color: white;
-      border-radius: 50%;
-      animation: vwSpin 0.7s linear infinite;
-    }
-  }
-}
-
-@keyframes vwSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.vw-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: space-between;
-  margin-top: 20px;
-
-  &--center {
-    justify-content: center;
-  }
-}
-
-// -------------------------------------------------------------------------
-// Result view
-// -------------------------------------------------------------------------
-.vw-result {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding-bottom: 8px;
-
-  &__icon {
-    width: 72px;
-    height: 72px;
-    border-radius: 50%;
-    border: 1.5px solid;
-    display: grid;
-    place-items: center;
-    background: rgba(0, 0, 0, 0.30);
-    margin-bottom: 18px;
-  }
-
-  &__heading {
-    font-family: $vw-body;
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    margin: 0 0 16px;
-  }
-
-  &__details {
-    font-size: 13px;
-    color: $vw-text-mute;
-    line-height: 1.5;
-    max-width: 320px;
-    margin: 0 0 12px;
-  }
-}
-
-.vw-receipt {
-  width: 100%;
-  background: linear-gradient(180deg, rgba($vw-art, 0.16), rgba($vw-art, 0.05));
-  border: 1px solid rgba($vw-art, 0.30);
-  border-radius: 12px;
-  padding: 20px 18px;
-  margin-top: 4px;
-  backdrop-filter: blur(3px);
-
-  &__label {
-    display: block;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: $vw-text-dim;
-    margin-bottom: 6px;
+    color: var(--vw-tint);
   }
 
   &__name {
-    font-family: $vw-display;
-    font-size: 22px;
-    color: $vw-text;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    margin: 0 0 16px;
-    word-break: break-word;
-  }
-
-  &__rule {
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba($vw-art, 0.6), transparent);
-    margin: 0 0 16px;
-  }
-
-  &__grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px 12px;
-    text-align: left;
-
-    > div {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-
-      span {
-        font-size: 9px;
-        font-weight: 600;
-        letter-spacing: 0.2em;
-        text-transform: uppercase;
-        color: $vw-text-dim;
-      }
-      strong {
-        font-size: 13px;
-        font-weight: 500;
-        color: $vw-text;
-      }
-    }
-  }
-}
-
-// -------------------------------------------------------------------------
-// Mobile
-// -------------------------------------------------------------------------
-@media (max-width: 480px) {
-  .vw-modal {
-    max-width: 100%;
-    border-radius: 14px;
-  }
-  .vw-body {
-    padding: 20px 20px 8px;
-  }
-  .vw-fields {
-    grid-template-columns: 1fr;
-  }
-  .vw-nominee {
+    margin: 3px 0 0;
     font-size: 24px;
-  }
-  .vw-thumb {
-    width: 60px;
-    height: 60px;
-  }
-  .vw-step__head {
-    gap: 12px;
-  }
-  .vw-receipt__grid {
-    grid-template-columns: 1fr 1fr;
-  }
-  // iOS zooms the whole page when a field under 16px is focused, which left
-  // the wizard zoomed-in and mis-sized after typing the name.
-  .vw-input-wrap input,
-  .vw-select {
-    font-size: 16px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .vw-thumb img,
-  .vw-thumb--loading {
-    animation: none;
-  }
-}
-// =========================================================================
-// ★ VOTE CELEBRATION (.vw-cel) — Nov 2026 redesign
-// Replaces the receipt-style takeover (+pts tag, crossed-out score, rules
-// paragraph) and the confetti. About two seconds, then quiet:
-//   seal pops on the pick → "You backed …" → "Counts in" lights up the chain
-//   → the race right now (ranks only) → points line → Share my pick / Done.
-// Everything is readable and tappable immediately; motion only staggers it.
-// Theme colour drives the accents; the artwork only tints the background.
-// =========================================================================
-$cel-p: var(--unis-primary, #163387);
-$cel-p2: color-mix(in srgb, var(--unis-primary, #163387), white 30%);
-$cel-p3: color-mix(in srgb, var(--unis-primary, #163387), white 62%);
-$cel-pt: color-mix(in srgb, var(--unis-primary, #163387), transparent 80%);
-$cel-pg: color-mix(in srgb, var(--unis-primary, #163387), transparent 45%);
-$cel-sans: var(--unis-font-sans, 'Inter', system-ui, -apple-system, sans-serif);
-$cel-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
-
-.vw-modal--success {
-  background: #07090f;
-}
-
-.vw-cel {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: min(760px, calc(100vh - 32px));
-  min-height: min(760px, calc(100dvh - 32px));
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  isolation: isolate;
-  font-family: $cel-sans;
-  color: #fff;
-}
-
-.vw-cel__ambient {
-  position: absolute;
-  inset: -40px;
-  z-index: 0;
-  background-size: cover;
-  background-position: center;
-  filter: blur(60px) saturate(1.2);
-  opacity: 0.45;
-  animation: celFade 0.6s ease both;
-}
-
-.vw-cel__scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background:
-    radial-gradient(90% 50% at 50% 18%, $cel-pt, transparent 70%),
-    linear-gradient(180deg, rgba(7, 9, 15, 0.2) 0%, rgba(7, 9, 15, 0.75) 45%, #07090f 80%);
-}
-
-.vw-cel__frame {
-  position: relative;
-  z-index: 2;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: flex;
-  flex-direction: column;
-  padding: 16px 22px 22px;
-}
-
-.vw-cel__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.vw-cel__logo {
-  height: 22px;
-  width: auto;
-}
-
-.vw-cel__close {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 0;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-
-  &:hover { background: rgba(255, 255, 255, 0.2); }
-}
-
-// ── The pick, sealed ──
-.vw-cel__pick {
-  position: relative;
-  align-self: center;
-  width: 160px;
-  height: 160px;
-  margin-top: 14px;
-  flex: 0 0 auto;
-  --r: 50%;
-
-  &.is-song { --r: 28px; }
-}
-
-.vw-cel__art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: var(--r);
-  box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.12);
-  animation: celArt 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
-
-  &--empty { background: color-mix(in srgb, var(--unis-primary, #163387), #07090f 60%); }
-}
-
-.vw-cel__ring {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r);
-  border: 2px solid $cel-p2;
-  opacity: 0;
-  animation: celRing 1s ease-out 380ms both;
-}
-
-.vw-cel__seal {
-  position: absolute;
-  right: -8px;
-  bottom: -8px;
-  width: 52px;
-  height: 52px;
-
-  .is-song & {
-    right: -14px;
-    bottom: -14px;
-  }
-}
-
-.vw-cel__check {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: $cel-p;
-  border: 3px solid #07090f;
-  box-shadow: 0 8px 20px -6px $cel-pg;
-  animation: celPop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) 380ms both;
-}
-
-.vw-cel__spark {
-  position: absolute;
-  left: 22px;
-  top: 22px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: $cel-p3;
-  opacity: 0;
-  animation: celSpark 0.7s ease-out 460ms both;
-
-  &:nth-child(3n + 2) { background: #fff; }
-  &:nth-child(3n) { background: $cel-p2; }
-}
-
-// ── Words ──
-.vw-cel__words {
-  text-align: center;
-  margin-top: 20px;
-}
-
-.vw-cel__eyebrow {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: $cel-p3;
-}
-
-.vw-cel__head {
-  margin: 6px 0 0;
-  font-family: $cel-sans;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
-  color: #fff;
-
-  em {
-    display: block;
-    margin-top: 2px;
-    font-family: $cel-serif;
-    font-style: italic;
-    font-weight: 400;
-    font-size: 50px;
-    line-height: 1.05;
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--vw-text);
     overflow-wrap: anywhere;
+  }
 
-    &.is-long { font-size: 38px; }
+  &__line {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: var(--vw-muted);
+    font-variant-numeric: tabular-nums;
   }
 }
 
-.vw-cel__race {
-  margin: 8px 0 0;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.68);
+// ── Which race (opened outside the Vote tab) ────────────────
+.vw-periods {
+  display: flex;
+  gap: 6px;
+  margin-top: 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
 }
 
-// ── Cards ──
-.vw-cel__card {
-  margin-top: 16px;
-  padding: 14px 16px 12px;
+.vw-period {
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 14px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-}
-
-.vw-cel__cardhead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.vw-cel__label {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.vw-cel__weight {
-  font-size: 12.5px;
-  color: rgba(255, 255, 255, 0.75);
-  text-align: right;
-
-  b { color: $cel-p3; }
-}
-
-// "Counts in": nodes joined by lines that fill in, most local first.
-.vw-cel__chain {
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
-}
-
-.vw-cel__node {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
-  min-width: 0;
-}
-
-.vw-cel__dot {
-  position: relative;
-  z-index: 1;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-  animation: celLit 0.35s ease-out var(--d, 0ms) both;
-}
-
-.vw-cel__line {
-  position: absolute;
-  top: 6px;
-  right: 50%;
-  width: 100%;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.vw-cel__linefill {
-  position: absolute;
-  inset: 0;
-  background: $cel-p2;
-  transform-origin: left;
-  animation: celFill 0.3s linear var(--d, 0ms) both;
-}
-
-.vw-cel__place {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
-  padding: 0 4px;
-  overflow-wrap: anywhere;
-}
-
-// The race right now — ranks only.
-.vw-cel__racecard {
-  margin-top: 12px;
-  padding: 12px 8px 8px;
-
-  .vw-cel__cardhead { padding: 0 8px 6px; }
-
-  &.is-loading {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 12px;
-  }
-}
-
-.vw-cel__racetitle {
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.vw-cel__closes {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.6);
-  text-align: right;
-}
-
-.vw-cel__board {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.vw-cel__row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-  border-radius: 12px;
-
-  &.is-mine {
-    background: color-mix(in srgb, var(--unis-primary, #163387), transparent 55%);
-    animation: celGlow 1.1s ease-out 1900ms both;
-  }
-}
-
-.vw-cel__rank {
-  width: 18px;
-  flex: 0 0 auto;
-  text-align: center;
+  border: 1px solid #262d3d;
+  background: transparent;
+  color: #c9d0de;
   font-size: 13px;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.vw-cel__thumb {
-  width: 32px;
-  height: 32px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  object-fit: cover;
-
-  &.is-song { border-radius: 8px; }
-  &--empty { background: rgba(255, 255, 255, 0.1); }
-}
-
-.vw-cel__name {
-  flex: 1;
-  min-width: 0;
-  font-size: 14px;
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+
+  &.is-selected {
+    border-color: var(--vw-accent);
+    background: var(--vw-accent);
+    color: var(--vw-on-accent);
+    font-weight: 700;
+  }
 }
 
-.vw-cel__tag {
-  flex: 0 0 auto;
-  height: 20px;
-  padding: 0 8px;
+// ── Where it counts ─────────────────────────────────────────
+.vw-label {
+  margin: 22px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vw-muted);
+}
+
+.vw-chain {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-height: 32px;
+
+  &__arrow { color: #7c859a; flex-shrink: 0; }
+}
+
+.vw-chip {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: #1a2030;
   display: inline-flex;
   align-items: center;
-  border-radius: 999px;
-  background: #fff;
-  color: #111;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.vw-cel__skel {
-  height: 40px;
-  border-radius: 12px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
-  background-size: 200% 100%;
-  animation: celShimmer 1.2s linear infinite;
-}
-
-.vw-cel__closesline {
-  margin: 14px 0 0;
-  text-align: center;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.65);
+  font-weight: 600;
+  color: var(--vw-text);
+
+  &--loading {
+    width: 96px;
+    animation: vw-pulse 1.2s ease-in-out infinite;
+  }
 }
 
-.vw-cel__spacer {
-  flex: 1 1 auto;
-  min-height: 18px;
+@keyframes vw-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
 }
 
-// ── Footer ──
-.vw-cel__points {
-  margin: 0 0 12px;
-  text-align: center;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.65);
-
-  b { color: #fff; }
-}
-
-.vw-cel__actions {
+// ── What each side gets ─────────────────────────────────────
+.vw-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  margin-top: 16px;
 }
 
-.vw-cel__btn {
-  height: 50px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 999px;
-  font-family: $cel-sans;
-  font-size: 15px;
-  font-weight: 700;
-  color: #fff;
-  cursor: pointer;
-  transition: background-color 0.15s ease, filter 0.15s ease, transform 0.15s ease;
+.vw-fact {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #0b0f18;
+  border: 1px solid #1b2130;
+  min-width: 0;
 
-  &:active { transform: scale(0.97); }
-  &:disabled { opacity: 0.6; cursor: progress; }
+  p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--vw-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__value {
+    margin-top: 3px !important;
+    font-size: 17px !important;
+    font-weight: 700;
+    color: var(--vw-text) !important;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.vw-fine {
+  margin: 16px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--vw-muted);
+}
+
+// ── Hold to vote ────────────────────────────────────────────
+.vw-hold {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 58px;
+  margin-top: 18px;
+  border-radius: 29px;
+  border: 1px solid var(--vw-accent);
+  background: #161c2a;
+  color: var(--vw-text);
+  font-size: 16px;
+  font-weight: 700;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+
+  &__fill {
+    position: absolute;
+    inset: 0;
+    background: var(--vw-accent);
+    transform-origin: left center;
+    pointer-events: none;
+  }
+
+  &__label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    transition: color 0.12s ease;
+  }
+
+  &.is-filled .vw-hold__label { color: var(--vw-on-accent); }
+
+  &.is-busy { cursor: progress; }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.vw-hint {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--vw-dim);
+}
+
+// ── Buttons ─────────────────────────────────────────────────
+.vw-btn {
+  width: 100%;
+  border: 0;
+  font-weight: 700;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+
+  &:active { transform: scale(0.98); }
+  &:disabled { opacity: 0.5; cursor: default; }
+
+  &--primary {
+    height: 52px;
+    margin-top: 20px;
+    border-radius: 26px;
+    background: var(--vw-accent);
+    color: var(--vw-on-accent);
+    font-size: 15px;
+  }
+
+  &--text {
+    height: 44px;
+    margin-top: 4px;
+    background: transparent;
+    color: #c9d0de;
+    font-size: 14px;
+    font-weight: 600;
+  }
 
   &--ghost {
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    background: rgba(255, 255, 255, 0.04);
-
-    &:hover { background: rgba(255, 255, 255, 0.1); }
+    flex: 1;
+    height: 52px;
+    border-radius: 26px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: transparent;
+    color: #ffffff;
+    font-size: 15px;
   }
 
-  &--solid {
+  &--white {
+    flex: 1;
+    height: 52px;
+    border-radius: 26px;
+    background: #ffffff;
+    color: #07090f;
+    font-size: 15px;
+    font-weight: 800;
+  }
+}
+
+// ── Problem sheets: signed out, phone, outside area, errors ─
+.vw-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: #1a2030;
+  color: var(--vw-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vw-state {
+  &__title {
+    margin: 16px 0 0;
+    font-size: 22px;
+    line-height: 1.15;
+    font-weight: 800;
+    color: var(--vw-text);
+  }
+
+  &__body {
+    margin: 8px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--vw-muted);
+  }
+}
+
+// ── Your vote is in ─────────────────────────────────────────
+.vw-overlay--done { background: #07090f; }
+
+.vw-sheet--done {
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background:
+    radial-gradient(120% 70% at 50% 18%, rgba(var(--vw-art, 147, 171, 242), 0.55), #0a0712 55%, #07090f);
+}
+
+@media (min-width: 768px) {
+  .vw-overlay--done { background: rgba(3, 4, 8, 0.8); }
+
+  .vw-sheet--done {
+    max-width: 440px;
+    height: min(780px, calc(100dvh - 48px));
+    border-radius: 28px;
+    border: 1px solid #222a3a;
+  }
+}
+
+.vw-done {
+  position: relative;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0 28px calc(40px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+
+  &__close {
+    position: absolute;
+    top: calc(16px + env(safe-area-inset-top, 0px));
+    right: 16px;
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
     border: 0;
-    background: $cel-p;
-    box-shadow: 0 12px 30px -10px $cel-pg, inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
 
-    &:hover { filter: brightness(1.1); }
+  &__pic {
+    position: absolute;
+    top: 14%;
+    left: 50%;
+    transform: translateX(-50%);
+    animation: vw-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+
+    .vw-pic { box-shadow: 0 30px 80px -20px rgba(var(--vw-art, 147, 171, 242), 0.6); }
+  }
+
+  &__check {
+    position: absolute;
+    right: -6px;
+    bottom: 6px;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--vw-accent);
+    color: var(--vw-on-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 0 4px #0a0712;
+    animation: vw-pop 0.45s 0.15s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+
+  &__words { animation: vw-rise 0.4s 0.1s ease-out both; }
+
+  &__eyebrow {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--vw-tint);
+  }
+
+  &__head {
+    margin: 8px 0 0;
+    font-size: 38px;
+    line-height: 1.02;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #ffffff;
+    overflow-wrap: anywhere;
+
+    em {
+      font-family: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
+      font-style: italic;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+  }
+
+  &__line {
+    margin: 14px 0 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #c9d0de;
+    font-variant-numeric: tabular-nums;
+
+    strong { color: #ffffff; }
+  }
+
+  &__actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 26px;
   }
 }
 
-// Staggered entrance; the delay comes from --d on each element.
-.vw-cel__in {
-  animation: celUp 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) both;
+@media (max-height: 640px) {
+  .vw-done__pic { top: 8%; .vw-pic { width: 128px !important; height: 128px !important; } }
+  .vw-done__head { font-size: 32px; }
 }
 
-@keyframes celFade { from { opacity: 0; } to { opacity: 0.45; } }
-@keyframes celUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes celArt { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
-@keyframes celPop { 0% { transform: scale(0); } 65% { transform: scale(1.18); } 100% { transform: scale(1); } }
-@keyframes celRing { 0% { transform: scale(0.92); opacity: 0.85; } 100% { transform: scale(1.45); opacity: 0; } }
-@keyframes celSpark {
-  0% { transform: translate(0, 0) scale(0.5); opacity: 1; }
-  100% { transform: translate(var(--sx), var(--sy)) scale(1); opacity: 0; }
+@keyframes vw-pop {
+  from { opacity: 0; scale: 0.6; }
+  to { opacity: 1; scale: 1; }
 }
-@keyframes celLit {
-  from { background: rgba(255, 255, 255, 0.14); box-shadow: none; }
-  to { background: color-mix(in srgb, var(--unis-primary, #163387), white 62%); box-shadow: 0 0 0 5px color-mix(in srgb, var(--unis-primary, #163387), transparent 80%); }
+
+@keyframes vw-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
 }
-@keyframes celFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes celGlow {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--unis-primary, #163387), transparent 45%); }
-  100% { box-shadow: 0 0 0 10px transparent; }
-}
-@keyframes celShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .vw-cel *,
-  .vw-cel__ambient {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0ms !important;
-    animation-iteration-count: 1 !important;
+  .vw-overlay *,
+  .vw-overlay *::before {
+    animation: none !important;
+    transition: none !important;
   }
-
-  .vw-cel__ring,
-  .vw-cel__spark { display: none; }
-
-  .vw-cel__btn { transition: none; }
 }

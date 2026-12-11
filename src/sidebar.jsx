@@ -6,8 +6,7 @@
 //   header down to the bottom of the screen, 268px wide. The player dock
 //   sits flush beside it. (Dec 2026: no gaps, no rounded floating panel, and
 //   no collapse: the slim rail was buggy and it's gone.)
-//   • Search: the real search bar (songs, artists, places and lyrics) sits at
-//     the top. The header is just your picture and the logo now.
+//   • Search moved into the header (Dec 2026 header redesign).
 //   • Your turf: the user's jurisdiction in the serif italic the feed uses,
 //     a live equaliser, and tonight's #1 song (today's song race, the same
 //     standings call and URL the feed makes, so on the feed it comes from
@@ -22,11 +21,14 @@
 //   • Your playlists: the user's own and followed playlists with their
 //     covers (already loaded by PlayerContext, no extra request). The one
 //     the current song came from shows a moving equaliser.
-//   • Account row: avatar, lifetime earnings, Settings and Help buttons.
-// Phone and tablet (≤1024px): the same panel as a drawer over the page,
-//   opened by the header's menu button ('unis:toggle-sidebar'). It leaves out
-//   what the bottom bar already has (Home, Feed, Discover, Vote) and adds
-//   Log out. Messages is in here (Dec 2026), not in the header.
+//   • Account row: avatar, name and lifetime earnings; its ⋯ menu holds
+//     Dashboard (or Profile), Settings, Help and Log out (Dec 2026: these
+//     moved here from the header, which no longer shows your picture).
+// Phone and tablet (≤1024px): a drawer over the page, opened by the logo
+//   pill in the header ('unis:toggle-sidebar'). Dec 2026 redesign: your
+//   account card at the top, then your neighborhood and the links the
+//   bottom bar doesn't have, then Settings, Help and Log out at the foot.
+//   Playlists live in the Library tab on phones.
 //
 // The panel itself never moves. When it's short, the playlists give up their
 // room first (their list scrolls); only on a very short window do the links
@@ -45,8 +47,7 @@ import { buildUrl } from './utils/buildUrl';
 import { fetchStandings } from './utils/standings';
 import AuthGateSheet, { useAuthGate } from './AuthGateSheet';
 import { useTeam } from './context/TeamContext';
-import { ALERTS_CHANGED } from './utils/releaseAlerts';
-import SearchBar from './components/SearchBar';
+import useUnreadMessages from './hooks/useUnreadMessages';
 import { Heart as HeartIcon, History as HistoryIcon, BarChart3 as StatsIcon } from 'lucide-react';
 import { wordmarkUrl } from './utils/wordmarkArt';
 
@@ -169,6 +170,19 @@ const ICONS = {
       <path d="M12 5v14M5 12h14" />
     </svg>
   ),
+  place: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path className="fs" d="M4.5 19.5V9.6L12 4.5l7.5 5.1v9.9z" />
+      <path d="M9.5 19.5v-5h5v5" />
+    </svg>
+  ),
+  more: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none" />
+    </svg>
+  ),
   close: (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M6 6l12 12M18 6 6 18" />
@@ -246,47 +260,13 @@ const Sidebar = () => {
   const path = location?.pathname || '/';
   const signedIn = !!user && !isGuest;
 
-  // ── Unread messages badge ──────────────────────────────────
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [alertCount, setAlertCount] = useState(0);
+  // ── Unread messages badge (shared with the header's Messages button) ──
+  const inboxCount = useUnreadMessages(signedIn);
 
-  useEffect(() => {
-    if (!signedIn) { setUnreadCount(0); setAlertCount(0); return undefined; }
-    let alive = true;
-    const load = async () => {
-      try {
-        // Chats only: a message request never adds to the badge.
-        const res = await apiCall({ url: '/v1/conversations/summary', useCache: false });
-        if (!alive) return;
-        setUnreadCount(Number(res.data?.unread) || 0);
-      } catch (err) {
-        console.error('[Sidebar] message count failed (badge hidden):', err?.message || err);
-      }
-    };
-    // ★ Unseen release alerts live in Messages too, so they count (Nov 2026).
-    const loadAlerts = async () => {
-      try {
-        const res = await apiCall({ url: '/v1/release-alerts/summary', useCache: false });
-        if (alive) setAlertCount(Number(res.data?.unseen) || 0);
-      } catch (err) {
-        console.error('[Sidebar] release alert count failed (not counted):', err?.message || err);
-      }
-    };
-    const loadAll = () => {
-      load();
-      loadAlerts();
-    };
-    loadAll();
-    window.addEventListener('unis:messages-updated', load);
-    window.addEventListener(ALERTS_CHANGED, loadAlerts);
-    window.addEventListener('focus', loadAll);
-    return () => {
-      alive = false;
-      window.removeEventListener('unis:messages-updated', load);
-      window.removeEventListener(ALERTS_CHANGED, loadAlerts);
-      window.removeEventListener('focus', loadAll);
-    };
-  }, [signedIn]);
+  // ── Account menu (computers) ────────────────────────────────
+  const [acctOpen, setAcctOpen] = useState(false);
+  const acctRef = useRef(null);
+  const acctBtnRef = useRef(null);
 
   // ── Lifetime earnings for the account row ──────────────────
   const [lifetime, setLifetime] = useState(null);
@@ -351,6 +331,7 @@ const Sidebar = () => {
       const d = isDesktop();
       setDesktop(d);
       if (d) setIsOpen(false);
+      else setAcctOpen(false);
       document.documentElement.style.setProperty('--sidebar-width', `${d ? PANEL_W : 0}px`);
     };
     apply();
@@ -379,8 +360,31 @@ const Sidebar = () => {
 
   const closeDrawer = () => setIsOpen(false);
 
+  // The account menu closes on a click outside it, on Escape (focus goes
+  // back to the account row) and when the page changes.
+  useEffect(() => {
+    if (!acctOpen) return undefined;
+    const onDown = (e) => {
+      if (acctRef.current && !acctRef.current.contains(e.target)) setAcctOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setAcctOpen(false);
+      acctBtnRef.current?.focus();
+    };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [acctOpen]);
+
+  useEffect(() => { setAcctOpen(false); }, [path]);
+
   const handleNav = (to) => {
     navigate(to);
+    setAcctOpen(false);
     if (!isDesktop()) setIsOpen(false);
   };
 
@@ -397,21 +401,23 @@ const Sidebar = () => {
   // Gated actions (same behaviour as before the redesign)
   const onMessages = () => { if (isGuest) { triggerGate('profile'); return; } handleNav('/messages'); };
   const onPlus = () => { if (isGuest) { triggerGate('plus'); return; } handleNav('/plus'); };
-  const onSettings = () => { if (isGuest) { triggerGate('profile'); return; } handleProfile(); };
+  // Settings is the gear tab on the dashboard (artists) or profile page.
+  const onSettings = () => {
+    if (isGuest) { triggerGate('profile'); return; }
+    handleNav(user?.role === 'artist' ? '/artistDashboard#settings' : '/profile#settings');
+  };
 
   const onEarnings = () => { if (isGuest) { triggerGate('profile'); return; } handleNav('/earnings'); };
-  const onLogout = () => { setIsOpen(false); logout(); };
+  const onLogout = () => { setIsOpen(false); setAcctOpen(false); logout(); };
 
   // bar: also in the phone bottom bar, so the phone menu leaves it out.
-  // phoneOnly: phone menu only (on computers, Log out is in the account menu
-  //      under your picture in the header).
   const allLinks = [
     { key: 'home',         label: 'Home',         icon: 'home',         onClick: () => handleNav('/'),             match: (p) => p === '/', bar: true },
     { key: 'feed',         label: 'Feed',         icon: 'feed',         onClick: () => handleNav('/feed'),         match: (p) => p.startsWith('/feed'), bar: true },
     { key: 'discover',     label: 'Discover',     icon: 'discover',     onClick: () => handleNav('/discover'),     match: (p) => p.startsWith('/discover'), bar: true },
     { key: 'charts',       label: 'Charts',       icon: 'charts',       onClick: () => handleNav('/charts'),       match: (p) => p.startsWith('/charts') },
     { key: 'vote',         label: 'Vote',         icon: 'vote',         onClick: () => handleNav('/voteawards'),   match: (p) => p.startsWith('/voteawards'), bar: true },
-    { key: 'messages',     label: 'Messages',     icon: 'messages',     onClick: onMessages, badge: unreadCount + alertCount,  match: (p) => p.startsWith('/messages') },
+    { key: 'messages',     label: 'Messages',     icon: 'messages',     onClick: onMessages, badge: inboxCount,  match: (p) => p.startsWith('/messages') },
     { key: 'find',         label: 'Find on the map', icon: 'find',      onClick: () => handleNav('/findpage'),     match: (p) => p.startsWith('/findpage') },
     { key: 'awards',       label: 'Awards',       icon: 'awards',       onClick: () => handleNav('/milestones'),   match: (p) => p.startsWith('/milestones') },
     { key: 'earnings',     label: 'Earnings',     icon: 'earnings',     onClick: onEarnings,                       match: (p) => p.startsWith('/earnings') },
@@ -423,11 +429,8 @@ const Sidebar = () => {
     ...(user && user.adminRole
       ? [{ key: 'admin', label: 'Admin', icon: 'admin', onClick: () => handleNav('/admin'), match: (p) => p.startsWith('/admin') }]
       : []),
-    ...(signedIn
-      ? [{ key: 'logout', label: 'Log out', icon: 'logout', onClick: onLogout, match: () => false, phoneOnly: true }]
-      : []),
   ];
-  const links = allLinks.filter((it) => (desktop ? !it.phoneOnly : !it.bar));
+  const links = allLinks.filter((it) => (desktop ? true : !it.bar));
 
   // Own playlists first, then followed ones, never the same one twice.
   const library = useMemo(() => {
@@ -506,30 +509,131 @@ const Sidebar = () => {
   const initial = (user?.username || 'U').charAt(0).toUpperCase();
   const currentPlaylistId = path.startsWith('/playlist/') ? path.split('/')[2] : null;
 
+  const accountSub = lifetime != null
+    ? <>{formatMoney(lifetime)} earned</>
+    : `@${user?.username || 'you'}`;
+  const profileWord = user?.role === 'artist' ? 'Dashboard' : 'Profile';
+
+  const renderLink = (it) => {
+    const active = it.match(path);
+    return (
+      <li key={it.key}>
+        <button
+          type="button"
+          className={`sb-link ${active ? 'active' : ''}`}
+          data-key={it.key}
+          onClick={it.onClick}
+          aria-current={active ? 'page' : undefined}
+        >
+          <span className="sb-link__icon">{ICONS[it.icon]}</span>
+          <span className="sb-link__label">{it.label}</span>
+          {it.badge > 0 && (
+            <span className="sb-badge" aria-label={`${it.badge} unread`}>{it.badge > 99 ? '99+' : it.badge}</span>
+          )}
+        </button>
+      </li>
+    );
+  };
+
+  // ── Phone and tablet: the drawer ──────────────────────────────
+  if (!desktop) {
+    return (
+      <>
+        <nav
+          className={`sidebar sidebar--drawer ${isOpen ? 'open' : ''} ${isGuest ? 'sidebar--guest' : ''}`}
+          ref={sidebarRef}
+          aria-label="Menu"
+        >
+          {/* The same pill as the header's, now closing the menu */}
+          <div className="sb-drawer-top">
+            <button type="button" className="sb-drawer-pill" onClick={closeDrawer} aria-label="Close menu">
+              {ICONS.close}
+              <img className="sb-drawer-pill__logo" src={wordmark} alt="" draggable="false" />
+            </button>
+          </div>
+
+          {signedIn ? (
+            <button type="button" className="sb-me" onClick={handleProfile}>
+              <span className="sb-avatar sb-avatar--lg">{avatarUrl ? <img src={avatarUrl} alt="" /> : initial}</span>
+              <span className="sb-me__id">
+                <span className="sb-me__name">{user?.username || 'You'}</span>
+                <span className="sb-me__sub">
+                  {user?.role === 'artist' ? 'Your dashboard' : 'View profile'} · {accountSub}
+                </span>
+              </span>
+              <span className="sb-me__chev" aria-hidden="true">{ICONS.chevron}</span>
+            </button>
+          ) : (
+            <div className="sb-card">
+              <p className="sb-card__title">Make it yours</p>
+              <p className="sb-card__body">
+                Sign in to save songs, build playlists and earn from every listener you bring.
+              </p>
+              <button type="button" className="sb-card__btn sb-card__btn--light" onClick={() => handleNav('/login')}>
+                Sign in
+              </button>
+            </div>
+          )}
+
+          <div className="sb-mid">
+            <ul className="sb-links">
+              <li>
+                <button
+                  type="button"
+                  className={`sb-link ${path.startsWith('/jurisdiction/') ? 'active' : ''}`}
+                  data-key="turf"
+                  onClick={turf.open}
+                  aria-current={path.startsWith('/jurisdiction/') ? 'page' : undefined}
+                >
+                  <span className="sb-link__icon">{ICONS.place}</span>
+                  <span className="sb-link__label">{turf.name}</span>
+                </button>
+              </li>
+              {links.map(renderLink)}
+            </ul>
+          </div>
+
+          <div className="sb-foot sb-foot--drawer">
+            {signedIn && (
+              <button type="button" className="sb-link" onClick={onSettings}>
+                <span className="sb-link__icon">{ICONS.settings}</span>
+                <span className="sb-link__label">Settings</span>
+              </button>
+            )}
+            <button type="button" className="sb-link" onClick={() => handleNav('/help')}>
+              <span className="sb-link__icon">{ICONS.help}</span>
+              <span className="sb-link__label">Help</span>
+            </button>
+            {signedIn ? (
+              <button type="button" className="sb-link sb-link--out" onClick={onLogout}>
+                <span className="sb-link__icon">{ICONS.logout}</span>
+                <span className="sb-link__label">Log out</span>
+              </button>
+            ) : (
+              <button type="button" className="sb-link" onClick={() => handleNav('/login?signup=1')}>
+                <span className="sb-link__icon">{ICONS.add}</span>
+                <span className="sb-link__label">Create account</span>
+              </button>
+            )}
+          </div>
+        </nav>
+
+        {isOpen && (
+          <div className="sidebar-overlay" onClick={closeDrawer} aria-hidden="true" />
+        )}
+        <AuthGateSheet {...gateProps} />
+      </>
+    );
+  }
+
+  // ── Computers: the panel ──────────────────────────────────────
   return (
     <>
       <nav
-        className={`sidebar ${isOpen ? 'open' : ''} ${isGuest ? 'sidebar--guest' : ''}`}
+        className={`sidebar ${isGuest ? 'sidebar--guest' : ''}`}
         ref={sidebarRef}
         aria-label="Sidebar"
       >
-        {/* Phone / tablet: the drawer's own top bar */}
-        {!desktop && (
-          <div className="sb-drawer-top">
-            <img className="sb-drawer-top__logo" src={wordmark} alt="Unis" draggable="false" />
-            <button type="button" className="sb-icon-btn" onClick={closeDrawer} aria-label="Close menu">
-              {ICONS.close}
-            </button>
-          </div>
-        )}
-
-        {/* ── Search (computers; phones search from the bottom bar) ── */}
-        {desktop && (
-          <div className="sb-search">
-            <SearchBar placeholder="Search songs, artists, lyrics" />
-          </div>
-        )}
-
         {/* ── Your turf ── */}
         <div className="sb-turf">
           <div className="sb-turf__top">
@@ -570,30 +674,11 @@ const Sidebar = () => {
         {/* ── Links, then your playlists ──
             This middle part gives way when the panel is short: the
             playlists shrink (their list scrolls) first, and only on a very
-            short window do the links scroll too. Search, your turf and the
-            account row never move. */}
+            short window do the links scroll too. Your turf and the account
+            row never move. */}
         <div className="sb-mid">
           <ul className="sb-links">
-            {links.map((it) => {
-              const active = it.match(path);
-              return (
-                <li key={it.key}>
-                  <button
-                    type="button"
-                    className={`sb-link ${active ? 'active' : ''}`}
-                    data-key={it.key}
-                    onClick={it.onClick}
-                    aria-current={active ? 'page' : undefined}
-                  >
-                    <span className="sb-link__icon">{ICONS[it.icon]}</span>
-                    <span className="sb-link__label">{it.label}</span>
-                    {it.badge > 0 && (
-                      <span className="sb-badge" aria-label={`${it.badge} unread`}>{it.badge > 99 ? '99+' : it.badge}</span>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
+            {links.map(renderLink)}
           </ul>
 
           <div className="sb-divider" />
@@ -668,20 +753,35 @@ const Sidebar = () => {
         {/* ── Account ── */}
         <div className="sb-foot">
           {signedIn ? (
-            <div className="sb-account">
-              <button type="button" className="sb-account__me" onClick={handleProfile}>
+            <div className="sb-account" ref={acctRef}>
+              {acctOpen && (
+                <div className="sb-acct-menu" role="menu" aria-label="Account">
+                  <button type="button" role="menuitem" className="sb-acct-menu__item" onClick={handleProfile}>{profileWord}</button>
+                  <button type="button" role="menuitem" className="sb-acct-menu__item" onClick={onSettings}>Settings</button>
+                  <button type="button" role="menuitem" className="sb-acct-menu__item" onClick={() => handleNav('/help')}>Help</button>
+                  <button type="button" role="menuitem" className="sb-acct-menu__item sb-acct-menu__item--out" onClick={onLogout}>Log out</button>
+                </div>
+              )}
+              <button
+                ref={acctBtnRef}
+                type="button"
+                className={`sb-account__me ${acctOpen ? 'is-open' : ''}`}
+                onClick={() => setAcctOpen((o) => !o)}
+                aria-haspopup="menu"
+                aria-expanded={acctOpen}
+                aria-label={`Account menu for ${user?.username || 'you'}`}
+              >
                 <span className="sb-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : initial}</span>
                 <span className="sb-account__id">
                   <span className="sb-account__name">{user?.username || 'You'}</span>
                   <span className="sb-account__sub">
                     {lifetime != null
-                      ? <>Lifetime <span className="sb-account__money">{formatMoney(lifetime)}</span></>
+                      ? <><span className="sb-account__money">{formatMoney(lifetime)}</span> earned</>
                       : `@${user?.username || 'you'}`}
                   </span>
                 </span>
+                <span className="sb-account__more" aria-hidden="true">{ICONS.more}</span>
               </button>
-              <button type="button" className="sb-icon-btn" onClick={onSettings} aria-label="Settings" title="Settings">{ICONS.settings}</button>
-              <button type="button" className="sb-icon-btn" onClick={() => handleNav('/help')} aria-label="Help" title="Help">{ICONS.help}</button>
             </div>
           ) : (
             <div className="sb-account">
@@ -691,10 +791,6 @@ const Sidebar = () => {
           )}
         </div>
       </nav>
-
-      {isOpen && !desktop && (
-        <div className="sidebar-overlay" onClick={closeDrawer} aria-hidden="true" />
-      )}
       <AuthGateSheet {...gateProps} />
     </>
   );

@@ -80,7 +80,7 @@ export const TOUR_STEPS = [
   {
     id: 'menu',
     kind: 'spot',
-    targets: ['.sidebar', '.header-hamburger'],
+    targets: ['.sidebar', '.header-logo--pill'], // phones: the logo pill opens the menu (Dec 2026)
     glyph: MenuIcon,
     eyebrow: 'Everything else',
     title: 'The rest *lives here*',

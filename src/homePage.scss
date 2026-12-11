@@ -9,7 +9,7 @@ $hm-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
 
 // Clear the fixed header exactly; Home sets its own side margins.
-.layout-container:has(.hm) { padding-top: 75px; }
+.layout-container:has(.hm) { padding-top: var(--unis-header-h); }
 .layout-container:has(.hm) .layout-content { padding-left: 0; padding-right: 0; }
 @media (max-width: 768px) {
   .layout-container:has(.hm) { padding-top: 72px; }

@@ -1,784 +1,621 @@
-import React, { useState, useContext, useEffect, useRef, useMemo } from 'react';
+// src/voteawards.jsx
+// ─────────────────────────────────────────────────────────────
+// The Vote tab (Dec 2026 redesign: Scout, Sketch, Ship).
+//
+// It opens straight on a live race: your neighborhood, Today, Artist and your
+// genre are picked for you. No dropdowns.
+//
+//   • Your ballot: every period (Today … Year) and how many of its two votes
+//     (artist, song) are still open in the chosen genre, from
+//     GET /v1/vote/ballot. The server's rule is one vote per artist or song,
+//     per genre, per period (VoteService). Tapping a period opens its race.
+//     On computers the ballot is a panel on the right.
+//   • The race: Artist or Song, Rap / Rock / Pop, the countdown to the close
+//     and how much of the period has gone.
+//   • The leader gets a big card; everyone else is a ranked row with a bar
+//     against the leader. Rows open the artist or song page.
+//   • Voted in this race already: a line says who got your vote and when the
+//     next one opens; the Vote buttons step aside and your pick is marked.
+//   • Vote opens the vote sheet (votingWizard.jsx): one sheet, hold to vote.
+//
+// Nominees come from /v1/awards/standings (utils/standings.js), ranked by the
+// same formula that decides the award. Plays are counted by the Player after
+// real listening — never here.
+// ─────────────────────────────────────────────────────────────
+import React, { useState, useContext, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PlayerContext } from './context/playercontext';
+import { useAuth } from './context/AuthContext';
 import { apiCall } from './components/axiosInstance';
 import { useFeedback } from './context/FeedbackContext';
-import './voteawards.scss';
 import Layout from './layout';
 import UnisLoader from './components/UnisLoader';
-import backimage from './assets/randomrapper.jpeg';
 import VotingWizard from './votingWizard';
-import { GENRE_IDS, JURISDICTION_IDS, INTERVAL_IDS } from './utils/idMappings';
-import { Search, X } from 'lucide-react';
-import { buildUrl } from './utils/buildUrl';
-import RankMove from './components/RankMove';
-import { fetchStandings, describeBoard, playEntry, formatCount, periodByKey } from './utils/standings';
+import { GENRE_IDS, JURISDICTION_IDS, JURISDICTION_NAMES, CANONICAL_GENRES } from './utils/idMappings';
+import { fetchStandings, describeBoard, playEntry, formatCount, formatCloseTime } from './utils/standings';
+import { PERIODS, periodOf, normalizeBallot, reopensLabel, formatLeft } from './utils/ballot';
+import './voteawards.scss';
 
-// Nominees come from /v1/awards/standings (utils/standings.js), ranked by the
-// same formula that decides the award, for the period this voter's vote counts
-// toward. Before anyone scores in a new period they're ordered by how the last
-// one finished — the status line above the grid says which.
 const NOMINEE_PAGE = 48;
+const FIRST_ROWS = 8; // the leader + 7 rows, then "See all"
+
+const PLACES = [
+  { key: 'uptown-harlem', label: 'Uptown Harlem' },
+  { key: 'downtown-harlem', label: 'Downtown Harlem' },
+  { key: 'harlem', label: 'Harlem' },
+];
+const placeLabel = (key) => (PLACES.find((p) => p.key === key) || PLACES[2]).label;
+
+const TYPES = [
+  { key: 'artist', label: 'Artist' },
+  { key: 'song', label: 'Song' },
+];
+
+const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
+
+// A steady gradient per name, for nominees without a picture.
+const initialsOf = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') || '?';
+const gradientOf = (name) => {
+  let h = 0;
+  for (const ch of String(name || '')) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return `linear-gradient(140deg, hsl(${h} 72% 66%), hsl(${(h + 40) % 360} 58% 34%))`;
+};
+
+const Picture = ({ entry, size, round }) => (
+  <span
+    className={`va-pic ${round ? 'va-pic--round' : ''}`}
+    style={{ width: size, height: size, background: entry.artwork ? undefined : gradientOf(entry.name) }}
+    aria-hidden="true"
+  >
+    {entry.artwork ? <img src={entry.artwork} alt="" loading="lazy" /> : initialsOf(entry.name)}
+  </span>
+);
+
+const Move = ({ entry }) => {
+  if (entry.isNew) return <span className="va-move va-move--new">New</span>;
+  if (!entry.movement) return null;
+  const up = entry.movement > 0;
+  return (
+    <span className={`va-move ${up ? 'va-move--up' : 'va-move--down'}`} aria-label={`${up ? 'Up' : 'Down'} ${Math.abs(entry.movement)}`}>
+      {up ? '▲' : '▼'} {Math.abs(entry.movement)}
+    </span>
+  );
+};
+
+const CheckIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
 const VoteAwards = () => {
   const navigate = useNavigate();
   const feedback = useFeedback();
-  const { requestPlay } = useContext(PlayerContext);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
-  const searchInputRef = useRef(null);
-  const [selectedGenre, setSelectedGenre] = useState('rap');
-  const [selectedType, setSelectedType] = useState('artist');
-  const [selectedInterval, setSelectedInterval] = useState('daily');
-  const [selectedJurisdiction, setSelectedJurisdiction] = useState('harlem');
-  const [nominees, setNominees] = useState([]);
+  const { requestPlay } = useContext(PlayerContext) || {};
+  const { user, isGuest } = useAuth();
+  const signedIn = !!user && !isGuest;
+  const userId = signedIn ? (user.userId || user.id || null) : null;
+
+  // ── The race on screen ───────────────────────────────────
+  const homePlace = JURISDICTION_NAMES[user?.jurisdiction?.jurisdictionId] || 'harlem';
+  const homeGenre = CANONICAL_GENRES.includes(String(user?.genre?.name || '').toLowerCase())
+    ? String(user.genre.name).toLowerCase()
+    : 'rap';
+
+  const [place, setPlace] = useState(homePlace);
+  const [genre, setGenre] = useState(homeGenre);
+  const [type, setType] = useState('artist');
+  const [period, setPeriod] = useState('daily');
+  const [placeMenu, setPlaceMenu] = useState(false);
+  const placeMenuRef = useRef(null);
+
+  // Once the account loads, start on the voter's own neighborhood and genre.
+  useEffect(() => { setPlace(homePlace); }, [homePlace]);
+  useEffect(() => { setGenre(homeGenre); }, [homeGenre]);
+
   const [board, setBoard] = useState(null);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [nominees, setNominees] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [showVotingWizard, setShowVotingWizard] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  const [ballot, setBallot] = useState(null);           // normalized, or null
+  const [ballotState, setBallotState] = useState('idle'); // idle | ready | error
+
   const [selectedNominee, setSelectedNominee] = useState(null);
-  const [userId, setUserId] = useState(null);
-  const [countdown, setCountdown] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
-  const [lastWinner, setLastWinner] = useState(null);
-  const [winnerLoading, setWinnerLoading] = useState(false);
+  const [showWizard, setShowWizard] = useState(false);
 
-  const intervals = [
-    { value: 'daily', label: 'Day' },
-    { value: 'weekly', label: 'Week' },
-    { value: 'monthly', label: 'Month' },
-    { value: 'quarterly', label: 'Quarter' },
-    { value: 'annual', label: 'Year' },
-  ];
-  const genres = ['rap', 'rock', 'pop'];
-  const types = ['artist', 'song'];
-  const jurisdictions = [
-    { value: 'uptown-harlem', label: 'Uptown Harlem' },
-    { value: 'downtown-harlem', label: 'Downtown Harlem' },
-    { value: 'harlem', label: 'Harlem' },
-  ];
-
-  // Countdown timer — follows the selected poll interval in America/New_York.
-  // This re-renders VoteAwards every second, which is exactly why the
-  // VotingWizard filters prop MUST be memoized below — otherwise the wizard
-  // saw a fresh object every render and reset itself to step 1.
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const getNewYorkNow = () => {
-      const nyString = new Date().toLocaleString('en-US', {
-        timeZone: 'America/New_York',
-      });
-
-      return new Date(nyString);
-    };
-
-    const getPollEndDate = (interval) => {
-      const now = getNewYorkNow();
-      const end = new Date(now);
-
-      if (interval === 'daily') {
-        end.setDate(end.getDate() + 1);
-        end.setHours(0, 0, 0, 0);
-        return end;
-      }
-
-      if (interval === 'weekly') {
-        const day = end.getDay();
-        const daysUntilMonday = day === 0 ? 1 : 8 - day;
-
-        end.setDate(end.getDate() + daysUntilMonday);
-        end.setHours(0, 0, 0, 0);
-        return end;
-      }
-
-      if (interval === 'monthly') {
-        end.setMonth(end.getMonth() + 1, 1);
-        end.setHours(0, 0, 0, 0);
-        return end;
-      }
-
-      if (interval === 'quarterly') {
-        const currentMonth = end.getMonth();
-        const currentQuarter = Math.floor(currentMonth / 3);
-        const nextQuarterStartMonth = (currentQuarter + 1) * 3;
-
-        if (nextQuarterStartMonth >= 12) {
-          end.setFullYear(end.getFullYear() + 1, 0, 1);
-        } else {
-          end.setMonth(nextQuarterStartMonth, 1);
-        }
-
-        end.setHours(0, 0, 0, 0);
-        return end;
-      }
-
-      if (interval === 'annual') {
-        end.setFullYear(end.getFullYear() + 1, 0, 1);
-        end.setHours(0, 0, 0, 0);
-        return end;
-      }
-
-      end.setDate(end.getDate() + 1);
-      end.setHours(0, 0, 0, 0);
-      return end;
-    };
-
-    const calcTimeLeft = () => {
-      const now = getNewYorkNow();
-      const pollEnd = getPollEndDate(selectedInterval);
-      const diff = Math.max(0, pollEnd - now);
-
-      return {
-        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((diff / (1000 * 60)) % 60),
-        seconds: Math.floor((diff / 1000) % 60),
-      };
-    };
-
-    setCountdown(calcTimeLeft());
-    const timer = setInterval(() => setCountdown(calcTimeLeft()), 1000);
-    return () => clearInterval(timer);
-  }, [selectedInterval]);
-
-  useEffect(() => {
-    if (searchOpen && searchInputRef.current) {
-      searchInputRef.current.focus();
-    }
-  }, [searchOpen]);
-
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        setUserId(payload.userId);
-      } catch (e) {
-        console.error('Failed to decode token:', e);
-      }
-    }
+    const t = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(t);
   }, []);
 
-  useEffect(() => {
-    fetchNominees();
-  }, [selectedGenre, selectedType, selectedInterval, selectedJurisdiction, userId]);
-
-  const getNewYorkNow = () => {
-    const nyString = new Date().toLocaleString('en-US', {
-      timeZone: 'America/New_York',
-    });
-
-    return new Date(nyString);
-  };
-
-  // ── Winner lookup window ──────────────────────────────────────────────
-  // We want the MOST RECENT winner for the selected interval, not an award
-  // dated one exact day. The old logic asked for exactly "yesterday", so any
-  // jurisdiction whose cron row landed on a slightly different date (a missed
-  // run, a backfill, a timezone edge) showed "pending" despite having awards.
-  //
-  // The backend filters by intervalId and returns newest-first
-  // (ORDER BY award_date DESC), and fetchLastWinner takes [0], so a wide
-  // lookback per cadence reliably surfaces the current winner while a single
-  // missed cron day can no longer blank the card. The displayed "Won <date>"
-  // still comes from the award's own awardDate, so it stays accurate.
-  const getWinnerLookbackWindow = (interval) => {
-    const end = getNewYorkNow();
-    end.setHours(0, 0, 0, 0);
-    end.setDate(end.getDate() - 1);   
-
-    const lookbackDays = {
-      daily: 30,
-      weekly: 90,
-      monthly: 400,
-      quarterly: 500,
-      annual: 800,
-    }[interval] ?? 30;
-
-    const start = new Date(end);
-    start.setDate(start.getDate() - lookbackDays);
-    start.setHours(0, 0, 0, 0);
-
-    return { startDate: start, endDate: end };
-  };
-
-  const toApiDate = (date) => {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  };
-
-  const formatAwardDate = (dateString) => {
-    if (!dateString) return '';
-
-    const date = new Date(`${dateString}T00:00:00`);
-
-    return new Intl.DateTimeFormat('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    }).format(date);
-  };
-
-  const getWinnerImage = (award) => {
-    const imagePath = selectedType === 'artist'
-      ? (
-          award?.winner?.photoUrl ||
-          award?.artist?.photoUrl ||
-          award?.user?.photoUrl ||
-          award?.target?.photoUrl
-        )
-      : (
-          award?.song?.artworkUrl ||
-          award?.winner?.artworkUrl ||
-          award?.target?.artworkUrl
-        );
-
-    return imagePath ? buildUrl(imagePath) : null;
-  };
-
-  const getWinnerName = (award) => {
-    if (selectedType === 'artist') {
-      return (
-        award?.winner?.username ||
-        award?.artist?.username ||
-        award?.user?.username ||
-        award?.target?.username ||
-        'Unknown Artist'
-      );
-    }
-
-    return (
-      award?.song?.title ||
-      award?.winner?.title ||
-      award?.target?.title ||
-      'Unknown Song'
-    );
-  };
-
-  const getWinnerArtistName = (award) => {
-    if (selectedType === 'artist') return null;
-
-    return (
-      award?.song?.artist?.username ||
-      award?.winner?.artist?.username ||
-      award?.target?.artist?.username ||
-      'Unknown Artist'
-    );
-  };
-
-  const getWinnerTargetId = (award) => {
-    if (selectedType === 'artist') {
-      return (
-        award?.winner?.userId ||
-        award?.artist?.userId ||
-        award?.user?.userId ||
-        award?.target?.userId ||
-        award?.targetId
-      );
-    }
-
-    return (
-      award?.song?.songId ||
-      award?.winner?.songId ||
-      award?.target?.songId ||
-      award?.targetId
-    );
-  };
-
-  const toNominee = (e) => ({
-    id: e.id,
-    name: e.name,
-    type: e.type,
-    genreKey: selectedGenre,
-    artist: e.type === 'song' ? (e.artistName || 'Unknown Artist') : undefined,
-    artistId: e.artistId,
-    imageUrl: e.artwork || backimage,
-    artwork: e.artwork,
-    mediaUrl: e.fileUrl,
-    fileUrl: e.fileUrl,
-    rank: e.rank,
-    points: e.points,
-    votes: e.votes,
-    plays: e.plays,
-    movement: e.movement,
-    isNew: e.isNew,
-    jurisdiction: e.homeJurisdictionName || '',
-    jurisdictionId: e.homeJurisdictionId || null,
-  });
-
-  const fetchNominees = async () => {
+  // ── Loading ──────────────────────────────────────────────
+  const loadBoard = useCallback(async () => {
     setLoading(true);
     setError('');
+    setShowAll(false);
     try {
       const b = await fetchStandings({
-        type: selectedType,
-        jurisdictionId: JURISDICTION_IDS[selectedJurisdiction],
-        genre: selectedGenre,
-        period: selectedInterval,
+        type,
+        jurisdictionId: JURISDICTION_IDS[place],
+        genre,
+        period,
         limit: NOMINEE_PAGE,
         offset: 0,
       });
       setBoard(b);
-      setNominees(b.entries.map(toNominee));
+      setNominees(b.entries || []);
     } catch (err) {
-      console.error('Failed to fetch nominees:', err);
-      setError('Failed to load nominees. Please try again.');
+      console.error('[Vote] standings failed:', { type, place, genre, period, err });
+      setBoard(null);
+      setNominees([]);
+      setError('We couldn’t load this race.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [type, place, genre, period]);
 
-  const loadMoreNominees = async () => {
+  useEffect(() => { loadBoard(); }, [loadBoard]);
+
+  const loadBallot = useCallback(async () => {
+    if (!signedIn) { setBallot(null); setBallotState('idle'); return; }
+    try {
+      const res = await apiCall({ method: 'get', url: '/v1/vote/ballot', useCache: false });
+      setBallot(normalizeBallot(res.data));
+      setBallotState('ready');
+    } catch (err) {
+      console.error('[Vote] ballot failed (open/voted marks hidden):', err?.response?.status, err?.message);
+      setBallot(null);
+      setBallotState('error');
+    }
+  }, [signedIn]);
+
+  useEffect(() => { loadBallot(); }, [loadBallot]);
+
+  const loadMore = async () => {
     if (!board || loadingMore) return;
     setLoadingMore(true);
     try {
       const b = await fetchStandings({
-        type: selectedType,
-        jurisdictionId: JURISDICTION_IDS[selectedJurisdiction],
-        genre: selectedGenre,
-        period: selectedInterval,
+        type,
+        jurisdictionId: JURISDICTION_IDS[place],
+        genre,
+        period,
         limit: NOMINEE_PAGE,
         offset: nominees.length,
       });
       setNominees((prev) => {
         const seen = new Set(prev.map((n) => n.id));
-        return [...prev, ...b.entries.filter((e) => !seen.has(e.id)).map(toNominee)];
+        return [...prev, ...(b.entries || []).filter((e) => !seen.has(e.id))];
       });
       setBoard((prev) => ({ ...prev, total: b.total }));
     } catch (err) {
-      console.error('Failed to load more nominees:', err);
+      console.error('[Vote] more nominees failed:', err);
+      feedback.error('Couldn’t load more. Try again.');
     } finally {
       setLoadingMore(false);
     }
   };
 
+  // The place menu closes on an outside click or Escape.
   useEffect(() => {
-    const fetchLastWinner = async () => {
-      const genreId = GENRE_IDS[selectedGenre];
-      const jurisdictionId = JURISDICTION_IDS[selectedJurisdiction];
-      const intervalId = INTERVAL_IDS[selectedInterval];
-
-      if (!genreId || !jurisdictionId || !intervalId) {
-        setLastWinner(null);
-        return;
-      }
-
-      setWinnerLoading(true);
-
-      const { startDate, endDate } = getWinnerLookbackWindow(selectedInterval);
-
-      try {
-        const res = await apiCall({
-          method: 'get',
-          url:
-            `/v1/awards/past?type=${selectedType}` +
-            `&startDate=${toApiDate(startDate)}` +
-            `&endDate=${toApiDate(endDate)}` +
-            `&jurisdictionId=${jurisdictionId}` +
-            `&intervalId=${intervalId}` +
-            `&genreId=${genreId}`,
-        });
-
-        // Keep any award with a resolvable target. We deliberately do NOT
-        // require award.awardId here: with the backend now pure-read, this is
-        // just defensive — a valid target is the real signal that a row is a
-        // usable winner.
-        const awards = (res.data || [])
-          .filter((award) => getWinnerTargetId(award))
-          .sort((a, b) => {
-            const aTime = new Date(a.awardDate || 0).getTime();
-            const bTime = new Date(b.awardDate || 0).getTime();
-            return bTime - aTime;
-          });
-
-        if (awards.length === 0) {
-          setLastWinner(null);
-          return;
-        }
-
-        const award = awards[0];
-
-        setLastWinner({
-          id: getWinnerTargetId(award),
-          name: getWinnerName(award),
-          artistName: getWinnerArtistName(award),
-          imageUrl: getWinnerImage(award),
-          awardDate: award.awardDate,
-        });
-      } catch (err) {
-        console.error('Failed to fetch last winner:', err);
-        setLastWinner(null);
-      } finally {
-        setWinnerLoading(false);
-      }
+    if (!placeMenu) return undefined;
+    const onDown = (e) => {
+      if (placeMenuRef.current && !placeMenuRef.current.contains(e.target)) setPlaceMenu(false);
     };
+    const onKey = (e) => { if (e.key === 'Escape') setPlaceMenu(false); };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [placeMenu]);
 
-    fetchLastWinner();
-  }, [selectedGenre, selectedType, selectedInterval, selectedJurisdiction]);
+  // ── The ballot ───────────────────────────────────────────
+  const genreId = GENRE_IDS[genre];
+  const voteIn = useCallback((periodKey, t) => {
+    if (!ballot) return null;
+    const votes = ballot[periodKey]?.votes || [];
+    return votes.find((v) => v.targetType === t && (!v.genreId || v.genreId === genreId)) || null;
+  }, [ballot, genreId]);
 
-  const filteredNominees = nominees.filter((nominee) => {
-    if (searchQuery.length === 0) return true;
-    return nominee.name.toLowerCase().includes(searchQuery.toLowerCase());
+  const ballotKnown = ballotState === 'ready' || !signedIn;
+  const openCount = (periodKey) => TYPES.filter((t) => !voteIn(periodKey, t.key)).length;
+  const totalOpen = PERIODS.reduce((n, p) => n + openCount(p.key), 0);
+
+  const chips = PERIODS.map((p) => {
+    const open = openCount(p.key);
+    return {
+      ...p,
+      selected: p.key === period,
+      done: ballotKnown && open === 0,
+      sub: !ballotKnown ? '' : open === 0 ? 'Voted' : `${open} open`,
+    };
   });
 
-  const handleVoteClick = (nominee) => {
-    setSelectedNominee(nominee);
-    setShowVotingWizard(true);
+  const myVote = voteIn(period, type);
+  const otherType = type === 'artist' ? 'song' : 'artist';
+  const otherOpen = signedIn && ballotKnown && !voteIn(period, otherType);
+
+  // ── The race ─────────────────────────────────────────────
+  const p = periodOf(period);
+  const typeLabel = cap(type);
+  const placeName = placeLabel(place);
+  const genreLabel = cap(genre);
+  const live = (board?.state || 'LIVE') === 'LIVE';
+  const status = board && !live ? describeBoard(board) : null;
+
+  const closesAt = board?.closesAt ? Date.parse(board.closesAt) : NaN;
+  const startAt = board?.periodStart ? new Date(`${board.periodStart}T00:00:00`).getTime() : NaN;
+  const leftMs = closesAt - now;
+  const elapsed = Number.isFinite(closesAt) && Number.isFinite(startAt) && closesAt > startAt
+    ? Math.min(100, Math.max(0, Math.round(((now - startAt) / (closesAt - startAt)) * 100)))
+    : null;
+
+  const leader = nominees[0] || null;
+  const runnerUp = nominees[1] || null;
+  const leadBy = leader && runnerUp && leader.points > 0 ? leader.points - runnerUp.points : null;
+  const total = Math.max(board?.total || 0, nominees.length);
+  const rows = nominees.slice(1, showAll ? nominees.length : FIRST_ROWS);
+  const canSeeAll = !showAll && total > FIRST_ROWS;
+  const canLoadMore = showAll && nominees.length < total;
+
+  const metaOf = (e) => {
+    const who = type === 'song' ? (e.artistName || 'Unknown artist') : (e.homeJurisdictionName || placeName);
+    return `${who} · ${formatCount(e.points)} pts`;
+  };
+  const pct = (e) => (leader?.points > 0 ? Math.max(4, Math.round((e.points / leader.points) * 100)) : 0);
+
+  // ── Actions ──────────────────────────────────────────────
+  const openPage = (e) => navigate(e.type === 'artist' ? `/artist/${e.id}` : `/song/${e.id}`);
+
+  const playLeader = async () => {
+    if (!leader) return;
+    const played = await playEntry({ ...leader, type: leader.type || type }, requestPlay, 'voteawards');
+    if (!played) {
+      feedback.info(leader.type === 'artist'
+        ? `${leader.name} hasn’t picked a song to feature yet`
+        : 'This song can’t play right now');
+    }
   };
 
-  const handleVoteSuccess = async (nomineeId) => {
-    setShowVotingWizard(false);
+  const vote = (e) => {
+    setSelectedNominee({
+      id: e.id,
+      name: e.name,
+      type: e.type || type,
+      genreKey: genre,
+      artist: (e.type || type) === 'song' ? (e.artistName || 'Unknown artist') : undefined,
+      artistName: e.artistName || undefined,
+      artistId: e.artistId,
+      imageUrl: e.artwork || undefined,
+      artwork: e.artwork || undefined,
+      fileUrl: e.fileUrl,
+      rank: e.points > 0 ? e.rank : null,
+      points: e.points,
+      jurisdiction: e.homeJurisdictionName || '',
+      jurisdictionId: e.homeJurisdictionId || null,
+    });
+    setShowWizard(true);
+  };
+
+  const onVoted = async () => {
+    setShowWizard(false);
     setSelectedNominee(null);
-    await fetchNominees();
+    await Promise.all([loadBoard(), loadBallot()]);
   };
 
-  // Plays are counted by the Player after real listening — never here.
-  const handlePlaySong = (nominee) => playEntry({
-    type: 'song',
-    id: nominee.id,
-    name: nominee.name,
-    artistName: nominee.artist,
-    artistId: nominee.artistId,
-    fileUrl: nominee.mediaUrl,
-    artwork: nominee.artwork,
-  }, requestPlay, 'voteawards');
+  const wizardFilters = useMemo(() => ({
+    selectedGenre: genre,
+    selectedType: type,
+    selectedInterval: period,
+    selectedJurisdiction: place,
+    fromBallot: true,
+  }), [genre, type, period, place]);
 
-  const handleNomineeClick = (nominee) => {
-    if (nominee.type === 'artist') {
-      navigate(`/artist/${nominee.id}`);
-    } else {
-      navigate(`/song/${nominee.id}`);
-    }
-  };
+  const pickPeriod = (key) => setPeriod(key);
+  const pickPlace = (key) => { setPlace(key); setPlaceMenu(false); };
 
-  const handleWinnerClick = () => {
-    if (!lastWinner?.id) return;
-
-    if (selectedType === 'artist') {
-      navigate(`/artist/${lastWinner.id}`);
-    } else {
-      navigate(`/song/${lastWinner.id}`);
-    }
-  };
-
-  const handlePlayArtistDefault = async (nominee) => {
-    const played = await playEntry({
-      type: 'artist',
-      id: nominee.id,
-      name: nominee.name,
-      artwork: nominee.artwork,
-    }, requestPlay, 'voteawards');
-    if (!played) feedback.info(`${nominee.name} hasn\u2019t picked a song to feature yet`);
-  };
-
-  const jurisdictionLabel = jurisdictions.find(j => j.value === selectedJurisdiction)?.label || 'Unknown';
-  const intervalLabel = intervals.find(i => i.value === selectedInterval)?.label || selectedInterval;
-  const genreLabel = selectedGenre.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join('/');
-  const typeLabel = selectedType.charAt(0).toUpperCase() + selectedType.slice(1);
-
-  const pad = (n) => String(n).padStart(2, '0');
-  const boardStatus = board ? describeBoard(board) : null;
-  const pointsLabel = board?.state === 'LIVE'
-    ? `Points ${periodByKey(selectedInterval).current}`
-    : `Points ${periodByKey(selectedInterval).previous.toLowerCase()}`;
-
-  // ── Memoize the filters object passed to VotingWizard ─────────────────
-  // Without this, the inline object literal `{ selectedGenre, selectedType, ... }`
-  // would be a new reference on EVERY parent render — including the per-second
-  // countdown tick — which would trigger reset effects inside the wizard.
-  const wizardFilters = useMemo(
-    () => ({
-      selectedGenre,
-      selectedType,
-      selectedInterval,
-      selectedJurisdiction,
-    }),
-    [selectedGenre, selectedType, selectedInterval, selectedJurisdiction]
-  );
-
-  // Distinguish "no eligible content in this category/jurisdiction" from
-  // "content exists but no winner has been computed yet". When there are no
-  // nominees at all for the selected filters, telling the user to "vote to
-  // crown the first winner" is misleading — there is nothing to vote for here.
-  const hasNoEligibleContent = !loading && !error && filteredNominees.length === 0 && searchQuery.length === 0;
-
-  // Shared last-winner card. Rendered inside .va-hero-meta so it sits beside
-  // the countdown (same level on mobile, stacked beneath it on desktop).
-  const lastWinnerCard = (
-    <div
-      className={`va-last-winner ${lastWinner ? 'has-winner' : 'is-empty'}`}
-      onClick={lastWinner ? handleWinnerClick : undefined}
-      role={lastWinner ? 'button' : 'status'}
-      tabIndex={lastWinner ? 0 : -1}
-      onKeyDown={(e) => {
-        if (!lastWinner) return;
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          handleWinnerClick();
-        }
-      }}
-    >
-      <div className="va-last-winner-copy">
-        <span className="va-last-winner-kicker">
-          <span className="va-last-winner-dot" />
-          {lastWinner ? `Current` : 'First winner pending'}
-        </span>
-
-        {lastWinner ? (
-          <>
-            <strong className="va-last-winner-name">{lastWinner.name}</strong>
-
-            {lastWinner.artistName && (
-              <span className="va-last-winner-artist">by {lastWinner.artistName}</span>
-            )}
-
-            {lastWinner.awardDate && (
-              <span className="va-last-winner-date">
-                Won {formatAwardDate(lastWinner.awardDate)}
-              </span>
-            )}
-          </>
-        ) : (
-          <span className="va-last-winner-empty">
-            {winnerLoading
-              ? 'Checking recent winners...'
-              : hasNoEligibleContent
-                ? `No ${genreLabel} ${selectedType}s in ${jurisdictionLabel} yet.`
-                : `Vote to crown the first ${typeLabel} of the ${intervalLabel}.`}
-          </span>
-        )}
+  // ── Pieces ───────────────────────────────────────────────
+  const ballotStrip = (
+    <section className="va-ballot va-ballot--strip" aria-label="Your ballot">
+      <div className="va-ballot__head">
+        <h2>Your ballot</h2>
+        {ballotKnown && <span className="va-ballot__count">{totalOpen} of 12 votes open</span>}
       </div>
-
-      {lastWinner?.imageUrl && (
-        <div className="va-last-winner-thumb">
-          <img src={lastWinner.imageUrl} alt={`${lastWinner.name} winner artwork`} />
-        </div>
-      )}
-    </div>
+      <div className="va-ballot__chips" role="group" aria-label="Pick a period">
+        {chips.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            className={`va-chip ${c.selected ? 'is-selected' : ''} ${c.done ? 'is-done' : ''}`}
+            onClick={() => pickPeriod(c.key)}
+            aria-pressed={c.selected}
+          >
+            <span className="va-chip__label">{c.chip}</span>
+            {c.sub && <span className="va-chip__sub">{c.sub}</span>}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 
-  return (
-    <Layout backgroundImage={backimage}>
-      <div className="va-container">
-        {/* ── Filters ── */}
-        <div className="va-filters">
-          <div className="va-pill">
-            <select value={selectedGenre} onChange={(e) => setSelectedGenre(e.target.value)}>
-              {genres.map((g) => (
-                <option key={g} value={g}>
-                  {g.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('/')}
-                </option>
-              ))}
-            </select>
-          </div>
+  const panelValue = (periodKey, t) => {
+    if (!signedIn) return { text: 'Open', open: true };
+    if (!ballotKnown) return { text: '—', open: true };
+    const v = voteIn(periodKey, t);
+    return v ? { text: v.nomineeName || 'Voted', open: false } : { text: 'Open', open: true };
+  };
 
-          <div className="va-pill">
-            <select value={selectedType} onChange={(e) => setSelectedType(e.target.value)}>
-              {types.map((t) => (
-                <option key={t} value={t}>
-                  {t.charAt(0).toUpperCase() + t.slice(1)}
-                </option>
-              ))}
-            </select>
-          </div>
+  const ballotPanel = (
+    <aside className="va-ballot va-ballot--panel" aria-label="Your ballot">
+      <div className="va-ballot__head">
+        <h2>Your ballot</h2>
+        {ballotKnown && <span className="va-ballot__count">{totalOpen} of 12 open</span>}
+      </div>
+      <div className="va-panel__list">
+        {PERIODS.map((pp) => {
+          const a = panelValue(pp.key, 'artist');
+          const s = panelValue(pp.key, 'song');
+          return (
+            <button
+              key={pp.key}
+              type="button"
+              className={`va-panel__row ${pp.key === period ? 'is-selected' : ''}`}
+              onClick={() => pickPeriod(pp.key)}
+              aria-pressed={pp.key === period}
+            >
+              <span className="va-panel__label">{pp.panel}</span>
+              <span className="va-panel__line"><span>Artist</span><b className={a.open ? 'is-open' : ''}>{a.text}</b></span>
+              <span className="va-panel__line"><span>Song</span><b className={s.open ? 'is-open' : ''}>{s.text}</b></span>
+            </button>
+          );
+        })}
+      </div>
+    </aside>
+  );
 
-          <div className="va-pill">
-            <select value={selectedInterval} onChange={(e) => setSelectedInterval(e.target.value)}>
-              {intervals.map((int) => (
-                <option key={int.value} value={int.value}>
-                  {int.label}
-                </option>
-              ))}
-            </select>
-          </div>
+  const placeButton = (
+    <span className="va-place" ref={placeMenuRef}>
+      <button
+        type="button"
+        className="va-place__btn"
+        onClick={() => setPlaceMenu((o) => !o)}
+        aria-haspopup="listbox"
+        aria-expanded={placeMenu}
+        aria-label={`Neighborhood: ${placeName}. Change`}
+      >
+        in {placeName}
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 10l5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      {placeMenu && (
+        <ul className="va-place__menu" role="listbox" aria-label="Neighborhood">
+          {PLACES.map((pl) => (
+            <li key={pl.key}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={pl.key === place}
+                className={pl.key === place ? 'is-selected' : ''}
+                onClick={() => pickPlace(pl.key)}
+              >
+                {pl.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </span>
+  );
 
-          <div className="va-pill">
-            <select value={selectedJurisdiction} onChange={(e) => setSelectedJurisdiction(e.target.value)}>
-              {jurisdictions.map((jur) => (
-                <option key={jur.value} value={jur.value}>
-                  {jur.label}
-                </option>
-              ))}
-            </select>
+  const renderLeader = () => {
+    if (!leader) return null;
+    const mine = myVote && String(myVote.targetId) === String(leader.id);
+    return (
+      <section className={`va-leader ${mine ? 'is-mine' : ''}`} aria-label="Leader">
+        <div className="va-leader__top">
+          <button type="button" className="va-leader__pic" onClick={() => openPage(leader)} aria-label={`Open ${leader.name}`}>
+            <Picture entry={leader} size={84} round={type === 'artist'} />
+          </button>
+          <div className="va-leader__text">
+            <div className="va-leader__tags">
+              {leader.points > 0 && <span className="va-tag">#1{live ? ' now' : ''}</span>}
+              {mine && <span className="va-tag va-tag--mine">Your vote</span>}
+            </div>
+            <button type="button" className="va-leader__name" onClick={() => openPage(leader)}>{leader.name}</button>
+            <p className="va-leader__meta">{metaOf(leader)}</p>
+            {leadBy != null && <p className="va-leader__lead">Leads by {formatCount(leadBy)} pts</p>}
           </div>
-
+        </div>
+        <div className="va-leader__actions">
+          {!myVote && (
+            <button type="button" className="va-btn va-btn--primary" onClick={() => vote(leader)}>
+              <CheckIcon />
+              <span className="va-btn__text">Vote<span className="va-btn__who"> for {leader.name}</span></span>
+            </button>
+          )}
           <button
-            className={`va-search-toggle ${searchOpen ? 'active' : ''}`}
-            onClick={() => {
-              setSearchOpen(!searchOpen);
-              if (searchOpen) setSearchQuery('');
-            }}
-            aria-label="Toggle search"
+            type="button"
+            className="va-btn va-btn--round"
+            onClick={playLeader}
+            aria-label={type === 'artist' ? `Play ${leader.name}'s featured song` : `Play ${leader.name}`}
           >
-            {searchOpen ? <X size={15} /> : <Search size={15} />}
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
           </button>
         </div>
+      </section>
+    );
+  };
 
-        {/* ── Expandable search ── */}
-        {searchOpen && (
-          <div className="va-search-expand">
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search ${selectedType}s...`}
-              className="va-search-input"
-            />
-          </div>
-        )}
+  const renderRow = (e) => {
+    const mine = myVote && String(myVote.targetId) === String(e.id);
+    return (
+      <li key={e.id} className={`va-row ${mine ? 'is-mine' : ''}`}>
+        <span className="va-row__rank">{e.points > 0 ? e.rank : '–'}</span>
+        <button type="button" className="va-row__open" onClick={() => openPage(e)}>
+          <Picture entry={e} size={46} round={type === 'artist'} />
+          <span className="va-row__text">
+            <span className="va-row__name">{e.name}</span>
+            <span className="va-row__meta">{metaOf(e)} <Move entry={e} /></span>
+            <span className="va-row__bar" aria-hidden="true"><span style={{ width: `${pct(e)}%` }} /></span>
+          </span>
+        </button>
+        {mine ? (
+          <span className="va-tag va-tag--mine">Your vote</span>
+        ) : !myVote ? (
+          <button type="button" className="va-btn va-btn--outline" onClick={() => vote(e)} aria-label={`Vote for ${e.name}`}>
+            Vote
+          </button>
+        ) : null}
+      </li>
+    );
+  };
 
-        {/* ── Hero: headline (left) + meta cluster (countdown + last winner) ──
-             On desktop .va-hero-meta is a column on the right (countdown over
-             winner). On mobile it flips to a row so the countdown and winner
-             sit on the same level. See voteawards.scss. */}
-        <div className="va-hero">
-          <div className="va-hero-text">
-            <span className="va-active-poll">Active poll</span>
-            <h1 className="va-headline">
-              {genreLabel} {typeLabel}{' '}
-              <span className="va-headline-accent">of the {intervalLabel}</span>
-              <br />
-              in {jurisdictionLabel}
-            </h1>
-          </div>
+  const emptyRace = !loading && !error && nominees.length === 0;
 
-          <div className="va-hero-meta">
-            <div className="va-countdown">
-              <span className="va-countdown-label"><span className="va-live-badge">LIVE</span>  Poll ends in</span>
-              <span className="va-countdown-time">
-                {countdown.days > 0 && (
-                  <span className="va-countdown-days">{countdown.days}D&nbsp;</span>
-                )}
-                {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
-              </span>
+  return (
+    <Layout>
+      <div className="va">
+        <div className="va-main">
+          <header className="va-title">
+            <h1>Vote <span className="va-title__place">{placeButton}</span></h1>
+            <p className="va-title__sub">Your vote counts here, in Harlem and across Unis.</p>
+          </header>
+
+          {ballotStrip}
+
+          <div className="va-controls">
+            <div className="va-seg" role="tablist" aria-label="Artist or song">
+              {TYPES.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={type === t.key}
+                  className={type === t.key ? 'is-selected' : ''}
+                  onClick={() => setType(t.key)}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
-
-            {lastWinnerCard}
+            <div className="va-genres" role="group" aria-label="Genre">
+              {CANONICAL_GENRES.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  className={`va-pill ${genre === g ? 'is-selected' : ''}`}
+                  aria-pressed={genre === g}
+                  onClick={() => setGenre(g)}
+                >
+                  {cap(g)}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
 
-        {/* ── Nominees grid ── */}
-        <section className="va-grid-section">
-          {boardStatus && !loading && !error && (
-            <p className={`va-board-status va-board-status--${boardStatus.tone}`} role="status">
-              <span className="va-board-dot" aria-hidden="true" />
-              <strong>{boardStatus.title}.</strong> {boardStatus.detail}
-              {board?.state !== 'LIVE' && ' Nominees are in that order until then.'}
-            </p>
+          <section className="va-race" aria-label="The race">
+            <div className="va-race__head">
+              <div>
+                <p className="va-race__where">{placeName} · {genreLabel}</p>
+                <h2 className="va-race__title">{typeLabel} <em>of the {p.race}</em></h2>
+              </div>
+              {board && Number.isFinite(closesAt) && (
+                <div className="va-race__clock">
+                  <p>{live ? 'Closes in' : 'Final at'}</p>
+                  <p className="va-race__time">{live ? formatLeft(leftMs) : formatCloseTime(board.closesAt)}</p>
+                </div>
+              )}
+            </div>
+            {elapsed != null && live && (
+              <div
+                className="va-race__progress"
+                role="progressbar"
+                aria-label={`${cap(p.noun)} is ${elapsed}% over`}
+                aria-valuenow={elapsed}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <span style={{ width: `${elapsed}%` }} />
+              </div>
+            )}
+            {status && <p className="va-race__status" role="status">{status.title}. {status.detail} Nominees are in that order until then.</p>}
+          </section>
+
+          {myVote && (
+            <div className="va-voted" role="status">
+              <span className="va-voted__check" aria-hidden="true"><CheckIcon size={20} /></span>
+              <p>
+                Your {type} vote for {p.noun} went to <strong>{myVote.nomineeName || 'your pick'}</strong>.
+                {' '}The next one opens {reopensLabel(period, ballot?.[period]?.periodEnd, new Date(now))}.
+              </p>
+            </div>
           )}
-          {loading && (
-            <UnisLoader size="section" label="Loading nominees..." />
+          {myVote && otherOpen && (
+            <button type="button" className="va-btn va-btn--outline va-btn--block" onClick={() => setType(otherType)}>
+              Vote in {p.possessive} {cap(otherType)} race
+            </button>
           )}
 
-          {error && (
-            <div className="va-error">{error}</div>
+          {loading && <UnisLoader size="section" label="Loading the race..." />}
+
+          {error && !loading && (
+            <div className="va-empty" role="alert">
+              <h2>{error}</h2>
+              <p>Check your connection and try again.</p>
+              <button type="button" className="va-btn va-btn--primary" onClick={loadBoard}>Try again</button>
+            </div>
           )}
 
-          {!loading && !error && (
-            <div className="va-grid">
-              {filteredNominees.length > 0 ? (
-                filteredNominees.map((nominee, index) => (
-                  <div key={nominee.id} className="va-card">
-                    <div className="va-card-visual">
-                      <div
-                        className="va-card-image"
-                        style={{ backgroundImage: `url(${nominee.imageUrl})` }}
-                        onClick={() => handleNomineeClick(nominee)}
-                      />
-                      {nominee.points > 0 && (
-                        <span className="va-card-rank" aria-label={`Ranked ${nominee.rank}`}>
-                          <span className="va-card-rank-num">#{nominee.rank}</span>
-                          <RankMove movement={nominee.movement} isNew={nominee.isNew} />
-                        </span>
-                      )}
-                      <div className="va-card-overlay" onClick={() => handleNomineeClick(nominee)}>
-                        <h3 className="va-card-name">{nominee.name}</h3>
-                        {nominee.type === 'song' && (
-                          <p className="va-card-artist">by {nominee.artist}</p>
-                        )}
-                        <div className="va-card-jurisdiction">
-                          <span className="va-jurisdiction-dot" />
-                          {nominee.jurisdiction}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="va-card-footer">
-                     <div className="va-card-ambient" style={{ backgroundImage: `url(${nominee.imageUrl})` }} />
-                      <div className="va-card-stats">
-                        <div className="va-stat">
-                          <span className="va-stat-label">{pointsLabel}</span>
-                          <span className="va-stat-value">
-                            {formatCount(nominee.points)}
-                            {nominee.votes > 0 && (
-                              <span className="va-stat-badge">
-                                {formatCount(nominee.votes)} vote{nominee.votes === 1 ? '' : 's'}
-                              </span>
-                            )}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="va-card-buttons">
-                        {nominee.type === 'song' && nominee.mediaUrl && (
-                          <button onClick={() => handlePlaySong(nominee)} className="va-btn-listen">
-                            Listen
-                          </button>
-                        )}
-                        {nominee.type === 'artist' && (
-                          <button onClick={() => handlePlayArtistDefault(nominee)} className="va-btn-listen">
-                            Listen
-                          </button>
-                        )}
-                        <button
-                          onClick={() => {
-                            if (!userId) {
-                              feedback.info('Sign up or log in to vote', {
-                                action: { label: 'Log in', onClick: () => navigate('/login') },
-                              });
-                              return;
-                            }
-                            handleVoteClick(nominee);
-                          }}
-                          className="va-btn-vote"
-                        >
-                          Vote
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p className="va-no-nominees">
-                  {searchQuery
-                    ? 'No nominees match your search.'
-                    : `No ${genreLabel} ${selectedType}s in ${jurisdictionLabel} yet.`}
-                </p>
+          {emptyRace && (
+            <div className="va-empty">
+              <span className="va-empty__icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </span>
+              <h2>No {genre} {type}s in {placeName} yet</h2>
+              <p>Know one? Send them your invite code. Their first song puts them in the race.</p>
+              {place !== 'harlem' && (
+                <button type="button" className="va-btn va-btn--primary" onClick={() => pickPlace('harlem')}>
+                  See Harlem’s {genre} race
+                </button>
               )}
             </div>
           )}
 
-          {!loading && !error && board && nominees.length < board.total && (
-            <div className="va-more">
-              <button type="button" className="va-more-btn" onClick={loadMoreNominees} disabled={loadingMore}>
-                {loadingMore ? 'Loading…' : `Show more nominees (${formatCount(board.total - nominees.length)} more)`}
-              </button>
-            </div>
+          {!loading && !error && leader && (
+            <>
+              {renderLeader()}
+              {rows.length > 0 && (
+                <ol className="va-rows" aria-label="Everyone in the race">
+                  {rows.map(renderRow)}
+                </ol>
+              )}
+              {canSeeAll && (
+                <button type="button" className="va-btn va-btn--ghost va-btn--block" onClick={() => setShowAll(true)}>
+                  See all {formatCount(total)} in the race
+                </button>
+              )}
+              {canLoadMore && (
+                <button type="button" className="va-btn va-btn--ghost va-btn--block" onClick={loadMore} disabled={loadingMore}>
+                  {loadingMore ? 'Loading…' : `Show ${Math.min(NOMINEE_PAGE, total - nominees.length)} more`}
+                </button>
+              )}
+              <p className="va-how"><a href="/help#voting" onClick={(ev) => { ev.preventDefault(); navigate('/help#voting'); }}>How voting works</a></p>
+            </>
           )}
-        </section>
+        </div>
+
+        {ballotPanel}
       </div>
 
       <VotingWizard
-        show={showVotingWizard}
-        onClose={() => setShowVotingWizard(false)}
-        onVoteSuccess={handleVoteSuccess}
+        show={showWizard}
+        onClose={() => { setShowWizard(false); setSelectedNominee(null); }}
+        onVoteSuccess={onVoted}
         nominee={selectedNominee}
         userId={userId}
         filters={wizardFilters}

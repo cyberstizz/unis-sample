@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { apiCall } from './components/axiosInstance';
@@ -12,6 +13,8 @@ import { GENRE_IDS, GENRE_NAMES, JURISDICTION_IDS, INTERVAL_IDS } from './utils/
 // rule #2). VOTE_POINTS mirrors ScoreUpdateService.onVote on the backend.
 import { VOTE_POINTS, INTERVAL_WEIGHTS } from './data/helpContent';
 import { buildUrl } from './utils/buildUrl';
+import { PERIODS, periodOf } from './utils/ballot';
+import HoldToVote from './components/HoldToVote';
 import PhoneVerificationModal from './phoneVerificationModal';
 import VisitorLockSheet from './components/VisitorLockSheet';
 // The app's standard "no artwork" image — the song and artist pages use the
@@ -19,12 +22,8 @@ import VisitorLockSheet from './components/VisitorLockSheet';
 import fallbackArtwork from './assets/theQuiet.jpg';
 import './votingWizard.scss';
 
-// Theme-aware logo — mirrors the Header component so the wizard logo
-// follows the user's active theme instead of always being blue.
-// ★ Dec 2026: the screens show the remastered logo (utils/themeLogo). The
-// downloadable vote card still draws the old picture files below until the
-// share images are redone, so these imports stay for now.
-import { themeLogo } from './utils/themeLogo';
+// The downloadable vote card still draws the old logo picture files until
+// the share images are redone, so these imports stay for now.
 import logoblue from './assets/unisLogoThree.svg';
 import logoorange from './assets/logo-orange.png';
 import logored from './assets/logo-red.png';
@@ -42,8 +41,6 @@ const LOGO_MAP = {
   yellow: logoyellow,
   dianna: logodianna,
 };
-
-const TOTAL_STEPS = 3;
 
 // -------------------------------------------------------------------------
 // Artwork.
@@ -96,7 +93,7 @@ function toImageSrc(raw) {
   // pass through encoded, relative /uploads/ paths get the API origin.
   try {
     return buildUrl(value) || null;
-  } catch (e) {
+  } catch {
     return value;
   }
 }
@@ -153,40 +150,9 @@ function dominantColor(img) {
     G = Math.max(0, Math.min(255, avg + (G - avg) * lift));
     B = Math.max(0, Math.min(255, avg + (B - avg) * lift));
     return [Math.round(R), Math.round(G), Math.round(B)];
-  } catch (e) {
+  } catch {
     return null;
   }
-}
-
-// -------------------------------------------------------------------------
-// Name check helpers.
-//
-// The forward/backward check must accept exactly what a person can type:
-//   - iPhones turn ' into ’ and - into — ("Smart Punctuation"), so an artist
-//     named "Don't" could never be voted for from an iPhone. Quotes and dashes
-//     are folded to plain ASCII before comparing.
-//   - Extra/leading/trailing spaces don't count.
-//   - Reversal is done per visible character (grapheme), so emoji and accented
-//     letters reverse correctly instead of turning into garbage (QA Finding 7).
-// -------------------------------------------------------------------------
-function normalizeName(s) {
-  return String(s || '')
-    .normalize('NFC')
-    .replace(/[‘’‚‛′`´]/g, "'")
-    .replace(/[“”„‟″]/g, '"')
-    .replace(/[‐-―−]/g, '-')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
-}
-
-function reverseGraphemes(s) {
-  const str = String(s || '');
-  if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
-    const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-    return Array.from(seg.segment(str), (part) => part.segment).reverse().join('');
-  }
-  return Array.from(str).reverse().join('');
 }
 
 // -------------------------------------------------------------------------
@@ -195,19 +161,6 @@ function reverseGraphemes(s) {
 // wizard from a Midterm leaderboard showed "Day" in the dropdown while the
 // vote was actually sent as Midterm.
 // -------------------------------------------------------------------------
-const INTERVAL_LABEL = {
-  daily: 'Day',
-  weekly: 'Week',
-  monthly: 'Month',
-  quarterly: 'Quarter',
-  midterm: 'Midterm',
-  annual: 'Year',
-};
-
-const INTERVAL_OPTIONS = INTERVAL_WEIGHTS
-  .filter((w) => INTERVAL_IDS[w.key])
-  .map((w) => ({ value: w.key, label: INTERVAL_LABEL[w.key] || w.label }));
-
 const INTERVAL_ALIASES = {
   day: 'daily',
   week: 'weekly',
@@ -255,7 +208,7 @@ const readThemePrimary = () => {
   try {
     const v = getComputedStyle(document.documentElement).getPropertyValue('--unis-primary').trim();
     return v || '#163387';
-  } catch (e) {
+  } catch {
     return '#163387';
   }
 };
@@ -286,7 +239,7 @@ function closeLabel(closesAt, timeZone, intervalKey) {
   }
 }
 
-// --- ANIMATION VARIANTS ---------------------------------------------------
+// --- ANIMATION -----------------------------------------------------------
 
 const overlayVariants = {
   hidden: { opacity: 0 },
@@ -294,46 +247,46 @@ const overlayVariants = {
   exit: { opacity: 0, transition: { duration: 0.15, ease: 'easeIn' } },
 };
 
-const modalVariants = {
-  hidden: { opacity: 0, y: 12, scale: 0.98 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
-  },
-  exit: {
-    opacity: 0,
-    y: 8,
-    scale: 0.98,
-    transition: { duration: 0.18, ease: 'easeIn' },
-  },
+const sheetVariants = {
+  hidden: { y: 40, opacity: 0 },
+  visible: { y: 0, opacity: 1, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } },
+  exit: { y: 30, opacity: 0, transition: { duration: 0.18, ease: 'easeIn' } },
 };
 
-const stepVariantsForward = {
-  enter: { opacity: 0, x: 24 },
-  center: { opacity: 1, x: 0, transition: { duration: 0.26, ease: [0.22, 1, 0.36, 1] } },
-  exit: { opacity: 0, x: -24, transition: { duration: 0.18, ease: 'easeIn' } },
+// "A, B and C"
+const joinPlaces = (names) => {
+  const list = names.filter(Boolean);
+  if (list.length <= 1) return list[0] || '';
+  return `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
 };
 
-const stepVariantsBackward = {
-  enter: { opacity: 0, x: -24 },
-  center: { opacity: 1, x: 0, transition: { duration: 0.26, ease: [0.22, 1, 0.36, 1] } },
-  exit: { opacity: 0, x: 24, transition: { duration: 0.18, ease: 'easeIn' } },
-};
-
-const iconDraw = {
-  hidden: { pathLength: 0, opacity: 0 },
-  visible: { pathLength: 1, opacity: 1, transition: { duration: 0.7, ease: 'easeInOut' } },
+const ICON_PATHS = {
+  phone: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2',
+  guest: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  area: 'M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 7v4M12 13.5h.01',
+  load: 'M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4',
+  duplicate: 'M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+  error: 'M12 8v5M12 16.5h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
 };
 
 // --- COMPONENT ------------------------------------------------------------
 
 const EMPTY_EXTRAS = { genreId: null, artwork: null, pending: false };
 
+// The vote sheet (Dec 2026 redesign: Scout, Sketch, Ship).
+//
+// One sheet instead of three steps: who you're voting for, the race, every
+// place the vote counts, what each side gets, and one button you press and
+// hold for a second. Then a full-screen "your vote is in".
+//
+// Opened from the Vote tab (filters.fromBallot) the race is the one on
+// screen. Opened anywhere else (song page, artist page, the player) a row of
+// periods lets the voter pick which race the vote goes to.
+//
+// Before anything is sent, problems get their own sheet: signed out, phone
+// not verified, a nominee outside every race the voter is part of (refused:
+// you vote where you live), or a race that couldn't load.
 const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }) => {
-  const [step, setStep] = useState(1);
-  const [direction, setDirection] = useState(1); // 1 = forward, -1 = backward
   const [currentFilters, setCurrentFilters] = useState({
     selectedGenre: 'rap',
     selectedType: 'artist',
@@ -342,35 +295,24 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
   const { setScoreTotal, displayedScore } = useReward();
   const { theme, user, isGuest, refreshUser } = useAuth();
   const navigate = useNavigate();
-  const activeLogo = themeLogo(theme);              // on screen (remastered)
   const shareCardLogo = LOGO_MAP[theme] || logoblue; // vote card image (old art, for now)
 
-  const [artistNameForward, setArtistNameForward] = useState('');
-  const [artistNameBackward, setArtistNameBackward] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  // Synchronous guard — state updates are async, so a fast double-tap or
-  // Enter-then-click could otherwise fire two submits.
+  // Synchronous guard — state updates are async, so a fast double hold could
+  // otherwise fire two submits.
   const submittingRef = useRef(false);
 
-  // Jurisdiction dropdown = the nominee's chain ∩ where THIS user can vote.
+  // Where the vote counts = the nominee's chain ∩ where THIS user can vote.
   //   loading → ready | unresolved (couldn't load) | none (no overlap)
   const [jurisdictionOptions, setJurisdictionOptions] = useState([]);
-  const [selectedJurisdictionId, setSelectedJurisdictionId] = useState('');
   const [jurisdictionStatus, setJurisdictionStatus] = useState('loading');
   const [reloadKey, setReloadKey] = useState(0);
-  // Jurisdictions the page context points at (e.g. the leaderboard the user
-  // was browsing) — used to pick the default selection.
-  const preferredJurisdictionsRef = useRef([]);
 
-  // Anything the page didn't pass that we fetched from the nominee itself.
   const [nomineeExtras, setNomineeExtras] = useState(EMPTY_EXTRAS);
-
   const [voteResult, setVoteResult] = useState({ status: 'idle', message: '', details: '' });
   const [showPhoneModal, setShowPhoneModal] = useState(false);
-  // ★ After a vote: the most local race, live (ranks only), and share state.
-  //   race.status: idle | loading | ready | none
-  const [race, setRace] = useState({ status: 'idle', entries: [], closesAt: null, timeZone: null });
   const [sharing, setSharing] = useState(false);
+  const [armed, setArmed] = useState(false);
   const feedback = useFeedback();
 
   // The artwork URL that actually LOADED (null until one does).
@@ -384,37 +326,21 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
 
   const selectedNominee = nominee;
   const nomineeName = (selectedNominee?.name || '').trim();
-  const reversedNomineeName = useMemo(
-    () => reverseGraphemes(nomineeName.normalize('NFC')),
-    [nomineeName]
-  );
+  const fromBallot = Boolean(filters?.fromBallot);
 
   // --- RESET STATE ONLY ON OPEN TRANSITION --------------------------------
   useEffect(() => {
     if (show && !prevShowRef.current) {
       const { nominee: n, filters: f } = latestRef.current;
-
-      setStep(1);
-      setDirection(1);
       setVoteResult({ status: 'idle', message: '', details: '' });
-      setRace({ status: 'idle', entries: [], closesAt: null, timeZone: null });
       setSharing(false);
-      setArtistNameForward('');
-      setArtistNameBackward('');
       setSubmitting(false);
       submittingRef.current = false;
       setShowPhoneModal(false);
       setArtworkSrc(null);
       setArtRGB(null);
       setJurisdictionOptions([]);
-      setSelectedJurisdictionId('');
       setJurisdictionStatus('loading');
-
-      preferredJurisdictionsRef.current = [
-        JURISDICTION_IDS[f?.selectedJurisdiction],
-        nomineeHomeJurisdictionId(n),
-      ].filter(Boolean);
-
       setCurrentFilters({
         selectedGenre: n?.genreKey || f?.selectedGenre || 'rap',
         selectedType: n?.type || f?.selectedType || 'artist',
@@ -424,14 +350,11 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
     prevShowRef.current = show;
   }, [show]); // ← only `show` — DO NOT add `nominee` or `filters` here
 
-  // --- RESOLVE NOMINEE CONTEXT + ELIGIBLE JURISDICTIONS --------------------
+  // --- RESOLVE NOMINEE CONTEXT + WHERE THE VOTE COUNTS --------------------
   // 1. If the page didn't hand us the nominee's jurisdiction, genre, or any
   //    image, fetch the nominee itself (one request) to fill the gaps.
   // 2. Load the nominee's jurisdiction chain AND the voter's eligible list in
-  //    parallel, and offer only the overlap. The breadcrumb endpoint has no
-  //    votingEnabled flag, so on its own it listed areas where voting is off
-  //    and areas the voter can't vote in — both always rejected by the server
-  //    after the user had already typed the name forward and backward.
+  //    parallel; the vote counts in the overlap, most local first.
   useEffect(() => {
     if (!show || !nominee) return undefined;
 
@@ -506,7 +429,7 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
         );
         options = chain.filter((o) => eligible.has(o.jurisdictionId));
       } else {
-        // Degraded mode: offer the nominee's chain; the server still validates
+        // Degraded mode: show the nominee's chain; the server still validates
         // and returns a clear reason if this voter can't vote there.
         console.warn(
           '[VotingWizard] Could not load your eligible jurisdictions; server will validate.',
@@ -521,12 +444,6 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
       }
 
       setJurisdictionOptions(options);
-      const preferred = [...preferredJurisdictionsRef.current, homeId];
-      setSelectedJurisdictionId((prev) => {
-        if (options.some((o) => o.jurisdictionId === prev)) return prev;
-        const match = preferred.find((id) => options.some((o) => o.jurisdictionId === id));
-        return match || options[0].jurisdictionId;
-      });
       setJurisdictionStatus('ready');
     };
 
@@ -592,7 +509,7 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
 
   // --- CLOSE (never mid-submit) -------------------------------------------
   // Closing while the request is in flight would hide the result — the vote
-  // could count with the user never knowing, then a retry hits "Already Voted".
+  // could count with the user never knowing, then a retry hits "Already voted".
   const handleClose = () => {
     if (submittingRef.current) return;
     onClose?.();
@@ -609,8 +526,7 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
 
   // --- DERIVED ------------------------------------------------------------
   // Genre: the nominee's real UUID first, then fetched details, then the
-  // page's filter. The label is derived from the SAME id that gets submitted,
-  // so what the user sees is always what they vote in.
+  // page's filter. The label is derived from the SAME id that gets submitted.
   const resolvedGenreId =
     selectedNominee?.genreId ||
     nomineeExtras.genreId ||
@@ -619,91 +535,56 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
     null;
   const genreLabel = formatText(GENRE_NAMES[resolvedGenreId] || currentFilters.selectedGenre);
 
-  const typeWord = formatText(currentFilters.selectedType); // "Song"
+  const voteType = currentFilters.selectedType;
+  const isSongVote = voteType === 'song';
+  const typeWord = formatText(voteType); // "Song"
   const intervalKey = currentFilters.selectedInterval;
+  const period = periodOf(intervalKey);
   const intervalNoun = INTERVAL_NOUN[intervalKey] || formatText(intervalKey);
-  const category = `${typeWord} of the ${intervalNoun}`; // "Song of the week"
+  const category = `${typeWord} of the ${period.race}`; // "Song of the Day"
+  const weight = (INTERVAL_WEIGHTS.find((w) => w.key === intervalKey) || {}).weight || null;
 
   // ONE VOTE, COUNTED UP THE CHAIN. The voter doesn't pick a jurisdiction:
   // the vote counts once in every open race the voter and the nominee share
-  // (jurisdictionOptions, most local first). The server decides this itself
-  // and ignores the jurisdictionId sent with the vote.
-  const selectedJurisdictionName =
-    jurisdictionOptions.length > 0 ? jurisdictionOptions.map((o) => o.name).join(' · ') : '…';
-
-  // ★ AFTER A VOTE — the most local race it counts in, live.
-  // GET /v1/awards/standings is the read-only live board (the vote itself
-  // clears its cache on the server, so the new vote is already counted).
-  // Ranks only — no scores on this screen.
+  // (most local first). The server decides this itself.
+  const chainNames = jurisdictionOptions.map((o) => o.name);
   const raceJurisdiction = jurisdictionOptions[0] || null;
-  const raceJurisdictionId = raceJurisdiction?.jurisdictionId || null;
-  const voteType = currentFilters.selectedType;
-  useEffect(() => {
-    if (voteResult.status !== 'success') return undefined;
-    const intervalId = INTERVAL_IDS[intervalKey];
-    if (!raceJurisdictionId || !intervalId || !resolvedGenreId) {
-      setRace({ status: 'none', entries: [], closesAt: null, timeZone: null });
-      return undefined;
-    }
-    let cancelled = false;
-    setRace((r) => ({ ...r, status: 'loading' }));
-    apiCall({
-      method: 'get',
-      url: `/v1/awards/standings?type=${encodeURIComponent(voteType)}&jurisdictionId=${raceJurisdictionId}&genreId=${resolvedGenreId}&intervalId=${intervalId}&limit=50`,
-      useCache: false,
-    })
-      .then((res) => {
-        if (cancelled) return;
-        const data = res.data || {};
-        const live = data.state === 'LIVE';
-        const all = Array.isArray(data.entries) ? data.entries : [];
-        const mineIdx = all.findIndex((e) => String(e.targetId) === String(selectedNominee?.id));
-        // Top three — or top two plus the pick, when the pick is further down.
-        const shown = mineIdx >= 3 ? [...all.slice(0, 2), all[mineIdx]] : all.slice(0, 3);
-        setRace({
-          status: live && shown.length ? 'ready' : 'none',
-          entries: shown.map((e) => ({
-            rank: e.rank,
-            id: e.targetId,
-            name: e.name,
-            artistName: e.artistName || null,
-            art: e.artworkUrl ? toImageSrc(e.artworkUrl) : null,
-            mine: String(e.targetId) === String(selectedNominee?.id),
-          })),
-          pickArtist: mineIdx >= 0 ? all[mineIdx].artistName || null : null,
-          closesAt: live ? data.closesAt || null : null,
-          timeZone: data.raceTimezone || null,
-        });
-        console.info('[VotingWizard] race loaded', { state: data.state, pickRank: mineIdx >= 0 ? all[mineIdx].rank : null });
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        // The vote already counted — a missing board just hides the card.
-        console.error('[VotingWizard] race standings failed:', err?.response?.status, err?.message);
-        setRace({ status: 'none', entries: [], closesAt: null, timeZone: null });
-      });
-    return () => { cancelled = true; };
-  }, [voteResult.status, raceJurisdictionId, intervalKey, resolvedGenreId, voteType, selectedNominee?.id]);
 
-  // Problems the user should learn about on step 1 — before typing anything.
+  const pickArtist = isSongVote
+    ? (selectedNominee?.artistName || selectedNominee?.artist?.username
+      || (typeof selectedNominee?.artist === 'string' ? selectedNominee.artist : null))
+    : null;
+
+  const nomineeLine = (() => {
+    const pts = Number(selectedNominee?.points);
+    const place = selectedNominee?.jurisdiction && typeof selectedNominee.jurisdiction === 'string'
+      ? selectedNominee.jurisdiction
+      : selectedNominee?.jurisdiction?.name || '';
+    if (selectedNominee?.rank && pts > 0) {
+      return `#${selectedNominee.rank}${place ? ` in ${place}` : ''} · ${pts.toLocaleString('en-US')} pts`;
+    }
+    if (isSongVote && pickArtist) return `by ${pickArtist}`;
+    return place;
+  })();
+
+  // Problems the voter should learn about before holding anything.
   let issue = null;
   if (isGuest) {
     issue = {
       kind: 'guest',
-      title: 'Sign in to vote',
-      body: 'Voting is for Unis members. Sign in or create a free account to cast your vote.',
-      actionLabel: 'Sign in',
-      onAction: () => {
-        onClose?.();
-        navigate('/login');
-      },
+      title: `Sign in to vote for ${nomineeName || 'this nominee'}`,
+      body: 'Votes decide who wins in Harlem. Join free with an invite code, or sign in.',
+      actionLabel: 'Create an account',
+      onAction: () => { onClose?.(); navigate('/login?signup=1'); },
+      secondaryLabel: 'I have an account',
+      onSecondary: () => { onClose?.(); navigate('/login'); },
     };
   } else if (user && !user.phoneVerified) {
     issue = {
       kind: 'phone',
       title: 'Verify your phone to vote',
-      body: 'A quick phone check keeps voting fair — one person, one vote. It takes about a minute.',
-      actionLabel: 'Verify phone',
+      body: 'One person, one vote. A quick text code keeps races fair, and it takes about a minute. Your pick stays saved.',
+      actionLabel: 'Verify my phone',
       onAction: () => setShowPhoneModal(true),
     };
   } else if (jurisdictionStatus === 'unresolved') {
@@ -717,83 +598,39 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
   } else if (jurisdictionStatus === 'none') {
     issue = {
       kind: 'area',
-      title: 'Outside your voting area',
-      body: `You and ${nomineeName || 'this nominee'} aren’t in any open race together yet, so this vote can’t be counted. You can vote for artists and songs from your own area and the areas around it.`,
+      title: 'You can’t vote in this race',
+      body: `You vote in your own neighborhood’s races. ${nomineeName || 'This nominee'} isn’t in any race you’re part of.`,
+      actionLabel: 'Pick someone nearby',
+      onAction: handleClose,
     };
   }
 
-  const canProceed =
+  const canVote =
     !issue &&
+    Boolean(user) &&
     jurisdictionStatus === 'ready' &&
-    Boolean(selectedJurisdictionId) &&
     Boolean(resolvedGenreId) &&
     Boolean(INTERVAL_IDS[intervalKey]);
 
-  const forwardMatches =
-    artistNameForward.trim().length > 0 &&
-    normalizeName(artistNameForward) === normalizeName(nomineeName);
-  const backwardMatches =
-    artistNameBackward.trim().length > 0 &&
-    normalizeName(artistNameBackward) === normalizeName(reversedNomineeName);
-  const canSubmit = forwardMatches && backwardMatches && !submitting;
-
   const showArtwork = Boolean(artworkSrc);
 
-  // --- NAV ----------------------------------------------------------------
-  const handleNext = () => {
-    if (step === 1 && !canProceed) return;
-    setVoteResult({ status: 'idle', message: '' });
-    if (step < TOTAL_STEPS) {
-      setDirection(1);
-      setStep(step + 1);
-    }
-  };
-
-  const handleBack = () => {
-    if (step > 1) {
-      setDirection(-1);
-      setStep(step - 1);
-    }
-  };
-
   // --- SUBMIT -------------------------------------------------------------
-  const handleConfirmVote = async (e) => {
-    e.preventDefault();
+  const castVote = async () => {
     if (submittingRef.current) return;
     setVoteResult({ status: 'idle', message: '' });
-
-    if (!forwardMatches) {
-      setVoteResult({
-        status: 'error',
-        message: 'Name Forward Invalid',
-        details: 'The name entered forward does not match.',
-      });
-      return;
-    }
-    if (!backwardMatches) {
-      setVoteResult({
-        status: 'error',
-        message: 'Name Backward Invalid',
-        details: 'The name entered backward does not match.',
-      });
-      return;
-    }
 
     if (!user?.phoneVerified) {
       setVoteResult({
         status: 'ineligible',
-        message: isGuest ? 'Sign In Required' : 'Phone Not Verified',
+        message: isGuest ? 'Sign in to vote' : 'Verify your phone to vote',
         details: isGuest ? 'Sign in to vote.' : 'Verify your phone number to vote.',
       });
       return;
     }
 
-    // Resolve every ID up front and refuse to send a doomed request. Each
-    // missing piece gets its own named message.
+    // Resolve every ID up front and refuse to send a doomed request.
     const genreId = resolvedGenreId;
-    const jurisdictionId = jurisdictionOptions.some((o) => o.jurisdictionId === selectedJurisdictionId)
-      ? selectedJurisdictionId
-      : null;
+    const jurisdictionId = raceJurisdiction?.jurisdictionId || null;
     const intervalId = INTERVAL_IDS[intervalKey];
 
     const missing =
@@ -804,8 +641,8 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
       });
       setVoteResult({
         status: 'error',
-        message: 'Vote Not Sent',
-        details: `We couldn't identify this vote's ${missing}. Please close and reopen the wizard — if it keeps happening, contact support.`,
+        message: 'Your vote wasn’t sent',
+        details: `We couldn't identify this vote's ${missing}. Close this and try again — if it keeps happening, contact support.`,
       });
       return;
     }
@@ -816,17 +653,17 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
     try {
       const voteData = {
         userId,
-        targetType: currentFilters.selectedType,
+        targetType: voteType,
         targetId: selectedNominee.id,
         genreId,
         jurisdictionId,
         intervalId,
-        // No voteDate — the server stamps the date in the platform timezone.
+        // No voteDate — the server stamps the date on the voter's own clock.
       };
 
       await apiCall({ method: 'post', url: '/v1/vote/submit', data: voteData });
 
-      // Capture the EXACT running score for the takeover (before → after).
+      // The EXACT running score for the takeover (before → after).
       const rawBefore =
         displayedScore ??
         user?.score ??
@@ -851,7 +688,7 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
 
       setVoteResult({
         status: 'success',
-        message: 'Vote Recorded',
+        message: 'Vote recorded',
         points: VOTE_POINTS,
         scoreBefore,
         scoreAfter,
@@ -860,7 +697,7 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
       const resp = err.response;
       const status = resp?.status;
       const data = resp?.data;
-      // The backend sends {code, message} JSON; legacy plain-string bodies are
+      // The backend sends {code, message} JSON; plain-string bodies are
       // accepted too so no message is ever lost.
       const serverMsg =
         (data && typeof data === 'object' && (data.message || data.error))
@@ -872,31 +709,31 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
         // ONLY a request that never reached the server is a connection problem.
         setVoteResult({
           status: 'network',
-          message: 'Connection Failed',
-          details: 'We could not reach the server. Check your connection and try again — your vote was not counted.',
+          message: 'Couldn’t reach Unis',
+          details: 'Check your connection and try again. Your vote was not counted.',
         });
       } else if (status === 409) {
         setVoteResult({
           status: 'duplicate',
-          message: 'Already Voted',
-          details: serverMsg || 'You have already cast a vote in this category for this interval.',
+          message: 'You already voted in this race',
+          details: serverMsg || `It's one ${voteType} vote per genre for ${intervalNoun === 'day' ? 'today' : `this ${intervalNoun}`}, and votes can't be changed.`,
         });
       } else if (status === 403) {
         setVoteResult({
           status: 'ineligible',
-          message: 'Vote Rejected',
+          message: 'This vote wasn’t accepted',
           details: serverMsg || 'You are not eligible to cast this vote.',
         });
       } else if (status >= 400 && status < 500) {
         setVoteResult({
           status: 'error',
-          message: 'Vote Rejected',
-          details: serverMsg || `The server rejected this vote (code ${status}). Please close the wizard and try again.`,
+          message: 'This vote wasn’t accepted',
+          details: serverMsg || `The server turned this vote down (code ${status}). Close this and try again.`,
         });
       } else {
         setVoteResult({
           status: 'error',
-          message: 'Server Error',
+          message: 'Your vote wasn’t sent',
           details: serverMsg
             ? `${serverMsg} — your vote was not counted.`
             : `Something went wrong on our end (code ${status}). Your vote was not counted — please try again.`,
@@ -908,107 +745,12 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
     }
   };
 
-  // --- RESULT RENDER (errors) ---------------------------------------------
-  const renderResult = () => {
-    const { status, message, details } = voteResult;
-
-    let iconColor = '#D85A3B';
-    let IconSVG = null;
-
-    switch (status) {
-      case 'duplicate':
-        iconColor = '#E0A93C';
-        IconSVG = (
-          <svg width="44" height="44" viewBox="0 0 24 24" fill="none">
-            <motion.path
-              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-              stroke={iconColor}
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              variants={iconDraw}
-              initial="hidden"
-              animate="visible"
-            />
-          </svg>
-        );
-        break;
-      case 'ineligible':
-        IconSVG = (
-          <svg width="44" height="44" viewBox="0 0 24 24" fill="none">
-            <motion.g variants={iconDraw} initial="hidden" animate="visible">
-              <circle cx="12" cy="12" r="9" stroke={iconColor} strokeWidth="2" fill="none" />
-              <path d="M5.6 5.6l12.8 12.8" stroke={iconColor} strokeWidth="2" strokeLinecap="round" />
-            </motion.g>
-          </svg>
-        );
-        break;
-      default:
-        IconSVG = (
-          <svg width="44" height="44" viewBox="0 0 24 24" fill="none">
-            <motion.path
-              d="M18 6L6 18M6 6l12 12"
-              stroke={iconColor}
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              variants={iconDraw}
-              initial="hidden"
-              animate="visible"
-            />
-          </svg>
-        );
-    }
-
-    // "Already voted" / "not eligible" won't change by retrying the same
-    // race — send the user back to step 1 to pick another interval or area.
-    const changeSelection = status === 'duplicate' || status === 'ineligible';
-
-    return (
-      <div className={`vw-result vw-result--${status}`} role="alert">
-        <div className="vw-result__icon" style={{ borderColor: iconColor }}>
-          {IconSVG}
-        </div>
-        <h2 className="vw-result__heading" style={{ color: iconColor }}>
-          {message}
-        </h2>
-        <p className="vw-result__details">{details}</p>
-
-        <div className="vw-actions vw-actions--center">
-          <button
-            className="vw-btn vw-btn--ghost"
-            onClick={() => {
-              setVoteResult({ status: 'idle' });
-              if (changeSelection) {
-                setDirection(-1);
-                setStep(1);
-              }
-            }}
-          >
-            {changeSelection ? 'Change Selection' : 'Try Again'}
-          </button>
-        </div>
-      </div>
-    );
-  };
-
-  // --- SUCCESS: VOTE CELEBRATION (★ redesigned Nov 2026) --------------------
-  // About two seconds, no confetti (people vote every day). The pick gets a
-  // check seal; "Counts in" lights up the races the vote counts in, most
-  // local first; the race card shows where that race stands right now (ranks
-  // only); one line of points; Share my pick (a story image) and Done.
-  const weight = (INTERVAL_WEIGHTS.find((w) => w.key === intervalKey) || {}).weight || null;
-  const resultsWhen = closeLabel(race.closesAt, race.timeZone, intervalKey);
-  const isSongVote = voteType === 'song';
-  const pickArtist = isSongVote
-    ? (race.pickArtist || selectedNominee?.artistName || selectedNominee?.artist?.username
-      || (typeof selectedNominee?.artist === 'string' ? selectedNominee.artist : null))
-    : null;
-
+  // --- SHARE --------------------------------------------------------------
   const shareMyPick = async () => {
     if (sharing) return;
     setSharing(true);
     const place = raceJurisdiction?.name || '';
+    const resultsWhen = closeLabel(null, null, intervalKey);
     const vote = {
       kind: isSongVote ? 'song' : 'artist',
       name: nomineeName,
@@ -1077,147 +819,171 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
     }
   };
 
-  const renderSuccessTakeover = () => {
+  // --- PIECES -------------------------------------------------------------
+  const picture = (size) => (
+    <span
+      className={`vw-pic ${isSongVote ? 'vw-pic--song' : ''}`}
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
+      {showArtwork ? <img src={artworkSrc} alt="" /> : null}
+    </span>
+  );
+
+  const iconTile = (kind) => (
+    <span className="vw-icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d={ICON_PATHS[kind] || ICON_PATHS.error} stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
+  );
+
+  const renderIssue = () => (
+    <div className="vw-state" role="status">
+      {iconTile(issue.kind)}
+      <h2 className="vw-state__title">{issue.title}</h2>
+      <p className="vw-state__body">{issue.body}</p>
+      <button type="button" className="vw-btn vw-btn--primary" onClick={issue.onAction}>{issue.actionLabel}</button>
+      <button type="button" className="vw-btn vw-btn--text" onClick={issue.onSecondary || handleClose}>
+        {issue.secondaryLabel || 'Not now'}
+      </button>
+    </div>
+  );
+
+  const renderError = () => {
+    const { status, message, details } = voteResult;
+    const retry = status === 'network' || status === 'error';
+    return (
+      <div className={`vw-state vw-state--${status}`} role="alert">
+        {iconTile(status === 'duplicate' ? 'duplicate' : 'error')}
+        <h2 className="vw-state__title">{message}</h2>
+        <p className="vw-state__body">{details}</p>
+        {retry ? (
+          <button type="button" className="vw-btn vw-btn--primary" onClick={() => setVoteResult({ status: 'idle' })}>Try again</button>
+        ) : (
+          <button type="button" className="vw-btn vw-btn--primary" onClick={handleClose}>Close</button>
+        )}
+        {retry && <button type="button" className="vw-btn vw-btn--text" onClick={handleClose}>Not now</button>}
+      </div>
+    );
+  };
+
+  const renderMain = () => (
+    <div className="vw-main">
+      <div className="vw-who">
+        {picture(64)}
+        <div className="vw-who__text">
+          <p className="vw-who__eyebrow">{category} · {genreLabel}</p>
+          <h2 className="vw-who__name" id="vw-name">{nomineeName}</h2>
+          {nomineeLine && <p className="vw-who__line">{nomineeLine}</p>}
+        </div>
+      </div>
+
+      {!fromBallot && (
+        <div className="vw-periods" role="group" aria-label="Which race">
+          {PERIODS.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              className={`vw-period ${p.key === intervalKey ? 'is-selected' : ''}`}
+              aria-pressed={p.key === intervalKey}
+              onClick={() => setCurrentFilters((f) => ({ ...f, selectedInterval: p.key }))}
+              disabled={submitting}
+            >
+              {p.chip}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <p className="vw-label">Your vote counts in</p>
+      <div className="vw-chain" aria-live="polite">
+        {jurisdictionStatus === 'loading' ? (
+          <>
+            <span className="vw-chip vw-chip--loading" aria-hidden="true" />
+            <span className="vw-chip vw-chip--loading" aria-hidden="true" />
+            <span className="vw-sr">Loading where your vote counts</span>
+          </>
+        ) : (
+          chainNames.map((name, i) => (
+            <React.Fragment key={name}>
+              {i > 0 && (
+                <svg className="vw-chain__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                </svg>
+              )}
+              <span className="vw-chip">{name}</span>
+            </React.Fragment>
+          ))
+        )}
+      </div>
+
+      <div className="vw-facts">
+        <div className="vw-fact">
+          <p>{nomineeName || 'They'} gets</p>
+          <p className="vw-fact__value">{weight ? `+${weight} award pts` : 'Your vote'}</p>
+        </div>
+        <div className="vw-fact">
+          <p>You get</p>
+          <p className="vw-fact__value">+{VOTE_POINTS} points</p>
+        </div>
+      </div>
+
+      <p className="vw-fine">
+        This is your one {voteType} vote for {period.noun}. It can’t be changed once it’s in.
+      </p>
+
+      <HoldToVote
+        label="Hold to vote"
+        name={nomineeName}
+        onConfirm={castVote}
+        disabled={!canVote}
+        busy={submitting}
+        hintId="vw-hold-hint"
+        onArmedChange={setArmed}
+      />
+      <p id="vw-hold-hint" className="vw-hint">
+        {armed ? 'Tap again to confirm' : 'Press and hold for one second'}
+      </p>
+      <button type="button" className="vw-btn vw-btn--text" onClick={handleClose} disabled={submitting}>
+        Not now
+      </button>
+    </div>
+  );
+
+  const renderDone = () => {
     const { points = VOTE_POINTS, scoreAfter } = voteResult;
     const hasScore = typeof scoreAfter === 'number';
-    const chain = jurisdictionOptions.length ? jurisdictionOptions : [];
-    // Each "Counts in" node lights up 300ms after the last one.
-    const nodeDelay = (i) => `${880 + i * 330}ms`;
-
+    const where = chainNames.length ? joinPlaces(chainNames) : '';
     return (
-      <div className="vw-cel" role="status" aria-live="polite">
-        {showArtwork && (
-          <div className="vw-cel__ambient" style={{ backgroundImage: `url("${artworkSrc}")` }} aria-hidden="true" />
-        )}
-        <div className="vw-cel__scrim" aria-hidden="true" />
-
-        <div className="vw-cel__frame">
-          <header className="vw-cel__top">
-            <img src={activeLogo} alt="UNIS" className="vw-cel__logo" />
-            <button className="vw-cel__close" onClick={handleClose} aria-label="Close">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-              </svg>
-            </button>
-          </header>
-
-          {/* The pick, sealed */}
-          <div className={`vw-cel__pick ${isSongVote ? 'is-song' : ''}`}>
-            <span className="vw-cel__ring" aria-hidden="true" />
-            {showArtwork ? (
-              <img src={artworkSrc} alt="" className="vw-cel__art" />
-            ) : (
-              <span className="vw-cel__art vw-cel__art--empty" aria-hidden="true" />
-            )}
-            <span className="vw-cel__seal" aria-hidden="true">
-              {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-                <span
-                  key={a}
-                  className="vw-cel__spark"
-                  style={{
-                    '--sx': `${Math.round(Math.cos((a * Math.PI) / 180) * 34)}px`,
-                    '--sy': `${Math.round(Math.sin((a * Math.PI) / 180) * 34)}px`,
-                  }}
-                />
-              ))}
-              <span className="vw-cel__check">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-            </span>
-          </div>
-
-          <div className="vw-cel__words">
-            <p className="vw-cel__eyebrow vw-cel__in" style={{ '--d': '520ms' }}>Vote counted</p>
-            <h2 className="vw-cel__head vw-cel__in" style={{ '--d': '600ms' }}>
-              You backed <em className={nomineeName.length > 12 ? 'is-long' : ''}>{nomineeName}</em>
-            </h2>
-            <p className="vw-cel__race vw-cel__in" style={{ '--d': '680ms' }}>
-              {category}{pickArtist ? ` · by ${pickArtist}` : genreLabel ? ` · ${genreLabel}` : ''}
-            </p>
-          </div>
-
-          {chain.length > 0 && (
-            <div className="vw-cel__card vw-cel__in" style={{ '--d': '780ms' }}>
-              <div className="vw-cel__cardhead">
-                <span className="vw-cel__label">Counts in</span>
-                {weight && (
-                  <span className="vw-cel__weight">
-                    <b>+{weight}</b> to {isSongVote ? 'the song' : nomineeName} in each
-                  </span>
-                )}
-              </div>
-              <ol className="vw-cel__chain" style={{ '--n': chain.length }}>
-                {chain.map((j, i) => (
-                  <li key={j.jurisdictionId || j.name} className="vw-cel__node">
-                    {i > 0 && (
-                      <span className="vw-cel__line" aria-hidden="true">
-                        <span className="vw-cel__linefill" style={{ '--d': `${880 + (i - 1) * 330 + 150}ms` }} />
-                      </span>
-                    )}
-                    <span className="vw-cel__dot" style={{ '--d': nodeDelay(i) }} aria-hidden="true" />
-                    <span className="vw-cel__place">{j.name}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-
-          {race.status === 'loading' && (
-            <div className="vw-cel__card vw-cel__racecard is-loading" aria-hidden="true">
-              <span className="vw-cel__skel" />
-              <span className="vw-cel__skel" />
-              <span className="vw-cel__skel" />
-            </div>
-          )}
-          {race.status === 'ready' && (
-            <div className="vw-cel__card vw-cel__racecard vw-cel__in" style={{ '--d': '1650ms' }}>
-              <div className="vw-cel__cardhead">
-                <span className="vw-cel__racetitle">{raceJurisdiction?.name} right now</span>
-                <span className="vw-cel__closes">Results {resultsWhen}</span>
-              </div>
-              <ol className="vw-cel__board">
-                {race.entries.map((e) => (
-                  <li key={e.id} className={`vw-cel__row ${e.mine ? 'is-mine' : ''}`}>
-                    <span className="vw-cel__rank">{e.rank}</span>
-                    {e.art ? (
-                      <img src={e.art} alt="" className={`vw-cel__thumb ${isSongVote ? 'is-song' : ''}`} />
-                    ) : (
-                      <span className={`vw-cel__thumb vw-cel__thumb--empty ${isSongVote ? 'is-song' : ''}`} aria-hidden="true" />
-                    )}
-                    <span className="vw-cel__name">
-                      {e.name}{isSongVote && e.artistName ? ` · ${e.artistName}` : ''}
-                    </span>
-                    {e.mine && <span className="vw-cel__tag">Your pick</span>}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-          {race.status === 'none' && (
-            <p className="vw-cel__closesline vw-cel__in" style={{ '--d': '900ms' }}>Results {resultsWhen}</p>
-          )}
-
-          <div className="vw-cel__spacer" />
-
-          <p className="vw-cel__points vw-cel__in" style={{ '--d': '1900ms' }}>
-            <b>+{points} points</b> for you{hasScore ? <> · score {formatScore(scoreAfter)}</> : null}
+      <div className="vw-done" role="status" aria-live="polite">
+        <button type="button" className="vw-done__close" onClick={handleClose} aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+          </svg>
+        </button>
+        <div className="vw-done__pic">
+          {picture(172)}
+          <span className="vw-done__check" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+        </div>
+        <div className="vw-done__words">
+          <p className="vw-done__eyebrow">{category}{raceJurisdiction?.name ? ` · ${raceJurisdiction.name}` : ''}</p>
+          <h2 className="vw-done__head">Your vote is in for <em>{nomineeName}</em></h2>
+          <p className="vw-done__line">
+            {where ? `Counted in ${where}. ` : ''}
+            {hasScore
+              ? <>You’re at <strong>{formatScore(scoreAfter)} points</strong> (+{points}).</>
+              : <>You get <strong>+{points} points</strong>.</>}
           </p>
-          <div className="vw-cel__actions vw-cel__in" style={{ '--d': '1950ms' }}>
-            <button type="button" className="vw-cel__btn vw-cel__btn--ghost" onClick={shareMyPick} disabled={sharing}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 15V4" />
-                <path d="M8 8l4-4 4 4" />
-                <path d="M6 12v6.5A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V12" />
-              </svg>
-              {sharing ? 'Making image…' : 'Share my pick'}
+          <div className="vw-done__actions">
+            <button type="button" className="vw-btn vw-btn--ghost" onClick={shareMyPick} disabled={sharing}>
+              {sharing ? 'Making image…' : 'Share my vote'}
             </button>
-            <button
-              type="button"
-              className="vw-cel__btn vw-cel__btn--solid"
-              onClick={() => onVoteSuccess?.(selectedNominee?.id)}
-            >
+            <button type="button" className="vw-btn vw-btn--white" onClick={() => onVoteSuccess?.(selectedNominee?.id)}>
               Done
             </button>
           </div>
@@ -1226,373 +992,58 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
     );
   };
 
-  // --- STEP RENDER --------------------------------------------------------
-  const renderIssue = () => {
-    if (!issue) return null;
-    return (
-      <div className={`vw-notice vw-notice--${issue.kind}`} role="status">
-        <span className="vw-notice__dot" aria-hidden="true" />
-        <div className="vw-notice__text">
-          <strong>{issue.title}</strong>
-          <p>{issue.body}</p>
-        </div>
-        {issue.actionLabel && (
-          <button type="button" className="vw-notice__btn" onClick={issue.onAction}>
-            {issue.actionLabel}
-          </button>
-        )}
-      </div>
-    );
-  };
-
-  const renderStepContent = () => {
-    if (!selectedNominee) return null;
-
-    switch (step) {
-      case 1:
-        return (
-          <div className="vw-step">
-            <div className="vw-step__head">
-              <div className="vw-step__head-main">
-                <span className="vw-eyebrow">Step 1 — Review</span>
-                <h2 className="vw-title">Confirm your vote for</h2>
-                <h1 className="vw-nominee">{nomineeName}</h1>
-              </div>
-              <div className={`vw-thumb ${showArtwork ? '' : 'vw-thumb--loading'}`}>
-                {showArtwork && <img src={artworkSrc} alt={nomineeName} />}
-              </div>
-            </div>
-
-            {renderIssue()}
-
-            <div className="vw-fields">
-              <div className="vw-field">
-                <label>Genre</label>
-                <div className="vw-chip vw-chip--locked">{genreLabel}</div>
-              </div>
-              <div className="vw-field">
-                <label>Category</label>
-                <div className="vw-chip vw-chip--locked">{typeWord}</div>
-              </div>
-              <div className="vw-field">
-                <label htmlFor="vw-interval">Interval</label>
-                <select
-                  id="vw-interval"
-                  className="vw-select"
-                  value={currentFilters.selectedInterval}
-                  onChange={(e) =>
-                    setCurrentFilters({ ...currentFilters, selectedInterval: e.target.value })
-                  }
-                >
-                  {INTERVAL_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="vw-field">
-<label id="vw-counts-in-label">Counts in</label>
-                <div className="vw-select" role="note" aria-labelledby="vw-counts-in-label">
-                  {jurisdictionStatus === 'loading' ? 'Loading…' : selectedJurisdictionName}
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-
-      case 2:
-        return (
-          <div className="vw-step">
-            <span className="vw-eyebrow">Step 2 — Confirm</span>
-            <h2 className="vw-title">Final confirmation</h2>
-
-            <div className="vw-summary">
-              <div className="vw-summary__row">
-                <span>Nominee</span>
-                <strong>{nomineeName}</strong>
-              </div>
-              <div className="vw-summary__row">
-                <span>As</span>
-                <strong>{category}</strong>
-              </div>
-              <div className="vw-summary__row">
-                <span>Counts in</span>
-                <strong>{selectedJurisdictionName}</strong>
-              </div>
-              <div className="vw-summary__row">
-                <span>Genre</span>
-                <strong>{genreLabel}</strong>
-              </div>
-            </div>
-
-            <p className="vw-warning">
-              <span className="vw-warning__dot" />
-              This vote cannot be undone for the selected interval.
-            </p>
-          </div>
-        );
-
-      case 3:
-        return (
-          <div className="vw-step">
-            <span className="vw-eyebrow">Step 3 — Secure</span>
-            <h2 className="vw-title">
-              Type the name <em>forward</em> and <em>backward</em>
-            </h2>
-            <p className="vw-sub">A small check to prevent mistaken votes.</p>
-
-            <form onSubmit={handleConfirmVote} className="vw-form">
-              <div className={`vw-input-group ${forwardMatches ? 'vw-input-group--match' : ''}`}>
-                <div className="vw-input-meta">
-                  <label htmlFor="vw-name-forward">Forward</label>
-                  <span className="vw-ref">{nomineeName}</span>
-                </div>
-                <div className="vw-input-wrap">
-                  <input
-                    id="vw-name-forward"
-                    type="text"
-                    value={artistNameForward}
-                    onChange={(e) => setArtistNameForward(e.target.value)}
-                    placeholder="Type the name…"
-                    disabled={submitting}
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck="false"
-                    enterKeyHint="next"
-                  />
-                  {forwardMatches && (
-                    <span className="vw-check" aria-hidden="true">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                        <path
-                          d="M20 6L9 17l-5-5"
-                          stroke="currentColor"
-                          strokeWidth="3"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className={`vw-input-group ${backwardMatches ? 'vw-input-group--match' : ''}`}>
-                <div className="vw-input-meta">
-                  <label htmlFor="vw-name-backward">Backward</label>
-                  <span className="vw-ref vw-ref--reverse">{reversedNomineeName}</span>
-                </div>
-                <div className="vw-input-wrap">
-                  <input
-                    id="vw-name-backward"
-                    type="text"
-                    value={artistNameBackward}
-                    onChange={(e) => setArtistNameBackward(e.target.value)}
-                    placeholder="Type the name reversed…"
-                    disabled={submitting}
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck="false"
-                    enterKeyHint="done"
-                  />
-                  {backwardMatches && (
-                    <span className="vw-check" aria-hidden="true">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                        <path
-                          d="M20 6L9 17l-5-5"
-                          stroke="currentColor"
-                          strokeWidth="3"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className={`vw-btn vw-btn--primary vw-btn--full ${submitting ? 'vw-btn--loading' : ''}`}
-                disabled={!canSubmit}
-              >
-                {submitting ? 'Submitting…' : 'Cast Vote'}
-              </button>
-            </form>
-          </div>
-        );
-
-      default:
-        return null;
-    }
-  };
-
-  const isResult = voteResult.status !== 'idle';
-  const stepVariants = direction >= 0 ? stepVariantsForward : stepVariantsBackward;
-
-  const modalStyle = artRGB ? { '--vw-art': artRGB.join(', ') } : undefined;
-
   // Visitors (joined from outside an open area) vote once their own city
-  // opens. The server refuses their vote too (VISITOR_NO_VOTE); this says why
-  // before they fill anything in, and offers their referral code instead.
+  // opens. The server refuses their vote too (VISITOR_NO_VOTE); this says why.
   if (show && user?.visitor) {
     return <VisitorLockSheet kind="vote" nomineeName={nomineeName} onClose={onClose} />;
   }
 
-  return (
-    <>
-      <AnimatePresence>
-        {show && (
-          <motion.div
-            className="vw-overlay"
-            key="vw-overlay"
-            variants={overlayVariants}
+  const done = voteResult.status === 'success';
+  const failed = voteResult.status !== 'idle' && !done;
+  const artStyle = artRGB ? { '--vw-art': artRGB.join(', ') } : undefined;
+
+  // Drawn straight into #root, over the bottom bar and the player
+  // (votingWizard.scss: #root > .vw-overlay), from whichever page opened it.
+  const portalTarget = (typeof document !== 'undefined' && document.getElementById('root')) || null;
+
+  const sheet = (
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          className={`vw-overlay ${done ? 'vw-overlay--done' : ''}`}
+          key="vw-overlay"
+          variants={overlayVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          onClick={done ? undefined : handleClose}
+        >
+          <motion.section
+            className={`vw-sheet ${done ? 'vw-sheet--done' : ''}`}
+            style={artStyle}
+            variants={sheetVariants}
             initial="hidden"
             animate="visible"
             exit="exit"
-            onClick={handleClose}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={nomineeName ? `Vote for ${nomineeName}` : 'Vote'}
           >
-            <motion.div
-              className={`vw-modal ${voteResult.status === 'success' ? 'vw-modal--success' : ''}`}
-              style={modalStyle}
-              variants={modalVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              onClick={(e) => e.stopPropagation()}
-              role="dialog"
-              aria-modal="true"
-              aria-label={nomineeName ? `Vote for ${nomineeName}` : 'Vote'}
-            >
-              {voteResult.status === 'success' ? (
-                renderSuccessTakeover()
-              ) : (
-                <>
-                  {/* Ambient artwork wash — blurred copy of the cover/photo */}
-                  {showArtwork && (
-                    <div
-                      className="vw-ambient"
-                      style={{ backgroundImage: `url("${artworkSrc}")` }}
-                      aria-hidden="true"
-                    />
-                  )}
+            {!done && <span className="vw-grabber" aria-hidden="true" />}
+            {done ? renderDone() : failed ? renderError() : issue ? renderIssue() : renderMain()}
+          </motion.section>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
 
-                  <div className="vw-modal__inner">
-                    {/* Header */}
-                    <header className="vw-header">
-                      <div className="vw-brand">
-                        <img src={activeLogo} alt="UNIS" className="vw-brand__logo" />
-                        <span className="vw-brand__step">
-                          {isResult ? 'Result' : `${step} of ${TOTAL_STEPS}`}
-                        </span>
-                      </div>
-                      <button
-                        className="vw-close"
-                        onClick={handleClose}
-                        aria-label="Close"
-                        disabled={submitting}
-                      >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                          <path d="M6 6l12 12M6 18L18 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                        </svg>
-                      </button>
-                    </header>
+  return (
+    <>
+      {portalTarget ? createPortal(sheet, portalTarget) : sheet}
 
-                    {/* Progress rail */}
-                    {!isResult && (
-                      <div
-                        className="vw-progress"
-                        role="progressbar"
-                        aria-valuenow={step}
-                        aria-valuemin={1}
-                        aria-valuemax={TOTAL_STEPS}
-                      >
-                        {[1, 2, 3].map((n) => (
-                          <div
-                            key={n}
-                            className={`vw-progress__seg ${n <= step ? 'vw-progress__seg--active' : ''}`}
-                          >
-                            <motion.div
-                              className="vw-progress__fill"
-                              initial={false}
-                              animate={{ scaleX: n <= step ? 1 : 0 }}
-                              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                              style={{ transformOrigin: 'left center' }}
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Body */}
-                    <div className="vw-body">
-                      <AnimatePresence mode="wait" custom={direction}>
-                        {isResult ? (
-                          <motion.div
-                            key="result"
-                            variants={stepVariantsForward}
-                            initial="enter"
-                            animate="center"
-                            exit="exit"
-                          >
-                            {renderResult()}
-                          </motion.div>
-                        ) : (
-                          <motion.div
-                            key={`step-${step}`}
-                            variants={stepVariants}
-                            initial="enter"
-                            animate="center"
-                            exit="exit"
-                          >
-                            {renderStepContent()}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-
-                    {/* Footer */}
-                    {!isResult && step < 3 && (
-                      <footer className="vw-footer">
-                        {step > 1 ? (
-                          <button onClick={handleBack} className="vw-btn vw-btn--ghost" disabled={submitting}>
-                            Back
-                          </button>
-                        ) : (
-                          <div />
-                        )}
-                        <button
-                          onClick={handleNext}
-                          className="vw-btn vw-btn--primary"
-                          disabled={step === 1 && !canProceed}
-                        >
-                          Next
-                        </button>
-                      </footer>
-                    )}
-
-                    {!isResult && step === 3 && (
-                      <footer className="vw-footer">
-                        <button onClick={handleBack} className="vw-btn vw-btn--ghost" disabled={submitting}>
-                          Back
-                        </button>
-                        <span className="vw-footer__hint">
-                          {!forwardMatches || !backwardMatches ? 'Type both names exactly to enable' : 'Ready to cast'}
-                        </span>
-                      </footer>
-                    )}
-                  </div>
-                </>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Rendered OUTSIDE the animated modal: the modal's transform would
-          otherwise trap this fixed-position sheet inside the wizard's box. */}
+      {/* Rendered OUTSIDE the animated sheet: its transform would otherwise
+          trap this fixed-position sheet inside the vote sheet's box. */}
       <PhoneVerificationModal
         show={showPhoneModal}
         onClose={() => setShowPhoneModal(false)}

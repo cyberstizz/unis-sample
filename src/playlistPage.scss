@@ -14,7 +14,7 @@
 //   • Your theme marks the actions: Play, the active tab, the playing song.
 //   • Text only sits where the art has already dissolved, on a darkening layer.
 
-$plp-header-h: 75px; // keep in sync with $header-height in header.scss
+$plp-header-h: var(--unis-header-h); // set in header.scss
 $plp-phone: 767px;
 $plp-p3: color-mix(in srgb, var(--unis-primary, #163387), white 62%);
 $plp-t2: color-mix(in srgb, var(--unis-primary, #163387), white 42%);

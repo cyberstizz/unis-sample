@@ -5,12 +5,12 @@
 // of the screen, 268px wide, square, with one hairline on its right. The
 // player dock sits flush beside it (player.scss). sidebar.jsx tells the
 // content column and the dock where it ends through --sidebar-width.
-// Phone / tablet (≤1024px): the same panel as a drawer over the page.
+// Phone / tablet (≤1024px): a drawer over the page (Dec 2026 redesign):
+// account card, your neighborhood and links, then Settings, Help, Log out.
 //
 // Every accent reads --unis-primary (the 7 themes), lifted toward white so
 // the darker themes still read on the near-black panel.
 
-$header-height: 75px;
 $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
 // ─────────────────────────────────────────────────────────────
@@ -24,7 +24,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --sb-edge:   color-mix(in srgb, var(--unis-primary), transparent 68%);
 
   position: fixed;
-  top: $header-height;
+  top: var(--unis-header-h);
   left: 0;
   bottom: 0;
   width: 268px;
@@ -110,47 +110,6 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 .sidebar :is(button, a):focus-visible {
   outline: 2px solid var(--sb-accent);
   outline-offset: 2px;
-}
-
-// ─────────────────────────────────────────────────────────────
-// Search (computers). The same SearchBar the phones get in their overlay:
-// songs, artists, places, and lyric matches. Its results open wider than
-// the panel, over the page.
-// ─────────────────────────────────────────────────────────────
-.sb-search {
-  position: relative;
-  z-index: 5;                      // results above the turf card and links
-  flex-shrink: 0;
-  margin-bottom: 10px;
-
-  .usb-container {
-    max-width: none;
-    min-width: 0;
-  }
-
-  .usb-input-wrap {
-    height: 40px;
-    padding: 0 14px;
-    gap: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.05);
-  }
-
-  .usb-container:hover .usb-input-wrap,
-  .usb-container--focused .usb-input-wrap {
-    border-color: color-mix(in srgb, var(--unis-primary), white 22%);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--unis-primary), transparent 78%);
-  }
-
-  .usb-magnifier { color: var(--unis-primary-2); }
-
-  input.usb-field::placeholder { color: rgba(255, 255, 255, 0.48); }
-
-  .usb-dropdown {
-    right: auto;
-    width: min(440px, calc(100vw - 32px));
-    max-height: min(540px, calc(100vh - 150px));
-  }
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -749,6 +708,59 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   cursor: pointer;
 }
 
+// ⋯ on the account row, and the menu it opens (computers, Dec 2026: what
+// used to open from your picture in the header).
+.sb-account { position: relative; }
+
+.sb-account__me.is-open { background: rgba(255, 255, 255, 0.06); }
+
+.sb-account__more {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: inline-flex;
+  color: rgba(255, 255, 255, 0.6);
+
+  svg { width: 18px; height: 18px; }
+}
+
+.sb-acct-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: #161c2a;
+  border: 1px solid #252d3e;
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.7);
+  animation: sb-menu-in 0.16s ease-out;
+
+  &__item {
+    height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #e6e9f0;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover { background: rgba(255, 255, 255, 0.06); }
+
+    &--out { color: #ff9ca1; }
+  }
+}
+
+@keyframes sb-menu-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+
 // ─────────────────────────────────────────────────────────────
 // Short computer screens: everything tightens a little so the links and
 // a few playlists still fit without the panel scrolling.
@@ -756,8 +768,6 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 @media (min-width: 1025px) and (max-height: 860px) {
   .sidebar { padding-top: 10px; }
 
-  .sb-search { margin-bottom: 8px; }
-  .sb-search .usb-input-wrap { height: 36px; }
 
   .sb-turf {
     padding: 9px 12px 10px;
@@ -783,19 +793,101 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 // ─────────────────────────────────────────────────────────────
 .sb-drawer-top {
   flex-shrink: 0;
+  height: 56px;
   display: flex;
   align-items: center;
-  padding: 4px 0 12px 8px;
+  margin: calc(-12px - env(safe-area-inset-top, 0px)) 0 0;
+  padding: env(safe-area-inset-top, 0px) 2px 0;
+  box-sizing: content-box;
+}
+
+// The header's logo pill, with an X: it closes the menu.
+.sb-drawer-pill {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 13px 0 11px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f3f5fa;
+  cursor: pointer;
+
+  svg { width: 18px; height: 18px; flex-shrink: 0; }
 
   &__logo {
-    height: 24px;
+    height: 15px;
     width: auto;
     display: block;
     user-select: none;
   }
-
-  .sb-icon-btn { margin-left: auto; }
 }
+
+// Your account card: picture, name, profile (or dashboard) and earnings.
+.sb-me {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  border: 0;
+  border-radius: 16px;
+  background: #141a27;
+  color: #f3f5fa;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover { background: #182031; }
+
+  &__id {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__name {
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__sub {
+    font-size: 12.5px;
+    color: #a3abbd;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__chev {
+    display: inline-flex;
+    color: #8b93a6;
+
+    svg { width: 16px; height: 16px; }
+  }
+}
+
+.sb-avatar--lg {
+  width: 44px;
+  height: 44px;
+  font-size: 17px;
+}
+
+// Settings, Help and Log out at the foot of the drawer.
+.sb-foot--drawer {
+  gap: 2px;
+  padding-top: 10px;
+}
+
+.sb-link--out,
+.sb-link--out:hover { color: #ff9ca1; }
 
 .sidebar-overlay {
   position: fixed;
@@ -866,7 +958,6 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 // joined the drawer in Dec 2026, so the drawer tightens to keep every link
 // on screen with nothing scrolling.
 @media (max-width: 1024px) and (max-height: 760px) {
-  .sb-drawer-top { padding-bottom: 8px; }
 
   .sb-turf {
     padding: 10px 12px 11px;

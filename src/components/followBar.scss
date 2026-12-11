@@ -3,7 +3,7 @@
 // own content inside it; the pieces here (fb-who, fb-line, fb-eq, fb-pill,
 // fb-icon, fb-dock) keep every page's bar behaving and feeling the same.
 
-$fb-header-h: 75px; // keep in sync with $header-height in header.scss
+$fb-header-h: var(--unis-header-h); // set in header.scss
 $fb-phone: 767px;
 $fb-p: var(--unis-primary, #163387);
 $fb-p2: color-mix(in srgb, var(--unis-primary, #163387), white 30%);

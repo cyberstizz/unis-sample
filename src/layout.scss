@@ -8,7 +8,7 @@ $footer-height-mobile: 120px;
   min-height: 100vh;
   margin-left: var(--sidebar-width);
   width: calc(100% - var(--sidebar-width));
-  padding-top: 11vh; // clears the fixed header
+  padding-top: calc(var(--unis-header-h, 56px) + 20px); // clears the fixed header (header.scss sets the height)
   color: $text-gray;
   font-family: 'Arial', sans-serif;
   position: relative;

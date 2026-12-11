@@ -1,1133 +1,831 @@
-@import url('https://fonts.googleapis.com/css2?family=Bitcount+Grid+Double&display=swap');
-// ═══════════════════════════════════════════════════════════════
-//  UNIS — Vote & Awards Page
-//  Typography: DM Sans (body) + Playfair Display (accent)
-//  Aesthetic: Premium dark, compact above-fold, card grid
-// ═══════════════════════════════════════════════════════════════
+// voteawards.scss — the Vote tab (Dec 2026 redesign). See voteawards.jsx.
+//
+// Inter for everything, Instrument Serif italic for the accents. Every
+// colour that follows the theme reads --unis-primary: fills use it as is,
+// text and bars on the dark ground use a lifted tint of it. The yellow theme
+// gets dark text on its fills.
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap');
+.va {
+  --va-accent: var(--unis-primary, #163387);
+  --va-on-accent: #ffffff;
+  --va-tint: color-mix(in srgb, var(--va-accent), white 48%);
+  --va-glow: color-mix(in srgb, var(--va-tint), transparent 62%);
+  --va-ground: #07090f;
+  --va-card: #0e121b;
+  --va-row: #0c1018;
+  --va-edge: #1b2130;
+  --va-edge-2: #262d3d;
+  --va-text: #f3f5fa;
+  --va-muted: #a3abbd;
+  --va-dim: #8b93a6;
 
-// ── Design Tokens ────────────────────────────────────────────
-$unis-blue: var(--unis-primary);
-$unis-blue-light: var(--unis-primary);
-$unis-blue-glow: color-mix(in srgb, var(--unis-primary) 35%, transparent);
-$card-bg: #111111;
-$surface-dim: rgba(255, 255, 255, 0.04);
-$border-dim: rgba(255, 255, 255, 0.08);
-$border-hover: rgba(255, 255, 255, 0.12);
-$border-active: color-mix(in srgb, var(--unis-primary) 50%, transparent);
-$text-white: #ffffff;
-$text-silver: #c0c0c0;
-$text-gray: #aaaaaa;
-$text-muted: #555555;
-$green-badge: #22c55e;
-
-// ── Container ────────────────────────────────────────────────
-.va-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   width: 100%;
-  min-height: 100vh;
-  padding: 20px 28px 80px;
-  box-sizing: border-box;
-  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  margin-right: 150px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-bottom: 32px;
+  color: var(--va-text);
+  font-family: var(--unis-font-sans, 'Inter', sans-serif);
+  -webkit-font-smoothing: antialiased;
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.5);
+    outline-offset: 2px;
+  }
 }
 
-// ── Filter Toggles (squarish, matching Stitch prototype) ─────
-.va-filters {
+[data-theme='yellow'] .va { --va-on-accent: #111111; }
+
+.va-main {
+  min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  flex-direction: column;
+}
+
+// ── Title ───────────────────────────────────────────────────
+.va-title {
+  padding: 6px 4px 0;
+
+  h1 {
+    margin: 0;
+    font-size: 40px;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--va-text);
+  }
+
+  &__place { display: block; margin-top: 6px; }
+
+  &__sub {
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--va-muted);
+  }
+}
+
+// "in Uptown Harlem" is the place picker.
+.va-place {
+  position: relative;
+  display: inline-block;
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--va-tint);
+    font-family: var(--unis-font-italic, 'Instrument Serif', Georgia, serif) !important;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.05;
+    letter-spacing: 0;
+
+    svg { color: var(--va-muted); margin-top: 4px; }
+  }
+
+  &__menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 30;
+    min-width: 220px;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    border-radius: 14px;
+    background: #161c2a;
+    border: 1px solid #252d3e;
+    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.7);
+
+    button {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: #e6e9f0;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: left;
+
+      &:hover { background: rgba(255, 255, 255, 0.06); }
+      &.is-selected { color: var(--va-tint); }
+    }
+  }
+}
+
+// ── Your ballot ─────────────────────────────────────────────
+.va-ballot {
+  border-radius: 20px;
+  background: var(--va-card);
+  border: 1px solid var(--va-edge);
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+
+    h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--va-text);
+    }
+  }
+
+  &__count {
+    font-size: 13px;
+    color: var(--va-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.va-ballot--strip {
+  margin-top: 20px;
+  padding: 16px 0 14px;
+
+  .va-ballot__head { padding: 0 16px; }
+}
+
+.va-ballot__chips {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0 16px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding: 0 16px;
+
+  &::-webkit-scrollbar { display: none; }
+}
+
+.va-chip {
+  flex: 0 0 auto;
+  min-width: 86px;
+  height: 56px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid #1f2533;
+  background: #151a26;
+  color: #e6e9f0;
+  display: flex;
+  flex-direction: column;
   justify-content: center;
-  margin-bottom: 28px;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+
+  &:active { transform: scale(0.97); }
+
+  &__label { font-size: 13px; font-weight: 700; }
+  &__sub { font-size: 12px; opacity: 0.85; font-variant-numeric: tabular-nums; }
+
+  &.is-done {
+    background: transparent;
+    color: var(--va-dim);
+  }
+
+  &.is-selected {
+    background: var(--va-accent);
+    border-color: var(--va-accent);
+    color: var(--va-on-accent);
+  }
+}
+
+// ── Artist or song, and the genre ───────────────────────────
+.va-controls {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.va-seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--va-card);
+  border: 1px solid var(--va-edge);
+
+  button {
+    height: 40px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #c9d0de;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background 0.15s ease, color 0.15s ease;
+
+    &.is-selected {
+      background: var(--va-text);
+      color: var(--va-ground);
+      font-weight: 700;
+    }
+  }
+}
+
+.va-genres {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .va-pill {
-  position: relative;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 18px;
+  border: 1px solid var(--va-edge-2);
+  background: transparent;
+  color: #c9d0de;
+  font-size: 13px;
+  font-weight: 600;
 
-  select {
-    appearance: none;
-    -webkit-appearance: none;
-    background: $surface-dim;
-    border: 1px solid $border-dim;
-    border-radius: 6px;
-    color: $text-silver;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    padding: 10px 34px 10px 14px;
-    cursor: pointer;
-    transition: border-color 0.2s, background 0.2s, color 0.2s;
-    outline: none;
-
-    &:hover,
-    &:focus {
-      border-color: $unis-blue;
-      background: rgba($unis-blue, 0.08);
-      color: $text-white;
-    }
-
-    option {
-      background: #1a1a1a;
-      color: $text-silver;
-    }
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    right: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 0;
-    height: 0;
-    border-left: 4px solid transparent;
-    border-right: 4px solid transparent;
-    border-top: 5px solid #666;
-    pointer-events: none;
+  &.is-selected {
+    border-color: var(--va-accent);
+    background: var(--va-accent);
+    color: var(--va-on-accent);
+    font-weight: 700;
   }
 }
 
-.va-search-toggle {
-  width: 36px;
-  height: 36px;
-  border-radius: 6px;
-  background: $surface-dim;
-  border: 1px solid $border-dim;
-  color: #888;
+// ── The race ────────────────────────────────────────────────
+.va-race {
+  padding: 24px 4px 0;
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+  }
+
+  &__where {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--va-muted);
+  }
+
+  &__title {
+    margin: 4px 0 0;
+    font-size: 26px;
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--va-text);
+
+    em {
+      font-family: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
+      font-style: italic;
+      font-weight: 400;
+      letter-spacing: 0;
+      color: var(--va-tint);
+    }
+  }
+
+  &__clock {
+    flex-shrink: 0;
+    text-align: right;
+
+    p { margin: 0; font-size: 12px; color: var(--va-muted); }
+  }
+
+  &__time {
+    margin-top: 2px !important;
+    font-size: 20px !important;
+    font-weight: 700;
+    color: var(--va-text) !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__progress {
+    margin-top: 12px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--va-edge);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: 2px;
+      background: var(--va-tint);
+    }
+  }
+
+  &__status {
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--va-muted);
+  }
+}
+
+// ── Already voted in this race ──────────────────────────────
+.va-voted {
+  margin-top: 18px;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--va-tint), transparent 88%);
   display: flex;
+  gap: 12px;
+  align-items: center;
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #e6e9f0;
+  }
+
+  &__check {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--va-accent);
+    color: var(--va-on-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.va-voted + .va-btn--block { margin-top: 10px; }
+
+// ── Pictures and tags ───────────────────────────────────────
+.va-pic {
+  flex: 0 0 auto;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s;
-  flex-shrink: 0;
-  padding: 0;
-
-  &:hover,
-  &.active {
-    border-color: $unis-blue;
-    color: $text-white;
-    background: rgba($unis-blue, 0.08);
-  }
-}
-
-// ── Expandable Search ────────────────────────────────────────
-.va-search-expand {
-  width: 100%;
-  max-width: 380px;
-  margin-bottom: 20px;
-  animation: va-searchSlide 0.2s ease-out;
-}
-
-@keyframes va-searchSlide {
-  from { opacity: 0; transform: translateY(-6px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.va-search-input {
-  width: 100%;
-  padding: 9px 18px;
-  background: $surface-dim;
-  border: 1px solid $border-dim;
-  border-radius: 6px;
-  color: $text-white;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 14px;
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.2s;
-
-  &:focus {
-    border-color: $unis-blue;
-  }
-
-  &::placeholder {
-    color: $text-muted;
-  }
-}
-
-// ── Hero: Headline + Meta (countdown + last winner) ──────────
-// Compact: ~110px total height so cards start well inside the fold.
-// align-items: flex-start so the headline top-aligns with the countdown
-// at the top of the meta column (desktop).
-.va-hero {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  width: 100%;
-  max-width: 960px;
-  margin-bottom: 28px;
-  gap: 20px;
-}
-
-.va-hero-text {
-  flex: 1;
-  min-width: 0;
-}
-
-// Groups the countdown + last-winner card so they can change orientation
-// per breakpoint without moving DOM nodes:
-//   desktop → column (countdown on top, winner beneath, right-aligned)
-//   mobile  → row    (countdown and winner on the SAME level)
-.va-hero-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 12px;
-  flex-shrink: 0;
-}
-
-.va-active-poll {
-  display: inline-block;
-  font-size: 11px;
-  letter-spacing: 2.5px;
-  text-transform: uppercase;
-  color: $text-muted;
-  font-weight: 500;
-  margin-bottom: 6px;
-}
-
-.va-live-badge {
-  color: #22c55e;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  margin-left: 10px;
-  vertical-align: middle;
-}
-
-.va-live-dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #22c55e;
-  margin-right: 4px;
-  vertical-align: middle;
-  animation: va-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes va-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.2; }
-}
-
-.va-headline {
-  font-family: 'DM Sans', sans-serif;
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1.08;
-  color: $text-white;
-  text-transform: uppercase;
-  margin: 0;
-  letter-spacing: -0.3px;
-}
-
-.va-headline-accent {
-  color: $unis-blue;
-  font-style: italic;
-  font-family: 'Playfair Display', Georgia, serif;
-  font-weight: 700;
-}
-
-.va-countdown {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  flex-shrink: 0;
-}
-
-.va-countdown-label {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  color: $text-muted;
-  margin-bottom: 3px;
-}
-
-.va-countdown-time {
-  font-family: 'DM Sans', sans-serif;
-  font-size: 30px;
-  font-weight: 700;
-  color: $text-white;
-  letter-spacing: 1px;
-  font-variant-numeric: tabular-nums;
-}
-
-.va-countdown-days {
-  color: $unis-blue;
-  font-style: italic;
-  font-family: 'Playfair Display', Georgia, serif;
-}
-
-.va-last-winner {
-  width: fit-content;
-  max-width: min(100%, 420px);
-  margin: 0;
-  padding: 10px 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
+  overflow: hidden;
   border-radius: 12px;
-  background:
-    radial-gradient(circle at top right, rgba($unis-blue, 0.18), transparent 34%),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.025));
-  border: 1px solid rgba($unis-blue, 0.28);
-  box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  box-sizing: border-box;
-  position: relative;
-  overflow: hidden;
-  animation: va-searchSlide 0.22s ease-out;
-
-  &.has-winner {
-    cursor: pointer;
-
-    &:hover {
-      border-color: rgba($unis-blue, 0.55);
-      box-shadow:
-        0 14px 36px rgba(0, 0, 0, 0.32),
-        0 0 20px $unis-blue-glow,
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
-
-      .va-last-winner-thumb {
-        transform: translateY(-1px) scale(1.03);
-      }
-
-      .va-last-winner-name {
-        color: $unis-blue;
-      }
-    }
-  }
-
-  &.is-empty {
-    border-color: rgba(255, 255, 255, 0.08);
-    background:
-      linear-gradient(135deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.018));
-  }
-}
-
-.va-last-winner-copy {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.va-last-winner-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.7px;
-  text-transform: uppercase;
-  color: $unis-blue;
-}
-
-.va-last-winner-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: $unis-blue;
-  color: $unis-blue;
-  box-shadow: 0 0 8px $unis-blue;
-  animation: va-pulse 1.4s ease-in-out infinite;
-  flex-shrink: 0;
-}
-
-.va-last-winner-name {
-  font-size: 17px;
+  color: #ffffff;
   font-weight: 800;
-  color: $text-white;
-  text-transform: uppercase;
-  letter-spacing: -0.1px;
-  line-height: 1.12;
-  transition: color 0.2s ease;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 260px;
-}
-
-.va-last-winner-artist {
-  font-size: 12px;
-  color: $text-gray;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.va-last-winner-date,
-.va-last-winner-empty {
-  font-size: 11px;
-  color: $text-muted;
-  letter-spacing: 0.3px;
-}
-
-.va-last-winner-thumb {
-  width: 54px;
-  height: 54px;
-  border-radius: 10px;
-  overflow: hidden;
-  flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
-  transition: transform 0.2s ease;
+  font-size: 15px;
+  background: #1a2030;
 
   img {
     width: 100%;
     height: 100%;
-    display: block;
+    min-width: 0;
+    min-height: 0;
     object-fit: cover;
+    display: block;
   }
+
+  &--round { border-radius: 50%; }
 }
 
-// ── Grid Section ─────────────────────────────────────────────
-.va-grid-section {
-  width: 100%;
-  max-width: 960px;
-}
-
-.va-loading {
-  text-align: center;
-  padding: 50px 0;
-  color: $text-gray;
-  font-size: 14px;
-  font-family: 'DM Sans', sans-serif;
-}
-
-.va-error {
-  text-align: center;
-  padding: 24px 0;
-  color: #e74c3c;
-  font-size: 14px;
-}
-
-// ── Card Grid ────────────────────────────────────────────────
-// auto-fill with 200px min so we get 4 cols on wide screens,
-// 3 on medium, 2 on narrow — cards stay compact.
-.va-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 14px;
-}
-
-// ── Card ─────────────────────────────────────────────────────
-.va-card {
-  display: flex;
-  flex-direction: column;
-  background: $card-bg;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid $unis-blue;
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-
-  &:hover {
-    border-color: $border-active;
-    transform: translateY(-3px);
-    box-shadow:
-      0 8px 24px rgba(0, 0, 0, 0.4),
-      0 0 16px $unis-blue-glow;
-  }
-}
-
-.va-card-visual {
-  position: relative;
-  overflow: hidden;
-}
-
-.va-card-rank {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  z-index: 3;
+.va-tag {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 9px 4px 8px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.58);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  pointer-events: none;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--va-accent);
+  color: var(--va-on-accent);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 
-  .rk-move--new { padding: 1px 5px; }
-}
-
-.va-card-rank-num {
-  font-family: 'Bitcount Grid Double', ui-monospace, monospace;
-  font-size: 15px;
-  line-height: 1;
-  color: #fff;
-}
-
-.va-card-image {
-  width: 100%;
-  aspect-ratio: 1 / 1.15;
-  background-size: cover;
-  background-position: center top;
-  cursor: pointer;
-  transition: transform 0.4s ease;
-
-  .va-card:hover & {
-    transform: scale(1.04);
+  &--mine {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 15px;
+    font-weight: 700;
   }
 }
 
-.va-card-overlay {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 44px 12px 10px;
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.92) 0%,
-    rgba(0, 0, 0, 0.4) 60%,
-    transparent 100%
-  );
-  cursor: pointer;
-  z-index: 2;
+.va-move {
+  font-size: 12px;
+  font-weight: 600;
+  margin-left: 4px;
+
+  &--up { color: #7fdca6; }
+  &--down { color: #ff9ca1; }
+  &--new { color: var(--va-tint); }
 }
 
-.va-card-name {
-  font-family: 'DM Sans', sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-  color: $text-white;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  margin: 0 0 2px;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  background-color: black;
-  width: fit-content;
+// ── The leader ──────────────────────────────────────────────
+.va-leader {
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: 22px;
+  background: #111624;
+  border: 1px solid var(--va-glow);
+  box-shadow: 0 18px 44px -20px var(--va-glow);
+
+  &__top {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+
+  &__pic {
+    padding: 0;
+    border: 0;
+    background: none;
+    border-radius: 50%;
+    display: inline-flex;
+
+    .va-pic { font-size: 26px; }
+  }
+
+  &__text { min-width: 0; flex: 1; }
+
+  &__tags { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  &__name {
+    display: block;
+    max-width: 100%;
+    margin: 6px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--va-text);
+    font-size: 22px;
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__meta {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--va-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__lead {
+    margin: 2px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--va-tint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    justify-content: flex-end;
+
+    .va-btn--primary { flex: 1; min-width: 0; }
+  }
 }
 
-.va-card-artist {
-  font-size: 11px;
-  color: #888;
-  margin: 0 0 3px;
-  font-family: 'DM Sans', sans-serif;
-}
-
-.va-card-jurisdiction {
-  display: flex;
+// ── Buttons ─────────────────────────────────────────────────
+.va-btn {
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 10px;
-  color: #777;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  font-family: 'DM Sans', sans-serif;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+
+  &:active { transform: scale(0.97); }
+  &:disabled { opacity: 0.6; cursor: default; }
+
+  &--primary {
+    height: 50px;
+    padding: 0 22px;
+    border-radius: 25px;
+    background: var(--va-accent);
+    color: var(--va-on-accent);
+    font-size: 15px;
+
+    svg { flex-shrink: 0; }
+  }
+
+  &__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &--round {
+    flex: 0 0 auto;
+    width: 50px;
+    height: 50px;
+    border-radius: 25px;
+    border: 1px solid #2a3243;
+    background: transparent;
+    color: var(--va-text);
+  }
+
+  &--outline {
+    flex: 0 0 auto;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    border: 1px solid var(--va-tint);
+    background: transparent;
+    color: var(--va-text);
+    font-size: 14px;
+  }
+
+  &--ghost {
+    height: 48px;
+    border-radius: 24px;
+    border: 1px solid var(--va-edge-2);
+    background: transparent;
+    color: #e6e9f0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &--block { width: 100%; }
 }
 
-.va-jurisdiction-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: $unis-blue;
-  flex-shrink: 0;
-}
-
-// ── Card Footer ──────────────────────────────────────────────
-.va-card-footer {
-  padding: 10px 12px 12px;
+// ── Everyone else ───────────────────────────────────────────
+.va-rows {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: $card-bg;
-  position: relative;
-  overflow: hidden;
 }
 
-// ── Ambient glow behind card footer ──────────────────────────
-.va-card-footer {
-  position: relative;
-  overflow: hidden;
-}
-
-.va-card-ambient {
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background-size: cover;
-  background-position: center;
-  filter: blur(40px) saturate(180%);
-  opacity: 0.3;
-  z-index: 0;
-  transition: opacity 0.5s ease, transform 0.5s ease;
-  pointer-events: none;
-
-  .va-card:hover & {
-    opacity: 0.55;
-    transform: scale(1.15);
-  }
-}
-
-// Ensure footer content sits above the ambient layer
-.va-card-stats,
-.va-card-buttons {
-  position: relative;
-  z-index: 1;
-}
-
-.va-card-stats {
-  text-align: center;
-}
-
-.va-stat {
+.va-row {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 1px;
+  gap: 12px;
+  padding: 12px 12px 12px 10px;
+  border-radius: 18px;
+  background: var(--va-row);
+  border: 1px solid transparent;
+
+  &.is-mine { border-color: var(--va-tint); }
+
+  &__rank {
+    width: 22px;
+    flex: 0 0 auto;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--va-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__open {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__name {
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--va-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__meta {
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: var(--va-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__bar {
+    display: block;
+    margin-top: 7px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--va-edge);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: 2px;
+      background: var(--va-tint);
+      opacity: 0.75;
+    }
+  }
 }
 
-.va-stat-label {
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
-  color: $text-muted;
-  font-family: 'DM Sans', sans-serif;
-}
+.va-rows + .va-btn--block,
+.va-leader + .va-btn--block { margin-top: 12px; }
+.va-btn--block + .va-btn--block { margin-top: 8px; }
 
-.va-stat-value {
-  font-size: 17px;
-  font-weight: 700;
-  color: $unis-blue;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: 'DM Sans', sans-serif;
-}
-
-.va-stat-badge {
-  font-size: 10px;
-  font-weight: 600;
-  color: $green-badge;
-  background: rgba($green-badge, 0.1);
-  padding: 1px 6px;
-  border-radius: 4px;
-}
-
-// ── Buttons ──────────────────────────────────────────────────
-.va-card-buttons {
-  display: flex;
-  gap: 6px;
-}
-
-.va-btn-listen,
-.va-btn-vote {
-  flex: 1;
-  padding: 7px 0;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  border-radius: 5px;
-  cursor: pointer;
+.va-how {
+  margin: 14px 0 0;
   text-align: center;
-  transition: all 0.2s ease;
-  border: none;
-}
-
-.va-btn-listen {
-  background: transparent;
-  border: 1px solid $border-hover;
-  color: $text-gray;
-
-  &:hover {
-    border-color: $text-white;
-    color: $text-white;
-    background: rgba(255, 255, 255, 0.03);
-  }
-}
-
-.va-btn-vote {
-  background: $unis-blue;
-  color: $text-white;
-
-  &:hover {
-    background: $unis-blue-light;
-    box-shadow: 0 0 12px $unis-blue-glow;
-  }
-}
-
-// Live / final / still-closing note above the grid (utils/standings.js).
-.va-board-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 6px;
-  margin: 0 0 14px;
   font-size: 13px;
-  line-height: 1.5;
-  color: var(--unis-text-2, rgba(255, 255, 255, 0.68));
 
-  strong { color: var(--unis-text, #fff); font-weight: 600; }
+  a { color: #c9d2e6; }
+  a:hover { color: #ffffff; }
 }
 
-.va-board-dot {
-  align-self: center;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex: none;
-  background: #34d399;
-}
-.va-board-status--final .va-board-dot { background: color-mix(in srgb, var(--unis-primary, #163387), white 40%); }
-.va-board-status--closing .va-board-dot { background: #fbbf24; }
-
-.va-more {
-  display: flex;
-  justify-content: center;
-  padding: 22px 0 8px;
-}
-
-.va-more-btn {
-  padding: 10px 20px;
-  border-radius: 999px;
-  border: 1px solid var(--unis-border, rgba(255, 255, 255, 0.12));
-  background: color-mix(in srgb, var(--unis-text, #fff) 6%, transparent);
-  color: var(--unis-text, #fff);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover { background: color-mix(in srgb, var(--unis-text, #fff) 10%, transparent); }
-  &:disabled { opacity: 0.6; cursor: default; }
-}
-
-.va-no-nominees {
-  grid-column: 1 / -1;
-  text-align: center;
-  color: $text-gray;
-  font-size: 14px;
-  padding: 50px 0;
-  font-weight: 400;
-  font-family: 'DM Sans', sans-serif;
-}
-
-
-// ═════════════════════════════════════════════════════════════
-//  VOTING WIZARD (preserved — no visual changes)
-// ═════════════════════════════════════════════════════════════
-
-$wizard-subtle-black: #1a1a1a;
-
-.voting-wizard-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.85);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  backdrop-filter: blur(5px);
-}
-
-.voting-wizard {
-  background: linear-gradient(145deg, rgba($wizard-subtle-black, 0.95), rgba(0, 0, 0, 1));
-  padding: 40px;
-  border-radius: 16px;
-  width: 90%;
-  max-width: 500px;
-  position: relative;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba($text-silver, 0.1);
-  transition: all 0.5s ease-in-out;
-
-  &.success-glow {
-    border: 2px solid $unis-blue !important;
-    box-shadow:
-      0 0 30px rgba($unis-blue-light, 0.5),
-      inset 0 0 20px rgba($unis-blue, 0.4) !important;
-    transform: scale(1.02);
-  }
-}
-
-.close-button {
-  position: absolute;
-  top: 15px;
-  right: 20px;
-  background: none;
-  border: none;
-  font-size: 28px;
-  color: $text-gray;
-  cursor: pointer;
-  transition: color 0.2s;
-
-  &:hover {
-    color: $text-white;
-  }
-}
-
-.step-content {
+// ── Empty, error ────────────────────────────────────────────
+.va-empty {
+  margin-top: 18px;
+  padding: 36px 24px;
+  border-radius: 20px;
+  background: var(--va-row);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
 
   h2 {
-    color: $text-white;
-    margin-bottom: 10px;
-    font-weight: 600;
-    letter-spacing: 0.5px;
+    margin: 18px 0 0;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--va-text);
   }
 
-  .nominee-name {
-    color: $unis-blue;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 28px;
-    font-weight: 700;
-    text-transform: uppercase;
-    margin: 10px 0;
-  }
-
-  .wizard-intro {
-    color: $text-gray;
+  p {
+    margin: 8px 0 0;
+    max-width: 320px;
     font-size: 14px;
-    margin-bottom: 25px;
     line-height: 1.5;
-  }
-}
-
-.vote-receipt {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba($unis-blue, 0.3);
-  border-radius: 8px;
-  padding: 20px;
-  width: 100%;
-  margin-top: 10px;
-  margin-bottom: 20px;
-  text-align: center;
-
-  .receipt-label {
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    color: $text-gray;
-    margin-bottom: 5px;
+    color: var(--va-muted);
   }
 
-  .receipt-name {
-    font-size: 24px;
-    color: $text-white;
-    margin: 0 0 15px 0;
-    font-weight: 700;
-  }
+  .va-btn { margin-top: 22px; }
 
-  .receipt-divider {
-    height: 1px;
-    background: linear-gradient(90deg, transparent, $unis-blue, transparent);
-    margin-bottom: 15px;
-    opacity: 0.5;
-  }
-
-  .receipt-meta-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 15px;
-    text-align: left;
-
-    .meta-item {
-      display: flex;
-      flex-direction: column;
-
-      .meta-label {
-        font-size: 11px;
-        color: $text-muted;
-        text-transform: uppercase;
-      }
-
-      .meta-value {
-        font-size: 13px;
-        color: $text-white;
-        font-weight: 500;
-      }
-    }
-  }
-}
-
-.vote-result-view {
-  .unis-logo-result {
-    width: 60px;
-    margin-bottom: 20px;
-    opacity: 0.8;
-  }
-
-  .icon-container {
-    width: 70px;
-    height: 70px;
-    border-radius: 50%;
-    border: 3px solid;
+  &__icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+    background: #121722;
+    color: var(--va-tint);
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 15px;
-    background: rgba(0, 0, 0, 0.2);
-  }
-
-  .result-header {
-    font-size: 22px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
   }
 }
 
-.button-group,
-.button-group-result {
+.va-empty[role='alert'] h2 { margin-top: 0; }
+
+// ── The ballot panel (computers only) ───────────────────────
+.va-ballot--panel { display: none; }
+
+.va-panel__list {
   display: flex;
-  gap: 15px;
-  justify-content: center;
-  width: 100%;
+  flex-direction: column;
   margin-top: 10px;
 }
 
-.voting-wizard {
-  button {
-    padding: 12px 24px;
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    border: none;
-    font-family: 'DM Sans', sans-serif;
-  }
-}
-
-.next-button,
-.done-button,
-.submit-vote-button {
-  background-color: $unis-blue;
-  color: $text-white;
-
-  &:hover {
-    background-color: $unis-blue-light;
-    box-shadow: 0 0 10px $unis-blue-glow;
-  }
-
-  &:disabled {
-    background-color: $text-gray;
-    cursor: not-allowed;
-  }
-}
-
-.back-button {
-  background-color: transparent;
-  border: 1px solid $text-gray;
-  color: $text-silver;
-
-  &:hover {
-    border-color: $text-white;
-    color: $text-white;
-  }
-}
-
-.input-field,
-.voting-wizard input[type='text'] {
-  width: 100%;
-  padding: 12px;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba($text-silver, 0.2);
-  border-radius: 6px;
-  color: $text-white;
-  margin-bottom: 15px;
-  font-family: 'DM Sans', sans-serif;
-
-  &:focus {
-    outline: none;
-    border-color: $unis-blue;
-  }
-}
-
-.locked-input {
-  width: 100%;
-  padding: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: $text-gray;
-  margin-bottom: 15px;
-  font-style: italic;
-}
-
-.filter-selection-grid,
-.form-group {
-  width: 100%;
+.va-panel__row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--va-text);
   text-align: left;
 
-  label {
+  &:hover { background: rgba(255, 255, 255, 0.04); }
+
+  &.is-selected {
+    background: color-mix(in srgb, var(--va-tint), transparent 88%);
+
+    .va-panel__label { color: var(--va-tint); }
+  }
+}
+
+.va-panel__label { font-size: 13px; font-weight: 700; }
+
+.va-panel__line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+
+  span { color: var(--va-muted); }
+
+  b {
+    min-width: 0;
+    font-weight: 600;
+    color: var(--va-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &.is-open { color: #e6e9f0; }
+  }
+}
+
+@media (min-width: 1025px) {
+  .va {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 28px;
+    align-items: start;
+    padding-top: 8px;
+  }
+
+  .va-title {
+    padding: 0;
+
+    h1 { font-size: 44px; }
+  }
+
+  .va-title__place { display: inline; margin-top: 0; }
+  .va-place__btn { font-size: 44px; line-height: 1; }
+
+  .va-ballot--strip { display: none; }
+
+  .va-ballot--panel {
     display: block;
-    color: $text-silver;
-    font-size: 12px;
-    margin-bottom: 5px;
-    margin-left: 2px;
-  }
-}
-
-
-// ═════════════════════════════════════════════════════════════
-//  RESPONSIVE — Tablet (≤900px)
-// ═════════════════════════════════════════════════════════════
-@media (max-width: 900px) {
-  .va-container {
-    margin-right: 0;
-    padding: 20px 20px 80px;
+    position: sticky;
+    top: calc(var(--unis-header-h, 64px) + 20px);
+    padding: 18px;
   }
 
-  .va-headline {
-    font-size: 28px;
-  }
-
-  .va-countdown-time {
-    font-size: 24px;
-  }
-
-  .va-grid {
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 12px;
-  }
-}
-
-// ═════════════════════════════════════════════════════════════
-//  RESPONSIVE — Mobile (≤600px)
-// ═════════════════════════════════════════════════════════════
-@media (max-width: 600px) {
-  .va-container {
-    padding: 12px 10px 80px;
-    margin-right: 0;
-  }
-
-  .va-filters {
-    gap: 6px;
-    margin-bottom: 18px;
-  }
-
-  .va-pill select {
-    font-size: 11px;
-    padding: 8px 28px 8px 10px;
-  }
-
-  .va-search-toggle {
-    width: 32px;
-    height: 32px;
-  }
-
-  // Headline stacks full-width on top; the meta cluster (countdown + winner)
-  // becomes its own full-width row directly beneath it.
-  .va-hero {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-    margin-bottom: 20px;
-  }
-
-  // KEY CHANGE: on mobile the countdown and last-winner sit on the SAME level.
-  // countdown holds its content width on the left; the winner card fills the
-  // rest on the right. No more stacked gap or empty left margin.
-  .va-hero-meta {
+  .va-controls {
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    gap: 12px;
+    flex-wrap: wrap;
   }
 
-  .va-headline {
-    font-size: 22px;
+  .va-seg {
+    display: flex;
+
+    button { padding: 0 20px; height: 36px; }
   }
 
-  .va-countdown {
-    align-items: flex-start;
-    flex-shrink: 0;
+  .va-race { padding-top: 22px; }
+
+  .va-leader {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px;
+
+    &__top { flex: 1; min-width: 0; }
+
+    &__actions {
+      margin-top: 0;
+      flex-direction: row-reverse;
+
+      .va-btn--primary { flex: 0 0 auto; }
+    }
   }
 
-  .va-countdown-time {
-    font-size: 20px;
-  }
+  .va-btn__who { display: none; }
 
-  .va-last-winner {
-    margin: 0;
-    padding: 9px 10px;
-    gap: 9px;
-    border-radius: 10px;
-    flex: 1;
-    min-width: 0;
-    max-width: none;
+  .va-rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
-  .va-last-winner-kicker {
-    font-size: 8.5px;
-    letter-spacing: 1.2px;
-  }
-
-  .va-last-winner-name {
-    font-size: 13px;
-    max-width: 180px;
-  }
-
-  .va-last-winner-artist,
-  .va-last-winner-date,
-  .va-last-winner-empty {
-    font-size: 10px;
-  }
-
-  .va-last-winner-thumb {
-    width: 44px;
-    height: 44px;
-    border-radius: 8px;
-  }
-
-  .va-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-  }
-
-  .va-card-overlay {
-    padding: 36px 8px 8px;
-  }
-
-  .va-card-name {
-    font-size: 12px;
-  }
-
-  .va-card-jurisdiction {
-    font-size: 8px;
-  }
-
-  .va-card-footer {
-    padding: 8px 8px 10px;
-    gap: 6px;
-  }
-
-  .va-stat-value {
-    font-size: 14px;
-  }
-
-  .va-btn-listen,
-  .va-btn-vote {
-    padding: 6px 0;
-    font-size: 9px;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .va * { transition: none !important; }
 }

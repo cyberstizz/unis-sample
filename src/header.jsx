@@ -1,23 +1,31 @@
 import React, { useState, useRef, useEffect, useContext, useCallback } from "react";
-import { createPortal } from "react-dom";
 import "./header.scss";
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { PlayerContext } from './context/playercontext';
 import { isPrelaunch, canEnterApp } from './prelaunch/prelaunchConfig';
-import { buildUrl } from './utils/buildUrl';
 import { attachMediaElement, subscribeBeat, ensureRunning, isPulseEnabled } from './utils/bassReactor';
 import { createLogoMotionState, stepLogoMotion, logoStyle } from './utils/logoMotion';
 import {
   GESTURE_CONFIG, playLogoGesture, isGestureRunning, createPlaybackGestureTracker,
 } from './utils/logoGestures';
 import { onSplashGone } from './boot/bootSplash';
-import { MenuIcon, SignInIcon } from './icons/UnisIcons';
+import { MessagesIcon } from './icons/UnisIcons';
+import SearchBar from './components/SearchBar';
+import useUnreadMessages from './hooks/useUnreadMessages';
 import UnisWordmark from './components/UnisWordmark';
 import { themeKey } from './utils/wordmarkArt';
 
-// Computers (the sidebar is always there): your picture opens the account
-// menu. Phones and tablets: it opens the sidebar drawer.
+// ★ Dec 2026 header redesign (Scout, Sketch, Ship):
+//   No profile picture: the logo is the one constant, so every user's header
+//   looks the same.
+//   Phones and tablets (56px): the logo sits in a pill with a two-line menu
+//     mark and opens the sidebar drawer (your account, Settings, Help and
+//     Log out live there). A dot on the mark means something new is inside.
+//     Messages sits on the right with its unread count.
+//   Computers (64px, the sidebar is always open): the logo goes home, back and
+//     forward sit beside it, search is in the middle, Messages on the right.
+//     Your account menu is at the foot of the sidebar.
 const DESKTOP_QUERY = '(min-width: 1025px)';
 const isDesktopNow = () => typeof window !== 'undefined'
   && typeof window.matchMedia === 'function'
@@ -26,22 +34,15 @@ const isDesktopNow = () => typeof window !== 'undefined'
 const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout, isGuest, theme } = useAuth();
+  const { user, isGuest, theme } = useAuth();
   const { audioRef, isPlaying, currentMedia, navDirectionRef, isExpanded } = useContext(PlayerContext) || {};
   const mediaId = currentMedia
     ? (currentMedia.id ?? currentMedia.songId ?? currentMedia.url ?? currentMedia.fileUrl ?? null)
     : null;
-  // ★ Dec 2026: one header everywhere, just your picture and the logo.
-  //   Search moved to the sidebar (computers) and the bottom bar's Search
-  //   tab (phones); Vote, Awards, Find, Earnings and Messages live in the
-  //   sidebar.
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [menuPos, setMenuPos] = useState(null);   // where the account menu opens
   const [desktop, setDesktop] = useState(isDesktopNow);
-  const dropRef = useRef(null);
-  const meBtnRef = useRef(null);
   const [shouldBreathe, setShouldBreathe] = useState(false);
-  const menuRef = useRef(null);
+  const signedIn = !!user && !isGuest;
+  const unread = useUnreadMessages(signedIn);
   const logoImgRef = useRef(null);
   const logoBtnRef = useRef(null);
 
@@ -65,7 +66,7 @@ const Header = () => {
         onSplashGone((landed) => setShouldBreathe(landed ? 'landing' : true));
         sessionStorage.setItem('unis-logo-breathed', 'true');
       }
-    } catch (e) {
+    } catch {
       // sessionStorage may be unavailable (private mode, etc.) — skip silently
     }
   }, []);
@@ -216,62 +217,18 @@ const Header = () => {
     }
   };
 
-  const handleLogout = async () => { setUserMenuOpen(false); logout(); };
-
-  // Which screen we're on decides what your picture opens.
+  // Which screen we're on decides what the logo does.
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return undefined;
     const m = window.matchMedia(DESKTOP_QUERY);
     if (!m) return undefined;
-    const onChange = () => {
-      setDesktop(!!m.matches);
-      if (!m.matches) setUserMenuOpen(false);
-    };
+    const onChange = () => setDesktop(!!m.matches);
     onChange();
     m.addEventListener?.('change', onChange);
     return () => m.removeEventListener?.('change', onChange);
   }, []);
 
-  const handleMe = (e) => {
-    if (desktop) {
-      // ★ The menu is drawn in a layer over the whole app (the header sits
-      //   in the page column, which the sidebar covers), placed under the
-      //   picture.
-      const r = e.currentTarget.getBoundingClientRect();
-      setMenuPos({ top: Math.round(r.bottom + 10), left: Math.round(r.left) });
-      setUserMenuOpen((o) => !o);
-      return;
-    }
-    window.dispatchEvent(new CustomEvent('unis:toggle-sidebar'));
-  };
-
-  // Closes on a click outside the picture and the menu, on Escape (focus
-  // goes back to the picture), and when the window is resized.
-  useEffect(() => {
-    const handleOutside = (e) => {
-      const inPicture = menuRef.current && menuRef.current.contains(e.target);
-      const inMenu = dropRef.current && dropRef.current.contains(e.target);
-      if (!inPicture && !inMenu) setUserMenuOpen(false);
-    };
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, []);
-
-  useEffect(() => {
-    if (!userMenuOpen) return undefined;
-    const onKey = (e) => {
-      if (e.key !== 'Escape') return;
-      setUserMenuOpen(false);
-      meBtnRef.current?.focus();
-    };
-    const onResize = () => setUserMenuOpen(false);
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('resize', onResize);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('resize', onResize);
-    };
-  }, [userMenuOpen]);
+  const openMenu = () => window.dispatchEvent(new CustomEvent('unis:toggle-sidebar'));
 
   // The logo follows the signed-in user's theme; a guest always gets the
   // blue one, so the header never shows the last user's themed logo.
@@ -352,118 +309,115 @@ const Header = () => {
     tileColorMeta.setAttribute("content", cssThemeColor);
   }, [theme, isGuest]);
 
-  const getInitial = () => {
-    if (user?.username) return user.username.charAt(0).toUpperCase();
-    return "U";
-  };
-
   // Before launch, the pages anyone can open (Help, Terms, Privacy…) show only
   // the logo here: no search (it would list songs and artists), no app links,
   // no sign-in. Admins, who are let into the app, see the full header.
   const locked = isPrelaunch() && !canEnterApp(user);
 
+  const goMessages = () => navigate('/messages');
+  const badge = unread > 99 ? '99+' : String(unread);
+
+  // The wordmark, drawn in the user's theme. Gestures and beat pops move
+  // the logoImgRef wrapper; the two cuts are 20px (computers) and 15px (phones).
+  const wordmark = (
+    <span
+      ref={logoImgRef}
+      role="img"
+      aria-label="UNIS"
+      data-theme-logo={logoTheme}
+      className={`logo-img ${shouldBreathe ? 'logo-breathe' : ''}`}
+      style={shouldBreathe === 'landing' ? { animationDelay: '0s' } : undefined}
+      onAnimationEnd={() => setShouldBreathe(false)}
+    >
+      <UnisWordmark height={20} className="logo-img__wide" decorative />
+      <UnisWordmark height={15} className="logo-img__narrow" decorative />
+    </span>
+  );
+
+  const pressHandlers = {
+    onPointerDown: pressLogo,
+    onPointerUp: releaseLogo,
+    onPointerLeave: releaseLogo,
+    onPointerCancel: releaseLogo,
+  };
+
+  // Phones: the logo pill opens the menu (not while the pre-launch gate is
+  // up: then there is no menu to open). Computers: the logo goes home.
+  const pill = !desktop && !locked;
+
   return (
     <header className={`app-header ${isGuest ? 'app-header--guest' : ''}`}>
       <div className="header-inner">
-        {/* Left: menu (signed out, phones) or your picture, then the logo */}
         <div className="header-left">
-          {!locked && !user && <button
-            type="button"
-            className="header-hamburger"
-            onClick={() => window.dispatchEvent(new CustomEvent('unis:toggle-sidebar'))}
-            aria-label="Toggle navigation menu"
-          >
-            <MenuIcon size={18} />
-          </button>}
-
-          {/* Signed in: your picture. Phones open the menu; computers open
-              the account menu (Profile or Dashboard, Log out). */}
-          {!locked && user && (
-            <div className="header-acct" ref={menuRef}>
-              <button
-                ref={meBtnRef}
-                type="button"
-                className="header-me"
-                onClick={handleMe}
-                aria-label={desktop ? 'Account menu' : 'Open menu'}
-                {...(desktop ? { 'aria-expanded': userMenuOpen } : {})}
-              >
-                {buildUrl(user?.photoUrl)
-                  ? <img src={buildUrl(user.photoUrl)} alt="" />
-                  : <span className="header-me__initial">{getInitial()}</span>}
-              </button>
-
-              {desktop && userMenuOpen && createPortal(
-                <div
-                  ref={dropRef}
-                  className="user-dropdown"
-                  style={menuPos ? { top: menuPos.top, left: menuPos.left } : undefined}
-                >
-                  <div className="dropdown-user-info">
-                    <span className="dropdown-username">{user.username}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="dropdown-item"
-                    onClick={() => {
-                      navigate(user?.role === 'artist' ? '/artistDashboard' : '/profile');
-                      setUserMenuOpen(false);
-                    }}
-                  >
-                    {user?.role === 'artist' ? 'Dashboard' : 'Profile'}
-                  </button>
-                  <div className="dropdown-divider" />
-                  <button type="button" className="dropdown-item logout" onClick={handleLogout}>
-                    Log out
-                  </button>
-                </div>,
-                document.getElementById('root') || document.body,
-              )}
-            </div>
-          )}
-
-          <button
-            ref={logoBtnRef}
-            type="button"
-            className="header-logo"
-            onClick={handleHome}
-            onPointerDown={pressLogo}
-            onPointerUp={releaseLogo}
-            onPointerLeave={releaseLogo}
-            onPointerCancel={releaseLogo}
-            aria-label="Go to Unis home"
-          >
-            {/* ★ Dec 2026: the remastered wordmark, drawn by the browser in the
-                user's theme. Two pixel-tuned cuts: 20px on computers, 15px on
-                phones (header.scss shows one). Gestures and the beat pops move
-                this wrapper. */}
-            <span
-              ref={logoImgRef}
-              role="img"
-              aria-label="UNIS"
-              data-theme-logo={logoTheme}
-              className={`logo-img ${shouldBreathe ? 'logo-breathe' : ''}`}
-              style={shouldBreathe === 'landing' ? { animationDelay: '0s' } : undefined}
-              onAnimationEnd={() => setShouldBreathe(false)}
+          {pill ? (
+            <button
+              ref={logoBtnRef}
+              type="button"
+              className="header-logo header-logo--pill"
+              onClick={openMenu}
+              aria-label={unread > 0 ? 'Open menu, something new inside' : 'Open menu'}
+              {...pressHandlers}
             >
-              <UnisWordmark height={20} className="logo-img__wide" decorative />
-              <UnisWordmark height={15} className="logo-img__narrow" decorative />
-            </span>
-          </button>
+              <svg className="header-menu-mark" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 8h16M4 16h10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              </svg>
+              {wordmark}
+              {unread > 0 && <span className="header-menu-dot" aria-hidden="true" />}
+            </button>
+          ) : (
+            <button
+              ref={logoBtnRef}
+              type="button"
+              className="header-logo"
+              onClick={handleHome}
+              aria-label="Go to Unis home"
+              {...pressHandlers}
+            >
+              {wordmark}
+            </button>
+          )}
         </div>
 
-        {/* Right: Sign In for signed-out visitors */}
-        {!locked && isGuest && (
+        {/* Computers: back, forward and search */}
+        {desktop && !locked && (
+          <div className="header-center">
+            <div className="header-history">
+              <button type="button" className="header-round" onClick={() => navigate(-1)} aria-label="Back">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+              <button type="button" className="header-round" onClick={() => navigate(1)} aria-label="Forward">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+            </div>
+            <div className="header-search">
+              <SearchBar placeholder="Search songs, artists, places, lyrics" />
+            </div>
+          </div>
+        )}
+
+        {!locked && (
           <div className="header-right">
-            <button
-              type="button"
-              className="header-signin-btn"
-              onClick={() => navigate('/login')}
-              aria-label="Sign in to Unis"
-            >
-              <SignInIcon size={14} tone="on" />
-              <span className="header-signin-btn__label">Sign In</span>
-            </button>
+            {signedIn && (
+              <button
+                type="button"
+                className="header-round header-round--msg"
+                onClick={goMessages}
+                aria-label={unread > 0 ? `Messages, ${unread} unread` : 'Messages'}
+              >
+                <MessagesIcon size={20} />
+                {unread > 0 && <span className="header-count" aria-hidden="true">{badge}</span>}
+              </button>
+            )}
+            {isGuest && (
+              <button
+                type="button"
+                className="header-signin-btn"
+                onClick={() => navigate('/login')}
+                aria-label="Sign in to Unis"
+              >
+                Sign in
+              </button>
+            )}
           </div>
         )}
       </div>

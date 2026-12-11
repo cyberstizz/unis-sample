@@ -1,64 +1,67 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-// ─── BRAND TOKENS ────────────────────────────────────────────────
-$bg-surface:       #0a0a0f;
-$bg-elevated:      #111118;
-$unis-blue: var(--unis-primary);
-$unis-blue-bright: var(--unis-primary-hover);
-$unis-silver:      #918f8f;
-$text-primary:     #e8e8ec;
-$text-muted:       #7a7a88;
-$text-dim:         #4a4a56;
-$border-subtle:    rgba(255, 255, 255, 0.06);
-$border-hover:     rgba(255, 255, 255, 0.12);
-$border-silver:    rgba(192, 192, 192, 0.15);
-$header-primary: var(--unis-primary);
-$header-primary-2: var(--unis-primary-2);
-$header-primary-soft: var(--unis-primary-soft);
-$header-primary-glow: var(--unis-primary-glow);
+// ─── HEADER (Dec 2026 redesign: Scout, Sketch, Ship) ─────────────
+// Phones and tablets: 56px of glass. The logo sits in a pill with a menu
+//   mark and opens the menu; Messages (or Sign in) on the right.
+// Computers: 64px. Logo (home) over the sidebar column, back and forward,
+//   search in the middle, Messages on the right.
+// No profile picture and no theme rule under the bar: the logo carries the
+// theme, so every user's header looks the same.
+//
+// --unis-header-h is the one height every page reads (layout, sidebar,
+// art heroes, the follow bar, toasts). Change it here only.
+:root { --unis-header-h: 56px; }
+@media (min-width: 1025px) { :root { --unis-header-h: 64px; } }
 
-$header-height: 75px;
+$hd-text: #f3f5fa;
+$hd-glass: rgba(7, 9, 15, 0.72);
+$hd-chip: rgba(255, 255, 255, 0.06);
+$hd-chip-edge: rgba(255, 255, 255, 0.09);
 
-// ─── HEADER SHELL ────────────────────────────────────────────────
 .app-header {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
-  height: $header-height;
+  height: var(--unis-header-h);
   z-index: 1000;
-  background: linear-gradient(to bottom, #101016, $bg-surface);
-  border-bottom: 2px solid var(--unis-primary);
+  background: transparent;
+  color: $hd-text;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 
-  &::before {
+  // The glass lives on ::after: a backdrop-filter on .app-header itself
+  // would trap any fixed child (and the search results) inside its box.
+  &::after {
     content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent 5%,
-      rgba($unis-silver, 0.15) 25%,
-      var(--unis-primary-glow) 50%,
-      rgba($unis-silver, 0.15) 75%,
-      transparent 95%
-    );
-    z-index: 1;
+    inset: 0;
+    z-index: -1;
+    background: $hd-glass;
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+  }
+}
+
+@media (min-width: 1025px) {
+  .app-header::after {
+    background: #0a0d15;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom: 1px solid #161b27;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .app-header::after {
+    background: #0a0d15;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
 // ─── GUEST THEME RESET ───────────────────────────────────────────
-// When the user is logged out, the global theme custom-properties may still
-// hold the *last logged-in user's* theme (stale tokens). Rather than trust
-// them, we locally redefine the entire --unis-primary* set to the default
-// blue on the header itself. Because these are inherited CSS variables, every
-// descendant that reads them (search icon, nav active state, mobile search
-// trigger, top glow line, etc.) is forced back to blue with zero JS.
-//
-// If you have canonical values for the blue theme, swap the two hex literals
-// below (primary #1d42a8, accent #4a9eff); everything else derives from them.
+// Signed out, the global --unis-primary* tokens may still hold the last
+// user's theme; the header forces them back to blue.
 .app-header.app-header--guest {
   --unis-primary:       var(--unis-primary-hover);
   --unis-primary-2:     var(--unis-primary-hover);
@@ -67,49 +70,34 @@ $header-height: 75px;
   --unis-primary-glow:  #{color-mix(in srgb, var(--unis-primary-hover), transparent 60%)};
 }
 
-// ─── SINGLE-ROW LAYOUT ──────────────────────────────────────────
-// ★ Dec 2026: one header on every screen: your picture (or the menu
-// button), the logo, and Sign In for signed-out visitors. Full width, so
-// the picture and logo sit over the sidebar on computers.
+// ─── ROW ─────────────────────────────────────────────────────────
 .header-inner {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   height: 100%;
-  padding: 0 24px;
-  gap: 24px;
+  padding: 0 14px;
+  gap: 12px;
 }
 
-// ─── HAMBURGER + LOGO GROUP ─────────────────────────────────────
 .header-left {
   display: flex;
   align-items: center;
-  gap: 8px;
   flex-shrink: 0;
 }
 
-// Hamburger: hidden on desktop (sidebar is permanent there)
-.header-hamburger {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  background: transparent;
-  border: none;
-  border-radius: 50%;
-  color: $text-muted;
-  cursor: pointer;
-  padding: 0;
-  transition: background 0.15s, color 0.15s;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.06);
-    color: $text-primary;
+@media (min-width: 1025px) {
+  .header-inner {
+    justify-content: flex-start;
+    padding: 0 16px;
+    gap: 16px;
   }
 
-  &:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.28);
-    outline-offset: 2px;
+  // The logo sits over the sidebar column (268px panel minus the padding).
+  .header-left {
+    width: 236px;
+    padding-left: 8px;
+    box-sizing: border-box;
   }
 }
 
@@ -175,54 +163,6 @@ $header-height: 75px;
   }
 }
 
-// ─── SIGN IN BUTTON (GUEST) ─────────────────────────────────────
-.header-signin-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 16px;
-  border-radius: 100px;
-  // Valid, hardcoded blue gradient. The previous value had a malformed stop
-  // ("0%, $x, 6% 100%") which invalidated the whole declaration, leaving the
-  // button with no background — so it showed the header surface / stale theme
-  // glow behind it and read as grey/tinted.
-  background: linear-gradient(135deg, $unis-blue-bright 0%, var(--unis-primary) 100%);
-  border: 1px solid rgba($unis-silver, 0.25);
-  color: #fff;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-  box-shadow: 0 2px 10px rgba($unis-blue-bright, 0.28),
-              inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-
-  svg {
-    flex-shrink: 0;
-    opacity: 0.95;
-  }
-
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 18px rgba($unis-blue-bright, 0.45),
-                inset 0 1px 0 rgba(255, 255, 255, 0.18);
-    border-color: rgba($unis-silver, 0.45);
-  }
-
-  &:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 8px rgba($unis-blue-bright, 0.3);
-  }
-
-  &:focus-visible {
-    outline: 2px solid rgba($unis-silver, 0.6);
-    outline-offset: 2px;
-  }
-}
-
 // ─── LOGO STRETCH ANIMATION ─────────────────────────────────────
 @keyframes logoStretch {
   0%   { transform: scaleX(1)    scaleY(1);    filter: drop-shadow(0 0 0 color-mix(in srgb, var(--unis-primary) 0%, transparent)); }
@@ -251,196 +191,200 @@ $header-height: 75px;
   }
 }
 
-// ─── RIGHT SECTION (Sign In) ────────────────────────────────────
+
+// ─── THE LOGO PILL (phones and tablets) ─────────────────────────
+// One button: the menu mark and the logo. A dot means something new is
+// inside the menu (unread messages or release alerts).
+.header-logo.header-logo--pill {
+  position: relative;
+  height: 40px;
+  gap: 9px;
+  padding: 0 13px 0 11px;
+  border-radius: 20px;
+  background: $hd-chip;
+  border: 1px solid $hd-chip-edge;
+  color: $hd-text;
+
+  &:hover,
+  &:active,
+  &:focus {
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.4);
+    outline-offset: 2px;
+    border-radius: 20px;
+  }
+}
+
+.header-menu-mark {
+  flex-shrink: 0;
+  display: block;
+}
+
+.header-menu-dot {
+  position: absolute;
+  top: 7px;
+  left: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--unis-primary), white 45%);
+  box-shadow: 0 0 0 2px #07090f;
+  pointer-events: none;
+}
+
+// Phones and tablets show the 15px cut of the wordmark.
+@media (max-width: 1024px) {
+  .header-logo .logo-img {
+    .logo-img__wide { display: none !important; }
+    .logo-img__narrow { display: inline-block !important; }
+  }
+}
+
+// ─── ROUND BUTTONS: Messages, back, forward ─────────────────────
 .header-right {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   flex-shrink: 0;
   margin-left: auto;
 }
 
-// ─── YOUR PICTURE ───────────────────────────────────────────────
-// Phones and tablets: opens the sidebar drawer. Computers: opens the
-// account menu under it.
-.header-acct {
+.header-round {
   position: relative;
   flex-shrink: 0;
-  display: flex;
-}
-
-.header-me {
+  width: 40px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
   padding: 0;
-  border: 0;
-  border-radius: 50%;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--unis-primary), #07090f 40%);
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25);
+  border-radius: 20px;
+  background: $hd-chip;
+  border: 1px solid $hd-chip-edge;
+  color: $hd-text;
   cursor: pointer;
-  transition: box-shadow 0.15s ease, transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease, transform 0.12s ease;
 
-  // The oval bug: an <img> flex child's min-width is its natural width, so
-  // min-width/height 0 keep a wide photo from stretching the circle.
-  img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; display: block; }
-
-  &:hover { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.5); }
+  &:hover { background: rgba(255, 255, 255, 0.1); }
   &:active { transform: scale(0.94); }
 
   &:focus-visible {
     outline: 2px solid rgba(255, 255, 255, 0.4);
     outline-offset: 2px;
   }
+
+  svg { display: block; }
 }
 
-.header-me__initial {
+@media (min-width: 1025px) {
+  .header-round {
+    background: #141925;
+    border-color: transparent;
+  }
+}
+
+.header-count {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--unis-primary);
   color: #fff;
-  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #07090f;
+  pointer-events: none;
+}
+
+// White on gold is hard to read: dark text on the yellow theme.
+[data-theme='yellow'] .app-header:not(.app-header--guest) .header-count { color: #111; }
+
+// ─── SIGN IN (signed out) ───────────────────────────────────────
+.header-signin-btn {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  color: #07090f;
+  font-family: inherit;
   font-size: 14px;
   font-weight: 700;
-  line-height: 1;
-}
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.15s ease;
 
-// ─── ACCOUNT MENU (computers) ───────────────────────────────────
-// ★ Dec 2026: drawn straight into #root, over everything (the header sits
-// in the page column, which the sidebar covers). header.jsx places it under
-// your picture with top/left.
-.user-dropdown {
-  position: fixed;
-  top: 85px;
-  left: 24px;
-  width: 200px;
-  background: $bg-elevated;
-  border: 1px solid $border-hover;
-  border-radius: 10px;
-  padding: 6px;
-  z-index: 3000;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-  animation: dropdownIn 0.15s ease-out;
+  &:hover { opacity: 0.92; }
+  &:active { transform: scale(0.97); }
 
-  .dropdown-user-info {
-    padding: 8px 10px 6px;
-    .dropdown-username {
-      color: $text-primary;
-      font-family: 'Inter', sans-serif;
-      font-size: 13px;
-      font-weight: 600;
-    }
-  }
-
-  .dropdown-divider {
-    height: 1px;
-    background: $border-subtle;
-    margin: 4px 0;
-  }
-
-  .dropdown-item {
-    display: block;
-    width: 100%;
-    padding: 8px 10px;
-    border: none;
-    background: transparent;
-    color: $text-muted;
-    font-family: 'Inter', sans-serif;
-    font-size: 12.5px;
-    font-weight: 500;
-    text-align: left;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.06);
-      color: $text-primary;
-    }
-
-    &:focus-visible {
-      outline: 2px solid rgba(255, 255, 255, 0.35);
-      outline-offset: -2px;
-    }
-
-    &.logout {
-      color: #c45555;
-      &:hover {
-        background: rgba(196, 85, 85, 0.1);
-        color: #e06060;
-      }
-    }
+  &:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.6);
+    outline-offset: 2px;
   }
 }
 
-// The global `#root > * { position: relative; z-index: 1 }` rule would
-// pull it back into the page; this ID rule outranks it.
-#root > .user-dropdown {
-  position: fixed;
-  z-index: 3000;
+// ─── COMPUTERS: back, forward and search ────────────────────────
+.header-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
-@keyframes dropdownIn {
-  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
+.header-history {
+  display: flex;
+  gap: 6px;
 
-// ─── RESPONSIVE: PHONES AND TABLETS ─────────────────────────────
-// At ≤1024px the sidebar slides out, so signed-out visitors get the menu
-// button (signed-in people open it with their picture).
-@media (max-width: 1024px) {
-  .header-hamburger {
-    display: inline-flex;
-  }
-}
-
-@media (max-width: 768px) {
-  .app-header {
-    height: 72px;
-  }
-
-  .header-inner {
-    padding: 0 12px;
-    gap: 12px;
-  }
-
-  .header-logo .logo-img {
-    .logo-img__wide { display: none !important; }
-    .logo-img__narrow { display: inline-block !important; }
-  }
-
-  .header-hamburger {
-    width: 28px;
-    height: 28px;
-  }
-
-  .header-left {
-    gap: 6px;
-  }
-
-  .header-signin-btn {
-    padding: 7px 10px;
-    font-size: 11.5px;
-    gap: 0;
-
-    svg { width: 14px; height: 14px; }
-
-    // Hide the text label, keep just the icon
-    .header-signin-btn__label {
-      display: none;
-    }
+  .header-round {
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
   }
 }
 
-@media (max-width: 420px) {
-  .header-inner {
-    padding: 0 8px;
-    gap: 8px;
+.header-search {
+  flex: 1;
+  min-width: 0;
+  max-width: 520px;
+  margin: 0 auto;
+
+  .usb-container {
+    max-width: none;
+    min-width: 0;
   }
 
-  .header-signin-btn {
-    padding: 6px 8px;
+  .usb-input-wrap {
+    height: 44px;
+    padding: 0 16px;
+    gap: 10px;
+    background: #141925;
+    border: 1px solid #1f2533;
+  }
+
+  .usb-container:hover .usb-input-wrap { border-color: #2a3243; }
+
+  .usb-container--focused .usb-input-wrap {
+    border-color: color-mix(in srgb, var(--unis-primary), white 22%);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--unis-primary), transparent 78%);
+  }
+
+  .usb-magnifier { color: #8b93a6; }
+  input.usb-field::placeholder { color: #8b93a6; }
+
+  .usb-dropdown {
+    max-height: min(560px, calc(100vh - 110px));
   }
 }
 

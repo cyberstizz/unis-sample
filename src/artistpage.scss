@@ -25,7 +25,7 @@ $ap2-blue-raw: var(--unis-primary);
 $ap2-border: rgba(255, 255, 255, 0.08);
 $ap2-border-hover: rgba(255, 255, 255, 0.14);
 $ap2-glow: color-mix(in srgb, var(--unis-primary) 40%, transparent);
-$ap2-header-h: 75px; // keep in sync with $header-height in header.scss
+$ap2-header-h: var(--unis-header-h); // set in header.scss
 
 // ─── Keyframes (prefixed) ──────────────────────────────────────
 @keyframes ap2-fadeUp {

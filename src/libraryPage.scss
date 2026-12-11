@@ -2,7 +2,7 @@
 // Theme-aware through --unis-primary; same grammar as the playlist, messages
 // and jurisdiction pages (Inter UI, Instrument Serif italic accents).
 
-$lib-header-h: 75px; // keep in sync with $header-height in header.scss
+$lib-header-h: var(--unis-header-h); // set in header.scss
 $lib-phone: 767px;
 $lib-p: var(--unis-primary, #163387);
 $lib-p3: color-mix(in srgb, var(--unis-primary, #163387), white 62%);

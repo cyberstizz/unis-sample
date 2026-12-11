@@ -15,7 +15,7 @@
 // theme tokens.
 
 $sp-phone: 767px;
-$sp-header-h: 75px; // keep in sync with $header-height in header.scss
+$sp-header-h: var(--unis-header-h); // set in header.scss
 $sp-poster-phone: 412px;
 $sp-p: var(--unis-primary, #163387);
 $sp-p2: color-mix(in srgb, var(--unis-primary, #163387), white 30%);
