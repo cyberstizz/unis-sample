@@ -1,4 +1,4 @@
-import React, { useState, useContext, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useContext, useEffect, useCallback } from 'react';
 import { PlayerContext } from './context/playercontext'; 
 import { useNavigate } from 'react-router-dom';
 import { apiCall } from './components/axiosInstance';
@@ -31,9 +31,7 @@ import { useReward } from './context/RewardContext';
 import { useFeedback } from './context/FeedbackContext';
 import { FeedSpotlight, TodayRace, DayTiles, MoversCard, FollowingDrops } from './feedModules';
 import { SplashHold } from './boot/bootSplash';
-import ArtistOfWeekCard from './ArtistOfWeekCard';
 import SongMenu, { KebabIcon, anchorFromEvent, useSongMenuGestures, hasSongMenu } from './SongMenu'; // ★ song ⋮ menu
-import useFitLine from './hooks/useFitLine';
 import './feed.scss';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -92,14 +90,6 @@ const formatPlayCount = (count) => {
   return `${value}`;
 };
 
-// "JUL 5" style label for timeline nodes
-const formatAwardDate = (dateString) => {
-  if (!dateString) return '';
-  const d = new Date(`${dateString}T12:00:00`);
-  return d
-    .toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-    .toUpperCase();
-};
 
 const isWithinDays = (dateString, days) => {
   if (!dateString) return false;
@@ -385,23 +375,6 @@ const FreshRow = React.memo(({ item, onNav, onArtistNav, onPlay, onMenu, menuOpe
   );
 });
 
-// ─── Ghost jurisdiction dropdown ───
-const JurisdictionSelect = ({ jurisdictions, value, label, onChange }) => (
-  <span className="ghost-select-wrapper">
-    <select
-      className="ghost-select"
-      value={value}
-      onChange={onChange}
-    >
-      {jurisdictions.map((j) => (
-        <option key={j.id} value={j.id}>{j.name}</option>
-      ))}
-    </select>
-    <span className="ghost-select-label">{label}</span>
-    <span className="ghost-select-arrow">&#9662;</span>
-  </span>
-);
-
 // ─── Active jurisdictions (matches backend hardcoded list) ───
 const ACTIVE_JURISDICTIONS = [
   { id: '1cf6ceb1-aae6-4113-98c0-d9fe8ad8b5e3', name: 'Harlem' },
@@ -419,6 +392,109 @@ const LENSES = [
   { key: 'playlists', label: 'Playlists' },
   { key: 'fresh', label: 'Fresh' },
 ];
+
+// ─── ★ This week's winners (Dec 2026) ───
+// Song of the Week and Artist of the Week side by side, each on a card in its
+// own art's colours, then the earlier weeks as a short list. Replaces the
+// Songs of the Week timeline and the full-bleed Artist of the Week card.
+// awardDate is the last day of the winning week (LastWonNotification's
+// convention), so a week reads awardDate − 6 → awardDate.
+const weekRange = (ymd) => {
+  if (!ymd) return '';
+  const end = new Date(`${ymd}T12:00:00`);
+  if (Number.isNaN(end.getTime())) return '';
+  const start = new Date(end);
+  start.setDate(start.getDate() - 6);
+  const fmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return start.getMonth() === end.getMonth()
+    ? `${fmt(start)} – ${end.getDate()}`
+    : `${fmt(start)} – ${fmt(end)}`;
+};
+
+const CrownGlyph = () => (
+  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+    <path d="M3 7l4 4 5-7 5 7 4-4-2 12H5L3 7z" />
+  </svg>
+);
+
+const WeekWinners = ({ song, artist, earlier, animate, onSong, onArtist, onPlay, onAward, onSeeAll }) => (
+  <section className={`feed-section fw ${animate ? 'animate' : ''}`} aria-labelledby="fw-title">
+    <div className="fw-head">
+      <h2 className="section-title" id="fw-title">This week&rsquo;s winners</h2>
+      <button type="button" className="fw-seeall" onClick={onSeeAll}>See all winners</button>
+    </div>
+
+    <div className="fw-cards">
+      {song && (
+        <article className="fw-card">
+          {song.artworkUrl && <span className="fw-card__wash" style={{ backgroundImage: `url("${song.artworkUrl}")` }} aria-hidden="true" />}
+          <div className="fw-card__main">
+            <button type="button" className="fw-card__art" onClick={() => onSong(song.songId)} aria-label={`Open ${song.title}`}>
+              <img src={song.artworkUrl || randomRapper} alt="" data-morph={`song:${song.songId}`} onError={(e) => { e.currentTarget.src = randomRapper; }} />
+            </button>
+            <div className="fw-card__text">
+              <p className="fw-card__kind"><CrownGlyph />Song of the Week</p>
+              <button type="button" className="fw-card__name" onClick={() => onSong(song.songId)}>{song.title}</button>
+              <p className="fw-card__sub">
+                {song.artistId
+                  ? <button type="button" className="fw-card__link" onClick={() => onArtist(song.artistId)}>{song.artistName}</button>
+                  : song.artistName}
+                {weekRange(song.awardDate) && <> · {weekRange(song.awardDate)}</>}
+              </p>
+              <div className="fw-card__actions">
+                <button type="button" className="fw-btn fw-btn--solid" onClick={() => onPlay(song)}>Play</button>
+                {song.awardId && <button type="button" className="fw-btn" onClick={() => onAward(song.awardId)}>Award card</button>}
+              </div>
+            </div>
+          </div>
+        </article>
+      )}
+
+      {artist && (
+        <article className="fw-card">
+          {artist.photoUrl && <span className="fw-card__wash" style={{ backgroundImage: `url("${artist.photoUrl}")` }} aria-hidden="true" />}
+          <div className="fw-card__main">
+            <button type="button" className="fw-card__art fw-card__art--round" onClick={() => onArtist(artist.userId)} aria-label={`Open ${artist.username}`}>
+              <img src={artist.photoUrl || randomRapper} alt="" data-morph={`artist:${artist.userId}`} onError={(e) => { e.currentTarget.src = randomRapper; }} />
+            </button>
+            <div className="fw-card__text">
+              <p className="fw-card__kind"><CrownGlyph />Artist of the Week</p>
+              <button type="button" className="fw-card__name" onClick={() => onArtist(artist.userId)}>{artist.username}</button>
+              <p className="fw-card__sub">
+                {[artist.votesCount > 0 ? `${formatCount(artist.votesCount)} vote${artist.votesCount === 1 ? '' : 's'}` : null, weekRange(artist.awardDate)].filter(Boolean).join(' · ')}
+              </p>
+              <div className="fw-card__actions">
+                <button type="button" className="fw-btn" onClick={() => onArtist(artist.userId)}>View artist</button>
+                {artist.awardId && <button type="button" className="fw-btn" onClick={() => onAward(artist.awardId)}>Award card</button>}
+              </div>
+            </div>
+          </div>
+        </article>
+      )}
+    </div>
+
+    {earlier.length > 0 && (
+      <>
+        <p className="fw-earlier__label">Earlier weeks</p>
+        <ul className="fw-earlier">
+          {earlier.map((w) => (
+            <li key={w.awardId || w.songId} className="fw-row">
+              <button type="button" className="fw-row__open" onClick={() => onSong(w.songId)}>
+                <img src={w.artworkUrl || randomRapper} alt="" loading="lazy" onError={(e) => { e.currentTarget.src = randomRapper; }} />
+                <span className="fw-row__text">
+                  <span className="fw-row__week">{weekRange(w.awardDate)}</span>
+                  <span className="fw-row__title">{w.title}</span>
+                  <span className="fw-row__artist">{w.artistName}</span>
+                </span>
+              </button>
+              {w.awardId && <button type="button" className="fw-btn fw-btn--small" onClick={() => onAward(w.awardId)}>Award card</button>}
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
+  </section>
+);
 
 // ─── Dummies (module scope — fallback content) ───
 const getDummyTrending = () => [
@@ -518,10 +594,6 @@ const Feed = () => {
     (j) => j.id === selectedJurisdictionId
   )?.name || 'Your Area';
 
-  // "Trending Today in [Downtown Harlem ▾]" stays on one line (useFitLine).
-  const trendingTitleRef = useRef(null);
-  useFitLine(trendingTitleRef, `${selectedJurisdictionName}|${activeLens}`);
-
   const normalizeMedia = useCallback((items) => (items || []).map(item => ({
     id: item.songId || item.videoId,
     title: item.title,
@@ -580,6 +652,7 @@ const Feed = () => {
             artworkUrl: buildUrl(award.song.artworkUrl),
             artistName: award.song.artist?.username || 'Unknown',
             artistId: award.song.artist?.userId,
+            fileUrl: buildUrl(award.song.fileUrl),
           }))
         );
 
@@ -595,6 +668,7 @@ const Feed = () => {
         if (artistAwards.length) {
           const award = artistAwards[0];
           setArtistOfWeek({
+            awardId: award.awardId,
             userId: award.user.userId || award.targetId,
             username: award.user.username || 'Unknown',
             photoUrl: pickPhoto(award.user),
@@ -927,9 +1001,29 @@ const Feed = () => {
     }
   }, [isGuest, requestPlay, feedback]);
 
-  const handleJurisdictionChange = useCallback((e) => {
-    setSelectedJurisdictionId(e.target.value);
+  // ★ The place picker in the headline (FeedSpotlight) changes the whole feed.
+  const handlePlaceChange = useCallback((id) => {
+    if (id) setSelectedJurisdictionId(id);
   }, []);
+
+  // ★ This week's winners: play the Song of the Week.
+  const handlePlayWinner = useCallback(async (w) => {
+    if (isGuest) incrementGateSongCount();
+    let fileUrl = w.fileUrl;
+    if (!fileUrl) {
+      try {
+        const res = await apiCall({ method: 'get', url: `/v1/media/song/${w.songId}` });
+        fileUrl = buildUrl(res.data?.fileUrl);
+      } catch (err) {
+        console.error('[Feed] winner song load failed:', err?.message || err);
+      }
+    }
+    const played = await playEntry({
+      type: 'song', id: w.songId, name: w.title, artistName: w.artistName, artistId: w.artistId,
+      artwork: w.artworkUrl, fileUrl,
+    }, requestPlay, 'feed');
+    if (!played) feedback.info(`${w.title} is unavailable right now`);
+  }, [isGuest, requestPlay, feedback]);
 
   // Vote CTA — gates for guests
   const handleVoteClick = useCallback((e) => {
@@ -955,7 +1049,7 @@ const Feed = () => {
   const chartEntries = chart ? chart.entries.filter((e) => e.points > 0) : [];
   const chartData = chartEntries.length ? chart : null;
   const chartStatus = chart ? describeBoard(chart) : null;
-  const topFiveEntries = topFive ? topFive.entries.filter((e) => e.points > 0) : [];
+  const topFiveEntries = topFive ? topFive.entries.filter((e) => e.points > 0).slice(0, 5) : [];
   const topFiveStatus = topFive ? describeBoard(topFive) : null;
   const placeKey = JURISDICTION_NAMES[selectedJurisdictionId] || 'harlem';
   const openChart = (type) => navigate(`/charts?type=${type}&period=weekly&genre=all&place=${placeKey}`);
@@ -1005,6 +1099,9 @@ const Feed = () => {
               Week; a plain vote slide when none of those exist yet. */}
           <FeedSpotlight
             jurisdictionName={selectedJurisdictionName}
+            places={ACTIVE_JURISDICTIONS}
+            placeId={selectedJurisdictionId}
+            onPlaceChange={handlePlaceChange}
             dailyBoard={dailySongBoard}
             weeklyWinner={lastWinner}
             artistOfWeek={artistOfWeek}
@@ -1038,16 +1135,8 @@ const Feed = () => {
               {/* ═══════ TRENDING TODAY ═══════ */}
               <section className={`feed-section ${animate ? 'animate' : ''}`}>
                 <div className="section-header">
-                  {/* One line for any jurisdiction name (see useFitLine). */}
-                  <h2 className="section-title section-title--fit" ref={trendingTitleRef}>
-                    <span className="section-title__lead">Trending Today in</span>
-                    <JurisdictionSelect
-                      jurisdictions={ACTIVE_JURISDICTIONS}
-                      value={selectedJurisdictionId}
-                      label={selectedJurisdictionName}
-                      onChange={handleJurisdictionChange}
-                    />
-                  </h2>
+                  {/* ★ The place is picked once, in the headline at the top. */}
+                  <h2 className="section-title">Trending today</h2>
                 </div>
                 <div className="card-row">
                   {trendingTodayList.map((item, index) => (
@@ -1068,9 +1157,7 @@ const Feed = () => {
               {/* ═══════ NEW RELEASES ═══════ */}
               <section className={`feed-section ${animate ? 'animate' : ''}`}>
                 <div className="section-header">
-                  <h2 className="section-title">
-                    New Releases
-                  </h2>
+                  <h2 className="section-title">New releases</h2>
                 </div>
                 <div className="card-row">
                   {newMediaList.map((item, index) => (
@@ -1091,67 +1178,53 @@ const Feed = () => {
               {/* ═══════ AD SPACE (none for Unis Plus) ═══════ */}
               <AdSlot placement="feed" />
 
-              {/* ═══════ SONGS OF THE WEEK TIMELINE ═══════ */}
-              {weeklyWinners.length > 0 && (
-                <section className={`feed-section ${animate ? 'animate' : ''}`}>
-                  <div className="section-header">
-                    <h2 className="section-title">Songs of the Week</h2>
-                  </div>
-                  <div className="winners-timeline">
-                    <div className="winners-timeline-rail" />
-                    {weeklyWinners.map((winner, i) => (
-                      <div
-                        key={winner.awardId || winner.songId}
-                        className={`winners-timeline-node ${i === 0 ? 'winners-timeline-node--current' : ''}`}
-                        onClick={() => handleSongNav(winner.songId, 'song')}
-                      >
-                        <div className="winners-timeline-thumb">
-                          <img
-                            src={winner.artworkUrl || randomRapper}
-                            alt={winner.title}
-                            data-morph={`song:${winner.songId}`}
-                            onError={(e) => { e.target.src = randomRapper; }}
-                          />
-                        </div>
-                        <div className="winners-timeline-date">{formatAwardDate(winner.awardDate)}</div>
-                        <div className="winners-timeline-song">{winner.title}</div>
-                        <div
-                          className="winners-timeline-artist"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (winner.artistId) handleArtistNav(winner.artistId);
-                          }}
-                        >
-                          {winner.artistName}
-                        </div>
-                        {winner.awardId && (
-                          <button
-                            type="button"
-                            className="winners-timeline-card"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigate(`/award/${winner.awardId}`);
-                            }}
-                            aria-label={`View award card for ${winner.title}`}
-                          >
-                            Award card
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {/* ═══════ ARTIST OF THE WEEK ═══════ */}
-              {artistOfWeek && (
-                <section className={`feed-section ${animate ? 'animate' : ''}`}>
-                  <ArtistOfWeekCard
-                    artist={artistOfWeek}
-                    place={selectedJurisdictionName}
-                    onOpen={() => handleArtistNav(artistOfWeek.userId)}
+              {/* ═══════ TODAY'S RACE · YOUR DAY · MOVERS (Oct 2026) ═══════ */}
+              <div className="fm-grid">
+                <TodayRace
+                  jurisdictionName={selectedJurisdictionName}
+                  songBoard={dailySongBoard}
+                  artistBoard={dailyArtistBoard}
+                  category={raceCategory}
+                  onCategoryChange={setRaceCategory}
+                  votedTargetIds={votedTargetIds}
+                  onVote={handleVoteClick}
+                  onOpenEntry={openRaceEntry}
+                  onOpenStandings={openStandings}
+                />
+                <div className="fm-grid__side">
+                  <DayTiles
+                    isGuest={isGuest}
+                    jurisdictionName={selectedJurisdictionName}
+                    votedSongToday={votedSongToday}
+                    votedArtistToday={votedArtistToday}
+                    score={displayedScore ?? user?.score}
+                    level={user?.level}
+                    closesAt={raceClosesAt}
                   />
-                </section>
+                  <MoversCard
+                    jurisdictionName={selectedJurisdictionName}
+                    board={moversBoard}
+                    period={moversPeriod}
+                    onPeriodChange={setMoversPeriod}
+                    onOpenEntry={openRaceEntry}
+                    fallbackArt={randomRapper}
+                  />
+                </div>
+              </div>
+
+              {/* ═══════ ★ THIS WEEK'S WINNERS (Dec 2026) ═══════ */}
+              {(lastWinner || artistOfWeek) && (
+                <WeekWinners
+                  song={lastWinner}
+                  artist={artistOfWeek}
+                  earlier={weeklyWinners.slice(1, 4)}
+                  animate={animate}
+                  onSong={(id) => handleSongNav(id, 'song')}
+                  onArtist={handleArtistNav}
+                  onPlay={handlePlayWinner}
+                  onAward={(id) => navigate(`/award/${id}`)}
+                  onSeeAll={() => navigate(`/charts?tab=winners&type=song&period=weekly&genre=all&place=${placeKey}`)}
+                />
               )}
 
               {/* ═══════ TOP 5 THIS WEEK (ranked, same formula as awards) ═══════ */}
@@ -1210,40 +1283,6 @@ const Feed = () => {
                   </button>
                 </section>
               )}
-
-              {/* ═══════ TODAY'S RACE · YOUR DAY · MOVERS (Oct 2026) ═══════ */}
-              <div className="fm-grid">
-                <TodayRace
-                  jurisdictionName={selectedJurisdictionName}
-                  songBoard={dailySongBoard}
-                  artistBoard={dailyArtistBoard}
-                  category={raceCategory}
-                  onCategoryChange={setRaceCategory}
-                  votedTargetIds={votedTargetIds}
-                  onVote={handleVoteClick}
-                  onOpenEntry={openRaceEntry}
-                  onOpenStandings={openStandings}
-                />
-                <div className="fm-grid__side">
-                  <DayTiles
-                    isGuest={isGuest}
-                    jurisdictionName={selectedJurisdictionName}
-                    votedSongToday={votedSongToday}
-                    votedArtistToday={votedArtistToday}
-                    score={displayedScore ?? user?.score}
-                    level={user?.level}
-                    closesAt={raceClosesAt}
-                  />
-                  <MoversCard
-                    jurisdictionName={selectedJurisdictionName}
-                    board={moversBoard}
-                    period={moversPeriod}
-                    onPeriodChange={setMoversPeriod}
-                    onOpenEntry={openRaceEntry}
-                    fallbackArt={randomRapper}
-                  />
-                </div>
-              </div>
 
               {/* ═══════ NEW FROM ARTISTS YOU FOLLOW ═══════ */}
               <FollowingDrops

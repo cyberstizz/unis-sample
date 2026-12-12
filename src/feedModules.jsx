@@ -165,8 +165,15 @@ const SpotlightSlide = ({ slide, index, count, onVote, onOpen }) => (
     </div>
 );
 
+// ★ Dec 2026: the place picker lives in the headline ("Tonight in Uptown
+// Harlem ▾"): the place changes the whole feed, so it's chosen at the top.
+// places: [{ id, name }]; placeId; onPlaceChange(id). Without them the
+// name is plain text, as before.
 export const FeedSpotlight = ({
   jurisdictionName,
+  places = null,
+  placeId = null,
+  onPlaceChange = null,
   dailyBoard,
   weeklyWinner,
   artistOfWeek,
@@ -275,7 +282,19 @@ export const FeedSpotlight = ({
     <section className="fm-spot" aria-roledescription="carousel" aria-label="Spotlight">
       <h1 className="fm-spot__headline" ref={headlineRef} title={`${when} in ${jurisdictionName}`}>
         <span className="fm-spot__when">{when} in&nbsp;</span>
-        <em>{jurisdictionName}</em>
+        {places && onPlaceChange ? (
+          <label className="fm-spot__place">
+            <em>{jurisdictionName}</em>
+            <span className="fm-spot__caret" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M7 10l5 5 5-5" /></svg>
+            </span>
+            <select aria-label="Neighborhood" value={placeId || ''} onChange={(e) => onPlaceChange(e.target.value)}>
+              {places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
+        ) : (
+          <em>{jurisdictionName}</em>
+        )}
       </h1>
 
       <div className="fm-spot__track" ref={trackRef} onScroll={onScroll}>

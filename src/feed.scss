@@ -1,18 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
 // ═══════════════════════════════════════
 //  DESIGN TOKENS
 // ═══════════════════════════════════════
-$bg-base: #0a0a0c;
-$bg-surface: #111114;
-$bg-elevated: #18181c;
-$bg-hover: #1f1f24;
-$bg-active: #26262c;
+$bg-base: #07090f;
+$bg-surface: #0c1018;
+$bg-elevated: #111624;
+$bg-hover: #1b2130;
+$bg-active: #1b2130;
 
 $border-subtle: rgba(255, 255, 255, 0.06);
 $border-medium: rgba(255, 255, 255, 0.1);
 
-$text-primary: #f0f0f2;
+$text-primary: #f3f5fa;
 $text-secondary: rgba(255, 255, 255, 0.55);
 $text-tertiary: rgba(255, 255, 255, 0.35);
 $text-accent: var(--unis-primary-2);
@@ -31,9 +29,9 @@ $shadow-card: 0 2px 8px rgba(0, 0, 0, 0.3), 0 0 1px rgba(255, 255, 255, 0.05);
 
 $bg-black: #000000;
 $unis-blue: var(--unis-primary);
-$unis-silver: #918f8f;
+$unis-silver: #8b93a6;
 $accent-white: #FFFFFF;
-$text-gray: #A9A9A9;
+$text-gray: #a3abbd;
 
 // Semantic chart colors (movement badges)
 $chart-up: #22c58b;
@@ -84,7 +82,7 @@ $chart-down: #e2564b;
   padding: 80px 20px;
   width: 100%;
   color: $text-secondary;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--unis-font-sans);
   font-size: 15px;
 
   .feed-loading-spinner {
@@ -136,7 +134,7 @@ $chart-down: #e2564b;
   display: flex;
   flex-direction: column;
   padding: 24px 32px 40px;
-  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--unis-font-sans);
 }
 
 .feed-error {
@@ -219,7 +217,7 @@ $chart-down: #e2564b;
   height: 100%;
   opacity: 0;
   cursor: pointer;
-  font-size: 16px; // prevents iOS zoom
+  font-size: 15px; // prevents iOS zoom
   z-index: 2;
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -229,8 +227,8 @@ $chart-down: #e2564b;
 }
 
 .ghost-select-label {
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 1rem;
+  font-family: var(--unis-font-sans);
+  font-size: 15px;
   font-weight: 800;
   color: #ffffff;
   pointer-events: none;
@@ -242,7 +240,7 @@ $chart-down: #e2564b;
 
 .ghost-select-arrow {
   margin-left: 7px;
-  font-size: 10px;
+  font-size: 11px;
   color: #ffffff;
   opacity: 0.8;
   pointer-events: none;
@@ -265,7 +263,7 @@ $chart-down: #e2564b;
     min-height: 200px;
     height: auto;
     // Theme-neutral dark base — works with every color theme
-    background: linear-gradient(135deg, #0f1419 0%, #161b25 50%, #1c2333 100%);
+    background: linear-gradient(135deg, #111624 0%, #181e2d 50%, #1b2130 100%);
     border: 1px solid rgba(255, 255, 255, 0.06);
     cursor: pointer;
     transition: transform 0.3s ease, border-color 0.3s ease;
@@ -364,8 +362,8 @@ $chart-down: #e2564b;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 9px;
+  font-family: var(--unis-font-sans);
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -389,7 +387,7 @@ $chart-down: #e2564b;
   position: relative;
   width: 52px;
   height: 52px;
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.15);
@@ -426,7 +424,7 @@ $chart-down: #e2564b;
   padding: 7px 10px;
   background: rgba(15, 20, 25, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
+  border-radius: 10px;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
@@ -451,7 +449,7 @@ $chart-down: #e2564b;
 }
 
 .hero-winner-title {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--unis-font-sans);
   font-size: 12px;
   font-weight: 700;
   color: #fff;
@@ -462,7 +460,7 @@ $chart-down: #e2564b;
 }
 
 .hero-winner-artist {
-  font-size: 10.5px;
+  font-size: 11px;
   color: rgba(255, 255, 255, 0.65);
   line-height: 1.2;
   margin-top: 2px;
@@ -490,7 +488,7 @@ $chart-down: #e2564b;
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.12);
     backdrop-filter: blur(4px);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -509,7 +507,7 @@ $chart-down: #e2564b;
   }
 
 .hero-title {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--unis-font-sans);
   font-size: 28px;
   font-weight: 800;
   letter-spacing: -0.5px;
@@ -535,7 +533,7 @@ $chart-down: #e2564b;
   border-radius: 40px;
   background: var(--unis-primary);
   color: white;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--unis-font-sans);
   font-size: 13px;
   font-weight: 600;
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -589,7 +587,7 @@ $chart-down: #e2564b;
   cursor: pointer;
   flex-shrink: 0;
 
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--unis-font-sans);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -683,8 +681,8 @@ $chart-down: #e2564b;
 }
 
 .section-title {
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 24px;
+  font-family: var(--unis-font-sans);
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.3px;
   color: $text-primary;
@@ -883,7 +881,7 @@ $chart-down: #e2564b;
   background: rgba(232, 69, 95, 0.9);
   backdrop-filter: blur(8px);
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   color: white;
   letter-spacing: 0.05em;
@@ -926,8 +924,8 @@ $chart-down: #e2564b;
   border: 1px solid var(--unis-primary-glow);
   color: var(--unis-primary-2);
 
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 10.5px;
+  font-family: var(--unis-font-sans);
+  font-size: 11px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: 0.01em;
@@ -954,7 +952,7 @@ $chart-down: #e2564b;
 .card-artist {
   min-width: 0;
   flex: 1;
-  font-size: 12.5px;
+  font-size: 12px;
   color: $text-secondary;
   white-space: nowrap;
   overflow: hidden;
@@ -969,141 +967,277 @@ $chart-down: #e2564b;
 }
 
 .card-meta {
-  font-size: 11.5px;
+  font-size: 11px;
   color: $text-tertiary;
   margin-top: 2px;
 }
 
 // ═══════════════════════════════════════
-//  SONGS OF THE WEEK TIMELINE
-//  Newest first (left), theme ring on current.
+//  ★ THIS WEEK'S WINNERS (Dec 2026)
+//  Song of the Week + Artist of the Week, each on a card washed in its own
+//  art's colours (kept inside the card), then the earlier weeks as rows.
+//  Replaces the Songs of the Week timeline and the full-bleed AOTW card.
 // ═══════════════════════════════════════
-.winners-timeline {
-  position: relative;
+.fw {
+  --fw-gold: var(--unis-gold);
+}
+
+.fw-head {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 4px 8px 0;
-  // Was 560px, which fitted three 120px nodes and left the rest of the row
-  // empty on desktop. 720px seats four (4 x 120 + 3 x 12 = 528) with the
-  // same breathing room the three-up layout had.
-  max-width: 720px;
+  margin-bottom: 14px;
+
+  .section-title { margin: 0; }
 }
 
-.winners-timeline-rail {
-  position: absolute;
-  top: 38px;
-  left: 60px;
-  right: 60px;
-  height: 2px;
-  background: $border-medium;
-  pointer-events: none;
+.fw-seeall {
+  flex: none;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--unis-text-2);
+  font: 700 14px/1 var(--unis-font-sans);
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; }
+  &:focus-visible { outline: 2px solid var(--unis-primary); outline-offset: 3px; border-radius: 4px; }
 }
 
-.winners-timeline-node {
+.fw-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.fw-card {
   position: relative;
-  z-index: 1;
-  text-align: center;
-  width: 120px;
-  cursor: pointer;
-  animation: fadeUp 0.5s ease both;
-
-  // The rail is the first child, so the nodes are children 2..5.
-  &:nth-child(3) { animation-delay: 0.05s; }
-  &:nth-child(4) { animation-delay: 0.1s; }
-  &:nth-child(5) { animation-delay: 0.15s; }
-
-  &:hover .winners-timeline-thumb {
-    transform: translateY(-3px);
-    border-color: rgba(255, 255, 255, 0.3);
-  }
-
-  &--current .winners-timeline-thumb {
-    border-color: var(--unis-primary);
-    box-shadow: 0 0 14px -2px var(--unis-primary-glow);
-  }
-
-  &--current .winners-timeline-date {
-    color: var(--unis-primary-2);
-  }
-}
-
-.winners-timeline-thumb {
-  width: 74px;
-  height: 74px;
-  margin: 0 auto;
-  border-radius: $radius-md;
   overflow: hidden;
-  border: 2px solid $border-medium;
-  background: $bg-elevated;
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  isolation: isolate;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--unis-surface-2);
+  border: 1px solid rgba(240, 205, 92, 0.32);
 
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  &__wash {
+    position: absolute;
+    inset: -40%;
+    z-index: -2;
+    background-size: cover;
+    background-position: center;
+    filter: blur(56px) saturate(1.4);
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  // keeps white text readable on any art
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(135deg, rgba(7, 9, 15, 0.3), rgba(7, 9, 15, 0.74));
+    pointer-events: none;
+  }
+
+  &__main {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  &__art {
+    flex: none;
+    width: 112px;
+    height: 112px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.75);
+    cursor: pointer;
+
+    img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+    &--round { border-radius: 50%; }
+    &:focus-visible { outline: 2px solid var(--fw-gold); outline-offset: 3px; }
+  }
+
+  &__text { flex: 1; min-width: 0; }
+
+  &__kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font: 800 11px/1.2 var(--unis-font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fw-gold);
+  }
+
+  &__name {
     display: block;
+    max-width: 100%;
+    margin: 6px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font: 800 20px/1.2 var(--unis-font-sans);
+    letter-spacing: -0.01em;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+
+    &:hover { text-decoration: underline; }
+    &:focus-visible { outline: 2px solid var(--fw-gold); outline-offset: 2px; border-radius: 4px; }
+  }
+
+  &__sub {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.78);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover { text-decoration: underline; color: #fff; }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
   }
 }
 
-.winners-timeline-date {
-  margin-top: 8px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: $text-tertiary;
-}
-
-.winners-timeline-song {
-  margin-top: 2px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: $text-primary;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.winners-timeline-artist {
-  font-size: 11px;
-  color: $text-secondary;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.fw-btn {
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font: 700 13px/1 var(--unis-font-sans);
   cursor: pointer;
+  transition: background 0.15s ease;
 
-  &:hover {
-    color: $text-primary;
-    text-decoration: underline;
+  &:hover { background: rgba(255, 255, 255, 0.2); }
+  &:focus-visible { outline: 2px solid var(--fw-gold); outline-offset: 2px; }
+
+  &--solid {
+    background: var(--unis-primary);
+    &:hover { background: var(--unis-primary); filter: brightness(1.15); }
+  }
+
+  &--small {
+    flex: none;
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+    background: rgba(255, 255, 255, 0.08);
   }
 }
 
-// "Award card" — opens /award/:id, the winner's shareable card
-.winners-timeline-card {
-  margin-top: 7px;
-  min-height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--unis-primary) 55%, transparent);
-  background: color-mix(in srgb, var(--unis-primary) 18%, transparent);
-  color: $text-primary;
-  font-family: inherit;
-  font-size: 10.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.16s ease, transform 0.16s ease;
+// Yellow theme: the solid button carries dark text.
+[data-theme="yellow"] .fw-btn--solid { color: #111; }
 
-  &:hover { background: color-mix(in srgb, var(--unis-primary) 34%, transparent); }
-  &:active { transform: scale(0.95); }
-  &:focus-visible { outline: 2px solid var(--unis-primary); outline-offset: 2px; }
+.fw-earlier__label {
+  margin: 22px 0 8px;
+  font: 700 12px/1 var(--unis-font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--unis-text-3);
 }
 
-// ═══════════════════════════════════════
-//  ARTIST OF THE WEEK
-//  Styles live in artistOfWeekCard.scss (ArtistOfWeekCard.jsx).
-// ═══════════════════════════════════════
+.fw-earlier {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fw-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px 8px 8px;
+  border-radius: 14px;
+  background: var(--unis-surface-1);
+  border: 1px solid var(--unis-line);
+
+  &__open {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    img { flex: none; width: 52px; height: 52px; border-radius: 10px; object-fit: cover; }
+    &:focus-visible { outline: 2px solid var(--unis-primary); outline-offset: 2px; border-radius: 10px; }
+  }
+
+  &__text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+
+  &__week {
+    font: 700 11px/1.2 var(--unis-font-sans);
+    color: var(--unis-text-3);
+  }
+
+  &__title,
+  &__artist {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__title { font: 700 15px/1.25 var(--unis-font-sans); color: var(--unis-text); }
+  &__artist { font-size: 13px; color: var(--unis-text-3); }
+}
+
+@media (min-width: 720px) {
+  .fw-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .fw-card {
+    padding: 20px;
+    border-radius: 22px;
+    &__art { width: 140px; height: 140px; border-radius: 14px; }
+    &__art--round { border-radius: 50%; }
+    &__name { font-size: 24px; }
+  }
+}
+
+@media (min-width: 1100px) {
+  .fw-earlier { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fw-btn { transition: none; }
+}
 
 // ═══════════════════════════════════════
 //  CHARTS LENS
@@ -1201,8 +1335,8 @@ $chart-down: #e2564b;
 .chart-rank {
   flex-shrink: 0;
   width: 26px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 18px;
+  font-family: var(--unis-font-sans);
+  font-size: 17px;
   font-weight: 700;
   color: $text-tertiary;
   text-align: center;
@@ -1280,7 +1414,7 @@ $chart-down: #e2564b;
 
 .chart-movement {
   flex-shrink: 0;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--unis-font-sans);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -1297,7 +1431,7 @@ $chart-down: #e2564b;
     border: 1px solid var(--unis-primary-glow);
     border-radius: 999px;
     padding: 3px 8px;
-    font-size: 9.5px;
+    font-size: 11px;
     letter-spacing: 0.08em;
     text-align: center;
   }
@@ -1338,7 +1472,7 @@ $chart-down: #e2564b;
   border: 1px solid $border-subtle;
   max-width: 680px;
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: 12px;
   color: $text-secondary;
   transition: border-color 0.2s ease;
   animation: fadeUp 0.5s ease 0.3s both;
@@ -1414,8 +1548,8 @@ $chart-down: #e2564b;
     var(--unis-primary-2)
   );
   color: #ffffff;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 9.5px;
+  font-family: var(--unis-font-sans);
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1423,15 +1557,15 @@ $chart-down: #e2564b;
 }
 
 .featured-playlist-name {
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 18px;
+  font-family: var(--unis-font-sans);
+  font-size: 17px;
   font-weight: 700;
   color: $text-primary;
   letter-spacing: -0.02em;
 }
 
 .featured-playlist-meta {
-  font-size: 12.5px;
+  font-size: 12px;
   color: $text-secondary;
   margin-top: 4px;
 }
@@ -1494,14 +1628,14 @@ $chart-down: #e2564b;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(6px);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.92);
 }
 
 .playlist-tile-name {
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   color: $text-primary;
   white-space: nowrap;
@@ -1511,7 +1645,7 @@ $chart-down: #e2564b;
 }
 
 .playlist-tile-meta {
-  font-size: 11.5px;
+  font-size: 11px;
   color: $text-secondary;
   margin-top: 2px;
   white-space: nowrap;
@@ -1622,16 +1756,16 @@ $chart-down: #e2564b;
   background: rgba(34, 197, 139, 0.12);
   border: 1px solid rgba(34, 197, 139, 0.3);
   color: $chart-up;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 9.5px;
+  font-family: var(--unis-font-sans);
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
 
 .fresh-date {
   flex-shrink: 0;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 11.5px;
+  font-family: var(--unis-font-sans);
+  font-size: 11px;
   font-weight: 700;
   color: var(--unis-primary-2);
 }
@@ -1653,7 +1787,7 @@ $chart-down: #e2564b;
     display: flex;
     height: 260px;
     background: rgba(26, 26, 26, 0.8);
-    border-radius: 12px;
+    border-radius: 14px;
     overflow: hidden;
     cursor: pointer;
     border: 1px solid rgba(192, 192, 192, 0.15);
@@ -1675,7 +1809,7 @@ $chart-down: #e2564b;
     .artist-card-image {
       flex: 0 0 70%;
       position: relative;
-      background-color: #1a1a1a;
+      background-color: #111624;
 
       .artist-card-overlay {
         position: absolute;
@@ -1708,7 +1842,7 @@ $chart-down: #e2564b;
       height: 200px;
       .artist-card-info { padding: 12px 10px; }
       .artist-card-name { font-size: 14px; }
-      .artist-card-location { font-size: 10px; }
+      .artist-card-location { font-size: 11px; }
       .artist-card-view-btn { padding: 7px 10px; font-size: 11px; }
     }
   }
@@ -1719,8 +1853,8 @@ $chart-down: #e2564b;
       .artist-card-image { flex: 0 0 65%; }
       .artist-card-info { padding: 10px 8px; }
       .artist-card-name { font-size: 13px; -webkit-line-clamp: 1; }
-      .artist-card-location { font-size: 9px; }
-      .artist-card-view-btn { padding: 6px 8px; font-size: 10px; }
+      .artist-card-location { font-size: 11px; }
+      .artist-card-view-btn { padding: 6px 8px; font-size: 11px; }
     }
   }
 }
@@ -1745,7 +1879,7 @@ $chart-down: #e2564b;
   }
 
   .hero-title {
-    font-size: 19px;
+    font-size: 17px;
   }
 
   .hero-subtitle {
@@ -1787,7 +1921,7 @@ $chart-down: #e2564b;
   }
 
   .hero-winner-artist {
-    font-size: 10px;
+    font-size: 11px;
     max-width: 140px;
   }
 
@@ -1806,7 +1940,7 @@ $chart-down: #e2564b;
   }
 
   .section-title {
-    font-size: 20px;
+    font-size: 22px;
   }
 
   .section-title--fit { --fit-base: 20px; font-size: calc(var(--fit-base) * var(--fit, 1)); }
@@ -1859,7 +1993,7 @@ $chart-down: #e2564b;
   }
 
   .ghost-select-label {
-    font-size: 0.92rem;
+    font-size: 15px;
   }
 
   .ghost-select-arrow {
@@ -1894,7 +2028,7 @@ $chart-down: #e2564b;
   }
 
   .winners-timeline-song {
-    font-size: 11.5px;
+    font-size: 11px;
   }
 
   // ── Chart rows on mobile ──
