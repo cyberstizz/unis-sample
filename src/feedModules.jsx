@@ -15,10 +15,11 @@
 // records plays (the Player is the only play-tracking source).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { formatCount } from './utils/standings';
 import { formatScore } from './context/RewardContext';
 import useFitLine from './hooks/useFitLine';
+import PaintFight from './components/PaintFight';
 import './feedModules.scss';
 
 // ── Small shared pieces ──────────────────────────────────────────────────────
@@ -105,172 +106,40 @@ export function voteShares(board, max = 5) {
 //  SPOTLIGHT (replaces the old hero banner)
 // ═════════════════════════════════════════════════════════════════════════════
 
-// The gradient is driven by the user's theme (see "SPOTLIGHT PALETTES" in
-// feedModules.scss). data-variant only moves the glows between corners so
-// neighbouring slides don't look identical.
-const SpotlightSlide = ({ slide, index, count, onVote, onOpen }) => (
-    <div
-      className="fm-spot__slide"
-      role="group"
-      aria-roledescription="slide"
-      aria-label={`${index + 1} of ${count}: ${slide.title}`}
-      data-variant={index % 3}
-    >
-      <div className="fm-spot__grain" aria-hidden="true" />
-      <div className="fm-spot__shade" aria-hidden="true" />
-
-      {slide.chip && <span className="fm-spot__chip">{slide.chip}</span>}
-
-      {slide.image && (
-        <img
-          className={`fm-spot__art${slide.round ? ' fm-spot__art--round' : ''}`}
-          src={slide.image}
-          alt=""
-          onError={(e) => { e.currentTarget.style.display = 'none'; }}
-        />
-      )}
-
-      {/* The whole card opens the song/artist; the Vote pill sits above it. */}
-      {slide.onOpen && (
-        <button
-          type="button"
-          className="fm-spot__hit"
-          aria-label={`Open ${slide.title}`}
-          onClick={() => onOpen(slide)}
-        />
-      )}
-
-      <div className="fm-spot__body">
-        <span className="fm-spot__label">
-          <span className="fm-spot__live" aria-hidden="true" />
-          {slide.label}
-        </span>
-        <span className="fm-spot__title">{slide.title}</span>
-        {slide.byline && (
-          <span className="fm-spot__byline">
-            {slide.bylinePhoto && (
-              <img src={slide.bylinePhoto} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-            )}
-            {slide.byline}
-          </span>
-        )}
-        <span className="fm-spot__foot">
-          <button type="button" className="fm-spot__vote" onClick={onVote}>
-            <CheckIcon />
-            {slide.cta || 'Vote'}
-          </button>
-          {slide.meta && <span className="fm-spot__meta">{slide.meta}</span>}
-        </span>
-      </div>
-    </div>
-);
 
 // ★ Dec 2026: the place picker lives in the headline ("Tonight in Uptown
 // Harlem ▾"): the place changes the whole feed, so it's chosen at the top.
 // places: [{ id, name }]; placeId; onPlaceChange(id). Without them the
 // name is plain text, as before.
+//
+// ★ Dec 2026: the swiping carousel is gone (it repeated the race and the
+// winners shown further down). Under the headline sits today's song race,
+// and it changes shape with how many songs have scored:
+//   0 → the call to vote            1 → that song's art alone, no points
+//   2 → the paint fight (as on the neighborhood page)
+//   3+ → the scoreboard: top three with their share of today's points
 export const FeedSpotlight = ({
   jurisdictionName,
   places = null,
   placeId = null,
   onPlaceChange = null,
   dailyBoard,
-  weeklyWinner,
-  artistOfWeek,
   onVote,
   onSongNav,
-  onArtistNav,
+  onStandings,
 }) => {
-  const trackRef = useRef(null);
-  const [active, setActive] = useState(0);
-
-  const slides = useMemo(() => {
-    const list = [];
-
-    // 1 — leader of today's song race (or yesterday's #1 before today starts)
-    const scored = (dailyBoard?.entries || []).filter((e) => e.points > 0);
-    if (scored.length) {
-      const leader = scored[0];
-      const { total } = voteShares(dailyBoard, 50);
-      const live = (dailyBoard.state || 'LIVE') === 'LIVE';
-      list.push({
-        key: `leader-${leader.id}`,
-        label: live ? "Leading today's race" : "Yesterday's #1",
-        title: leader.name,
-        byline: leader.artistName,
-        image: leader.artwork,
-        chip: leader.votes > 0 ? votesLabel(leader.votes) : `#1 in ${jurisdictionName}`,
-        meta: total > 0 && leader.votes > 0
-          ? `${Math.round((leader.votes / total) * 100)}% share`
-          : `${formatCount(leader.points)} pts`,
-        onOpen: () => onSongNav(leader.id, 'song'),
-      });
-    }
-
-    // 2 — Song of the Week
-    if (weeklyWinner) {
-      list.push({
-        key: `sotw-${weeklyWinner.songId}`,
-        label: 'Song of the Week',
-        title: weeklyWinner.title,
-        byline: weeklyWinner.artistName,
-        image: weeklyWinner.artworkUrl,
-        chip: 'Winner',
-        cta: 'Vote this week',
-        onOpen: () => onSongNav(weeklyWinner.songId, 'song'),
-      });
-    }
-
-    // 3 — Artist of the Week
-    if (artistOfWeek) {
-      list.push({
-        key: `aotw-${artistOfWeek.userId}`,
-        label: 'Artist of the Week',
-        title: artistOfWeek.username,
-        image: artistOfWeek.photoUrl,
-        round: true,
-        chip: artistOfWeek.votesCount > 0 ? votesLabel(artistOfWeek.votesCount) : 'Winner',
-        cta: 'Vote this week',
-        onOpen: () => onArtistNav(artistOfWeek.userId),
-      });
-    }
-
-    // Nothing to feature yet — the card still sells the vote.
-    if (!list.length) {
-      list.push({
-        key: 'vote',
-        label: `Today's race in ${jurisdictionName}`,
-        title: `Who runs ${jurisdictionName} today?`,
-        byline: null,
-        image: null,
-        meta: 'Your vote decides the #1',
-      });
-    }
-    return list;
-  }, [dailyBoard, weeklyWinner, artistOfWeek, jurisdictionName, onSongNav, onArtistNav]);
-
-  // Keep the dots in step with swipes.
-  const onScroll = useCallback(() => {
-    const el = trackRef.current;
-    if (!el || !el.clientWidth) return;
-    const i = Math.round(el.scrollLeft / el.clientWidth);
-    setActive((prev) => (prev === i ? prev : i));
-  }, []);
-
-  // scrollTo is missing in some environments (jsdom, older WebViews).
-  const scrollTrack = (left, smooth) => {
-    const el = trackRef.current;
-    if (!el) return;
-    if (typeof el.scrollTo === 'function') el.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' });
-    else el.scrollLeft = left;
-  };
-
-  const goTo = (i) => {
-    scrollTrack(i * (trackRef.current?.clientWidth || 0), true);
-    setActive(i);
-  };
-
-  useEffect(() => { setActive(0); scrollTrack(0, false); }, [slides.length]);
+  const now = useNow();
+  const scored = (dailyBoard?.entries || [])
+    .filter((e) => e.points > 0)
+    .slice()
+    .sort((x, y) => (x.rank || 0) - (y.rank || 0) || y.points - x.points);
+  const state = dailyBoard?.state || 'LIVE';
+  const live = state === 'LIVE';
+  const clock = raceClock(live ? dailyBoard?.closesAt : null, now);
+  const totalPoints = scored.reduce((sum, e) => sum + e.points, 0);
+  const top = scored.slice(0, 3);
+  const leadPoints = top[0]?.points || 1;
+  const openSong = (id) => onSongNav?.(id, 'song');
 
   const hour = new Date().getHours();
   const when = hour < 12 ? 'This morning' : hour < 17 ? 'This afternoon' : 'Tonight';
@@ -279,7 +148,7 @@ export const FeedSpotlight = ({
   useFitLine(headlineRef, `${when} ${jurisdictionName}`, { min: 0.6 });
 
   return (
-    <section className="fm-spot" aria-roledescription="carousel" aria-label="Spotlight">
+    <section className="fm-spot" aria-label={`Today\u2019s race in ${jurisdictionName}`}>
       <h1 className="fm-spot__headline" ref={headlineRef} title={`${when} in ${jurisdictionName}`}>
         <span className="fm-spot__when">{when} in&nbsp;</span>
         {places && onPlaceChange ? (
@@ -297,33 +166,78 @@ export const FeedSpotlight = ({
         )}
       </h1>
 
-      <div className="fm-spot__track" ref={trackRef} onScroll={onScroll}>
-        {slides.map((slide, i) => (
-          <SpotlightSlide
-            key={slide.key}
-            slide={slide}
-            index={i}
-            count={slides.length}
-            onVote={onVote}
-            onOpen={(s) => s.onOpen?.()}
-          />
-        ))}
-      </div>
-
-      {slides.length > 1 && (
-        <div className="fm-spot__dots">
-          {slides.map((slide, i) => (
-            <button
-              key={slide.key}
-              type="button"
-              className={`fm-spot__dot${i === active ? ' is-active' : ''}`}
-              aria-label={`Show slide ${i + 1}`}
-              aria-current={i === active ? 'true' : undefined}
-              onClick={() => goTo(i)}
-            />
-          ))}
+      <div className={`fm-race fm-race--n${Math.min(scored.length, 3)}`}>
+        <div className="fm-race__top">
+          <span className="fm-race__status">
+            <span className={`fm-race__dot${live ? '' : ' is-off'}`} aria-hidden="true" />
+            {live ? 'Today\u2019s song race' : 'Yesterday\u2019s song race, final'}
+          </span>
+          {live && <span className="fm-race__left">{clock.hours}h {clock.minutes}m left</span>}
         </div>
-      )}
+
+        {scored.length === 0 && (
+          <div className="fm-race__empty">
+            <p className="fm-race__empty-title">Who runs {jurisdictionName} today?</p>
+            <p className="fm-race__empty-sub">No song has scored yet. Your vote could be the first.</p>
+          </div>
+        )}
+
+        {scored.length === 1 && (
+          <button type="button" className="fm-race__solo" onClick={() => openSong(top[0].id)}>
+            <img src={top[0].artwork} alt="" data-morph={`song:${top[0].id}`} />
+            <span className="fm-race__solo-text">
+              <span className="fm-race__solo-kicker">{live ? 'Leading today' : 'Yesterday\u2019s #1'}</span>
+              <span className="fm-race__solo-title">{top[0].name}</span>
+              <span className="fm-race__solo-artist">{top[0].artistName}</span>
+            </span>
+          </button>
+        )}
+
+        {scored.length === 2 && (
+          <PaintFight
+            first={{ name: top[0].name, points: top[0].points, photo: top[0].artwork }}
+            second={{ name: top[1].name, points: top[1].points, photo: top[1].artwork }}
+            dry={!live}
+            formatPoints={formatCount}
+            onOpenFirst={() => openSong(top[0].id)}
+            onOpenSecond={() => openSong(top[1].id)}
+          />
+        )}
+
+        {scored.length >= 3 && (
+          <ol className="fm-race__list">
+            {top.map((e, i) => {
+              const share = totalPoints ? Math.round((e.points / totalPoints) * 100) : 0;
+              return (
+                <li key={e.id}>
+                  <button type="button" className="fm-race__row" onClick={() => openSong(e.id)}>
+                    <span className="fm-race__rank">{i + 1}</span>
+                    <img src={e.artwork} alt="" loading="lazy" />
+                    <span className="fm-race__body">
+                      <span className="fm-race__line">
+                        <span className="fm-race__title">{e.name}</span>
+                        <span className="fm-race__share">{share}%</span>
+                      </span>
+                      <span className="fm-race__artist">{e.artistName}</span>
+                      <span className="fm-race__bar" aria-hidden="true">
+                        <span style={{ width: `${Math.max(4, (e.points / leadPoints) * 100)}%` }} />
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+
+        <div className="fm-race__actions">
+          {live && <button type="button" className="fm-race__vote" onClick={onVote}>Vote</button>}
+          {scored.length > 0 && onStandings && (
+            <button type="button" className="fm-race__more" onClick={onStandings}>Standings</button>
+          )}
+        </div>
+        {live && <p className="fm-race__foot">One song vote and one artist vote a day in {jurisdictionName}</p>}
+      </div>
     </section>
   );
 };

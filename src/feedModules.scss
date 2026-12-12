@@ -220,6 +220,202 @@ $fm-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' wid
     svg { width: 58%; height: 58%; }
   }
 
+}
+
+// ★ Dec 2026: today's race under the headline (replaces the carousel).
+// One shape per case: 0 scored → call to vote, 1 → art alone, 2 → paint
+// fight, 3+ → scoreboard of the top three.
+.fm-race {
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--unis-surface-2);
+  border: 1px solid var(--unis-line);
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  &__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--unis-text);
+  }
+
+  &__dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--unis-live);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--unis-live) 20%, transparent);
+
+    &.is-off { background: var(--unis-text-4); box-shadow: none; }
+  }
+
+  &__left {
+    flex: none;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--unis-text-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  // 0 scored
+  &__empty-title { margin: 0; font-size: 20px; font-weight: 800; color: var(--unis-text); }
+  &__empty-sub { margin: 6px 0 0; font-size: 14px; color: var(--unis-text-3); }
+
+  // 1 scored: the song's art alone
+  &__solo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    img {
+      flex: none;
+      width: 132px;
+      height: 132px;
+      border-radius: 16px;
+      object-fit: cover;
+      box-shadow: 0 16px 32px -14px rgba(0, 0, 0, 0.8);
+    }
+
+    &:focus-visible { outline: 2px solid var(--fm-accent-light); outline-offset: 4px; border-radius: 16px; }
+  }
+
+  &__solo-text { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  &__solo-kicker { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fm-accent-light); }
+  &__solo-title {
+    font-size: 24px;
+    line-height: 1.15;
+    font-weight: 800;
+    color: var(--unis-text);
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  &__solo-artist { font-size: 15px; color: var(--unis-text-2); }
+
+  // 3+ scored: the scoreboard
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    img { flex: none; width: 48px; height: 48px; border-radius: 10px; object-fit: cover; }
+
+    &:hover { background: rgba(255, 255, 255, 0.04); }
+    &:focus-visible { outline: 2px solid var(--fm-accent-light); outline-offset: 2px; }
+  }
+
+  &__rank {
+    flex: 0 0 16px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--unis-text-3);
+  }
+
+  &__body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  &__line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  &__title { min-width: 0; font-size: 15px; font-weight: 700; color: var(--unis-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  &__share { flex: none; font-size: 14px; font-weight: 800; color: var(--unis-text); font-variant-numeric: tabular-nums; }
+  &__artist { font-size: 13px; color: var(--unis-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  &__bar {
+    display: block;
+    height: 4px;
+    margin-top: 6px;
+    border-radius: 2px;
+    background: var(--unis-line);
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: 2px;
+      background: var(--fm-accent-light);
+      transition: width 0.6s ease;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+
+    &:empty { display: none; }
+  }
+
+  &__vote,
+  &__more {
+    height: 44px;
+    border: 0;
+    border-radius: 22px;
+    font: 700 15px/1 var(--unis-font-sans);
+    cursor: pointer;
+
+    &:focus-visible { outline: 2px solid var(--fm-accent-light); outline-offset: 2px; }
+  }
+
+  &__vote { flex: 1; background: var(--unis-primary); color: #fff; }
+  &__vote:hover { filter: brightness(1.15); }
+  &__more { padding: 0 18px; background: rgba(255, 255, 255, 0.08); color: var(--unis-text); }
+  &__more:hover { background: rgba(255, 255, 255, 0.14); }
+
+  &__foot { margin: 10px 0 0; font-size: 12px; text-align: center; color: var(--unis-text-4); }
+}
+
+[data-theme="yellow"] .fm-race__vote { color: #111; }
+
+@media (min-width: 720px) {
+  .fm-race {
+    padding: 20px 22px;
+
+    &__solo img { width: 160px; height: 160px; }
+    &__solo-title { font-size: 30px; }
+    &__vote { flex: 0 0 auto; padding: 0 32px; }
+    &__foot { text-align: left; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-race__bar span { transition: none; }
+}
+
+.fm-spot {
   &__track {
     display: flex;
     overflow-x: auto;

@@ -1103,11 +1103,9 @@ const Feed = () => {
             placeId={selectedJurisdictionId}
             onPlaceChange={handlePlaceChange}
             dailyBoard={dailySongBoard}
-            weeklyWinner={lastWinner}
-            artistOfWeek={artistOfWeek}
             onVote={handleVoteClick}
             onSongNav={handleSongNav}
-            onArtistNav={handleArtistNav}
+            onStandings={() => navigate(`/charts?type=song&period=daily&genre=all&place=${placeKey}`)}
           />
 
           {/* ═══════ LENS BAR ═══════ */}
