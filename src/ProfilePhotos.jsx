@@ -54,7 +54,7 @@ const SmallHeart = () => (
   </svg>
 );
 
-const ProfilePhotos = ({ ownerId, ownerName, ownerAvatar, isSelf }) => {
+const ProfilePhotos = ({ ownerId, ownerName, ownerAvatar, isSelf, hideWhenEmpty = false }) => {
   const { user: authUser } = useAuth();
   const signedIn = Boolean(authUser?.userId);
   const navigate = useNavigate();
@@ -303,6 +303,8 @@ const ProfilePhotos = ({ ownerId, ownerName, ownerAvatar, isSelf }) => {
 
   // ---------------------------------------------------------------- render
   const count = photos.length;
+  // ★ Listener profile: someone else's empty photo section is left out.
+  if (hideWhenEmpty && !isSelf && status === "ready" && count === 0 && !hidden && pending.length === 0) return null;
   const showAdd = isSelf && status === "ready" && remaining > 0;
   const selfNote = isSelf && visibility && VISIBILITY_NOTES[visibility];
 

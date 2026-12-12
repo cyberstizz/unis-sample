@@ -9,6 +9,7 @@ const DEFAULTS = {
   publicProfile: true,
   showVoteHistory: false,
   showOnFanLists: true,
+  showTopFour: true,
 };
 
 // What the toast calls each switch. Keep in step with the labels below.
@@ -17,6 +18,7 @@ const LABELS = {
   publicProfile: 'Public profile',
   showVoteHistory: 'Show vote history',
   showOnFanLists: 'Show me on fan lists',
+  showTopFour: 'Show my top four',
 };
 
 const AccountSettings = ({ userId, settings: incomingSettings, onUpdated }) => {
@@ -109,6 +111,17 @@ const AccountSettings = ({ userId, settings: incomingSettings, onUpdated }) => {
             on={settings.showVoteHistory}
             disabled={saving.showVoteHistory}
             onToggle={() => update('showVoteHistory', !settings.showVoteHistory)}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label="Show my top four"
+          sub="The four songs you pin to your profile. Off hides them from everyone but you."
+        >
+          <Switch
+            on={settings.showTopFour}
+            disabled={saving.showTopFour}
+            onToggle={() => update('showTopFour', !settings.showTopFour)}
           />
         </SettingRow>
 

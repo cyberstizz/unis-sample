@@ -1,298 +1,680 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useCallback, useContext, useRef } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { buildUrl } from "./utils/buildUrl";
 import { apiCall } from "./components/axiosInstance";
 import { useAuth } from "./context/AuthContext";
 import { useFeedback, errorMessage } from "./context/FeedbackContext";
+import { PlayerContext } from "./context/playercontext"; // requestPlay only; the Player counts plays
+import useArtworkPalette from "./hooks/useArtworkPalette";
+import { isVisitor, visitorPlace } from "./utils/visitor";
+import { openShareSheet } from "./utils/shareCode";
 import Layout from "./layout";
-import VoteHistorySection from "./VoteHistorySection"; // ★ read-only; fetches the logged-in user's votes (self-view only)
-import ProfilePhotos from "./ProfilePhotos"; // Instagram-style photo grid + full-screen viewer
+import ProfilePhotos from "./ProfilePhotos"; // photo grid + viewer; who sees them is decided server-side
+import MessageButton from "./MessageButton";
 import "./ListenerPage.scss";
-import UnisLoader from './components/UnisLoader';
-import { visitorChip } from './utils/visitor';
 
-// ----------------------------------------------------------------------------
-// inline icons
-// ----------------------------------------------------------------------------
-const Diamond = () => (<svg width="16" height="16" viewBox="0 0 12 12" fill="currentColor"><path d="M6 .8l3.3 3.4L6 11.2 2.7 4.2 6 .8z" /></svg>);
-const Headphones = () => (<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 13v-1a8 8 0 0116 0v1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /><rect x="3" y="13" width="4" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.8" /><rect x="17" y="13" width="4" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.8" /></svg>);
-const Crown = () => (<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4 4 5-7 5 7 4-4-2 12H5L3 7z" /></svg>);
-const Pin = () => (<svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M10 2c-3.3 0-6 2.7-6 6 0 4.5 6 10 6 10s6-5.5 6-10c0-3.3-2.7-6-6-6z" stroke="currentColor" strokeWidth="1.5" /><circle cx="10" cy="8" r="2" stroke="currentColor" strokeWidth="1.5" /></svg>);
-const Cal = () => (<svg width="15" height="15" viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="13" rx="2" stroke="currentColor" strokeWidth="1.5" /><path d="M3 8h14M7 2v3M13 2v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>);
+// ─────────────────────────────────────────────────────────────────────────────
+// LISTENER PROFILE — Scout, Sketch, Ship (Dec 2026, canvas "Unis listener
+// profile"). /user/:userId. Artists are sent to their artist page.
+//
+// Only real things, and a section with nothing in it is left out:
+//   Hero        photo ringed in the level's colour, place, name, bio, counts;
+//               Follow (reads whether you already follow), Message, Share, ⋯
+//   Backing     the artist they back, with play
+//   Top four    four songs they pin (from any song's ⋯ menu). They can hide
+//               it here or in Settings › Privacy; hidden = only they see it.
+//   Called it   songs they were a First fan on that went on to win
+//   Playlists   their public playlists
+//   Votes       only when "Show vote history" is on (always, to the owner)
+//   Photos, About
+// On your own profile a bar says this is how others see it, and short steps
+// offer what's still missing.
+//
+// Data: GET /v1/users/profile/{id} (the person) and
+//       GET /v1/users/{id}/listener-profile (everything else, one call).
+// ─────────────────────────────────────────────────────────────────────────────
 
-const BADGE_ICONS = {
-  bolt: <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" /></svg>,
-  star: <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.8 6.1 20l1.2-6.5L2.5 8.9 9.1 8 12 2z" /></svg>,
-  fire: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3-2 4-2 7 0 1.5 1 2.5 2 2.5S16 12 15 9c3 2 5 5 5 8a8 8 0 11-16 0c0-4 4-6 4-9 0-2 2-4 4-6z" /></svg>,
-  heart: <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21S3 14.5 3 8.8A4.8 4.8 0 0112 6a4.8 4.8 0 019 2.8C21 14.5 12 21 12 21z" /></svg>,
-  crown: <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4 4 5-7 5 7 4-4-2 12H5L3 7z" /></svg>,
-  lock: <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="1.8" /><path d="M8 10V7a4 4 0 018 0v3" stroke="currentColor" strokeWidth="1.8" /></svg>,
+const TOP_FOUR = 4;
+const VOTES_SHOWN = 5;
+
+const LEVELS = ["silver", "gold", "platinum", "diamond"];
+
+const INTERVAL_WORD = {
+  daily: "day", weekly: "week", monthly: "month",
+  quarterly: "quarter", midterm: "midterm", annual: "year",
 };
+const periodWord = (name) => INTERVAL_WORD[String(name || "").toLowerCase()] || null;
 
-// ----------------------------------------------------------------------------
-// helpers
-// ----------------------------------------------------------------------------
 const fmtCount = (n) => {
   const v = Number(n) || 0;
-  if (v >= 1000) return `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k`;
-  return `${v}`;
-};
-const memberSince = (iso) => {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (isNaN(d)) return null;
-  return d.toLocaleDateString(undefined, { month: "short", year: "numeric" });
-};
-// ★ derive badges from real public signals until a badges service exists
-const deriveBadges = ({ votes, supporting, level }) => {
-  const lvl = (level || "silver").toLowerCase();
-  return [
-    { i: "bolt", l: "Day One", earned: true },
-    { i: "star", l: "First Vote", earned: votes >= 1 },
-    { i: "fire", l: "100 Votes", earned: votes >= 100 },
-    { i: "heart", l: "Backer", earned: supporting },
-    { i: "crown", l: `${lvl[0].toUpperCase()}${lvl.slice(1)} Tier`, earned: lvl !== "silver" },
-    { i: "star", l: "Tastemaker", earned: false },
-  ];
+  if (v >= 10000) return `${Math.round(v / 1000)}K`;
+  if (v >= 1000) return `${(v / 1000).toFixed(1).replace(/\.0$/, "")}K`;
+  return v.toLocaleString("en-US");
 };
 
-// ----------------------------------------------------------------------------
-// page
-// ----------------------------------------------------------------------------
+const plural = (n, one, many) => `${fmtCount(n)} ${n === 1 ? one : many}`;
+
+const monthYear = (iso) => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+};
+
+// "2026-12-02" → "Today" / "Yesterday" / "Dec 2"
+const shortDay = (ymd) => {
+  if (!ymd || ymd === "null") return "";
+  const [y, m, d] = String(ymd).split("-").map(Number);
+  if (!y || !m || !d) return "";
+  const day = new Date(y, m - 1, d);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diff = Math.round((today - day) / 86400000);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  return day.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(y !== today.getFullYear() ? { year: "numeric" } : {}) });
+};
+
+// ── icons ───────────────────────────────────────────────────────────────────
+
+const Svg = ({ size = 18, children, fill = "none" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={fill === "none" ? "currentColor" : "none"}
+    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{children}</svg>
+);
+const PlayIcon = () => <Svg size={16} fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></Svg>;
+const ShareIcon = () => <Svg><path d="M12 3v12M7 8l5-5 5 5M5 14v5h14v-5" /></Svg>;
+const MoreIcon = () => <Svg fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></Svg>;
+const EyeIcon = () => <Svg size={16}><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></Svg>;
+const CrownIcon = () => <Svg size={11} fill="currentColor"><path d="M3 7l4 4 5-7 5 7 4-4-2 12H5L3 7z" /></Svg>;
+const CloseIcon = () => <Svg size={14}><path d="M6 6l12 12M18 6L6 18" /></Svg>;
+const LeftIcon = () => <Svg size={14}><path d="M15 6l-6 6 6 6" /></Svg>;
+const RightIcon = () => <Svg size={14}><path d="M9 6l6 6-6 6" /></Svg>;
+const PinIcon = () => <Svg size={18}><path d="M9 4h6l-1 5 3 3H7l3-3z" /><path d="M12 12v8" /></Svg>;
+const Chevron = () => <Svg size={16}><path d="M9 6l6 6-6 6" /></Svg>;
+const PersonIcon = () => <Svg size={24}><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" /></Svg>;
+
+const SOCIAL_ICONS = {
+  Instagram: <Svg><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /></Svg>,
+  X: <Svg size={15} fill="currentColor"><path d="M18 2h3l-7 8 8 12h-6l-5-7-5 7H0l8-9L0 2h6l4 6 5-6z" /></Svg>,
+  TikTok: <Svg><path d="M14 3v10.5a3.5 3.5 0 1 1-3-3.46M14 5.5A4.5 4.5 0 0 0 19 9" /></Svg>,
+  YouTube: <Svg><rect x="2.5" y="5" width="19" height="14" rx="4" /><path d="M10 9.5v5l4.5-2.5z" fill="currentColor" stroke="none" /></Svg>,
+};
+
+// ── pieces ──────────────────────────────────────────────────────────────────
+
+const Cover = ({ src, label, round = false, className = "" }) => {
+  const [broken, setBroken] = useState(false);
+  const url = buildUrl(src);
+  if (!url || broken) {
+    return <span className={`lp-cover lp-cover--none${round ? " is-round" : ""} ${className}`} aria-hidden="true">{(label || "?").trim().charAt(0).toUpperCase()}</span>;
+  }
+  return <img className={`lp-cover${round ? " is-round" : ""} ${className}`} src={url} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />;
+};
+
+const Mosaic = ({ playlist }) => {
+  const cover = playlist.coverImageUrl;
+  if (cover) return <Cover src={cover} label={playlist.name} />;
+  const tiles = (playlist.firstFourArtworks || []).map(buildUrl).filter(Boolean);
+  if (tiles.length < 2) return <Cover src={tiles[0]} label={playlist.name} />;
+  return (
+    <span className="lp-cover lp-mosaic" aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => (tiles[i] ? <img key={i} src={tiles[i]} alt="" loading="lazy" decoding="async" /> : <span key={i} />))}
+    </span>
+  );
+};
+
+const Section = ({ title, aside, className = "", children, id }) => (
+  <section className={`lp-sec ${className}`} aria-labelledby={id}>
+    <div className="lp-sec__head">
+      <h2 className="lp-h2" id={id}>{title}</h2>
+      {aside}
+    </div>
+    {children}
+  </section>
+);
+
+// ── page ────────────────────────────────────────────────────────────────────
+
 const ListenerPage = () => {
   const { userId } = useParams();
   const navigate = useNavigate();
   const feedback = useFeedback();
-  const { user: authUser } = useAuth();
+  const { user: authUser, isGuest } = useAuth();
+  const { requestPlay } = useContext(PlayerContext) || {};
 
   const [user, setUser] = useState(null);
-  const [supportedArtist, setSupportedArtist] = useState(null);
-  const [followers, setFollowers] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [tab, setTab] = useState("votes");
+  const [data, setData] = useState(null);
+  const [status, setStatus] = useState("loading"); // loading | ready | missing | error
   const [following, setFollowing] = useState(false);
+  const [followers, setFollowers] = useState(0);
+  const [four, setFour] = useState([]);
+  const [fourShown, setFourShown] = useState(true);
+  const [editingFour, setEditingFour] = useState(false);
+  const [savingFour, setSavingFour] = useState(false);
+  const [allVotes, setAllVotes] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [reload, setReload] = useState(0);
+  const moreRef = useRef(null);
 
-  const isSelf = authUser?.userId && authUser.userId === userId;
+  const isSelf = Boolean(authUser?.userId && String(authUser.userId) === String(userId));
 
+  // ── Load ──────────────────────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
+    setStatus("loading");
+    setEditingFour(false);
+    setAllVotes(false);
     (async () => {
       try {
-        // ★ public profile endpoint (permitAll, no ownership guard) — not profile-summary (owner-only)
-        const profRes = await apiCall({ url: `/v1/users/profile/${userId}` });
+        const profRes = await apiCall({ url: `/v1/users/profile/${userId}`, useCache: false });
         if (cancelled) return;
         const u = profRes.data || {};
         if (u.role === "artist") { navigate(`/artist/${userId}`, { replace: true }); return; }
-        setUser(u);
-
-        const [folRes, supRes] = await Promise.all([
-          apiCall({ url: `/v1/users/${userId}/followers/count` }).catch(() => null),
-          u.supportedArtistId ? apiCall({ url: `/v1/users/profile/${u.supportedArtistId}` }).catch(() => null) : Promise.resolve(null),
-        ]);
+        const lpRes = await apiCall({ url: `/v1/users/${userId}/listener-profile`, useCache: false });
         if (cancelled) return;
-        if (folRes?.data?.count != null) setFollowers(Number(folRes.data.count));
-        if (supRes?.data) setSupportedArtist(supRes.data);
-      } catch (e) {
-        if (!cancelled) setError("Couldn't load this profile.");
-      } finally {
-        if (!cancelled) setLoading(false);
+        const d = lpRes.data || {};
+        setUser(u);
+        setData(d);
+        setFollowing(Boolean(d.isFollowing));
+        setFollowers(Number(d.followers) || 0);
+        setFour(d.topFour?.songs || []);
+        setFourShown(d.topFour ? d.topFour.shown !== false : false);
+        setStatus("ready");
+      } catch (err) {
+        if (cancelled) return;
+        console.error("[ListenerPage] load failed:", err?.message || err);
+        setStatus(err?.response?.status === 404 ? "missing" : "error");
       }
     })();
     return () => { cancelled = true; };
-  }, [userId, navigate]);
+  }, [userId, navigate, reload]);
 
+  const photo = buildUrl(user?.photoUrl);
+  const palette = useArtworkPalette(photo);
+
+  // ⋯ menu: outside click and Escape close it.
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const onDown = (e) => { if (moreRef.current && !moreRef.current.contains(e.target)) setMoreOpen(false); };
+    const onKey = (e) => { if (e.key === "Escape") setMoreOpen(false); };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [moreOpen]);
+
+  const name = user?.username || "this listener";
+
+  // ── Actions ───────────────────────────────────────────────────────────
   const toggleFollow = useCallback(async () => {
+    if (isGuest || !authUser) { navigate("/login"); return; }
     const next = !following;
-    const who = user?.username || "this listener";
-    setFollowing(next); // optimistic
+    setFollowing(next);
+    setFollowers((n) => Math.max(0, n + (next ? 1 : -1)));
     try {
       await apiCall({ method: next ? "post" : "delete", url: `/v1/users/${userId}/follow` });
-      feedback.success(next ? `Following ${who}` : `Unfollowed ${who}`, { id: "listener-follow" });
-    } catch (e) {
-      console.error("Failed to toggle follow:", e);
+      feedback.success(next ? `Following ${name}` : `Unfollowed ${name}`, { id: "listener-follow" });
+    } catch (err) {
       setFollowing(!next);
-      feedback.error(errorMessage(e, next ? `Couldn't follow ${who}. Try again.` : `Couldn't unfollow ${who}. Try again.`));
+      setFollowers((n) => Math.max(0, n + (next ? -1 : 1)));
+      feedback.error(errorMessage(err, next ? `Couldn't follow ${name}. Try again.` : `Couldn't unfollow ${name}. Try again.`));
     }
-  }, [following, userId, user?.username, feedback]);
+  }, [isGuest, authUser, following, userId, name, feedback, navigate]);
 
-  if (loading) {
-    return <Layout><div className="lpr-wrap"><UnisLoader label="Loading profile..." /></div></Layout>;
-  }
-  if (error || !user) {
-    return <Layout><div className="lpr-wrap"><div className="lpr-empty"><h3>{error || "Profile not found"}</h3><p>This listener may have moved or set their profile to private.</p></div></div></Layout>;
+  const share = () => {
+    setMoreOpen(false);
+    openShareSheet({
+      kind: "user",
+      id: userId,
+      title: name,
+      subtitle: user?.jurisdiction?.name || visitorPlace(user) || "Listener on Unis",
+      artUrl: photo || null,
+      round: true,
+    });
+  };
+
+  const copyLink = async () => {
+    setMoreOpen(false);
+    const url = `${window.location.origin}/user/${userId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      feedback.success("Link copied");
+    } catch {
+      feedback.info(`Copy this link: ${url}`);
+    }
+  };
+
+  const block = async () => {
+    setMoreOpen(false);
+    if (isGuest || !authUser) { navigate("/login"); return; }
+    const ok = await feedback.confirm({
+      title: `Block ${name}?`,
+      message: "They won't be able to message you. You can unblock them in your message settings.",
+      confirmLabel: "Block",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await apiCall({ method: "post", url: `/v1/users/${userId}/block` });
+      feedback.success(`${name} is blocked — they can't message you`);
+    } catch (err) {
+      feedback.error(errorMessage(err, `Couldn't block ${name}. Try again.`));
+    }
+  };
+
+  const playBacked = async () => {
+    const a = data?.supporting;
+    if (!a) return;
+    try {
+      const res = await apiCall({ method: "get", url: `/v1/users/${a.userId}/default-song` });
+      const s = res.data || {};
+      const url = buildUrl(s.fileUrl);
+      if (!url) throw new Error("no song");
+      const art = buildUrl(s.artworkUrl) || buildUrl(a.photoUrl);
+      requestPlay?.({
+        type: "song", id: s.songId, songId: s.songId, url, fileUrl: url,
+        title: s.title, artist: a.username, artistId: a.userId,
+        artwork: art, artworkUrl: art, source: "listener-profile",
+      });
+    } catch (err) {
+      console.error("[ListenerPage] backed artist play failed:", err?.message || err);
+      feedback.error(`${a.username} has nothing to play right now.`);
+    }
+  };
+
+  // Top four: the whole list is saved in order after each change.
+  const saveFour = async (next, message) => {
+    const prev = four;
+    setFour(next);
+    setSavingFour(true);
+    try {
+      const res = await apiCall({ method: "put", url: "/v1/users/me/top-four", data: { songIds: next.map((s) => s.songId) } });
+      if (Array.isArray(res.data?.songs)) setFour(res.data.songs);
+      if (message) feedback.success(message, { id: "top-four" });
+    } catch (err) {
+      setFour(prev);
+      feedback.error(errorMessage(err, "Your top four didn't save. Try again."), { id: "top-four" });
+    } finally {
+      setSavingFour(false);
+    }
+  };
+
+  const removeFromFour = (i) => {
+    const song = four[i];
+    saveFour(four.filter((_, k) => k !== i), `Removed “${song.title}” from your top four`);
+  };
+
+  const moveInFour = (i, dir) => {
+    const j = i + dir;
+    if (j < 0 || j >= four.length) return;
+    const next = [...four];
+    [next[i], next[j]] = [next[j], next[i]];
+    saveFour(next);
+  };
+
+  const toggleFourShown = async () => {
+    const next = !fourShown;
+    setFourShown(next);
+    try {
+      await apiCall({ method: "patch", url: `/v1/users/${userId}/preferences`, data: { showTopFour: next } });
+      feedback.success(next ? "Your top four is on your profile" : "Your top four is hidden. Only you can see it", { id: "top-four-shown" });
+    } catch (err) {
+      setFourShown(!next);
+      feedback.error(errorMessage(err, "That didn't save. Try again."), { id: "top-four-shown" });
+    }
+  };
+
+  // ── States ────────────────────────────────────────────────────────────
+  if (status === "loading") {
+    return (
+      <Layout>
+        <div className="lp lp--loading" aria-busy="true">
+          <span className="lp-sr" role="status">Loading profile</span>
+          <div className="lp-skel">
+            <span className="lp-skel__ava" />
+            <span className="lp-skel__line lp-skel__line--short" />
+            <span className="lp-skel__line lp-skel__line--name" />
+            <span className="lp-skel__line lp-skel__line--btn" />
+            <div className="lp-skel__row"><span /><span /><span /><span /></div>
+          </div>
+        </div>
+      </Layout>
+    );
   }
 
-  const tier = (user.level || "silver").toLowerCase();
-  const photo = buildUrl(user.photoUrl);
-  const initial = (user.username || "?").charAt(0).toUpperCase();
-  const votes = user.totalVotes ?? 0;
-  const jName = user.jurisdiction?.name || null;
-  // A visitor (joined from outside an open area) shows their real city: "Dallas, TX · Visitor".
-  const placeName = jName || visitorChip(user);
-  const jId = user.jurisdiction?.jurisdictionId || user.jurisdictionId || null;
-  const since = memberSince(user.createdAt);
-  const badges = deriveBadges({ votes, supporting: Boolean(supportedArtist), level: tier });
+  if (status !== "ready" || !user || !data) {
+    return (
+      <Layout>
+        <div className="lp">
+          <div className="lp-gone">
+            <span className="lp-gone__icon"><PersonIcon /></span>
+            <p className="lp-gone__title">{status === "missing" ? "This profile isn't here" : "This profile didn't load"}</p>
+            <p className="lp-gone__sub">
+              {status === "missing" ? "The account may have been deleted, or the link is wrong." : "Check your connection and try again."}
+            </p>
+            {status === "missing"
+              ? <button type="button" className="lp-btn" onClick={() => navigate("/discover")}>Go to Discover</button>
+              : <button type="button" className="lp-btn" onClick={() => setReload((n) => n + 1)}>Try again</button>}
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  // ── Ready ─────────────────────────────────────────────────────────────
+  const level = LEVELS.includes(String(user.level || "").toLowerCase()) ? String(user.level).toLowerCase() : "silver";
+  const visitor = isVisitor(user);
+  const place = user.jurisdiction?.name || visitorPlace(user);
+  const votesCast = Number(user.totalVotes) || 0;
+  const since = monthYear(user.createdAt);
+  const supporting = data.supporting;
+  const calledIt = data.calledIt || [];
+  const playlists = data.playlists || [];
+  const votes = data.votes?.items || [];
+  const votesShared = Boolean(data.votes?.shared);
+  const showFour = data.topFour != null && (four.length > 0 || isSelf);
+  const shownVotes = allVotes ? votes : votes.slice(0, VOTES_SHOWN);
 
   const socials = [
-    user.instagramUrl && { label: "Instagram", url: user.instagramUrl, icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="1.6" /><circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.6" /><circle cx="17" cy="7" r="1.2" fill="currentColor" /></svg> },
-    user.twitterUrl && { label: "X", url: user.twitterUrl, icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h3l-7 8 8 12h-6l-5-7-5 7H0l8-9L0 2h6l4 6 5-6z" /></svg> },
-    user.tiktokUrl && { label: "TikTok", url: user.tiktokUrl, icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M14 3v10.5a3.5 3.5 0 11-3-3.46" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /><path d="M14 5.5A4.5 4.5 0 0019 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg> },
+    user.instagramUrl && { label: "Instagram", url: user.instagramUrl },
+    user.twitterUrl && { label: "X", url: user.twitterUrl },
+    user.tiktokUrl && { label: "TikTok", url: user.tiktokUrl },
+    user.youtubeUrl && { label: "YouTube", url: user.youtubeUrl },
   ].filter(Boolean);
 
-  const discoverHref = jId ? `/discover?jid=${jId}&jname=${encodeURIComponent(jName || "")}` : "/discover";
+  const aboutBits = [
+    place,
+    since && `On Unis since ${since}`,
+    Number(user.score) > 0 && `${fmtCount(user.score)} points`,
+  ].filter(Boolean);
+
+  const nothingYet = !supporting && four.length === 0 && !calledIt.length && !playlists.length && !votes.length;
+
+  const todo = isSelf ? [
+    !supporting && { key: "back", label: "Back an artist", to: "/profile" },
+    four.length === 0 && { key: "four", label: "Pin your top four", hint: "From any song's ⋯ menu" },
+    playlists.length === 0 && { key: "playlist", label: "Make a public playlist", to: "/playlists" },
+    (!user.bio || !photo) && { key: "bio", label: "Add a photo and bio", to: "/profile" },
+  ].filter(Boolean) : [];
+
+  const heroStyle = {
+    "--lp-glow": palette.ready ? palette.glow : "var(--unis-primary, #163387)",
+    "--lp-deep": palette.ready ? palette.deep : "#0c1018",
+  };
 
   return (
     <Layout>
-      <div className="lpr-wrap">
-        {/* HERO */}
-        <section className="lpr-hero">
-          <div className="lpr-avawrap" data-tier={tier}>
-            <div className="lpr-ava" data-tier={tier}>
-              <div className="img">{photo ? <img src={photo} alt="" /> : initial}</div>
-            </div>
-            <div className="lpr-hp"><Headphones /></div>
-          </div>
-          <div className="lpr-id">
-            <p className="eyebrow"><span className="dot" /> Listener{placeName ? ` · ${placeName}` : ""}</p>
-            <h1 className="lpr-name">{user.username}</h1>
-            <p className="lpr-tagline">
-              <b>{tier.toUpperCase()}</b> &nbsp;·&nbsp; <em>{user.bio || "exploring Harlem's finest"}</em>
+      <div className="lp">
+        {/* ══════════ HERO ══════════ */}
+        <header className="lp-hero" style={heroStyle}>
+          {isSelf && (
+            <p className="lp-selfbar">
+              <EyeIcon />
+              <span>This is how other people see your profile.</span>
             </p>
+          )}
 
-            <div className="lpr-ribbon">
-              <div className="lpr-stat points"><div className="v"><Diamond />{fmtCount(user.score)}</div><div className="l">Points</div></div>
-              <div className="lpr-stat"><div className="v">{fmtCount(votes)}</div><div className="l">Votes cast</div></div>
-              <div className="lpr-stat"><div className="v">{supportedArtist ? 1 : 0}</div><div className="l">Supporting</div></div>
-              {followers != null && (
-                <div className="lpr-stat"><div className="v">{fmtCount(followers)}</div><div className="l">Followers</div></div>
-              )}
+          <div className="lp-hero__main">
+            <div className={`lp-ring lp-ring--${level}`}>
+              <Cover src={user.photoUrl} label={name} round className="lp-ring__photo" />
+              <span className={`lp-level lp-level--${level}`}>{level.toUpperCase()}</span>
             </div>
 
-            <div className="lpr-actions">
-              {isSelf ? (
-                <>
-                  <button className="lpr-btn primary" onClick={() => navigate("/profile")}>Edit profile</button>
-                  <button className="lpr-btn ghost" onClick={() => navigate("/profile")}>Share my code</button>
-                </>
-              ) : (
-                <>
-                  <button className={`lpr-btn ${following ? "ghost" : "primary"}`} onClick={toggleFollow}>{following ? "Following" : "+ Follow"}</button>
-                  <a className="lpr-btn ghost" href={discoverHref}>Find similar</a>
-                </>
-              )}
+            <div className="lp-hero__id">
+              <p className="lp-eyebrow">
+                Listener{place && <><span className="lp-dot"> · </span><em>{place}</em></>}
+                {visitor && <span className="lp-chip">Visitor</span>}
+              </p>
+              <h1 className="lp-name">{name}</h1>
+              {user.bio && <p className="lp-bio">{user.bio}</p>}
+              <p className="lp-counts">
+                <b>{fmtCount(followers)}</b> {followers === 1 ? "follower" : "followers"}
+                {" · "}<b>{fmtCount(data.following)}</b> following
+                {!visitor && <>{" · "}<b>{fmtCount(votesCast)}</b> {votesCast === 1 ? "vote" : "votes"}</>}
+              </p>
             </div>
           </div>
-        </section>
 
-        {/* PHOTOS — directly under Follow / Find similar. Who can see them is
-            decided server-side (under-17 safeguard + "Public profile" toggle). */}
-        <ProfilePhotos ownerId={userId} ownerName={user.username} ownerAvatar={photo} isSelf={Boolean(isSelf)} />
-
-        {/* "FREQUENCY" CTA (taste-match slot — real Discover loop; ★ personalized % is future backend) */}
-        <section className="lpr-match">
-          <div className="lpr-ring" data-static>
-            <div className="hole"><div className="pct" style={{ fontSize: "22px" }}>{jName ? jName.split(" ")[0] : "UNIS"}</div><div className="cap">scene</div></div>
-          </div>
-          <div className="body">
-            <p className="k">On the <b>same frequency</b></p>
-            <p>Meet listeners {jName ? `in ${jName}` : "near you"} who back the same artists and vote on the same records.</p>
-            <a className="lpr-btn primary" href={discoverHref}>Explore {jName || "Discover"} →</a>
-          </div>
-        </section>
-
-        {/* BODY */}
-        <div className="lpr-body">
-          <div className="lpr-main">
-            {/* Supporting */}
-            <div className="lpr-card">
-              <h2 className="lpr-sec-title">Backing <em>their artist</em></h2>
-              {supportedArtist ? (
-                <div className="lpr-support">
-                  <div className="a">{buildUrl(supportedArtist.photoUrl) ? <img src={buildUrl(supportedArtist.photoUrl)} alt="" /> : (supportedArtist.username || "?").charAt(0).toUpperCase()}</div>
-                  <div className="info">
-                    <div className="n">{supportedArtist.username} <span className="crown"><Crown /></span></div>
-                    <div className="sub">Backing directly{jName ? ` · ${jName}` : ""}</div>
+          <div className="lp-actions">
+            {isSelf ? (
+              <button type="button" className="lp-btn lp-btn--grow" onClick={() => navigate("/profile")}>Edit profile</button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={`lp-btn lp-btn--grow${following ? "" : " lp-btn--solid"}`}
+                  aria-pressed={following}
+                  onClick={toggleFollow}
+                >
+                  {following ? "Following" : "Follow"}
+                </button>
+                <MessageButton
+                  recipientId={userId}
+                  recipientName={name}
+                  recipientPhotoUrl={photo}
+                  className="lp-btn lp-btn--grow lp-msg"
+                />
+              </>
+            )}
+            <button type="button" className="lp-btn lp-btn--icon" onClick={share} aria-label="Share profile"><ShareIcon /></button>
+            {!isSelf && (
+              <div className="lp-more" ref={moreRef}>
+                <button
+                  type="button"
+                  className="lp-btn lp-btn--icon"
+                  aria-label="More"
+                  aria-haspopup="menu"
+                  aria-expanded={moreOpen}
+                  onClick={() => setMoreOpen((o) => !o)}
+                >
+                  <MoreIcon />
+                </button>
+                {moreOpen && (
+                  <div className="lp-menu" role="menu">
+                    <button type="button" role="menuitem" onClick={copyLink}>Copy link</button>
+                    <button type="button" role="menuitem" className="is-danger" onClick={block}>Block {name}</button>
                   </div>
-                  <div className="support-actions">
-                    <button className="lpr-btn ghost" onClick={() => navigate(`/artist/${supportedArtist.userId}`)}>Visit</button>
+                )}
+              </div>
+            )}
+          </div>
+        </header>
+
+        {/* ══════════ BODY ══════════ */}
+        <div className="lp-cols">
+          <div className="lp-main">
+            {todo.length > 0 && (
+              <Section title="Make it yours" id="lp-todo" className="lp-o-todo">
+                <ul className="lp-todo">
+                  {todo.map((t) => (
+                    <li key={t.key}>
+                      {t.to ? (
+                        <Link className="lp-todo__row" to={t.to}>{t.label}<span className="lp-todo__go"><Chevron /></span></Link>
+                      ) : (
+                        <span className="lp-todo__row is-static">{t.label}<span className="lp-todo__hint">{t.hint}</span></span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
+
+            {showFour && (
+              <Section
+                title="Top four"
+                id="lp-four"
+                className="lp-o-four"
+                aside={isSelf && four.length > 0 && (
+                  <button type="button" className="lp-link" onClick={() => setEditingFour((e) => !e)} disabled={savingFour}>
+                    {editingFour ? "Done" : "Edit"}
+                  </button>
+                )}
+              >
+                {isSelf && (
+                  <div className="lp-four-show">
+                    <span className="lp-four-show__text">
+                      {fourShown ? "Everyone can see your top four." : "Hidden. Only you can see your top four."}
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={fourShown}
+                      aria-label="Show my top four on my profile"
+                      className={`lp-switch${fourShown ? " is-on" : ""}`}
+                      onClick={toggleFourShown}
+                    >
+                      <span />
+                    </button>
                   </div>
+                )}
+                <ol className={`lp-four${isSelf && !fourShown ? " is-hidden" : ""}`}>
+                  {four.map((s, i) => (
+                    <li key={s.songId} className="lp-four__item">
+                      <Link to={`/song/${s.songId}`} className="lp-four__open" aria-label={`${s.title} by ${s.artistName || "unknown artist"}`}>
+                        <Cover src={s.artworkUrl} label={s.title} />
+                        <span className="lp-four__title">{s.title}</span>
+                        <span className="lp-four__artist">{s.artistName}</span>
+                      </Link>
+                      {editingFour && (
+                        <span className="lp-four__tools">
+                          <button type="button" onClick={() => moveInFour(i, -1)} disabled={i === 0 || savingFour} aria-label={`Move ${s.title} left`}><LeftIcon /></button>
+                          <button type="button" onClick={() => removeFromFour(i)} disabled={savingFour} aria-label={`Remove ${s.title}`}><CloseIcon /></button>
+                          <button type="button" onClick={() => moveInFour(i, 1)} disabled={i === four.length - 1 || savingFour} aria-label={`Move ${s.title} right`}><RightIcon /></button>
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                  {isSelf && Array.from({ length: TOP_FOUR - four.length }).map((_, i) => (
+                    <li key={`empty-${i}`} className="lp-four__item">
+                      <span className="lp-four__empty"><PinIcon /></span>
+                      {i === 0 && <span className="lp-four__hint">Pin from any song's ⋯ menu</span>}
+                    </li>
+                  ))}
+                </ol>
+              </Section>
+            )}
+
+            {calledIt.length > 0 && (
+              <Section
+                title="Called it"
+                id="lp-called"
+                className="lp-o-called"
+                aside={<span className="lp-meta">{plural(calledIt.length, "winner", "winners")}</span>}
+              >
+                <p className="lp-sub">Songs {isSelf ? "you were" : "they were"} a First fan on, before they won.</p>
+                <div className="lp-shelf">
+                  {calledIt.map((c) => {
+                    const period = periodWord(c.win?.interval);
+                    const note = [period ? `Won the ${period}` : "Won", c.win?.place].filter(Boolean).join(" · ");
+                    return (
+                      <Link key={c.songId} to={`/song/${c.songId}`} className="lp-card">
+                        <span className="lp-card__art">
+                          <Cover src={c.artworkUrl} label={c.title} />
+                          <span className="lp-stamp"><CrownIcon />Called it</span>
+                        </span>
+                        <span className="lp-card__title">{c.title}</span>
+                        <span className="lp-card__sub">{note}</span>
+                      </Link>
+                    );
+                  })}
                 </div>
-              ) : (
-                <p className="lpr-soft">Not backing an artist yet.</p>
-              )}
-            </div>
+              </Section>
+            )}
 
-            {/* Activity */}
-            <div className="lpr-card">
-              <h2 className="lpr-sec-title">On the <em>record</em></h2>
-              <div className="lpr-tabs" role="tablist">
-                <button className="lpr-tab" role="tab" aria-selected={tab === "votes"} onClick={() => setTab("votes")}>Votes</button>
-                <button className="lpr-tab" role="tab" aria-selected={tab === "comments"} onClick={() => setTab("comments")}>Comments</button>
-                <button className="lpr-tab" role="tab" aria-selected={tab === "taste"} onClick={() => setTab("taste")}>Taste</button>
-              </div>
-
-              {tab === "votes" && (
-                isSelf
-                  ? <VoteHistorySection userId={userId} />
-                  : (
-                    <div className="lpr-soft-block">
-                      <div className="big">{fmtCount(votes)}</div>
-                      <p>total votes cast{jName ? ` across ${jName} and beyond` : ""}.</p>
-                      <span className="hint">Full vote history is shown on a listener's own profile.</span>
-                    </div>
-                  )
-              )}
-              {tab === "comments" && (
-                <div className="lpr-soft-block"><p>No public comments yet.</p><span className="hint">Comments {user.username} leaves on songs will show up here.</span></div>
-              )}
-              {tab === "taste" && (
-                <div className="lpr-soft-block">
-                  <p>{supportedArtist ? `Backs ${supportedArtist.username}.` : "Building a taste profile."} {tier.charAt(0).toUpperCase() + tier.slice(1)} tier listener.</p>
-                  <span className="hint">Genre & artist breakdown is coming soon.</span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* ASIDE */}
-          <div className="lpr-aside">
-            <div className="lpr-card">
-              <h2 className="lpr-sec-title">Badges <em>earned</em></h2>
-              <div className="lpr-badges">
-                {badges.map((b, i) => (
-                  <div className={`lpr-badge ${b.earned ? "" : "locked"}`} key={i}>
-                    <div className="tok">{b.earned ? BADGE_ICONS[b.i] : BADGE_ICONS.lock}</div>
-                    <div className="bl">{b.l}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="lpr-card lpr-about">
-              <h2 className="lpr-sec-title">About</h2>
-              {user.bio && <p>{user.bio}</p>}
-              <div className="lpr-meta">
-                {placeName && <div className="r"><Pin /> <b>{placeName}</b></div>}
-                {since && <div className="r"><Cal /> Member since <b>{since}</b></div>}
-              </div>
-              {socials.length > 0 && (
-                <div className="lpr-socials">
-                  {socials.map((s, i) => (
-                    <a key={i} className="lpr-soc" href={s.url} target="_blank" rel="noopener noreferrer" title={s.label}>{s.icon}</a>
+            {playlists.length > 0 && (
+              <Section title="Playlists" id="lp-playlists" className="lp-o-playlists">
+                <div className="lp-shelf">
+                  {playlists.map((p) => (
+                    <Link key={p.playlistId} to={`/playlist/${p.playlistId}`} className="lp-card">
+                      <span className="lp-card__art"><Mosaic playlist={p} /></span>
+                      <span className="lp-card__title">{p.name}</span>
+                      <span className="lp-card__sub">{plural(p.songCount || 0, "song", "songs")}</span>
+                    </Link>
                   ))}
                 </div>
-              )}
+              </Section>
+            )}
+
+            {votes.length > 0 && (
+              <Section
+                title="Votes"
+                id="lp-votes"
+                className="lp-o-votes"
+                aside={votes.length > VOTES_SHOWN && (
+                  <button type="button" className="lp-link" onClick={() => setAllVotes((a) => !a)}>{allVotes ? "Show less" : "Show all"}</button>
+                )}
+              >
+                {isSelf && (
+                  <p className="lp-sub">
+                    {votesShared
+                      ? "Everyone can see these. Change it in "
+                      : "Only you can see these. Turn on Show vote history in "}
+                    <Link to="/profile" className="lp-inline">Settings</Link>.
+                  </p>
+                )}
+                <ul className="lp-votes">
+                  {shownVotes.map((v) => {
+                    const period = periodWord(v.interval);
+                    const what = v.targetType === "artist" ? "Artist" : "Song";
+                    const race = [period ? `${what} of the ${period}` : what, v.place].filter(Boolean).join(" · ");
+                    return (
+                      <li key={v.voteId}>
+                        <Link to={`/${v.targetType === "artist" ? "artist" : "song"}/${v.targetId}`} className="lp-vote">
+                          <Cover src={v.image} label={v.name} round={v.targetType === "artist"} className="lp-vote__art" />
+                          <span className="lp-vote__text">
+                            <span className="lp-vote__name">{v.name}</span>
+                            <span className="lp-vote__race">{race}</span>
+                          </span>
+                          <span className="lp-vote__when">{shortDay(v.date)}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Section>
+            )}
+
+            {!isSelf && nothingYet && (
+              <p className="lp-quiet lp-o-empty">{name} is just getting started. Their playlists and the artist they back will show here.</p>
+            )}
+          </div>
+
+          <aside className="lp-aside">
+            {supporting && (
+              <section className="lp-backing lp-o-backing" aria-label={`Backing ${supporting.username}`}>
+                <Link to={`/artist/${supporting.userId}`} className="lp-backing__open">
+                  <Cover src={supporting.photoUrl} label={supporting.username} round className="lp-backing__art" />
+                  <span className="lp-backing__text">
+                    <span className="lp-backing__eyebrow">Backing</span>
+                    <span className="lp-backing__name">{supporting.username}</span>
+                    {supporting.place && <span className="lp-backing__place">{supporting.place}</span>}
+                  </span>
+                </Link>
+                <button type="button" className="lp-play" onClick={playBacked} aria-label={`Play ${supporting.username}`}><PlayIcon /></button>
+              </section>
+            )}
+
+            <div className="lp-o-photos">
+              <ProfilePhotos ownerId={userId} ownerName={name} ownerAvatar={photo} isSelf={isSelf} hideWhenEmpty />
             </div>
 
-            <div className="lpr-card">
-              <h2 className="lpr-sec-title">Listeners <em>nearby</em></h2>
-              <p className="lpr-soft">Discover people {jName ? `in ${jName}` : "near you"} on the same wavelength.</p>
-              <a className="lpr-btn ghost full" href={discoverHref}>Open Discover →</a>
-            </div>
-          </div>
+            {(aboutBits.length > 0 || socials.length > 0) && (
+              <section className="lp-about lp-o-about" aria-labelledby="lp-about-h">
+                <h2 className="lp-h2" id="lp-about-h">About</h2>
+                {aboutBits.length > 0 && <p className="lp-about__line">{aboutBits.join(" · ")}</p>}
+                {socials.length > 0 && (
+                  <div className="lp-socials">
+                    {socials.map((s) => (
+                      <a key={s.label} className="lp-social" href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label}>
+                        {SOCIAL_ICONS[s.label]}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+          </aside>
         </div>
       </div>
     </Layout>

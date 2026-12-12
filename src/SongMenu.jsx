@@ -6,6 +6,7 @@
 //   Save to playlist → the existing PlaylistWizard
 //   Download         → the existing DownloadModal (free, owned or buy)
 //   Share            → the phone's share sheet, or copy the link
+//   Pin to top four  → the listener profile's Top four (Dec 2026)
 //   Go to song       → the song page (★ added with the artist page redesign,
 //                      where tapping a row now plays instead of navigating)
 //
@@ -34,7 +35,8 @@ import React, { useCallback, useContext, useEffect, useLayoutEffect, useRef, use
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { PlayerContext } from './context/playercontext';
-import { useFeedback } from './context/FeedbackContext';
+import { useFeedback, errorMessage } from './context/FeedbackContext';
+import { apiCall } from './components/axiosInstance';
 import PlaylistWizard from './playlistWizard';
 import DownloadModal from './DownloadModal';
 import './songMenu.scss';
@@ -99,6 +101,13 @@ const IconArtist = () => (
     <path d="M4.8 20c.9-3.6 3.8-5.6 7.2-5.6s6.3 2 7.2 5.6" />
   </Svg>
 );
+const IconPin = () => (
+  <Svg>
+    <path d="M9 4h6l-1 5 3 3H7l3-3z" />
+    <path d="M12 12v8" />
+  </Svg>
+);
+
 const IconShare = () => (
   <Svg>
     <path d="M14 5l6 6-6 6" />
@@ -336,6 +345,21 @@ export default function SongMenu({
     setView('playlist');
   };
 
+  // ★ Top four: the first free spot on the listener's profile. Full → the
+  // server says so, and they make room on their profile.
+  const handlePin = async () => {
+    if (isGuest) { finish(); onRequireAccount?.(); return; }
+    dismiss();
+    try {
+      const res = await apiCall({ method: 'post', url: `/v1/users/me/top-four/${song.id}` });
+      feedback.success(res.data?.already
+        ? `${quoted(song.title)} is already in your top four`
+        : `Pinned ${quoted(song.title)} to your top four`, { id: 'top-four' });
+    } catch (err) {
+      feedback.error(errorMessage(err, "Couldn't pin that song. Try again."), { id: 'top-four' });
+    }
+  };
+
   const handleDownload = () => {
     if (isGuest) { finish(); onRequireAccount?.(); return; }
     setView('download');
@@ -409,6 +433,7 @@ export default function SongMenu({
     { key: 'queue', label: 'Add to queue', icon: <IconQueue />, onClick: handleAddToQueue },
     'divider',
     isSong && { key: 'playlist', label: 'Save to playlist', icon: <IconPlaylist />, onClick: handlePlaylist },
+    isSong && { key: 'pin', label: 'Pin to your top four', icon: <IconPin />, onClick: handlePin },
     isSong && { key: 'download', label: 'Download', icon: <IconDownload />, onClick: handleDownload },
     { key: 'share', label: 'Share', icon: <IconShare />, onClick: handleShare },
     { key: 'song', label: isSong ? 'Go to song' : 'Go to video', icon: <IconSong />, onClick: handleGoToSong }, // ★
