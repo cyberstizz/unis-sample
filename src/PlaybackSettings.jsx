@@ -4,7 +4,6 @@
 //   Volume levelling   Off · Quiet · Normal · Loud
 //   Song transitions   Off · Crossfade (1–12 s) · Unis Mix
 //                      Mix inside releases (off: albums, EPs and mixtapes play gapless)
-//   Autoplay           keep going with similar songs, local artists first
 //   ★ Light pulse      the light breathes with the drums (utils/lightPulse.js)
 //   ★ Motion covers    short loops in place of the cover (components/MotionCover.jsx)
 // Saved on this device (utils/playbackSettings.js), so a phone and a computer
@@ -15,7 +14,7 @@
 
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ChevronRight, Clapperboard, Gauge, Infinity as InfinityIcon, Sparkles } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Clapperboard, Gauge, Sparkles } from 'lucide-react';
 import Layout from './layout';
 import { usePlaybackSettings, LEVEL_LABELS, LEVEL_TARGETS } from './utils/playbackSettings';
 import { graphSupported } from './utils/audioGraph';
@@ -135,17 +134,6 @@ export function PlaybackControls() {
         </div>
       </section>
 
-      <section className="pbs-card" aria-labelledby="pbs-auto">
-        <div className="pbs-row">
-          <span className="pbs-icon" aria-hidden="true"><InfinityIcon size={22} /></span>
-          <div>
-            <strong id="pbs-auto">Autoplay</strong>
-            <span>When your music ends, keep going with similar songs. Local artists first. Turn it off and the music stops at the end.</span>
-          </div>
-          <Toggle on={s.autoplay} label="Autoplay" onChange={(v) => save({ autoplay: v }, v ? 'Autoplay on' : 'Autoplay off')} />
-        </div>
-      </section>
-
       <section className="pbs-card" aria-labelledby="pbs-pulse">
         <div className="pbs-row">
           <span className="pbs-icon" aria-hidden="true"><Sparkles size={22} /></span>
@@ -194,7 +182,7 @@ export default function PlaybackSettingsPage() {
 export function PlaybackSettingsLink() {
   const [s] = usePlaybackSettings();
   const t = s.transitions === 'mix' ? 'Unis Mix' : s.transitions === 'crossfade' ? `Crossfade ${s.crossfadeSec} s` : 'No transitions';
-  const summary = `Levelling ${LEVEL_LABELS[s.level].toLowerCase()} · ${t} · Autoplay ${s.autoplay ? 'on' : 'off'}`;
+  const summary = `Levelling ${LEVEL_LABELS[s.level].toLowerCase()} · ${t}`;
   return (
     <section className="ad-panel" aria-labelledby="pbs-link-title">
       <div className="ad-panel__head">
@@ -203,7 +191,7 @@ export function PlaybackSettingsLink() {
       <Link to="/settings/playback" className="pbs-link">
         <span className="pbs-icon" aria-hidden="true"><Gauge size={20} /></span>
         <span className="pbs-link-text">
-          <strong>Levelling, transitions and Autoplay</strong>
+          <strong>Levelling and transitions</strong>
           <span>{summary}</span>
         </span>
         <ChevronRight size={18} aria-hidden="true" />

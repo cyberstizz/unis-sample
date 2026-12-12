@@ -6,7 +6,6 @@
 //   transitions   'off' | 'crossfade' | 'mix'           how one song becomes the next
 //   crossfadeSec  1..12                                  length of a plain crossfade
 //   mixReleases   boolean   blend inside albums/EPs/mixtapes too (off: they play gapless)
-//   autoplay      boolean   keep going with similar songs when the queue ends
 //   lightPulse    boolean   ★ the light in Now Playing, the song page and the app
 //                           breathes with the kick drum (utils/lightPulse.js)
 //   motionCovers  boolean   ★ short loops some artists add play in place of the
@@ -24,13 +23,13 @@ const KEY = 'unis-playback-v1';
 export const LEVEL_TARGETS = { off: null, quiet: -19, normal: -14, loud: -11 };
 export const LEVEL_LABELS = { off: 'Off', quiet: 'Quiet', normal: 'Normal', loud: 'Loud' };
 
-// New listeners start levelled at Normal, with Unis Mix and Autoplay on.
+// New listeners start levelled at Normal, with Unis Mix on. (Autoplay was
+// removed in Dec 2026: an old saved `autoplay` value is simply dropped.)
 export const PLAYBACK_DEFAULTS = Object.freeze({
   level: 'normal',
   transitions: 'mix',
   crossfadeSec: 6,
   mixReleases: false,
-  autoplay: true,
   lightPulse: true,
   motionCovers: true,
 });
@@ -45,7 +44,7 @@ function clean(raw) {
   const xf = Math.round(Number(s.crossfadeSec));
   s.crossfadeSec = Number.isFinite(xf) ? Math.min(12, Math.max(1, xf)) : PLAYBACK_DEFAULTS.crossfadeSec;
   s.mixReleases = Boolean(s.mixReleases);
-  s.autoplay = s.autoplay !== false;
+  delete s.autoplay;
   s.lightPulse = s.lightPulse !== false;
   s.motionCovers = s.motionCovers !== false;
   return Object.freeze(s);

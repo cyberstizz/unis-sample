@@ -3,7 +3,6 @@ import React, { createContext, useState, useRef, useEffect, useCallback } from '
 import axiosInstance from '../components/axiosInstance';
 import { useFeedback } from './FeedbackContext';
 import { saveQueueState, loadQueueState, clearAllQueueState } from '../utils/queuePersistence';
-import { usePlaybackSettings, getPlaybackSettings, setPlaybackSettings } from '../utils/playbackSettings';
 import playbackEngine from '../utils/playbackEngine';
 import { loadAnalysis } from '../utils/songAnalysis';
 import { songToTrack } from '../utils/songTrack';
@@ -178,20 +177,11 @@ export const PlayerProvider = ({ children }) => {
   const [queueSource, setQueueSource] = useState(restored?.queueSource ?? null);
   const [isShuffled, setIsShuffled] = useState(restored?.isShuffled ?? false);
   const [originalQueue, setOriginalQueue] = useState(restored?.originalQueue ?? []);
-  // Autoplay lives in Settings → Playback (this device). On by default:
-  // when the queue runs out, similar songs keep playing, local artists first.
-  const [playbackPrefs] = usePlaybackSettings();
-  const autoplay = playbackPrefs.autoplay;
-  const setAutoplay = useCallback((v) => {
-    const on = typeof v === 'function' ? v(getPlaybackSettings().autoplay) : v;
-    setPlaybackSettings({ autoplay: Boolean(on) });
-  }, []);
-  // The similar songs Autoplay will play after the queue (shown under it).
-  const [autoplayUpcoming, setAutoplayUpcoming] = useState([]);
-  // True when playback stopped because the queue ran out (Autoplay off).
+  // ★ Dec 2026: no Autoplay. Nothing joins the queue unless the listener puts
+  // it there; when the queue runs out, the music stops (Scout, Sketch, Ship
+  // "Unis home polish": autoplay is a top complaint about Spotify).
+  // True when playback stopped because the queue ran out.
   const [queueEnded, setQueueEnded] = useState(false);
-  // Songs heard this session: Autoplay doesn't bring them back.
-  const sessionPlayedRef = useRef(new Set());
   const [repeatMode, setRepeatMode] = useState(restored?.repeatMode ?? 'off');
   const repeatModeRef = useRef(repeatMode);
   repeatModeRef.current = repeatMode;
@@ -247,12 +237,11 @@ export const PlayerProvider = ({ children }) => {
     queueSource,
     isShuffled,
     repeatMode,
-    autoplay,
     // Read straight off the media element. currentTime ticks ~4x a second and
     // would cause a re-render storm if it were React state.
     currentTime: audioRef.current?.currentTime ?? 0,
   }), [queue, originalQueue, currentIndex, currentMedia, queueSource,
-       isShuffled, repeatMode, autoplay]);
+       isShuffled, repeatMode]);
 
   // Debounced write. Queue mutations are user-paced, but drag-to-reorder fires
   // continuously, so a 500ms trailing debounce stops it writing every frame.
@@ -502,8 +491,7 @@ export const PlayerProvider = ({ children }) => {
   );
 
   // ── next(): advance to the first track the user hasn't blocked ──────────
-  // Note this governs QUEUE ADVANCEMENT only (skip button, track-ended,
-  // autoplay). A song the user explicitly chooses still plays even if
+  // Note this governs QUEUE ADVANCEMENT only (skip button, track-ended). A song the user explicitly chooses still plays even if
   // blocked — clicking play on a song's own page is an unambiguous request,
   // and silently refusing it would read as a broken button. If you'd rather
   // hard-block direct plays too, the guard belongs in requestPlay, not here.
@@ -532,12 +520,7 @@ export const PlayerProvider = ({ children }) => {
         return;
       }
 
-      // ★ AUTOPLAY: keep going with similar songs, unless it's switched off.
-      if (autoplay && autoplayUpcoming.length > 0) {
-        appendAutoplay();
-        return;
-      }
-
+      // The end of the queue: the music stops here.
       setIsPlaying(false);
       setQueueEnded(true);
       return;
@@ -549,90 +532,37 @@ export const PlayerProvider = ({ children }) => {
 
     setCurrentIndex(idx);
     setCurrentMedia(queue[idx]);
-  }, [queue, currentIndex, repeatMode, isTrackBlocked, autoplay, autoplayUpcoming]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Moves the Autoplay songs into the queue and plays the first one.
-  const appendAutoplay = () => {
-    const items = autoplayUpcoming;
-    if (!items.length) return;
-    const start = queue.length;
-    setQueue((q) => [...q, ...items]);
-    setOriginalQueue((o) => [...o, ...items]);
-    setAutoplayUpcoming([]);
-    setQueueEnded(false);
-    setCurrentIndex(start);
-    setCurrentMedia(items[0]);
-  };
+  }, [queue, currentIndex, repeatMode, isTrackBlocked]);
 
   /**
-   * The song next() would play, without moving: { item, index, autoplay }
-   * or null. The sound engine uses it to plan the transition ahead.
+   * The song next() would play, without moving: { item, index } or null. The sound engine uses it to plan the transition ahead.
    */
   const peekNext = useCallback(() => {
     if (queue.length === 0 || repeatMode === 'one') return null;
     let idx = currentIndex + 1;
     while (idx < queue.length && isTrackBlocked(queue[idx])) idx++;
-    if (idx < queue.length) return { item: queue[idx], index: idx, autoplay: false };
+    if (idx < queue.length) return { item: queue[idx], index: idx };
     if (repeatMode === 'all') {
       let w = 0;
       while (w <= currentIndex && isTrackBlocked(queue[w])) w++;
       if (w >= currentIndex || w >= queue.length) return null;
-      return { item: queue[w], index: w, autoplay: false };
+      return { item: queue[w], index: w };
     }
-    if (autoplay && autoplayUpcoming.length > 0) return { item: autoplayUpcoming[0], index: queue.length, autoplay: true };
     return null;
-  }, [queue, currentIndex, repeatMode, isTrackBlocked, autoplay, autoplayUpcoming]);
+  }, [queue, currentIndex, repeatMode, isTrackBlocked]);
 
   /** Move to what peekNext() returned, without reloading (the engine already plays it). */
   const advanceTo = (target) => {
     if (!target?.item) return;
-    if (target.autoplay) { appendAutoplay(); return; }
     setQueueEnded(false);
     setCurrentIndex(target.index);
     setCurrentMedia(queue[target.index]);
   };
 
-  // ★ AUTOPLAY — fetch similar songs as the queue nears its end, so they're
-  // ready (and shown under the queue) before it runs out. Seeds from the last
-  // song in the queue; skips anything already queued, heard this session or
-  // on the do-not-play list. Local first: the server ranks the seed's own
-  // area ahead of others.
-  const autoplaySeedRef = useRef(null);
+  // A new song clears the "end of your queue" state.
   useEffect(() => {
-    const id = currentMedia?.id || currentMedia?.songId;
-    if (id) sessionPlayedRef.current.add(id);
     if (currentMedia) setQueueEnded(false);
   }, [currentMedia]);
-
-  useEffect(() => {
-    if (!autoplay) { if (autoplayUpcoming.length) setAutoplayUpcoming([]); autoplaySeedRef.current = null; return undefined; }
-    if (queue.length === 0 || repeatMode === 'all') return undefined;
-    if (currentIndex < queue.length - 3) return undefined;
-    const seedItem = [...queue].reverse().find((t) => t && t.type !== 'video' && (t.id || t.songId));
-    const seed = seedItem?.id || seedItem?.songId;
-    if (!seed || autoplaySeedRef.current === seed) return undefined;
-    autoplaySeedRef.current = seed;
-    let cancelled = false;
-    axiosInstance.get(`/v1/media/song/${seed}/recommended?limit=12`)
-      .then((res) => {
-        if (cancelled) return;
-        const inQueue = new Set(queue.map((t) => t.id || t.songId));
-        const batchId = newQid();
-        const items = (Array.isArray(res.data) ? res.data : [])
-          .map((song) => songToTrack(song, 'autoplay'))
-          .filter((t) => t && t.url && !inQueue.has(t.id) && !sessionPlayedRef.current.has(t.id) && !isTrackBlocked(t))
-          .slice(0, 8)
-          .map((t) => toQueueItem(t, { type: 'autoplay', name: 'Autoplay', batchId }));
-        setAutoplayUpcoming(items);
-        loadAnalysis(items);
-      })
-      .catch((err) => console.warn('[player] Autoplay could not load similar songs:', err?.message || err));
-    return () => { cancelled = true; };
-  }, [autoplay, queue, currentIndex, repeatMode, isTrackBlocked]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const removeAutoplayItem = useCallback((qid) => {
-    setAutoplayUpcoming((list) => list.filter((t) => t.qid !== qid));
-  }, []);
 
   // ★ UNIS MIX — playlists' saved transitions (GET /v1/playlists/{id}/mix),
   // fetched once per session for every playlist in the queue. The Mix
@@ -684,7 +614,7 @@ export const PlayerProvider = ({ children }) => {
   useEffect(() => { playbackEngine.attach(audioRef, engineHostRef); }, []);
   useEffect(() => { if (queue.length) loadAnalysis(queue.slice(Math.max(0, currentIndex - 1), currentIndex + 40)); }, [queue, currentIndex]);
 
-  /** End of queue with Autoplay off: start similar music from the last song. */
+  /** End of the queue: "Play similar music", only when the listener taps it. */
   const playSimilarNow = useCallback(async () => {
     const last = currentMedia || queue[queue.length - 1];
     const seed = last?.id || last?.songId;
@@ -1645,11 +1575,7 @@ export const PlayerProvider = ({ children }) => {
       repeatMode,
       cycleRepeat,
 
-      // Autoplay
-      autoplay,
-      setAutoplay,
-      autoplayUpcoming,
-      removeAutoplayItem,
+      // End of the queue
       queueEnded,
       playSimilarNow,
 

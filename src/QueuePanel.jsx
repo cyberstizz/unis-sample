@@ -385,7 +385,7 @@ const QueuePanel = ({ open, onClose, isLiked = false, onToggleLike, embedded = f
     isPlaying, togglePlayPause, next, prev, // ★ real transport wiring
     repeatMode, cycleRepeat,                // ★ new repeat support from context
     audioRef,                              // ★ for the live scrubber
-    autoplay, setAutoplay, autoplayUpcoming, removeAutoplayItem, queueEnded, playSimilarNow,
+    queueEnded, playSimilarNow,
     mixOverrideFor,
   } = useContext(PlayerContext);
   const mixTags = useMixTags(queue, currentIndex, mixOverrideFor);
@@ -1050,11 +1050,11 @@ const QueuePanel = ({ open, onClose, isLiked = false, onToggleLike, embedded = f
                 )}
               </DndContext>
 
-              {queueEnded && !isPlaying && !autoplay && (
+              {queueEnded && !isPlaying && (
                 <div className="qp-endcard">
                   <span className="qp-endcard-icon" aria-hidden="true"><Square size={18} /></span>
                   <strong>That’s the end of your queue</strong>
-                  <p>Autoplay is off, so the music stopped here. It stays off until you turn it on.</p>
+                  <p>The music stops when your queue ends. Nothing plays that you didn’t pick.</p>
                   <button type="button" className="qp-endcard-go" onClick={playSimilarNow}>
                     <InfinityIcon size={18} aria-hidden="true" /> Play similar music
                   </button>
@@ -1062,45 +1062,6 @@ const QueuePanel = ({ open, onClose, isLiked = false, onToggleLike, embedded = f
                     <RotateCcw size={16} aria-hidden="true" /> {lastOrigin ? `Play ${lastOrigin.name} again` : 'Play your queue again'}
                   </button>
                 </div>
-              )}
-
-              <div className="qp-autoplay">
-                <span className="qp-autoplay-icon" aria-hidden="true"><InfinityIcon size={21} /></span>
-                <div className="qp-autoplay-text">
-                  <strong>Autoplay</strong>
-                  <span>{autoplay ? 'Similar music, local artists first, after your queue' : 'Off · the music stops when your queue ends'}</span>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={autoplay}
-                  aria-label="Autoplay"
-                  className={`qp-switch ${autoplay ? 'is-on' : ''}`}
-                  onClick={() => { setAutoplay(!autoplay); feedback.info(autoplay ? 'Autoplay off' : 'Autoplay on', { id: 'qp-autoplay' }); }}
-                >
-                  <span />
-                </button>
-              </div>
-              {autoplay && autoplayUpcoming.length > 0 && (
-                <ul className="qp-autolist" aria-label="Autoplay songs">
-                  {autoplayUpcoming.map((t) => (
-                    <li key={t.qid} className="qp-autorow">
-                      <img src={artOf(t)} alt="" className="qp-art" />
-                      <div className="qp-meta">
-                        <div className="qp-title">{t.title || 'Untitled'}</div>
-                        <div className="qp-artist">{[t.artist, t.jurisdiction].filter(Boolean).join(' · ')}</div>
-                      </div>
-                      <button
-                        type="button"
-                        className="qp-remove qp-autoremove"
-                        onClick={() => removeAutoplayItem(t.qid)}
-                        aria-label={`Don’t autoplay ${t.title || 'this song'}`}
-                      >
-                        <X size={14} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
               )}
 
               <div className="qp-end">

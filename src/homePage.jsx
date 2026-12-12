@@ -21,8 +21,8 @@
 // following drops, new releases), so Home needs no backend work.
 //
 // ★ Dec 2026, the race card:
-//   • The Apollo on 125th Street sits behind it in black and white, blended
-//     into the card's colour (still the #1 song's artwork, or navy).
+//   • It takes the #1 song's artwork colours, nothing else (Scout, Sketch,
+//     Ship "Unis home polish", option A: the Apollo photo is gone).
 //   • It always shows three cards. With one or two songs in the race, the
 //     open spots fill with: the artist behind the #1 song, then (one song
 //     only) either yesterday's winner or the newest song in the area, picked
@@ -31,6 +31,16 @@
 //   • Each card (and each phone row) takes the colour of its own artwork,
 //     with the play buttons in the theme colour. No points: just the names.
 //   • "Jump back in" tiles take the colour of their playlist covers.
+//
+// ★ Dec 2026, four more sections, in the shapes listeners know from Spotify,
+//   Apple Music and SoundCloud. Each is left out when it has nothing in it:
+//   • Top songs this week — 12 songs in a list grid (Apple's Best New Songs).
+//   • The playlist spotlight — the area's most followed community playlist
+//     (else its most followed public one) as a big card in its cover's
+//     colours with its first five songs (SoundCloud's editor's pick).
+//   • Playlists from [area] — /v1/playlists/place/{id}, the same list as
+//     Discover, minus the one in the spotlight.
+//   • Charts — tiles that open the Charts page on a place and period.
 
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -50,7 +60,6 @@ import { buildUrl } from './utils/buildUrl';
 import { fetchStandings, formatCloseTime, describeBoard, playEntry } from './utils/standings';
 import { toLocalISO } from './utils/periodBounds';
 import { JURISDICTION_NAMES, INTERVAL_IDS } from './utils/idMappings';
-import apolloPhoto from './assets/apollo-125th.jpg';
 import './homePage.scss';
 
 // Launch area for signed-out visitors and accounts without one yet.
@@ -150,6 +159,59 @@ const firstLine = (bio) => {
   return (sentence ? sentence[0] : line).trim();
 };
 
+// 215 → "3:35"
+const clock = (secs) => {
+  const v = Math.round(Number(secs) || 0);
+  if (v <= 0) return '';
+  return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
+};
+
+// A standings entry → the song shape Home plays and the song menu reads.
+const entryToSong = (e) => ({
+  id: e.id,
+  songId: e.id,
+  type: 'song',
+  title: e.name,
+  artist: e.artistName || 'Unknown artist',
+  artistId: e.artistId || null,
+  artwork: e.artwork,
+  artworkUrl: e.artwork,
+  url: e.fileUrl,
+  fileUrl: e.fileUrl,
+});
+
+// A playlist track → what requestPlayCollection takes.
+const toTrack = (t) => ({
+  ...t,
+  id: t.songId || t.id,
+  songId: t.songId || t.id,
+  type: 'song',
+  title: t.title || 'Untitled',
+  artist: t.artistName || t.artist || 'Unknown artist',
+  artistName: t.artistName || t.artist || 'Unknown artist',
+  artwork: buildUrl(t.artworkUrl),
+  artworkUrl: buildUrl(t.artworkUrl),
+  url: buildUrl(t.fileUrl),
+  fileUrl: buildUrl(t.fileUrl),
+});
+
+// The Charts tiles: a place and a period each, in the theme palette's colours.
+const CHART_COLOURS = ['#B51C24', '#4A1A8C', '#0F7A3E', '#163387', '#C44B0A'];
+const chartTiles = (area, placeKey) => {
+  const tiles = [
+    { place: area.name, placeKey, period: 'daily', label: 'today' },
+    { place: area.name, placeKey, period: 'weekly', label: 'this week' },
+    { place: area.name, placeKey, period: 'monthly', label: 'this month' },
+  ];
+  if (placeKey !== 'harlem') {
+    tiles.push({ place: 'All of Harlem', placeKey: 'harlem', period: 'weekly', label: 'this week' });
+    tiles.push({ place: 'All of Harlem', placeKey: 'harlem', period: 'annual', label: 'this year' });
+  } else {
+    tiles.push({ place: area.name, placeKey, period: 'annual', label: 'this year' });
+  }
+  return tiles.map((t, i) => ({ ...t, colour: CHART_COLOURS[i % CHART_COLOURS.length] }));
+};
+
 const followersLine = (n) => (n == null ? '' : `${Number(n).toLocaleString('en-US')} follower${Number(n) === 1 ? '' : 's'}`);
 
 // A playlist's cover: its own image, else the first song's artwork.
@@ -196,7 +258,7 @@ const HomeSongCard = ({ song: s, onOpen, onPlay, onArtist, onMenu, menuOpen }) =
 const HomePage = () => {
   const navigate = useNavigate();
   const { user, isGuest } = useAuth();
-  const { requestPlay, playlists = [], followedPlaylists = [] } = useContext(PlayerContext) || {};
+  const { requestPlay, requestPlayCollection, playlists = [], followedPlaylists = [] } = useContext(PlayerContext) || {};
   const feedback = useFeedback();
   const { triggerGate, gateProps } = useAuthGate();
 
@@ -212,6 +274,9 @@ const HomePage = () => {
   const [artists, setArtists] = useState([]);      // this week's top artists
   const [fresh, setFresh] = useState([]);          // new in the area
   const [following, setFollowing] = useState([]);  // new from artists you follow
+  const [weekTop, setWeekTop] = useState([]);      // ★ top songs this week
+  const [placeLists, setPlaceLists] = useState([]); // ★ public playlists from the area
+  const [spotlight, setSpotlight] = useState(null); // ★ { playlist, tracks }
   // ★ Release alerts: songs newer than the last look at New releases get NEW.
   const [alertSeen, setAlertSeen] = useState({ on: false, seenAt: null });
   const [voteHistory, setVoteHistory] = useState([]);
@@ -315,6 +380,21 @@ const HomePage = () => {
         console.error('[Home] top artists load failed (row hidden):', err?.message || err);
         if (alive) setArtists([]);
       });
+    // ★ Top songs this week (songs with points only).
+    fetchStandings({ type: 'song', jurisdictionId: area.id, genre: 'all', period: 'weekly', limit: 12 })
+      .then((board) => { if (alive) setWeekTop(board.entries.filter((e) => e.points > 0).map((e) => ({ ...entryToSong(e), rank: e.rank }))); })
+      .catch((err) => {
+        console.error('[Home] top songs this week load failed (section hidden):', err?.message || err);
+        if (alive) setWeekTop([]);
+      });
+    // ★ Public playlists from the area (community ones set to it, and public
+    //   ones made by people who live there), most followed first.
+    apiCall({ method: 'get', url: `/v1/playlists/place/${area.id}?limit=12` })
+      .then((res) => { if (alive) setPlaceLists((Array.isArray(res.data) ? res.data : []).filter((p) => p?.playlistId && p.songCount > 0)); })
+      .catch((err) => {
+        console.error('[Home] playlists from the area load failed (sections hidden):', err?.message || err);
+        if (alive) setPlaceLists([]);
+      });
     apiCall({ method: 'get', url: `/v1/media/new?jurisdictionId=${area.id}&limit=8` })
       .then((res) => { if (alive) setFresh((Array.isArray(res.data) ? res.data : []).map(toSong)); })
       .catch((err) => {
@@ -323,6 +403,33 @@ const HomePage = () => {
       });
     return () => { alive = false; };
   }, [area.id]);
+
+  // ── ★ The playlist spotlight: the most followed community playlist in the
+  //   area, else the most followed public one. Its songs come from the
+  //   playlist itself; a playlist with nothing playable isn't shown.
+  const spotlightPick = useMemo(
+    () => placeLists.find((p) => p.type === 'community') || placeLists[0] || null,
+    [placeLists],
+  );
+  useEffect(() => {
+    if (!spotlightPick) { setSpotlight(null); return undefined; }
+    let alive = true;
+    apiCall({ method: 'get', url: `/v1/playlists/${spotlightPick.playlistId}` })
+      .then((res) => {
+        if (!alive) return;
+        const data = res.data || {};
+        const tracks = (data.tracks || [])
+          .filter((t) => (t.status || 'active') === 'active')
+          .map(toTrack)
+          .filter((t) => t.url);
+        setSpotlight(tracks.length ? { playlist: { ...data, ...spotlightPick }, tracks } : null);
+      })
+      .catch((err) => {
+        console.error('[Home] playlist spotlight load failed (section hidden):', err?.message || err);
+        if (alive) setSpotlight(null);
+      });
+    return () => { alive = false; };
+  }, [spotlightPick]);
 
   // ── Signed in: what you voted today, and new songs from people you follow ──
   useEffect(() => {
@@ -412,6 +519,19 @@ const HomePage = () => {
   };
 
   const openRace = () => navigate(`/charts?type=song&period=daily&genre=all&place=${placeKey}`);
+  const openChart = (key, period) => navigate(`/charts?type=song&period=${period}&genre=all&place=${key}`);
+
+  // ★ Plays the spotlight playlist from a song (0 = from the top).
+  const playSpotlight = (index = 0) => {
+    if (!spotlight) return;
+    if (isGuest) incrementGateSongCount();
+    const pl = spotlight.playlist;
+    requestPlayCollection?.({
+      tracks: spotlight.tracks,
+      playlist: { playlistId: pl.playlistId, id: pl.playlistId, name: pl.name },
+      startIndex: index,
+    });
+  };
 
   // ── Race card words ──
   const leadArt = entries[0]?.artwork || null;
@@ -529,8 +649,6 @@ const HomePage = () => {
         {/* ── WHAT'S [AREA] PLAYING ── */}
         <section className={`hm-race ${entries.length ? '' : 'is-quiet'}`} aria-label="Today's race">
           {leadArt && <div className="hm-race__wash" style={{ backgroundImage: `url("${leadArt}")` }} aria-hidden="true" />}
-          {/* The Apollo, in black and white, taking the card's colour */}
-          <div className="hm-race__photo" style={{ backgroundImage: `url("${apolloPhoto}")` }} aria-hidden="true" />
           <div className="hm-race__shade" aria-hidden="true" />
 
           <div className="hm-race__intro">
@@ -647,6 +765,43 @@ const HomePage = () => {
           </section>
         )}
 
+        {/* ── ★ TOP SONGS THIS WEEK ── */}
+        {weekTop.length > 0 && (
+          <section aria-labelledby="hm-week">
+            <div className="hm-head">
+              <h2 className="hm-h2" id="hm-week">Top songs this week</h2>
+              <button type="button" className="hm-seeall" onClick={() => openChart(placeKey, 'weekly')}>See all</button>
+            </div>
+            <ol className="hm-top">
+              {weekTop.map((s) => (
+                <li key={s.id} className="hm-top__row">
+                  <button type="button" className="hm-top__art" onClick={() => play(s)} aria-label={`Play ${s.title} by ${s.artist}`}>
+                    {s.artwork ? <img src={s.artwork} alt="" loading="lazy" data-morph={`song:${s.id}`} /> : <span className="hm-card__empty"><NoteGlyph /></span>}
+                    <span className="hm-top__play" aria-hidden="true"><PlayIcon size={16} /></span>
+                  </button>
+                  <span className="hm-top__rank" aria-hidden="true">{s.rank}</span>
+                  <span className="hm-top__text">
+                    <button type="button" className="hm-top__title" onClick={() => openSong(s)}>{s.title}</button>
+                    <button type="button" className="hm-top__artist" onClick={() => openArtist(s)}>{s.artist}</button>
+                  </span>
+                  {hasSongMenu(s) && (
+                    <button
+                      type="button"
+                      className={`hm-top__more ${songMenu?.song?.id === s.id ? 'is-open' : ''}`}
+                      aria-label={`More options for ${s.title}`}
+                      aria-haspopup="menu"
+                      aria-expanded={songMenu?.song?.id === s.id}
+                      onClick={(e) => { e.stopPropagation(); openSongMenu(s, anchorFromEvent(e)); }}
+                    >
+                      <KebabIcon />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
         {/* ── NEW IN [AREA] ── */}
         {fresh.length > 0 && (
           <section aria-labelledby="hm-fresh">
@@ -654,6 +809,94 @@ const HomePage = () => {
             <div className="hm-shelf">{fresh.map(songCard)}</div>
           </section>
         )}
+
+        {/* ── ★ THE PLAYLIST SPOTLIGHT ── */}
+        {spotlight && (() => {
+          const pl = spotlight.playlist;
+          const cover = playlistCover(pl);
+          const community = pl.type === 'community';
+          const meta = [community ? 'Community playlist' : 'Playlist', pl.followerCount > 0 ? followersLine(pl.followerCount) : null].filter(Boolean).join(' · ');
+          return (
+            <section className="hm-spot" aria-labelledby="hm-spot-name">
+              {cover && <span className="hm-spot__wash" style={{ backgroundImage: `url("${cover}")` }} aria-hidden="true" />}
+              <div className="hm-spot__cover">
+                <button type="button" className="hm-spot__open" onClick={() => navigate(`/playlist/${pl.playlistId}`)} aria-label={`Open ${pl.name}`}>
+                  {cover ? <img src={cover} alt="" data-morph={`playlist:${pl.playlistId}`} /> : <span className="hm-card__empty"><NoteGlyph /></span>}
+                </button>
+                <button type="button" className="hm-spot__play" onClick={() => playSpotlight(0)} aria-label={`Play ${pl.name}`}>
+                  <PlayIcon size={26} />
+                </button>
+              </div>
+              <div className="hm-spot__body">
+                <p className="hm-spot__eyebrow">{community ? `The ${area.name} community’s pick` : `Popular in ${area.name}`}</p>
+                <h2 className="hm-spot__name" id="hm-spot-name">{pl.name}</h2>
+                <p className="hm-spot__meta">
+                  {[meta, pl.creatorName && !community ? `by ${pl.creatorName}` : null, `${pl.songCount || spotlight.tracks.length} song${(pl.songCount || spotlight.tracks.length) === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
+                </p>
+                <ol className="hm-spot__list">
+                  {spotlight.tracks.slice(0, 5).map((t, i) => (
+                    <li key={`${t.id}-${i}`}>
+                      <button type="button" className="hm-spot__row" onClick={() => playSpotlight(i)} aria-label={`Play ${t.title} by ${t.artist}`}>
+                        <span className="hm-spot__num" aria-hidden="true">{i + 1}</span>
+                        <span className="hm-spot__song"><b>{t.title}</b> · {t.artist}</span>
+                        {clock(t.duration) && <span className="hm-spot__time">{clock(t.duration)}</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <button type="button" className="hm-spot__go" onClick={() => navigate(`/playlist/${pl.playlistId}`)}>Go to playlist</button>
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* ── ★ PLAYLISTS FROM [AREA] ── */}
+        {placeLists.filter((p) => p.playlistId !== spotlight?.playlist?.playlistId).length > 0 && (
+          <section aria-labelledby="hm-lists">
+            <div className="hm-head">
+              <h2 className="hm-h2" id="hm-lists">Playlists from <em>{area.name}</em></h2>
+              <button type="button" className="hm-seeall" onClick={() => navigate(`/discover?type=playlist&jid=${area.id}`)}>See all</button>
+            </div>
+            <div className="hm-shelf">
+              {placeLists.filter((p) => p.playlistId !== spotlight?.playlist?.playlistId).map((p) => {
+                const arts = (p.firstFourArtworks || []).map(buildUrl).filter(Boolean);
+                const own = buildUrl(p.coverImageUrl);
+                return (
+                  <button key={p.playlistId} type="button" className="hm-plist" onClick={() => navigate(`/playlist/${p.playlistId}`)}>
+                    <span className={`hm-plist__cover ${!own && arts.length >= 2 ? 'is-mosaic' : ''}`}>
+                      {own
+                        ? <img src={own} alt="" loading="lazy" data-morph={`playlist:${p.playlistId}`} />
+                        : arts.length >= 2
+                          ? [0, 1, 2, 3].map((i) => (arts[i] ? <img key={i} src={arts[i]} alt="" loading="lazy" /> : <span key={i} />))
+                          : arts[0] ? <img src={arts[0]} alt="" loading="lazy" /> : <span className="hm-card__empty"><NoteGlyph /></span>}
+                    </span>
+                    <span className="hm-plist__name">{p.name}</span>
+                    <span className="hm-plist__sub">{[p.creatorName, `${p.songCount} song${p.songCount === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* ── ★ CHARTS ── */}
+        <section aria-labelledby="hm-charts">
+          <h2 className="hm-h2" id="hm-charts">Charts</h2>
+          <div className="hm-shelf hm-shelf--charts">
+            {chartTiles(area, placeKey).map((c) => (
+              <button
+                key={`${c.placeKey}-${c.period}`}
+                type="button"
+                className="hm-chart"
+                style={{ '--hm-chart': c.colour }}
+                onClick={() => openChart(c.placeKey, c.period)}
+              >
+                <span className="hm-chart__place">{c.place}</span>
+                <span className="hm-chart__title">Top songs<br />{c.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
 
         {/* ── ARTISTS NEAR YOU ── */}
         {artists.length > 0 && (

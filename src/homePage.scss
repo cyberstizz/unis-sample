@@ -22,16 +22,16 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   padding: 24px 32px 120px;
   box-sizing: border-box;
   color: #fff;
-  font-family: $hm-sans;
+  font-family: var(--unis-font-sans);
   -webkit-font-smoothing: antialiased;
-  background: linear-gradient(180deg, #0d1020, var(--unis-bg, #07090f) 420px);
+  background: linear-gradient(180deg, #0c1018, var(--unis-bg, #07090f) 420px);
 
   button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
   button:focus { outline: none; }
   button:focus-visible { outline: 2px solid color-mix(in srgb, var(--unis-primary), white 62%); outline-offset: 2px; }
 
   em {
-    font-family: $hm-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
     font-weight: 400;
     color: $hm-t2;
@@ -45,7 +45,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 .hm-race {
   position: relative;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: 22px;
   padding: 22px;
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
@@ -54,12 +54,12 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     'cta   list';
   column-gap: 26px;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  background: #121522;
+  background: #111624;
   isolation: isolate;   // the photo blends with this card only
 
   @media (max-width: $hm-phone) {
     padding: 16px 16px 14px;
-    border-radius: 16px;
+    border-radius: 14px;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'intro' 'list' 'note' 'cta';
   }
@@ -72,28 +72,8 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   background-size: cover;
   background-position: center;
   filter: blur(60px) saturate(1.4);
-  opacity: 0.6;
+  opacity: 0.8;   // ★ Dec 2026: the card's only colour now (option A)
   pointer-events: none;
-}
-
-// ★ Dec 2026: the Apollo on 125th Street, in black and white. 'luminosity'
-// keeps the card's colour (the #1 artwork wash, or navy) and takes only the
-// photo's light and dark, so the street shows through in the card's own
-// colour. Kept dim and a little soft so signs don't read as words.
-.hm-race__photo {
-  position: absolute;
-  inset: -8px;           // the blur's soft edge stays outside the card
-  pointer-events: none;
-  background-size: cover;
-  background-position: 42% 58%;
-  filter: grayscale(1) contrast(1.15) blur(2.5px);
-  mix-blend-mode: luminosity;
-  opacity: 0.5;
-
-  @media (max-width: $hm-phone) {
-    background-position: 42% 40%;
-    opacity: 0.42;
-  }
 }
 
 .hm-race__shade {
@@ -116,7 +96,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   align-items: center;
   gap: 7px;
   color: rgba(255, 255, 255, 0.8);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -196,7 +176,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     align-items: center;
     gap: 12px;
     padding: 8px 10px 8px 4px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: rgba(255, 255, 255, 0.05);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
 
@@ -225,7 +205,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 }
 
 .hm-entry.has-wash {
-  background: #10131d;
+  background: #111624;
 
   &::after {
     content: '';
@@ -248,7 +228,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   width: 24px;
   flex: 0 0 24px;
   text-align: center;
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 800;
   letter-spacing: -0.04em;
   color: rgba(255, 255, 255, 0.55);
@@ -265,7 +245,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   aspect-ratio: 1;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.06);
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4);
@@ -287,8 +267,8 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   position: absolute;
   left: 10px;
   top: 4px;
-  font-size: 54px;
-  font-weight: 900;
+  font-size: 56px;
+  font-weight: 800;
   letter-spacing: -0.05em;
   color: #fff;
   text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
@@ -319,8 +299,8 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   text-overflow: ellipsis;
 }
 
-.hm-entry__name { font-size: 16px; font-weight: 700; @media (max-width: $hm-phone) { font-size: 15.5px; } }
-.hm-entry__sub { margin-top: 2px; font-size: 13.5px; color: rgba(255, 255, 255, 0.66); @media (max-width: $hm-phone) { font-size: 13px; } }
+.hm-entry__name { font-size: 15px; font-weight: 700; @media (max-width: $hm-phone) { font-size: 15px; } }
+.hm-entry__sub { margin-top: 2px; font-size: 13px; color: rgba(255, 255, 255, 0.66); @media (max-width: $hm-phone) { font-size: 13px; } }
 
 // Play button in the theme colour (★ Dec 2026): over the artwork on desktop,
 // at the end of the row on phones.
@@ -368,7 +348,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   border-radius: 10px;
   border: 1.5px dashed rgba(255, 255, 255, 0.22);
   color: rgba(255, 255, 255, 0.75);
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.4;
 
   @media (max-width: $hm-phone) { grid-area: note; }
@@ -397,9 +377,9 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 }
 
 .hm-entry--open__rank {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: var(--unis-font-italic);
   font-style: italic;
-  font-size: 44px;
+  font-size: 40px;
   line-height: 1;
   color: rgba(255, 255, 255, 0.5);
 }
@@ -407,7 +387,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 .hm-entry--open__title { font-size: 15px; font-weight: 700; }
 
 .hm-entry--open__text {
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.45;
   color: rgba(255, 255, 255, 0.72);
 }
@@ -429,7 +409,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   backdrop-filter: blur(10px);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16);
   color: #fff;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -467,7 +447,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     display: block;
     margin-bottom: 1px;
     color: $hm-t2;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 700;
     line-height: 1.25;
     letter-spacing: 0.08em;
@@ -512,7 +492,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   justify-content: center;
   gap: 8px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--unis-primary);
   color: #fff;
   font-size: 15px;
@@ -525,7 +505,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   &:active { transform: scale(0.98); }
 }
 
-[data-theme='yellow'] .hm-vote { color: #111318; }
+[data-theme='yellow'] .hm-vote { color: #111624; }
 
 .hm-voted {
   min-height: 46px;
@@ -535,10 +515,10 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   gap: 8px;
   padding: 6px 12px;
   box-sizing: border-box;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.1);
   box-shadow: inset 0 0 0 1px $hm-ring;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   text-align: center;
 }
@@ -555,7 +535,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   color: #fff;
 }
 
-[data-theme='yellow'] .hm-voted__tick { color: #111318; }
+[data-theme='yellow'] .hm-voted__tick { color: #111624; }
 
 .hm-race__more {
   align-self: center;
@@ -567,7 +547,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   border: 0;
   background: none;
   color: rgba(255, 255, 255, 0.78);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 
@@ -580,18 +560,18 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 .hm-join {
   margin-top: 16px;
   padding: 18px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: linear-gradient(120deg, color-mix(in srgb, var(--unis-primary), #07090f 35%), rgba(255, 255, 255, 0.04));
   box-shadow: inset 0 0 0 1px $hm-ring;
 
-  h2 { margin: 0; font-size: 18px; font-weight: 800; }
+  h2 { margin: 0; font-size: 17px; font-weight: 800; }
   p { margin: 6px 0 12px; color: rgba(255, 255, 255, 0.78); font-size: 14px; line-height: 1.45; }
 
   button {
     height: 40px;
     padding: 0 18px;
     border: 0;
-    border-radius: 20px;
+    border-radius: 22px;
     background: #fff;
     color: #07090f;
     font-size: 14px;
@@ -609,7 +589,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
   em { font-size: 1.2em; }
 
-  @media (max-width: $hm-phone) { margin: 26px 4px 12px; font-size: 20px; }
+  @media (max-width: $hm-phone) { margin: 26px 4px 12px; font-size: 22px; }
 }
 
 // ── Jump back in: one tile size ──
@@ -634,7 +614,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   overflow: hidden;
   background: rgba(255, 255, 255, 0.07);
   color: #fff;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -644,7 +624,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
   // ★ Dec 2026: the tile takes its cover's colour, shaded so the name reads.
   &.has-wash {
-    background: #10131d;
+    background: #111624;
 
     &::after {
       content: '';
@@ -662,7 +642,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   @media (max-width: 1024px) {
     height: 56px;
     gap: 10px;
-    font-size: 13.5px;
+    font-size: 13px;
 
     // Phones and tablets show six.
     &:nth-child(n + 7) { display: none; }
@@ -718,6 +698,9 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     margin: 0 -12px;
     padding: 0 16px;
     scroll-snap-type: x proximity;
+    // Snap to the padding edge, not the box edge: without this the first card
+    // snapped to x=0 while every heading sat 16px in (Dec 2026, Unis style).
+    scroll-padding-inline: 16px;
     scrollbar-width: none;
     &::-webkit-scrollbar { display: none; }
 
@@ -735,7 +718,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.06);
 
@@ -794,7 +777,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 }
 
 [data-theme='yellow'] .hm-card__play,
-[data-theme='yellow'] .hm-entry__play { color: #111318; }
+[data-theme='yellow'] .hm-entry__play { color: #111624; }
 
 .hm-card__title,
 .hm-card__sub {
@@ -839,8 +822,8 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   &:hover, &.is-open { color: #fff; background: rgba(255, 255, 255, 0.08); }
 }
 
-.hm-card__title { color: #fff; font-size: 14.5px; font-weight: 700; @media (max-width: 1024px) { font-size: 14px; } }
-.hm-card__sub { margin-top: 1px; color: rgba(255, 255, 255, 0.6); font-size: 13px; @media (max-width: 1024px) { font-size: 12.5px; } }
+.hm-card__title { color: #fff; font-size: 14px; font-weight: 700; @media (max-width: 1024px) { font-size: 14px; } }
+.hm-card__sub { margin-top: 1px; color: rgba(255, 255, 255, 0.6); font-size: 13px; @media (max-width: 1024px) { font-size: 12px; } }
 .hm-card__title:hover, .hm-card__sub:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 // ── Artists near you ──
@@ -876,7 +859,7 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 .hm-artist__name {
   display: block;
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -885,7 +868,402 @@ $hm-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
 .hm-ad { margin-top: 24px; }
 
+// ── ★ Section heads with "See all" ──
+.hm-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+
+  .hm-h2 { min-width: 0; }
+
+  @media (max-width: $hm-phone) { padding-right: 4px; }
+}
+
+.hm-seeall {
+  flex: 0 0 auto;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: $hm-t2;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+
+// ── ★ Top songs this week: a list grid, three columns of four ──
+.hm-top {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  column-gap: 28px;
+
+  // Phones and tablets: swipe through the columns.
+  @media (max-width: 1024px) {
+    grid-template-columns: none;
+    grid-auto-columns: min(86%, 340px);
+    column-gap: 16px;
+    overflow-x: auto;
+    margin: 0 -12px;
+    padding: 0 16px;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+  }
+}
+
+.hm-top__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--unis-line, #1b2130);
+  scroll-snap-align: start;
+}
+
+.hm-top__art {
+  position: relative;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+
+  img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  &:hover .hm-top__play,
+  &:focus-visible .hm-top__play { opacity: 1; }
+}
+
+.hm-top__play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 9, 15, 0.5);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+
+  @media (hover: none) { opacity: 1; background: rgba(7, 9, 15, 0.32); }
+}
+
+.hm-top__rank {
+  flex: 0 0 20px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+
+.hm-top__text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+
+.hm-top__title, .hm-top__artist {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; text-underline-offset: 2px; }
+}
+
+.hm-top__title { color: #fff; font-size: 15px; line-height: 20px; font-weight: 600; }
+.hm-top__artist { color: rgba(255, 255, 255, 0.6); font-size: 13px; line-height: 18px; }
+
+.hm-top__more {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: rgba(255, 255, 255, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  &:hover, &.is-open { color: #fff; background: rgba(255, 255, 255, 0.08); }
+}
+
+// ── ★ The playlist spotlight: the whole card in its cover's colours ──
+.hm-spot {
+  position: relative;
+  isolation: isolate;
+  margin-top: 32px;
+  padding: 28px;
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  gap: 32px;
+  background: #111624;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+
+  // Shaded so the song list reads on any cover.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(7, 9, 15, 0.3), rgba(7, 9, 15, 0.62) 55%, rgba(7, 9, 15, 0.72));
+  }
+
+  @media (max-width: $hm-phone) {
+    flex-direction: column;
+    gap: 18px;
+    padding: 18px;
+    border-radius: 16px;
+  }
+}
+
+.hm-spot__wash {
+  position: absolute;
+  inset: -40%;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  filter: blur(64px) saturate(1.5);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.hm-spot__cover {
+  position: relative;
+  flex: 0 0 260px;
+  width: 260px;
+  height: 260px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.7);
+
+  @media (max-width: $hm-phone) { flex-basis: auto; width: 100%; height: auto; aspect-ratio: 1; max-width: 320px; align-self: center; }
+}
+
+.hm-spot__open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  img { width: 100%; height: 100%; object-fit: cover; display: block; }
+}
+
+.hm-spot__play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68px;
+  height: 68px;
+  margin: -34px 0 0 -34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.94);
+  color: #07090f;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+
+  &:hover { transform: scale(1.05); }
+  &:active { transform: scale(0.96); }
+}
+
+.hm-spot__body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.hm-spot__eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.hm-spot__name {
+  margin: 6px 0 0;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+
+  @media (max-width: $hm-phone) { font-size: 24px; }
+}
+
+.hm-spot__meta { margin: 6px 0 0; font-size: 14px; color: rgba(255, 255, 255, 0.72); }
+
+.hm-spot__list { list-style: none; margin: 14px 0 0; padding: 0; }
+
+.hm-spot__row {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover { background: rgba(255, 255, 255, 0.08); }
+}
+
+.hm-spot__num {
+  flex: 0 0 18px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+
+.hm-spot__song {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  b { color: #fff; font-weight: 700; }
+}
+
+.hm-spot__time { flex: 0 0 auto; font-size: 13px; color: rgba(255, 255, 255, 0.6); font-variant-numeric: tabular-nums; }
+
+.hm-spot__go {
+  align-self: flex-end;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover { background: rgba(255, 255, 255, 0.22); }
+
+  @media (max-width: $hm-phone) { align-self: stretch; margin-top: 12px; }
+}
+
+// ── ★ Playlists from [area] ──
+.hm-plist {
+  min-width: 0;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+
+  @media (max-width: 1024px) { flex: 0 0 148px; scroll-snap-align: start; }
+}
+
+.hm-plist__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+
+  img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  &.is-mosaic {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+
+    > span { background: color-mix(in srgb, var(--unis-primary), #07090f 55%); }
+  }
+}
+
+.hm-plist__name, .hm-plist__sub {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hm-plist__name { margin-top: 8px; font-size: 14px; font-weight: 700; }
+.hm-plist__sub { margin-top: 1px; font-size: 13px; color: rgba(255, 255, 255, 0.6); @media (max-width: 1024px) { font-size: 12px; } }
+
+// ── ★ Charts tiles, in the theme palette's colours ──
+.hm-shelf--charts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+.hm-chart {
+  min-width: 0;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(150deg, var(--hm-chart), #07090f 140%);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+
+  &:hover { filter: brightness(1.1); }
+  &:active { transform: scale(0.98); }
+
+  @media (max-width: 1024px) { flex: 0 0 148px; height: 148px; aspect-ratio: auto; padding: 14px; scroll-snap-align: start; }
+}
+
+.hm-chart__place {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.hm-chart__title {
+  font-size: 26px;
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+
+  @media (max-width: 1024px) { font-size: 22px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hm-live__dot { animation: none; }
-  .hm-card__play { transition: none; }
+  .hm-card__play, .hm-top__play, .hm-spot__play, .hm-chart { transition: none; }
 }

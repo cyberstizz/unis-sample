@@ -228,7 +228,7 @@ export const FEATURE_CHAPTERS = [
     visual: 'themes',
     features: [
       { t: "Seven themes, and a logo that matches", d: "Blue, orange, red, green, purple, yellow or Dianna. Buttons, progress bars and the logo all follow your pick." },
-      { t: "Sound the way you like it", d: "Choose levelling, transitions, crossfade length, mixing inside releases and Autoplay, saved on each device.", isNew: true, shot: 'account-playback.jpg' },
+      { t: "Sound the way you like it", d: "Choose levelling, transitions, crossfade length and mixing inside releases, saved on each device.", isNew: true, shot: 'account-playback.jpg' },
       { t: "Rewarded for listening", d: "Earn points for listening, liking and voting, and climb levels." },
       { t: "Learn it in 40 seconds", d: "A short tour on your first visit, and a Help center with every rule in plain language. Every action tells you it went through." },
       { t: "Your account stays yours", d: "Email verification and password reset, control over what others see, and you can download or delete your account. Usernames are never handed to someone else." },
