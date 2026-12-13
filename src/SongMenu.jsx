@@ -205,6 +205,8 @@ export function useSongMenuGestures(song, onMenu) {
  *   ★ showArtist      adds "Go to artist" (playlist and release rows)
  *   ★ extraActions    page-only actions after the rest, e.g. the owner's
  *                     "Remove from playlist": [{ key, label, icon, danger, onSelect }]
+ *   ★ initialView     'playlist' opens straight to "Save to playlist" (the
+ *                     feed's + button). Guests always start on the menu.
  */
 export default function SongMenu({
   song,
@@ -216,6 +218,7 @@ export default function SongMenu({
   queueOrigin = null,
   showArtist = false,
   extraActions = [],
+  initialView = 'menu',
 }) {
   const player = useContext(PlayerContext) || {};
   const { queue = [], playNext, playLater } = player;
@@ -224,7 +227,7 @@ export default function SongMenu({
   const { user } = useAuth();   // ★ for Poster on your own song
   const userId = user?.userId;
 
-  const [view, setView] = useState('menu'); // menu | playlist | download
+  const [view, setView] = useState(initialView === 'playlist' && !isGuest ? 'playlist' : 'menu'); // menu | playlist | download
   const [phone] = useState(isPhone);
   const [pos, setPos] = useState(null);
   const [leaving, setLeaving] = useState(false);

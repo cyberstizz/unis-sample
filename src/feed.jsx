@@ -25,13 +25,18 @@ import songArtEleven from './assets/rapperphotoOne.jpg';
 import { JURISDICTION_NAMES, INTERVAL_IDS } from './utils/idMappings';
 import LastWonNotification from './LastWonNotification';
 import RankMove from './components/RankMove';
-import { fetchStandings, describeBoard, formatCount, playEntry } from './utils/standings';
+import { fetchStandings, playEntry } from './utils/standings';
 import { toLocalISO } from './utils/periodBounds';
 import { useReward } from './context/RewardContext';
 import { useFeedback } from './context/FeedbackContext';
-import { FeedSpotlight, TodayRace, DayTiles, MoversCard, FollowingDrops } from './feedModules';
+// ★ Dec 2026: the fresh feed (canvas "Unis feed, fresh draft"): two tabs, one race card,
+// no lenses. The sections live in feedSections.jsx.
+import {
+  FeedHeadline, FeedTabs, RaceCard, MovingToday, NewShelf, WinnerTiles,
+  WeekChart, PlaylistShelf, FollowingStream, CaughtUp,
+} from './feedSections';
 import { SplashHold } from './boot/bootSplash';
-import SongMenu, { KebabIcon, anchorFromEvent, useSongMenuGestures, hasSongMenu } from './SongMenu'; // ★ song ⋮ menu
+import SongMenu, { anchorFromEvent } from './SongMenu'; // ★ song ⋮ menu
 import './feed.scss';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -44,58 +49,6 @@ import './feed.scss';
 //  reloading images, and dropping focus. That was the cause of the
 //  "page refreshes on every action" bug.
 // ═══════════════════════════════════════════════════════════════════
-
-// ─── Pure formatters ───
-const formatDuration = (ms) => {
-  if (!ms) return '';
-  const totalSec = Math.floor(ms / 1000);
-  const min = Math.floor(totalSec / 60);
-  const sec = String(totalSec % 60).padStart(2, '0');
-  return `${min}:${sec}`;
-};
-
-const formatTimeAgo = (dateString) => {
-  if (!dateString) return '';
-  const now = new Date();
-  const past = new Date(dateString);
-  const diffMs = now - past;
-  const diffSeconds = Math.floor(diffMs / 1000);
-  const diffMinutes = Math.floor(diffSeconds / 60);
-  const diffHours = Math.floor(diffMinutes / 60);
-  const diffDays = Math.floor(diffHours / 24);
-  const diffWeeks = Math.floor(diffDays / 7);
-  const diffMonths = Math.floor(diffDays / 30);
-  const diffYears = Math.floor(diffDays / 365);
-
-  if (diffSeconds < 60) return 'just now';
-  if (diffMinutes < 60) return `${diffMinutes} minute${diffMinutes !== 1 ? 's' : ''} ago`;
-  if (diffHours < 24) return `${diffHours} hour${diffHours !== 1 ? 's' : ''} ago`;
-  if (diffDays < 7) return `${diffDays} day${diffDays !== 1 ? 's' : ''} ago`;
-  if (diffWeeks < 4) return `${diffWeeks} week${diffWeeks !== 1 ? 's' : ''} ago`;
-  if (diffMonths < 12) return `${diffMonths} month${diffMonths !== 1 ? 's' : ''} ago`;
-  return `${diffYears} year${diffYears !== 1 ? 's' : ''} ago`;
-};
-
-const formatPlayCount = (count) => {
-  const value = Number(count) || 0;
-
-  if (value >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(value >= 10_000_000 ? 0 : 1)}M`;
-  }
-
-  if (value >= 1_000) {
-    return `${(value / 1_000).toFixed(value >= 10_000 ? 0 : 1)}K`;
-  }
-
-  return `${value}`;
-};
-
-
-const isWithinDays = (dateString, days) => {
-  if (!dateString) return false;
-  const diff = Date.now() - new Date(dateString).getTime();
-  return diff >= 0 && diff <= days * 24 * 60 * 60 * 1000;
-};
 
 // Awards are computed per jurisdiction PER GENRE, so one week produces one
 // "Song of the Week" row for every genre — several rows sharing an award_date.
@@ -143,238 +96,6 @@ const toApiDate = (date) => {
 const todayInEst = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
 
-// ─── Inline-styled play icon ───
-const CardPlayIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    width="18"
-    height="18"
-    style={{ width: 18, height: 18, display: 'block', marginLeft: 2 }}
-  >
-    <polygon points="5,3 19,12 5,21" style={{ fill: '#ffffff' }} />
-  </svg>
-);
-
-// ─── Lens bar icons (inline, stroke-based) ───
-const LensIcon = ({ type }) => {
-  const common = {
-    width: 15,
-    height: 15,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 2,
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-  };
-  switch (type) {
-    case 'all':
-      return (
-        <svg {...common}>
-          <rect x="3" y="3" width="7" height="7" rx="1" />
-          <rect x="14" y="3" width="7" height="7" rx="1" />
-          <rect x="3" y="14" width="7" height="7" rx="1" />
-          <rect x="14" y="14" width="7" height="7" rx="1" />
-        </svg>
-      );
-    case 'charts':
-      return (
-        <svg {...common}>
-          <path d="M8 21h8" />
-          <path d="M12 17v4" />
-          <path d="M7 4h10v6a5 5 0 0 1-10 0V4z" />
-          <path d="M7 6H4a1 1 0 0 0-1 1c0 2 1.5 3.5 4 4" />
-          <path d="M17 6h3a1 1 0 0 1 1 1c0 2-1.5 3.5-4 4" />
-        </svg>
-      );
-    case 'playlists':
-      return (
-        <svg {...common}>
-          <path d="M3 6h13" />
-          <path d="M3 12h13" />
-          <path d="M3 18h8" />
-          <circle cx="18" cy="17" r="3" />
-          <path d="M21 17V9" />
-        </svg>
-      );
-    case 'fresh':
-      return (
-        <svg {...common}>
-          <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" />
-          <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
-        </svg>
-      );
-    default:
-      return null;
-  }
-};
-
-// ─── Playlist cover (image or mosaic fallback) ───
-const PlaylistCover = ({ playlist, className, morphKey }) => { // ★ morphKey: the cover flies to the playlist page
-  const cover = playlist.coverImageUrl ? buildUrl(playlist.coverImageUrl) : null;
-  const mosaic = (playlist.firstFourArtworks || []).filter(Boolean).slice(0, 4);
-
-  if (cover) {
-    return (
-      <div className={className} data-morph={morphKey}>
-        <img src={cover} alt={playlist.name} onError={(e) => { e.target.src = randomRapper; }} />
-      </div>
-    );
-  }
-  if (mosaic.length) {
-    return (
-      <div className={`${className} playlist-cover--mosaic`} data-morph={morphKey}>
-        {mosaic.map((art, i) => (
-          <img key={i} src={buildUrl(art)} alt="" onError={(e) => { e.target.src = randomRapper; }} />
-        ))}
-      </div>
-    );
-  }
-  return (
-    <div className={className} data-morph={morphKey}>
-      <img src={randomRapper} alt={playlist.name} />
-    </div>
-  );
-};
-
-// ─── ⋮ button that opens the song menu (★) ───
-// Its own 40px target, away from the play button, so a slightly-off tap
-// can't start the song instead (the top complaint about these menus).
-const SongMoreButton = ({ item, open, onMenu, className }) => {
-  if (!onMenu || !hasSongMenu(item)) return null;
-  return (
-    <button
-      type="button"
-      className={className}
-      aria-label={`More options for ${item.title}`}
-      aria-haspopup="menu"
-      aria-expanded={open}
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={(e) => {
-        e.stopPropagation();
-        onMenu(item, anchorFromEvent(e));
-      }}
-    >
-      <KebabIcon />
-    </button>
-  );
-};
-
-// ─── Reusable song card (Trending / New releases rows) ───
-const SongCard = React.memo(({ item, index, onNav, onArtistNav, onPlay, onMenu, menuOpen = false }) => { // ★ onMenu, menuOpen
-  const gestures = useSongMenuGestures(item, onMenu); // ★ right-click / long-press open the menu
-  return (
-  <div 
-    className={`song-card ${menuOpen ? 'song-card--menu-open' : ''}`}
-    style={{ animationDelay: `${0.05 * (index + 1)}s` }}
-    onClick={() => onNav(item.id, item.type)}
-    {...gestures}
-  >
-    <div className="card-artwork">
-      <img 
-        src={item.artworkUrl || item.artwork || randomRapper} 
-        alt={item.title}
-        data-morph={`${item.type || 'song'}:${item.id}`}
-        onError={(e) => { e.target.src = randomRapper; }}
-      />
-      {item.duration && (
-        <span className="card-duration">{formatDuration(item.duration)}</span>
-      )}
-      {item.explicit && (
-        <span className="card-explicit">E</span>
-      )}
-      <button
-        type="button"
-        className="card-play"
-        aria-label={`Play ${item.title}`}
-        onClick={(e) => onPlay(e, item)}
-      >
-        <CardPlayIcon />
-      </button>
-    </div>
-    <div className={`card-info ${onMenu && hasSongMenu(item) ? 'card-info--has-more' : ''}`}>
-      <div className="card-title">{item.title}</div>
-      <SongMoreButton item={item} open={menuOpen} onMenu={onMenu} className="card-more" />
-
-      <div className="card-subrow">
-        <div
-          className="card-artist"
-          onClick={(e) => {
-            e.stopPropagation();
-            onArtistNav(item.artistData?.userId || item.artist?.userId || 'unknown');
-          }}
-        >
-          {item.artistData?.username || item.artist || 'Unknown'}
-        </div>
-
-        <div className="card-play-count" title={`${item.playCount || 0} total plays`}>
-          <svg
-            viewBox="0 0 24 24"
-            width="11"
-            height="11"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M8 5v14l11-7z" />
-          </svg>
-          <span>{formatPlayCount(item.playCount)}</span>
-        </div>
-      </div>
-
-      {item.createdAt && (
-        <div className="card-meta">{formatTimeAgo(item.createdAt)}</div>
-      )}
-    </div>
-  </div>
-  );
-});
-
-// ─── Fresh lens row (★ moved out of the map so it can use the menu gestures) ───
-const FreshRow = React.memo(({ item, onNav, onArtistNav, onPlay, onMenu, menuOpen = false }) => {
-  const gestures = useSongMenuGestures(item, onMenu);
-  return (
-    <div
-      className={`fresh-row ${menuOpen ? 'fresh-row--menu-open' : ''}`}
-      onClick={() => onNav(item.id, item.type)}
-      {...gestures}
-    >
-      <div className="fresh-artwork">
-        <img
-          src={item.artworkUrl || item.artwork || randomRapper}
-          alt={item.title}
-          data-morph={`${item.type || 'song'}:${item.id}`}
-          onError={(e) => { e.target.src = randomRapper; }}
-        />
-      </div>
-      <div className="fresh-info">
-        <div className="fresh-title">{item.title}</div>
-        <div
-          className="fresh-artist"
-          onClick={(e) => {
-            e.stopPropagation();
-            onArtistNav(item.artistData?.userId || 'unknown');
-          }}
-        >
-          {item.artistData?.username || item.artist || 'Unknown'}
-          {item.createdAt ? <> &middot; {formatTimeAgo(item.createdAt)}</> : null}
-        </div>
-      </div>
-      {isWithinDays(item.createdAt, 7) && (
-        <span className="fresh-badge">NEW</span>
-      )}
-      <SongMoreButton item={item} open={menuOpen} onMenu={onMenu} className="fresh-more" />
-      <button
-        type="button"
-        className="chart-play"
-        aria-label={`Play ${item.title}`}
-        onClick={(e) => onPlay(e, item)}
-      >
-        <CardPlayIcon />
-      </button>
-    </div>
-  );
-});
-
 // ─── Active jurisdictions (matches backend hardcoded list) ───
 const ACTIVE_JURISDICTIONS = [
   { id: '1cf6ceb1-aae6-4113-98c0-d9fe8ad8b5e3', name: 'Harlem' },
@@ -384,117 +105,6 @@ const ACTIVE_JURISDICTIONS = [
 
 // Default jurisdiction for guests (Harlem — launch market)
 const DEFAULT_JURISDICTION_ID = '1cf6ceb1-aae6-4113-98c0-d9fe8ad8b5e3';
-
-// ─── Feed lenses ───
-const LENSES = [
-  { key: 'all', label: 'All' },
-  { key: 'charts', label: 'Charts' },
-  { key: 'playlists', label: 'Playlists' },
-  { key: 'fresh', label: 'Fresh' },
-];
-
-// ─── ★ This week's winners (Dec 2026) ───
-// Song of the Week and Artist of the Week side by side, each on a card in its
-// own art's colours, then the earlier weeks as a short list. Replaces the
-// Songs of the Week timeline and the full-bleed Artist of the Week card.
-// awardDate is the last day of the winning week (LastWonNotification's
-// convention), so a week reads awardDate − 6 → awardDate.
-const weekRange = (ymd) => {
-  if (!ymd) return '';
-  const end = new Date(`${ymd}T12:00:00`);
-  if (Number.isNaN(end.getTime())) return '';
-  const start = new Date(end);
-  start.setDate(start.getDate() - 6);
-  const fmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  return start.getMonth() === end.getMonth()
-    ? `${fmt(start)} – ${end.getDate()}`
-    : `${fmt(start)} – ${fmt(end)}`;
-};
-
-const CrownGlyph = () => (
-  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
-    <path d="M3 7l4 4 5-7 5 7 4-4-2 12H5L3 7z" />
-  </svg>
-);
-
-const WeekWinners = ({ song, artist, earlier, animate, onSong, onArtist, onPlay, onAward, onSeeAll }) => (
-  <section className={`feed-section fw ${animate ? 'animate' : ''}`} aria-labelledby="fw-title">
-    <div className="fw-head">
-      <h2 className="section-title" id="fw-title">This week&rsquo;s winners</h2>
-      <button type="button" className="fw-seeall" onClick={onSeeAll}>See all winners</button>
-    </div>
-
-    <div className="fw-cards">
-      {song && (
-        <article className="fw-card">
-          {song.artworkUrl && <span className="fw-card__wash" style={{ backgroundImage: `url("${song.artworkUrl}")` }} aria-hidden="true" />}
-          <div className="fw-card__main">
-            <button type="button" className="fw-card__art" onClick={() => onSong(song.songId)} aria-label={`Open ${song.title}`}>
-              <img src={song.artworkUrl || randomRapper} alt="" data-morph={`song:${song.songId}`} onError={(e) => { e.currentTarget.src = randomRapper; }} />
-            </button>
-            <div className="fw-card__text">
-              <p className="fw-card__kind"><CrownGlyph />Song of the Week</p>
-              <button type="button" className="fw-card__name" onClick={() => onSong(song.songId)}>{song.title}</button>
-              <p className="fw-card__sub">
-                {song.artistId
-                  ? <button type="button" className="fw-card__link" onClick={() => onArtist(song.artistId)}>{song.artistName}</button>
-                  : song.artistName}
-                {weekRange(song.awardDate) && <> · {weekRange(song.awardDate)}</>}
-              </p>
-              <div className="fw-card__actions">
-                <button type="button" className="fw-btn fw-btn--solid" onClick={() => onPlay(song)}>Play</button>
-                {song.awardId && <button type="button" className="fw-btn" onClick={() => onAward(song.awardId)}>Award card</button>}
-              </div>
-            </div>
-          </div>
-        </article>
-      )}
-
-      {artist && (
-        <article className="fw-card">
-          {artist.photoUrl && <span className="fw-card__wash" style={{ backgroundImage: `url("${artist.photoUrl}")` }} aria-hidden="true" />}
-          <div className="fw-card__main">
-            <button type="button" className="fw-card__art fw-card__art--round" onClick={() => onArtist(artist.userId)} aria-label={`Open ${artist.username}`}>
-              <img src={artist.photoUrl || randomRapper} alt="" data-morph={`artist:${artist.userId}`} onError={(e) => { e.currentTarget.src = randomRapper; }} />
-            </button>
-            <div className="fw-card__text">
-              <p className="fw-card__kind"><CrownGlyph />Artist of the Week</p>
-              <button type="button" className="fw-card__name" onClick={() => onArtist(artist.userId)}>{artist.username}</button>
-              <p className="fw-card__sub">
-                {[artist.votesCount > 0 ? `${formatCount(artist.votesCount)} vote${artist.votesCount === 1 ? '' : 's'}` : null, weekRange(artist.awardDate)].filter(Boolean).join(' · ')}
-              </p>
-              <div className="fw-card__actions">
-                <button type="button" className="fw-btn" onClick={() => onArtist(artist.userId)}>View artist</button>
-                {artist.awardId && <button type="button" className="fw-btn" onClick={() => onAward(artist.awardId)}>Award card</button>}
-              </div>
-            </div>
-          </div>
-        </article>
-      )}
-    </div>
-
-    {earlier.length > 0 && (
-      <>
-        <p className="fw-earlier__label">Earlier weeks</p>
-        <ul className="fw-earlier">
-          {earlier.map((w) => (
-            <li key={w.awardId || w.songId} className="fw-row">
-              <button type="button" className="fw-row__open" onClick={() => onSong(w.songId)}>
-                <img src={w.artworkUrl || randomRapper} alt="" loading="lazy" onError={(e) => { e.currentTarget.src = randomRapper; }} />
-                <span className="fw-row__text">
-                  <span className="fw-row__week">{weekRange(w.awardDate)}</span>
-                  <span className="fw-row__title">{w.title}</span>
-                  <span className="fw-row__artist">{w.artistName}</span>
-                </span>
-              </button>
-              {w.awardId && <button type="button" className="fw-btn fw-btn--small" onClick={() => onAward(w.awardId)}>Award card</button>}
-            </li>
-          ))}
-        </ul>
-      </>
-    )}
-  </section>
-);
 
 // ─── Dummies (module scope — fallback content) ───
 const getDummyTrending = () => [
@@ -520,20 +130,20 @@ const getDummyNew = () => [
 // ═══════════════════════════════════════════════════════════════════
 
 const Feed = () => {
-  const { requestPlay } = useContext(PlayerContext);
+  const { requestPlay, requestPlayCollection } = useContext(PlayerContext);
   const { user, isGuest } = useAuth();
   const navigate = useNavigate();
   const { triggerGate, gateProps } = useAuthGate();
 
-  const [animate, setAnimate] = useState(false);
   const [trendingToday, setTrendingToday] = useState([]);
-  const [topRated, setTopRated] = useState([]);
   const [newMedia, setNewMedia] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // ─── Lens state ───
-  const [activeLens, setActiveLens] = useState('all');
+  // ─── ★ Tabs: the place, or the artists you follow ───
+  const [tab, setTab] = useState('place');
+  // ─── ★ This week's chart: artists first, songs one tap away ───
+  const [chartType, setChartType] = useState('artist');
 
   // ─── Awards-derived: timeline + artist of the week ───
   const [weeklyWinners, setWeeklyWinners] = useState([]); // up to 4 distinct weeks, newest first
@@ -553,7 +163,6 @@ const Feed = () => {
   // ─── Playlists lens ───
   const [featuredPlaylist, setFeaturedPlaylist] = useState(null);
   const [communityPlaylists, setCommunityPlaylists] = useState([]);
-  const [playlistsLoading, setPlaylistsLoading] = useState(false);
 
   // ─── Fresh lens: upcoming (hidden until scheduling exists on backend) ───
   const [upcoming, setUpcoming] = useState([]);
@@ -563,10 +172,9 @@ const Feed = () => {
   const [dailySongBoard, setDailySongBoard] = useState(null);
   const [dailyArtistBoard, setDailyArtistBoard] = useState(null);
   const [raceCategory, setRaceCategory] = useState('song');
-  const [moversPeriod, setMoversPeriod] = useState('daily');
-  const [weeklyMoversBoard, setWeeklyMoversBoard] = useState(null);
   const [voteHistory, setVoteHistory] = useState([]);
   const [followingDrops, setFollowingDrops] = useState([]);
+  const [likedIds, setLikedIds] = useState(() => new Set());
   const { displayedScore } = useReward() || {};
   const feedback = useFeedback();
 
@@ -692,7 +300,6 @@ const Feed = () => {
   // ─── Fetch main feed data — fires on mount AND when jurisdiction changes ───
   // No longer requires userId — guests get feed with default jurisdiction
   useEffect(() => {
-    setAnimate(true);
     if (!selectedJurisdictionId) return;
 
     const fetchMediaData = async () => {
@@ -706,14 +313,12 @@ const Feed = () => {
         // backend was slow to answer them (over axios's 10s limit) this whole
         // Promise.all failed and the feed dropped to demo content. Winners on
         // the feed come from /v1/awards/past above.
-        const [trendingTodayRes, topRatedRes, newRes] = await Promise.all([
+        const [trendingTodayRes, newRes] = await Promise.all([
           apiCall({ method: 'get', url: `/v1/media/trending/today?jurisdictionId=${jId}&limit=10` }),
-          apiCall({ method: 'get', url: `/v1/media/trending?jurisdictionId=${jId}&limit=5` }),
           apiCall({ method: 'get', url: `/v1/media/new?jurisdictionId=${jId}&limit=5` }),
         ]);
 
         setTrendingToday(normalizeMedia(trendingTodayRes.data || []));
-        setTopRated(normalizeMedia(topRatedRes.data || []));
         setNewMedia(normalizeMedia(newRes.data || []));
 
       } catch (err) {
@@ -727,12 +332,12 @@ const Feed = () => {
     fetchMediaData();
   }, [selectedJurisdictionId, normalizeMedia]);
 
-  // ─── Fetch weekly most-played chart — lazy, when Charts lens is active ───
-  // chartFetchedFor caches per jurisdiction so toggling lenses back and
-  // forth never refires the request.
+  // ─── This week's song chart — lazy, when the chart flips to Songs ───
+  // chartFetchedFor caches per jurisdiction so flipping back and forth
+  // never refires the request.
   const chartFetchedFor = React.useRef(null);
   useEffect(() => {
-    if (activeLens !== 'charts' || !selectedJurisdictionId) return;
+    if (chartType !== 'song' || !selectedJurisdictionId) return;
     if (chartFetchedFor.current === selectedJurisdictionId) return;
 
     const fetchChart = async () => {
@@ -758,7 +363,7 @@ const Feed = () => {
     };
 
     fetchChart();
-  }, [activeLens, selectedJurisdictionId]);
+  }, [chartType, selectedJurisdictionId]);
 
   // ─── Top 5 artists this week — kept out of the main Promise.all so a slow
   //     ranking query can never drop the whole feed to demo content.
@@ -808,20 +413,6 @@ const Feed = () => {
     return () => { cancelled = true; };
   }, [raceCategory, selectedJurisdictionId]);
 
-  // ─── This week's movers — only once someone flips Movers to Week ───
-  useEffect(() => {
-    if (moversPeriod !== 'weekly' || !selectedJurisdictionId) return undefined;
-    let cancelled = false;
-    setWeeklyMoversBoard(null);
-    fetchStandings({ type: 'song', jurisdictionId: selectedJurisdictionId, genre: 'all', period: 'weekly', limit: 50 })
-      .then((board) => { if (!cancelled) setWeeklyMoversBoard(board); })
-      .catch((err) => {
-        console.error('[Feed] weekly movers fetch failed (empty state shown):', err?.message || err);
-        if (!cancelled) setWeeklyMoversBoard({ state: 'LIVE', entries: [] });
-      });
-    return () => { cancelled = true; };
-  }, [moversPeriod, selectedJurisdictionId]);
-
   // ─── Your votes — marks "Your vote" in the race and fills the votes tile ───
   useEffect(() => {
     if (!userId) { setVoteHistory([]); return undefined; }
@@ -853,14 +444,13 @@ const Feed = () => {
     return () => { cancelled = true; };
   }, [userId, normalizeMedia]);
 
-  // ─── Fetch playlists — lazy, when Playlists lens is active ───
+  // ─── Playlists rising (official + community) ───
   const playlistsFetchedFor = React.useRef(null);
   useEffect(() => {
-    if (activeLens !== 'playlists' || !selectedJurisdictionId) return;
+    if (!selectedJurisdictionId) return;
     if (playlistsFetchedFor.current === selectedJurisdictionId) return;
 
     const fetchPlaylists = async () => {
-      setPlaylistsLoading(true);
       try {
         const [officialRes, communityRes] = await Promise.all([
           apiCall({ method: 'get', url: `/v1/playlists/official` }),
@@ -884,19 +474,17 @@ const Feed = () => {
         setFeaturedPlaylist(null);
         setCommunityPlaylists([]);
         playlistsFetchedFor.current = selectedJurisdictionId;
-      } finally {
-        setPlaylistsLoading(false);
       }
     };
 
     fetchPlaylists();
-  }, [activeLens, selectedJurisdictionId]);
+  }, [selectedJurisdictionId]);
 
-  // ─── Fetch upcoming releases — lazy, when Fresh lens is active ───
+  // ─── Upcoming releases ("Drops Fri" in New in [place]) ───
   // Backend endpoint doesn't exist yet; section stays hidden until it does.
   const upcomingFetchedFor = React.useRef(null);
   useEffect(() => {
-    if (activeLens !== 'fresh' || !selectedJurisdictionId) return;
+    if (!selectedJurisdictionId) return;
     if (upcomingFetchedFor.current === selectedJurisdictionId) return;
 
     const fetchUpcoming = async () => {
@@ -905,8 +493,8 @@ const Feed = () => {
           method: 'get',
           url: `/v1/media/upcoming?jurisdictionId=${selectedJurisdictionId}&limit=5`,
         });
-        setUpcoming(res.data || []);
-      } catch (err) {
+        setUpcoming(Array.isArray(res.data) ? res.data : []);
+      } catch {
         // Expected until song scheduling ships on the backend
         console.warn('[Feed] /v1/media/upcoming unavailable (Dropping Soon hidden)');
         setUpcoming([]);
@@ -916,7 +504,18 @@ const Feed = () => {
     };
 
     fetchUpcoming();
-  }, [activeLens, selectedJurisdictionId]);
+  }, [selectedJurisdictionId]);
+
+  // ─── ★ Which Following songs you've already liked (only once the tab opens) ───
+  useEffect(() => {
+    if (tab !== 'following' || !userId || !followingDrops.length) return undefined;
+    let cancelled = false;
+    Promise.all(followingDrops.map((d) => apiCall({
+      method: 'get', url: `/v1/media/song/${d.id}/is-liked?userId=${userId}`, useCache: false,
+    }).then((res) => (res.data?.isLiked ? d.id : null)).catch(() => null)))
+      .then((ids) => { if (!cancelled) setLikedIds(new Set(ids.filter(Boolean))); });
+    return () => { cancelled = true; };
+  }, [tab, userId, followingDrops]);
 
   const handleSongNav = useCallback((mediaId, type = 'song') => navigate(`/${type}/${mediaId}`), [navigate]);
   const handleArtistNav = useCallback((artistId) => navigate(`/artist/${artistId}`), [navigate]);
@@ -1035,22 +634,60 @@ const Feed = () => {
     navigate('/voteawards');
   }, [isGuest, triggerGate, navigate]);
 
-  // Lens switch — no-op when already active so redundant re-renders
-  // (and animation replays) can't happen from repeat activation.
-  const handleLensClick = useCallback((lensKey) => {
-    setActiveLens((current) => (current === lensKey ? current : lensKey));
-  }, []);
+  // ★ Song ⋮ menu from a list row, and the Following tab's + (opens on "Save to playlist").
+  const handleRowMenu = useCallback((e, item) => {
+    e.stopPropagation();
+    openSongMenu(item, anchorFromEvent(e));
+  }, [openSongMenu]);
+  const handleAddToPlaylist = useCallback((e, item) => {
+    e.stopPropagation();
+    if (isGuest) { triggerGate('generic'); return; }
+    setSongMenu({ song: item, anchor: anchorFromEvent(e), key: Date.now(), view: 'playlist' });
+  }, [isGuest, triggerGate]);
+
+  // ★ Like a song from the Following tab.
+  const handleLike = useCallback(async (song) => {
+    if (isGuest || !userId) { triggerGate('generic'); return; }
+    const was = likedIds.has(song.id);
+    const flip = (on) => setLikedIds((cur) => {
+      const next = new Set(cur);
+      if (on) next.add(song.id); else next.delete(song.id);
+      return next;
+    });
+    flip(!was);
+    try {
+      await apiCall({ method: was ? 'delete' : 'post', url: `/v1/media/song/${song.id}/like?userId=${userId}` });
+      feedback.success(was ? `Removed ${song.title} from your likes` : `Added ${song.title} to Liked Songs`);
+    } catch (err) {
+      flip(was);
+      console.error('[Feed] like failed:', err?.message || err);
+      feedback.error('Couldn\u2019t update your likes. Try again.');
+    }
+  }, [isGuest, userId, likedIds, triggerGate, feedback]);
 
   const trendingTodayList = trendingToday.length ? trendingToday.slice(0, 10) : getDummyTrending();
-  const topRatedList = topRated.length ? topRated.slice(0, 5) : getDummyTrending();
   const newMediaList = newMedia.length ? newMedia.slice(0, 5) : getDummyNew();
-  // Charts NEVER falls back to demo content — an honest empty state
+  // ★ Moving today: trending (plays) with each song's move in today's race.
+  const movingList = trendingTodayList.slice(0, 5);
+  const movementFor = (id) => {
+    const hit = (dailySongBoard?.entries || []).find((e) => e.id === id);
+    return hit && (hit.movement || hit.isNew) ? { movement: hit.movement, isNew: hit.isNew } : null;
+  };
+  const playAllMoving = () => {
+    const tracks = movingList.filter((i) => i.type === 'song' && i.url);
+    if (!tracks.length) { feedback.info('Nothing to play yet'); return; }
+    if (isGuest) incrementGateSongCount();
+    requestPlayCollection?.({ tracks, title: `Moving today in ${selectedJurisdictionName}` });
+  };
+  // Charts NEVER fall back to demo content — an honest empty state
   // builds more trust at launch than fake rankings. Only entries that scored.
-  const chartEntries = chart ? chart.entries.filter((e) => e.points > 0) : [];
-  const chartData = chartEntries.length ? chart : null;
-  const chartStatus = chart ? describeBoard(chart) : null;
+  const chartEntries = chart ? chart.entries.filter((e) => e.points > 0).slice(0, 5) : [];
   const topFiveEntries = topFive ? topFive.entries.filter((e) => e.points > 0).slice(0, 5) : [];
-  const topFiveStatus = topFive ? describeBoard(topFive) : null;
+  const playlistList = [featuredPlaylist, ...communityPlaylists]
+    .filter((p, i, all) => p && all.findIndex((q) => q?.playlistId === p.playlistId) === i)
+    .slice(0, 6);
+  const otherPlace = ACTIVE_JURISDICTIONS.find((j) => j.id !== selectedJurisdictionId);
+  const newFollowing = followingDrops.filter((d) => d.createdAt && Date.now() - new Date(d.createdAt).getTime() < 86400000).length;
   const placeKey = JURISDICTION_NAMES[selectedJurisdictionId] || 'harlem';
   const openChart = (type) => navigate(`/charts?type=${type}&period=weekly&genre=all&place=${placeKey}`);
 
@@ -1064,13 +701,8 @@ const Feed = () => {
   const isVoteType = (v, type) => String(v?.targetType || '').toLowerCase() === type;
   const votedSongToday = todaysVotes.some((v) => isVoteType(v, 'song'));
   const votedArtistToday = todaysVotes.some((v) => isVoteType(v, 'artist'));
-  const votedTargetIds = new Set(
-    todaysVotes.filter((v) => isVoteType(v, raceCategory)).map((v) => v.targetId)
-  );
-  const moversBoard = moversPeriod === 'weekly' ? weeklyMoversBoard : dailySongBoard;
-  const raceClosesAt = (dailySongBoard?.state || 'LIVE') === 'LIVE' ? dailySongBoard?.closesAt : null;
   const openRaceEntry = (entry) => (
-    entry.type === 'artist' ? handleArtistNav(entry.id) : handleSongNav(entry.id, 'song')
+    raceCategory === 'artist' ? handleArtistNav(entry.id) : handleSongNav(entry.id, 'song')
   );
   const openStandings = () => navigate(`/charts?type=${raceCategory}&period=daily&genre=all&place=${placeKey}`);
 
@@ -1089,420 +721,114 @@ const Feed = () => {
     <Layout backgroundImage={randomRapper}>
       <div className="feed-content-wrapper">
         {error && <div className="feed-error">{error}</div>}
-        <main className="feed">
-          {/* ★ Jump back in: Liked Songs and what you played last (signed-in listeners who've played something). */}
-          <JumpBackIn />
-
-          {/* ═══════ SPOTLIGHT (static across all lenses) ═══════
-              Replaced the "Vote for This Week's Top Track" banner (Oct 2026).
-              Slides: today's race leader → Song of the Week → Artist of the
-              Week; a plain vote slide when none of those exist yet. */}
-          <FeedSpotlight
-            jurisdictionName={selectedJurisdictionName}
+        <main className="feed fs-page">
+          <FeedHeadline
+            placeName={selectedJurisdictionName}
             places={ACTIVE_JURISDICTIONS}
             placeId={selectedJurisdictionId}
             onPlaceChange={handlePlaceChange}
-            dailyBoard={dailySongBoard}
-            onVote={handleVoteClick}
-            onSongNav={handleSongNav}
-            onStandings={() => navigate(`/charts?type=song&period=daily&genre=all&place=${placeKey}`)}
-          />
+          >
+            <FeedTabs tab={tab} onTab={setTab} placeName={selectedJurisdictionName} newCount={newFollowing} />
+          </FeedHeadline>
 
-          {/* ═══════ LENS BAR ═══════ */}
-          <div className="lens-bar" role="tablist" aria-label="Feed views">
-            {LENSES.map((lens) => (
-              <button
-                key={lens.key}
-                type="button"
-                role="tab"
-                aria-selected={activeLens === lens.key}
-                className={`lens-button ${activeLens === lens.key ? 'lens-button--active' : ''}`}
-                onClick={() => handleLensClick(lens.key)}
-              >
-                <LensIcon type={lens.key} />
-                <span>{lens.label}</span>
-              </button>
-            ))}
-          </div>
-
-          {/* ═══════════════════════════════════════ */}
-          {/* ═══════ LENS: ALL ═══════ */}
-          {/* ═══════════════════════════════════════ */}
-          {activeLens === 'all' && (
-            <>
-              {/* ═══════ TRENDING TODAY ═══════ */}
-              <section className={`feed-section ${animate ? 'animate' : ''}`}>
-                <div className="section-header">
-                  {/* ★ The place is picked once, in the headline at the top. */}
-                  <h2 className="section-title">Trending today</h2>
-                </div>
-                <div className="card-row">
-                  {trendingTodayList.map((item, index) => (
-                    <SongCard
-                      key={item.id}
-                      item={item}
-                      index={index}
-                      onNav={handleSongNav}
-                      onArtistNav={handleArtistNav}
-                      onPlay={handlePlayMedia}
-                      onMenu={openSongMenu}
-                      menuOpen={menuSongId === item.id}
-                    />
-                  ))}
-                </div>
-              </section>
-
-              {/* ═══════ NEW RELEASES ═══════ */}
-              <section className={`feed-section ${animate ? 'animate' : ''}`}>
-                <div className="section-header">
-                  <h2 className="section-title">New releases</h2>
-                </div>
-                <div className="card-row">
-                  {newMediaList.map((item, index) => (
-                    <SongCard
-                      key={item.id}
-                      item={item}
-                      index={index}
-                      onNav={handleSongNav}
-                      onArtistNav={handleArtistNav}
-                      onPlay={handlePlayMedia}
-                      onMenu={openSongMenu}
-                      menuOpen={menuSongId === item.id}
-                    />
-                  ))}
-                </div>
-              </section>
-
-              {/* ═══════ AD SPACE (none for Unis Plus) ═══════ */}
-              <AdSlot placement="feed" />
-
-              {/* ═══════ TODAY'S RACE · YOUR DAY · MOVERS (Oct 2026) ═══════ */}
-              <div className="fm-grid">
-                <TodayRace
-                  jurisdictionName={selectedJurisdictionName}
-                  songBoard={dailySongBoard}
-                  artistBoard={dailyArtistBoard}
-                  category={raceCategory}
-                  onCategoryChange={setRaceCategory}
-                  votedTargetIds={votedTargetIds}
-                  onVote={handleVoteClick}
-                  onOpenEntry={openRaceEntry}
-                  onOpenStandings={openStandings}
-                />
-                <div className="fm-grid__side">
-                  <DayTiles
+          <div id="fs-panel" role="tabpanel" aria-labelledby={tab === 'place' ? 'fs-tab-place' : 'fs-tab-following'}>
+            {tab === 'place' ? (
+              <>
+                {/* Today's race (songs and artists, plus your day) beside what's moving */}
+                <div className="fs-pair">
+                  <RaceCard
+                    placeName={selectedJurisdictionName}
+                    category={raceCategory}
+                    onCategory={setRaceCategory}
+                    board={raceCategory === 'artist' ? dailyArtistBoard : dailySongBoard}
+                    votedSong={votedSongToday}
+                    votedArtist={votedArtistToday}
                     isGuest={isGuest}
-                    jurisdictionName={selectedJurisdictionName}
-                    votedSongToday={votedSongToday}
-                    votedArtistToday={votedArtistToday}
                     score={displayedScore ?? user?.score}
                     level={user?.level}
-                    closesAt={raceClosesAt}
-                  />
-                  <MoversCard
-                    jurisdictionName={selectedJurisdictionName}
-                    board={moversBoard}
-                    period={moversPeriod}
-                    onPeriodChange={setMoversPeriod}
+                    onVote={handleVoteClick}
                     onOpenEntry={openRaceEntry}
-                    fallbackArt={randomRapper}
+                    onStandings={openStandings}
                   />
-                </div>
-              </div>
-
-              {/* ═══════ ★ THIS WEEK'S WINNERS (Dec 2026) ═══════ */}
-              {(lastWinner || artistOfWeek) && (
-                <WeekWinners
-                  song={lastWinner}
-                  artist={artistOfWeek}
-                  earlier={weeklyWinners.slice(1, 4)}
-                  animate={animate}
-                  onSong={(id) => handleSongNav(id, 'song')}
-                  onArtist={handleArtistNav}
-                  onPlay={handlePlayWinner}
-                  onAward={(id) => navigate(`/award/${id}`)}
-                  onSeeAll={() => navigate(`/charts?tab=winners&type=song&period=weekly&genre=all&place=${placeKey}`)}
-                />
-              )}
-
-              {/* ═══════ TOP 5 THIS WEEK (ranked, same formula as awards) ═══════ */}
-              {topFiveEntries.length > 0 && (
-                <section className={`feed-section ${animate ? 'animate' : ''}`}>
-                  <div className="section-header section-header--stacked">
-                    <h2 className="section-title">Top 5 artists in {selectedJurisdictionName}</h2>
-                    {topFiveStatus && (
-                      <div className="chart-caption">
-                        {topFiveStatus.title}
-                      </div>
-                    )}
-                  </div>
-                  <div className="chart-list">
-                    {topFiveEntries.map((entry) => (
-                      <div
-                        key={entry.id}
-                        className={`chart-row ${entry.rank === 1 ? 'chart-row--first' : ''}`}
-                        onClick={() => handleArtistNav(entry.id)}
-                      >
-                        {entry.artwork && (
-                          <div className="chart-row-ambient" aria-hidden="true">
-                            <img src={entry.artwork} alt="" />
-                          </div>
-                        )}
-                        <span className="chart-rank">{entry.rank}</span>
-                        <div className="chart-artwork chart-artwork--round">
-                          <img
-                            src={entry.artwork || randomRapper}
-                            alt={entry.name}
-                            data-morph={`artist:${entry.id}`}
-                            onError={(e) => { e.target.src = randomRapper; }}
-                          />
-                        </div>
-                        <div className="chart-info">
-                          <div className="chart-song-title">{entry.name}</div>
-                          <div className="chart-song-artist">
-                            {formatCount(entry.points)} pts
-                            {entry.votes > 0 && <> &middot; {formatCount(entry.votes)} vote{entry.votes === 1 ? '' : 's'}</>}
-                          </div>
-                        </div>
-                        <RankMove movement={entry.movement} isNew={entry.isNew} className="chart-movement" />
-                        <button
-                          type="button"
-                          className="chart-play"
-                          aria-label={`Play ${entry.name}`}
-                          onClick={(e) => handlePlayChartEntry(e, entry)}
-                        >
-                          <CardPlayIcon />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                  <button type="button" className="chart-fullchart" onClick={() => openChart('artist')}>
-                    See the full chart
-                  </button>
-                </section>
-              )}
-
-              {/* ═══════ NEW FROM ARTISTS YOU FOLLOW ═══════ */}
-              <FollowingDrops
-                drops={followingDrops}
-                onOpen={(song) => handleSongNav(song.id, 'song')}
-              />
-            </>
-          )}
-
-          {/* ═══════════════════════════════════════ */}
-          {/* ═══════ LENS: CHARTS ═══════ */}
-          {/* ═══════════════════════════════════════ */}
-          {activeLens === 'charts' && (
-            <section className={`feed-section ${animate ? 'animate' : ''}`}>
-              <div className="section-header section-header--stacked">
-                <h2 className="section-title">This Week&rsquo;s Chart in {selectedJurisdictionName}</h2>
-                {chartStatus && (
-                  <div className="chart-caption">
-                    {chartStatus.title}. {chartStatus.detail}
-                  </div>
-                )}
-              </div>
-
-              {chartLoading ? (
-                <UnisLoader size="section" label="Loading the charts..." />
-              ) : !chartData ? (
-                <div className="lens-empty">
-                  Nothing has scored yet this week in {selectedJurisdictionName}. Plays,
-                  likes and votes put songs on the chart.
-                </div>
-              ) : (
-                <div className="chart-list">
-                  {chartEntries.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className={`chart-row ${entry.rank === 1 ? 'chart-row--first' : ''}`}
-                      onClick={() => handleSongNav(entry.id, 'song')}
-                    >
-                      {entry.artwork && (
-                        <div className="chart-row-ambient" aria-hidden="true">
-                          <img src={entry.artwork} alt="" />
-                        </div>
-                      )}
-                      <span className="chart-rank">{entry.rank}</span>
-                      <div className="chart-artwork">
-                        <img
-                          src={entry.artwork || randomRapper}
-                          alt={entry.name}
-                          data-morph={`song:${entry.id}`}
-                          onError={(e) => { e.target.src = randomRapper; }}
-                        />
-                      </div>
-                      <div className="chart-info">
-                        <div className="chart-song-title">{entry.name}</div>
-                        <div
-                          className="chart-song-artist"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (entry.artistId) handleArtistNav(entry.artistId);
-                          }}
-                        >
-                          {entry.artistName} &middot; {formatCount(entry.points)} pts
-                        </div>
-                      </div>
-                      <RankMove movement={entry.movement} isNew={entry.isNew} className="chart-movement" />
-                      <button
-                        type="button"
-                        className="chart-play"
-                        aria-label={`Play ${entry.name}`}
-                        onClick={(e) => handlePlayChartEntry(e, entry)}
-                      >
-                        <CardPlayIcon />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <button type="button" className="chart-fullchart" onClick={() => openChart('song')}>
-                See the full chart
-              </button>
-
-              {lastWinner && (
-                <div
-                  className="chart-last-winner"
-                  onClick={() => handleSongNav(lastWinner.songId, 'song')}
-                >
-                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                    <path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4z" fill="none" stroke="#eab308" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span>
-                    Last week's winner:&nbsp;
-                    <strong>{lastWinner.title} &mdash; {lastWinner.artistName}</strong>
-                  </span>
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* ═══════════════════════════════════════ */}
-          {/* ═══════ LENS: PLAYLISTS ═══════ */}
-          {/* ═══════════════════════════════════════ */}
-          {activeLens === 'playlists' && (
-            <section className={`feed-section ${animate ? 'animate' : ''}`}>
-              <div className="section-header">
-                <h2 className="section-title">Playlists Rising in {selectedJurisdictionName}</h2>
-              </div>
-
-              {playlistsLoading ? (
-                <UnisLoader size="section" label="Loading playlists..." />
-              ) : (
-                <>
-                  {featuredPlaylist && (
-                    <div
-                      className="featured-playlist"
-                      onClick={() => handlePlaylistNav(featuredPlaylist.playlistId)}
-                    >
-                      <PlaylistCover playlist={featuredPlaylist} className="featured-playlist-cover" morphKey={`playlist:${featuredPlaylist.playlistId}`} />
-                      <div className="featured-playlist-body">
-                        <span className="featured-playlist-badge">
-                          {featuredPlaylist.type === 'official' ? 'Curated by Unis' : 'Community Favorite'}
-                        </span>
-                        <div className="featured-playlist-name">{featuredPlaylist.name}</div>
-                        <div className="featured-playlist-meta">
-                          {featuredPlaylist.songCount || 0} track{(featuredPlaylist.songCount || 0) !== 1 ? 's' : ''}
-                          {featuredPlaylist.creatorName ? <> &middot; by {featuredPlaylist.creatorName}</> : null}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {communityPlaylists.length > 0 ? (
-                    <div className="playlist-grid">
-                      {communityPlaylists.slice(0, 8).map((playlist) => (
-                        <div
-                          key={playlist.playlistId}
-                          className="playlist-tile"
-                          onClick={() => handlePlaylistNav(playlist.playlistId)}
-                        >
-                          <div className="playlist-tile-cover-wrap">
-                            <PlaylistCover playlist={playlist} className="playlist-tile-cover" morphKey={`playlist:${playlist.playlistId}`} />
-                            <span className="playlist-tile-count">
-                              {playlist.songCount || 0} track{(playlist.songCount || 0) !== 1 ? 's' : ''}
-                            </span>
-                          </div>
-                          <div className="playlist-tile-name">{playlist.name}</div>
-                          <div className="playlist-tile-meta">
-                            {playlist.creatorName ? `by ${playlist.creatorName}` : ''}
-                            {playlist.followerCount ? ` · ${formatPlayCount(playlist.followerCount)} followers` : ''}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    !featuredPlaylist && (
-                      <div className="lens-empty">
-                        No public playlists in {selectedJurisdictionName} yet. Be the first to make one.
-                      </div>
-                    )
-                  )}
-                </>
-              )}
-            </section>
-          )}
-
-          {/* ═══════════════════════════════════════ */}
-          {/* ═══════ LENS: FRESH ═══════ */}
-          {/* ═══════════════════════════════════════ */}
-          {activeLens === 'fresh' && (
-            <section className={`feed-section ${animate ? 'animate' : ''}`}>
-              <div className="section-header">
-                <h2 className="section-title">Dropped Recently</h2>
-              </div>
-              <div className="fresh-list">
-                {newMediaList.map((item) => (
-                  <FreshRow
-                    key={item.id}
-                    item={item}
-                    onNav={handleSongNav}
-                    onArtistNav={handleArtistNav}
+                  <MovingToday
+                    placeName={selectedJurisdictionName}
+                    items={movingList}
+                    movementFor={movementFor}
+                    onPlayAll={playAllMoving}
                     onPlay={handlePlayMedia}
-                    onMenu={openSongMenu}
-                    menuOpen={menuSongId === item.id}
+                    onOpen={(item) => handleSongNav(item.id, item.type)}
+                    onMenu={handleRowMenu}
+                    menuSongId={menuSongId}
                   />
-                ))}
+                </div>
+
+                <NewShelf
+                  placeName={selectedJurisdictionName}
+                  released={newMediaList}
+                  upcoming={upcoming}
+                  onOpen={(item) => handleSongNav(item.id, item.type)}
+                  onPlay={handlePlayMedia}
+                />
+
+                {/* AD SPACE (none for Unis Plus) */}
+                <AdSlot placement="feed" />
+
+                <div className="fs-pair">
+                  <WinnerTiles
+                    placeName={selectedJurisdictionName}
+                    song={lastWinner}
+                    artist={artistOfWeek}
+                    onSong={(id) => handleSongNav(id, 'song')}
+                    onArtist={handleArtistNav}
+                    onPlay={handlePlayWinner}
+                    onAward={(id) => navigate(`/award/${id}`)}
+                    onSeeAll={() => navigate(`/charts?tab=winners&type=song&period=weekly&genre=all&place=${placeKey}`)}
+                  />
+                  {topFiveEntries.length > 0 && (
+                    <WeekChart
+                      type={chartType}
+                      onType={setChartType}
+                      entries={chartType === 'artist' ? topFiveEntries : chartEntries}
+                      loading={chartType === 'song' && chartLoading}
+                      onOpen={(entry) => (chartType === 'artist' ? handleArtistNav(entry.id) : handleSongNav(entry.id, 'song'))}
+                      onPlay={handlePlayChartEntry}
+                      onFull={() => openChart(chartType)}
+                    />
+                  )}
+                </div>
+
+                <PlaylistShelf playlists={playlistList} onOpen={(p) => handlePlaylistNav(p.playlistId)} />
+
+                <CaughtUp
+                  check
+                  title={`You\u2019re all caught up in ${selectedJurisdictionName}`}
+                  text="New plays and votes update this page all day."
+                  actions={[
+                    ...(otherPlace ? [{ label: `Try ${otherPlace.name}`, onClick: () => handlePlaceChange(otherPlace.id) }] : []),
+                    { label: 'Discover', onClick: () => navigate('/discover') },
+                  ]}
+                />
+              </>
+            ) : (
+              <div className="fs-following">
+                <FollowingStream
+                  drops={followingDrops}
+                  isGuest={isGuest}
+                  likedIds={likedIds}
+                  onSignUp={() => triggerGate('generic')}
+                  onPlay={handlePlayMedia}
+                  onOpen={(d) => handleSongNav(d.id, 'song')}
+                  onArtist={handleArtistNav}
+                  onLike={handleLike}
+                  onAdd={handleAddToPlaylist}
+                  onFind={() => navigate(`/discover?type=artist&jid=${selectedJurisdictionId}`)}
+                >
+                  {/* Jump back in: Liked Songs and what you played last */}
+                  <JumpBackIn />
+                </FollowingStream>
               </div>
-
-              {/* Dropping soon — renders only once /v1/media/upcoming exists and returns data */}
-              {upcoming.length > 0 && (
-                <>
-                  <div className="section-header fresh-upcoming-header">
-                    <h2 className="section-title">Dropping Soon</h2>
-                  </div>
-                  <div className="fresh-list">
-                    {upcoming.map((item) => (
-                      <div key={item.songId} className="fresh-row fresh-row--upcoming">
-                        <div className="fresh-artwork">
-                          <img
-                            src={buildUrl(item.artworkUrl) || randomRapper}
-                            alt={item.title}
-                            onError={(e) => { e.target.src = randomRapper; }}
-                          />
-                        </div>
-                        <div className="fresh-info">
-                          <div className="fresh-title">{item.title}</div>
-                          <div className="fresh-artist">
-                            {item.artist?.username || 'Unknown'}
-                          </div>
-                        </div>
-                        <span className="fresh-date">
-                          {item.scheduledReleaseAt
-                            ? new Date(item.scheduledReleaseAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-                            : 'Soon'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-            </section>
-          )}
-
+            )}
+          </div>
         </main>
       </div>
 
@@ -1523,6 +849,7 @@ const Feed = () => {
           onPlayNow={playFromMenu}
           isGuest={isGuest}
           onRequireAccount={requireAccount}
+          initialView={songMenu.view || 'menu'}
         />
       )}
     </Layout>
