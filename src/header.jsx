@@ -236,16 +236,6 @@ const Header = () => {
   const logoTheme = isGuest ? 'blue' : themeKey(theme);
 
 
-  const FAVICON_MAP = {
-    blue: "../public/favicons/logo-blue.ico",
-    orange: "../public/favicons/logo-orange.ico",
-    red: "../public/favicons/logo-red.ico",
-    green: "../public/favicons/logo-green.ico",
-    purple: "../public/favicons/logo-purple.ico",
-    yellow: "../public/favicons/logo-gold.ico",
-    dianna: "../public/favicons/logo-dianna.ico",
-  };
-
   const THEME_COLOR_FALLBACKS = {
     blue: "#1d42a8",
     orange: "#f97316",
@@ -263,20 +253,8 @@ const Header = () => {
     const fallbackTheme = "blue";
     const safeTheme = isGuest ? fallbackTheme : (theme || fallbackTheme);
 
-    // 1. Update favicon
-    const faviconHref = FAVICON_MAP[safeTheme] || FAVICON_MAP[fallbackTheme];
-
-    let favicon = document.querySelector("link[rel='icon']");
-    if (!favicon) {
-      favicon = document.createElement("link");
-      favicon.rel = "icon";
-      document.head.appendChild(favicon);
-    }
-
-    favicon.type = "image/x-icon";
-
-    // The query string helps force browsers to refresh the icon instead of using cache.
-    favicon.href = `${faviconHref}?theme=${safeTheme}`;
+    // The tab icon is set in ThemeDocumentSync.jsx (★ Dec 2026: this used a
+    // dev-only ../public/ path that broke the icon on the live site).
 
     // 2. Update browser top theme color
     const rootStyles = getComputedStyle(document.documentElement);

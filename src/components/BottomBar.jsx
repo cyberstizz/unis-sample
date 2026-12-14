@@ -9,7 +9,10 @@
 //     bottom-right (Spotify's users revolted when Library lost its corner).
 //   • Vote is the one coloured tab: a pill in the listener's theme.
 //   • It never shrinks, hides or moves while scrolling. It steps aside only
-//     while the keyboard is up and while Now Playing is open.
+//     while the keyboard is up, while Now Playing is open, and (★ Dec 2026)
+//     while a message thread is open, so it can't cover the message box
+//     (MessagePage sets body.udm-immersive; the thread is full screen, like
+//     a chat in WhatsApp or iMessage).
 //   • Tapping the tab you're on scrolls back to the top.
 //   • ★ Dec 2026: Search opens a small card with two choices instead of
 //     going straight to Discover: Search (the centred search overlay, with
@@ -103,6 +106,7 @@ export default function BottomBar() {
   const [small, setSmall] = useState(() => !!mql()?.matches);
   const [typing, setTyping] = useState(false);
   const [npOpen, setNpOpen] = useState(() => typeof document !== 'undefined' && document.body.classList.contains('unp-np-open'));
+  const [threadOpen, setThreadOpen] = useState(() => typeof document !== 'undefined' && document.body.classList.contains('udm-immersive'));
   const [cardOpen, setCardOpen] = useState(false);       // Search / Community
   const [searchOpen, setSearchOpen] = useState(false);   // the centred search
 
@@ -131,17 +135,21 @@ export default function BottomBar() {
     };
   }, []);
 
-  // Now Playing open (player.jsx sets body.unp-np-open).
+  // Now Playing open (player.jsx sets body.unp-np-open), or a message thread
+  // open on a phone (MessagePage sets body.udm-immersive).
   useEffect(() => {
     const body = document.body;
-    const sync = () => setNpOpen(body.classList.contains('unp-np-open'));
+    const sync = () => {
+      setNpOpen(body.classList.contains('unp-np-open'));
+      setThreadOpen(body.classList.contains('udm-immersive'));
+    };
     const obs = new MutationObserver(sync);
     obs.observe(body, { attributes: true, attributeFilter: ['class'] });
     sync();
     return () => obs.disconnect();
   }, []);
 
-  const shown = small && !typing && !npOpen;
+  const shown = small && !typing && !npOpen && !threadOpen;
 
   // Tell the player and the page the bar is there.
   useEffect(() => {

@@ -56,10 +56,12 @@
       }
     </script>
 
-    <!-- Icons -->
-    <link rel="icon" type="image/x-icon" href="/favicons/logo-blue.ico" />
-    <link rel="shortcut icon" type="image/x-icon" href="/favicons/logo-blue.ico" />
-    <link rel="apple-touch-icon" href="/favicons/logo-blue.ico" />
+    <!-- Icons (Dec 2026): real ICO and PNG files, the wordmark on Unis black.
+         Google Search reads these; it doesn't take SVG, and a see-through icon
+         ended up as small text in a white circle. -->
+    <link rel="icon" href="/favicons/logo-blue.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicons/logo-blue-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicons/logo-blue-180.png" />
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="/manifest.json" />
