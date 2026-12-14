@@ -24,7 +24,7 @@ import { lyricLineOn, setLyricLineOn } from './utils/lyricLinePref';
 import useArtworkPalette from './hooks/useArtworkPalette';
 import useScrollMotion from './hooks/useScrollMotion';
 import useCompactOnScroll from './hooks/useCompactOnScroll';
-import { useThemeLogo } from './utils/themeLogo';
+import UnisWordmark from './components/UnisWordmark';
 import playbackEngine from './utils/playbackEngine';
 import NowPlayingMix, { MixFromLine, MixArtFade } from './NowPlayingMix';
 import SleepTimerSheet, { SleepChip } from './SleepTimerSheet';
@@ -262,7 +262,6 @@ const Player = () => {
   const feedback = useFeedback();
   const location = useLocation();
   const isDesktop = useIsDesktop();
-  const logoSrc = useThemeLogo();
 
   // --- LOCAL STATE ---
   const [isPlaying, setIsPlaying] = useState(false);
@@ -1795,8 +1794,9 @@ const Player = () => {
             <ChevronDown size={26} aria-hidden="true" />
           </button>
           <div className="unp-np__brand">
+            {/* ★ Dec 2026: 20px letters, the same as the header (it was ~26px, too big). */}
             <span className="unp-np__logo">
-              <img src={logoSrc} alt="Unis" draggable="false" />
+              <UnisWordmark height={20} />
             </span>
             {fromCaption && <span className="unp-np__caption">{fromCaption}</span>}
           </div>

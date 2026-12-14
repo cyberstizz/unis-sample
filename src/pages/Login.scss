@@ -59,10 +59,10 @@
   flex-direction: column;
 }
 
+// The wordmark (components/UnisWordmark), 32px letters ≈ 144px wide.
 .lg-logo {
   align-self: center;
-  height: 28px;
-  width: auto;
+  filter: drop-shadow(0 0 30px color-mix(in srgb, var(--unis-primary) 45%, transparent));
 }
 
 .lg-title {
@@ -442,7 +442,11 @@
       radial-gradient(60% 45% at 100% 0%, color-mix(in srgb, var(--unis-primary) 25%, transparent), transparent 70%),
       #07090f;
 
-    &__logo { position: relative; height: 30px; width: auto; align-self: flex-start; }
+    // 36px letters ≈ 162px wide.
+    &__logo {
+      position: relative;
+      align-self: flex-start;
+    }
     &__body { position: relative; max-width: 600px; }
 
     &__title {

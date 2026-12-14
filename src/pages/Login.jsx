@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useThemeLogo } from '../utils/themeLogo';
+import UnisWordmark from '../components/UnisWordmark';
 import CreateAccountWizard from '../createAccountWizard';
 import ForgotPasswordWizard from '../forgotPasswordWizard';
 import { apiCall } from '../components/axiosInstance';
@@ -73,7 +73,6 @@ const Login = () => {
   const [failure, setFailure] = useState(null);       // { kind: 'wrong' | 'wait' | 'other', text }
   const [loading, setLoading] = useState(false);
   const { login, completeLogin } = useAuth();
-  const unisLogo = useThemeLogo(); // the Unis logo in the user's theme colour
   const [mfa, setMfa] = useState(null);   // staff accounts: { setupRequired, mfaToken }
   // /login?signup=1 (where /join/CODE sends people after launch) opens sign-up
   // straight away; the wizard fills in the code from the link.
@@ -184,7 +183,8 @@ const Login = () => {
     <div className="lg">
       {/* Desktop: the other half of the screen says what Unis is. */}
       <aside className="lg-brand" aria-label="About Unis">
-        <img src={unisLogo} alt="Unis" className="lg-brand__logo" />
+        {/* Sized by letter height (the old square image made "28px tall" mean 5px letters). */}
+        <UnisWordmark height={36} className="lg-brand__logo" />
         <div className="lg-brand__body">
           <p className="lg-brand__title">Harlem&rsquo;s music, voted by <em>Harlem.</em></p>
           <ul className="lg-brand__points">
@@ -197,7 +197,7 @@ const Login = () => {
 
       <main className="lg-main">
         <div className="lg-panel">
-          <img src={unisLogo} alt="Unis" className="lg-logo" />
+          <UnisWordmark height={32} className="lg-logo" />
 
           {mfa && (
             <AdminTwoFactor mfa={mfa} onComplete={handleTwoFactorDone} onCancel={handleTwoFactorCancel} />
