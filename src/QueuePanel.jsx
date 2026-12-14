@@ -375,7 +375,9 @@ const dropAnimation = {
 // transport — plus Shuffle and Repeat chips, since the cockpit that holds
 // them is hidden. Reorder, swipe-to-remove, select, save and clear all work
 // exactly as in the drawer.
-const QueuePanel = ({ open, onClose, isLiked = false, onToggleLike, embedded = false }) => {
+// `hideModes` (★ Dec 2026): Now Playing's new design keeps Shuffle and Repeat
+// in its own controls, so the embedded queue drops its row of the two.
+const QueuePanel = ({ open, onClose, isLiked = false, onToggleLike, embedded = false, hideModes = false }) => {
   const { user } = useAuth(); // ★ signed-in user (same source as the header avatar)
   const {
     queue, currentIndex, currentMedia,
@@ -856,7 +858,7 @@ const QueuePanel = ({ open, onClose, isLiked = false, onToggleLike, embedded = f
         </>}
 
         {/* Embedded: Shuffle and Repeat, which live in the hidden cockpit */}
-        {embedded && (
+        {embedded && !hideModes && (
           <div className="qp-embedded-modes">
             <button
               type="button"
@@ -880,7 +882,7 @@ const QueuePanel = ({ open, onClose, isLiked = false, onToggleLike, embedded = f
           </div>
         )}
         {/* Embedded: the glowing theme line that closed the old cockpit */}
-        {embedded && <div className="qp-now-edge qp-now-edge--embedded" aria-hidden="true" />}
+        {embedded && !hideModes && <div className="qp-now-edge qp-now-edge--embedded" aria-hidden="true" />}
 
         {/* Section header — the queue's own actions, always in view */}
         {confirming?.kind === 'clear' ? (

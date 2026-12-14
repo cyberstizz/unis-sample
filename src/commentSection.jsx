@@ -77,6 +77,12 @@ const TIME_UNITS = [
 ];
 
 /** "just now", "5 minutes ago", "2 weeks ago", "1 year ago". */
+// ★ Moments: "1:12"
+function formatMoment(seconds) {
+  const v = Math.max(0, Math.floor(Number(seconds) || 0));
+  return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
+}
+
 function timeAgo(dateString) {
   const then = new Date(dateString).getTime();
   if (!Number.isFinite(then)) return '';
@@ -277,7 +283,18 @@ function ConfirmDelete({ ownComment, onCancel, onConfirm }) {
 
 // ── Comment section ──────────────────────────────────────────
 
-const CommentSection = ({ songId, videoId, userId, songArtistId, artistId }) => {
+// ★ Dec 2026 (Now Playing redesign):
+//   embedded       the list and the composer only, laid out to fill a room
+//                  in Now Playing (no preview card, no sheet of its own)
+//   momentsOn      the listener's Moments switch: a new comment is stamped
+//                  with the second of the song (getMomentTime), and stamped
+//                  comments show their time, which onSeekMoment plays from
+//   onPosted       called after a post, reply or delete, so the player can
+//                  refresh its count and pins
+const CommentSection = ({
+  songId, videoId, userId, songArtistId, artistId,
+  embedded = false, momentsOn = false, getMomentTime = null, onSeekMoment = null, onPosted = null,
+}) => {
   // ── Media identity: exactly one of songId / videoId is expected ──
   const mediaType = videoId ? 'video' : 'song';
   const mediaId = videoId || songId;
@@ -304,6 +321,9 @@ const CommentSection = ({ songId, videoId, userId, songArtistId, artistId }) => 
   });
 
   const [newComment, setNewComment] = useState('');
+  // ★ Moments: the second this comment will be pinned to (null = none).
+  const [momentAt, setMomentAt] = useState(null);
+  const canStampMoment = momentsOn && !videoId && typeof getMomentTime === 'function';
   const [composerFocused, setComposerFocused] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -578,7 +598,11 @@ const CommentSection = ({ songId, videoId, userId, songArtistId, artistId }) => 
       const response = await apiCall({
         method: 'post',
         url: '/v1/comments',
-        data: { ...(videoId ? { videoId } : { songId }), content },
+        data: {
+          ...(videoId ? { videoId } : { songId }),
+          content,
+          ...(canStampMoment && momentAt != null ? { positionSeconds: momentAt } : {}),
+        },
       });
       const created = response.data;
 
@@ -586,6 +610,7 @@ const CommentSection = ({ songId, videoId, userId, songArtistId, artistId }) => 
       setComments((prev) => [created, ...prev]);
       setOrder((prev) => [created.commentId, ...prev.filter((id) => id !== created.commentId)]);
       setNewComment('');
+      setMomentAt(null);
       setComposerFocused(false);
       resetTextarea(composerRef.current);
       composerRef.current?.blur?.();
@@ -601,6 +626,7 @@ const CommentSection = ({ songId, videoId, userId, songArtistId, artistId }) => 
         remaining: Math.max(0, prev.remaining - 1),
         limitReached: prev.count + 1 >= prev.limit,
       }));
+      onPosted?.(created);
     } catch (error) {
       console.error('Failed to post comment:', error);
       showToast(errorText(error, "Couldn't post your comment. Try again."));
@@ -656,6 +682,7 @@ const CommentSection = ({ songId, videoId, userId, songArtistId, artistId }) => 
       );
       setExpandedReplies((prev) => ({ ...prev, [parentId]: true }));
       closeReply();
+      onPosted?.(response.data);
 
       setCommentCount((prev) => ({ ...prev, totalCount: (Number(prev.totalCount) || 0) + 1 }));
       setCommentLimit((prev) => ({
@@ -711,6 +738,7 @@ const CommentSection = ({ songId, videoId, userId, songArtistId, artistId }) => 
       }
       // Deleting your own comment frees one of your slots on this track.
       if (target.ownComment) fetchUserCommentCount();
+      onPosted?.(null);
       showToast('Comment deleted');
     } catch (error) {
       console.error('Failed to delete comment:', error);
@@ -770,6 +798,14 @@ const CommentSection = ({ songId, videoId, userId, songArtistId, artistId }) => 
     if (variant === 'sheet') {
       return (
         <VerificationGate compact title="Verify your phone to comment">
+          {canStampMoment && momentAt != null && (
+            <div className="cmt-moment-stamp">
+              <span>Pinned to {formatMoment(momentAt)} in the song</span>
+              <button type="button" onClick={() => setMomentAt(null)} aria-label="Don't pin this comment to a moment">
+                <CloseIcon size={14} />
+              </button>
+            </div>
+          )}
           <form onSubmit={handleSubmitComment} className="cmt-composer cmt-composer--sheet">
             {viewerAvatar('sm')}
             <div className="cmt-composer__pill">
@@ -778,7 +814,11 @@ const CommentSection = ({ songId, videoId, userId, songArtistId, artistId }) => 
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 onInput={growTextarea}
-                placeholder="Add a comment..."
+                onFocus={() => {
+                  // ★ Moments: a fresh comment is pinned to where the song is now.
+                  if (canStampMoment && !newComment) setMomentAt(Math.max(0, Math.floor(getMomentTime() || 0)));
+                }}
+                placeholder={canStampMoment ? 'Add a comment at this moment...' : 'Add a comment...'}
                 aria-label="Add a comment"
                 rows={1}
                 maxLength={COMMENT_MAX_LENGTH}
@@ -924,6 +964,16 @@ const CommentSection = ({ songId, videoId, userId, songArtistId, artistId }) => 
             <time className="cmt-comment__time" dateTime={comment.createdAt} title={fullDate(comment.createdAt)}>
               {timeAgo(comment.createdAt)}
             </time>
+            {momentsOn && !isReply && Number.isFinite(comment.positionSeconds) && (
+              <button
+                type="button"
+                className="cmt-moment"
+                onClick={() => onSeekMoment?.(comment.positionSeconds)}
+                aria-label={`Play from ${formatMoment(comment.positionSeconds)}, where this was written`}
+              >
+                {formatMoment(comment.positionSeconds)}
+              </button>
+            )}
           </header>
 
           <CommentText text={comment.content} />
@@ -1129,6 +1179,39 @@ const CommentSection = ({ songId, videoId, userId, songArtistId, artistId }) => 
   const portalTarget =
     typeof document !== 'undefined' ? document.getElementById('root') || document.body : null;
 
+  const overlays = portalTarget &&
+    createPortal(
+      <div className="cmt-overlay">
+        {pendingDelete && (
+          <ConfirmDelete
+            ownComment={pendingDelete.ownComment}
+            onCancel={cancelDelete}
+            onConfirm={confirmDelete}
+          />
+        )}
+        <div className={`cmt-toast ${toast ? 'is-visible' : ''}`} role="status" aria-live="polite">
+          {toast}
+        </div>
+        <AuthGateSheet {...gateProps} />
+      </div>,
+      portalTarget
+    );
+
+  // ★ Inside Now Playing: sort, the list (it scrolls), and the composer
+  //   pinned at the bottom of the room.
+  if (embedded) {
+    return (
+      <section className="cmt cmt--np" aria-label="Comments">
+        <div className="cmt-sheet__sort cmt-np__sort">{renderSortChips()}</div>
+        <div ref={sheetBodyRef} className="cmt-sheet__body cmt-np__body">
+          <div className="cmt-list">{renderList()}</div>
+        </div>
+        <div className="cmt-sheet__composer cmt-np__composer">{renderComposer('sheet')}</div>
+        {overlays}
+      </section>
+    );
+  }
+
   return (
     <section className="cmt" aria-label="Comments">
       {isMobile ? (
@@ -1206,23 +1289,7 @@ const CommentSection = ({ songId, videoId, userId, songArtistId, artistId }) => 
 
       {/* Dialogs, the sign-in sheet and the toast sit above everything,
           including the player and the comments sheet. */}
-      {portalTarget &&
-        createPortal(
-          <div className="cmt-overlay">
-            {pendingDelete && (
-              <ConfirmDelete
-                ownComment={pendingDelete.ownComment}
-                onCancel={cancelDelete}
-                onConfirm={confirmDelete}
-              />
-            )}
-            <div className={`cmt-toast ${toast ? 'is-visible' : ''}`} role="status" aria-live="polite">
-              {toast}
-            </div>
-            <AuthGateSheet {...gateProps} />
-          </div>,
-          portalTarget
-        )}
+      {overlays}
     </section>
   );
 };

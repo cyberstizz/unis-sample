@@ -15,16 +15,16 @@
 // and MixArtFade (the outgoing artwork dissolving into the incoming one).
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Volume2 } from 'lucide-react';
+import { Volume2, ChevronRight } from 'lucide-react';
 import MixStrip, { LaneLabel } from './MixStrip';
 import playbackEngine, { useEngineSnapshot } from './utils/playbackEngine';
 import { usePlaybackSettings } from './utils/playbackSettings';
 import { waveformOf } from './utils/songAnalysis';
 import { STYLE_NAMES, STYLE_DESC } from './utils/mixPlanner';
+import { mixShowing } from './hooks/useMixShowing';
 import './playback.scss';
 
 const CHIPS = ['auto', 'fade', 'rise', 'bass', 'echo', 'cut'];
-const SHOW_BEFORE = 20;   // seconds before the mix the card appears
 
 const fmtDb = (gain) => {
   if (!gain || gain === 1) return '0 dB';
@@ -44,12 +44,8 @@ function useLiveTime(active) {
   return t;
 }
 
-function visible(snap) {
-  if (!snap?.plan || snap.phase === 'idle') return false;
-  if (snap.mode !== 'mix') return false;
-  if (snap.phase === 'armed' && snap.countdown > SHOW_BEFORE) return false;
-  return true;
-}
+// When the card shows: hooks/useMixShowing.js (shared with MixLine).
+const visible = mixShowing;
 
 // ★ live: Now Playing is open. Its 5-a-second countdown clock only runs then
 //   (Dec 6 2026, speed); it used to tick behind a closed Now Playing too.
@@ -176,4 +172,24 @@ export function MixArtFade() {
   if (!src) return null;
   const secs = Math.max(0.6, (snap.plan.windowEnd - Math.max(snap.plan.bStartAt, snap.plan.aStart)) * 0.8);
   return <img key={snap.outgoing.qid} className="unp-np__art npmix-artout" src={src} alt="" style={{ animationDuration: `${secs}s` }} />;
+}
+
+// ★ Dec 2026 (Now Playing redesign): the short line under the cover during a
+// mix, "Unis Mix · Bass swap into Sunday Service in 12 s". Tapping it opens
+// the full card above (player.jsx shows it in a sheet). Styles: player.scss.
+export function MixLine({ onOpen }) {
+  const snap = useEngineSnapshot();
+  if (!visible(snap)) return null;
+  const name = STYLE_NAMES[snap.plan.style] || 'Fade';
+  const into = snap.incoming?.title || 'the next song';
+  let text = `${name} into ${into}`;
+  if (snap.phase === 'armed') text = `${name} into ${into} in ${snap.countdown} s`;
+  if (snap.phase === 'easing') text = `Mixed from ${snap.outgoing?.title || 'the last song'}`;
+  return (
+    <button type="button" className="unp-mixline" onClick={onOpen} aria-label={`Unis Mix: ${text}. Show the mix`}>
+      <span className="unp-mixline__tag">Unis Mix</span>
+      <span className="unp-mixline__text">{text}</span>
+      <ChevronRight size={16} aria-hidden="true" />
+    </button>
+  );
 }

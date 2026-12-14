@@ -917,20 +917,29 @@ $theme-glow: 0 0 8px color-mix(in srgb, var(--unis-primary), transparent 30%);
 }
 
 // ═══════════════════════════════════════
-//  NOW PLAYING
+//  NOW PLAYING  (★ Dec 2026 redesign, canvas "Unis Now Playing redesign")
+//
+//  Phones: header · the cover (or a room: Lyrics, Up next, Comments) · the
+//  deck. The deck never moves between rooms or with a motion cover.
+//  Computers (.unp-np--desk): the cover on the left, the rooms as a panel on
+//  the right, the deck across the bottom.
 // ═══════════════════════════════════════
 .unp-np {
+  // The theme colour, lifted so it reads on the dark stage (waveform, active
+  // shuffle/repeat, the lean-back line). Yellow needs less lift.
+  --np-accent: color-mix(in srgb, var(--unis-primary), #fff 46%);
   position: fixed;
   inset: 0;
   z-index: 1150;
   overflow: hidden;
   color: #fff;
   font-family: var(--unis-font-sans);
-  background: var(--unp-deep);
+  background: #07090f;
   border-radius: 40px 40px 0 0;
   transform: translateY(100%);
   visibility: hidden;
   transition: transform 0.5s $ease, border-radius 0.5s $ease, visibility 0s linear 0.5s;
+  -webkit-tap-highlight-color: transparent;
 
   &.is-open {
     transform: none;
@@ -938,14 +947,16 @@ $theme-glow: 0 0 8px color-mix(in srgb, var(--unis-primary), transparent 30%);
     visibility: visible;
     transition: transform 0.5s $ease, border-radius 0.5s $ease, visibility 0s;
   }
+  &.is-pulling { border-radius: 28px 28px 0 0; }
 
   button { font-family: inherit; }
 }
+[data-theme='yellow'] .unp-np { --np-accent: color-mix(in srgb, var(--unis-primary), #fff 22%); }
 
 body.unp-np-open { overflow: hidden; }
 
-// The moving background: the cover, blurred, with two slow colour blooms,
-// darkening toward the bottom.
+// Night-safe background: the cover, blurred and capped dark, so a white
+// cover never lights the room up at night.
 .unp-np__ambient {
   position: absolute;
   inset: 0;
@@ -957,8 +968,7 @@ body.unp-np-open { overflow: hidden; }
     position: absolute;
     inset: -30%;
     background: var(--unp-art) center / cover no-repeat;
-    filter: blur(60px) saturate(1.35);
-    opacity: 0.85;
+    filter: blur(64px) saturate(1.35) brightness(0.58);
     animation: unpDrift 22s ease-in-out infinite alternate;
   }
 }
@@ -970,7 +980,7 @@ body.unp-np-open { overflow: hidden; }
     radial-gradient(circle at 30% 28%, var(--unp-glow), transparent 55%),
     radial-gradient(circle at 72% 72%, var(--unp-deep), transparent 60%);
   filter: blur(50px);
-  opacity: calc(0.75 + var(--pulse, 0) * 0.25); // ★ Pulse: blooms brighten on the drums
+  opacity: calc(0.42 + var(--pulse, 0) * 0.2); // ★ Pulse: the blooms brighten on the drums
   animation: unpDrift 18s ease-in-out infinite alternate-reverse;
 }
 
@@ -986,10 +996,16 @@ body.unp-np-open { overflow: hidden; }
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(7, 9, 15, 0.12) 0%, rgba(7, 9, 15, 0.38) 45%, rgba(7, 9, 15, 0.8) 100%);
+  background: linear-gradient(180deg,
+    rgba(7, 9, 15, 0.55) 0%,
+    rgba(7, 9, 15, 0.12) 18%,
+    rgba(7, 9, 15, 0.18) 48%,
+    rgba(7, 9, 15, 0.78) 66%,
+    rgba(7, 9, 15, 0.96) 100%);
 }
 
-.unp-np__inner {
+// ── The frame: header, body, deck ──
+.unp-np__frame {
   position: relative;
   height: 100%;
   max-width: 480px;
@@ -997,16 +1013,17 @@ body.unp-np-open { overflow: hidden; }
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  padding: max(10px, env(safe-area-inset-top)) 24px calc(122px + #{$safe-bottom});
+  padding: max(8px, env(safe-area-inset-top)) 24px calc(14px + #{$safe-bottom});
 }
 
 .unp-np__top {
   flex: none;
-  height: 60px;
+  height: 56px;
   margin: 0 -10px;
   display: flex;
   align-items: center;
   gap: 4px;
+  touch-action: none;
 }
 
 // The listener's themed logo, with where the music is coming from under it.
@@ -1016,234 +1033,335 @@ body.unp-np-open { overflow: hidden; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
+  gap: 4px;
 }
 
-// ★ Dec 2026: the wordmark at 20px letters (≈ 90px wide), the same size as
-// the header's, in the same 34px-tall row so nothing below it moves.
+// The wordmark at 20px letters (≈ 90px wide), the same size as the header's.
 .unp-np__logo {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 34px;
+  height: 22px;
   user-select: none;
 }
 
 .unp-np__caption {
   max-width: 100%;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.72);
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.74);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-// The artwork fits whatever room the screen leaves (container units), so
-// the controls never get pushed off a short phone.
-.unp-np__stage {
+// The motion button sits just left of ⋯ without moving the logo.
+.unp-np__top-end {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+.unp-np__motion-btn {
+  position: absolute;
+  right: 100%;
+  top: 0;
+  border-radius: 50%;
+
+  &.is-on { background: rgba(255, 255, 255, 0.16); }
+}
+.unp-np__top:has(.unp-np__motion-btn) .unp-np__brand { padding: 0 44px; }
+
+// ⋯ wears a small theme dot while a sleep timer runs.
+.unp-np__morebtn { position: relative; }
+.unp-np__morebtn.has-dot::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--np-accent);
+  box-shadow: 0 0 0 2px rgba(7, 9, 15, 0.8);
+}
+
+.unp-np__body {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  margin-top: 14px;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  container-type: size;
+  flex-direction: column;
 }
-.unp-np:not(.unp-np--main) .unp-np__stage { display: none; }
 
-// ★ Pulse (utils/lightPulse.js): --pulse is 0 at rest and swells to 1 on a
-//   kick (0.6 on a snare). Opacity and scale only, so it runs on the
-//   compositor. Colour light on a dark stage: well under a flash.
-// The stage is already position: relative (playback.scss); isolate it so the
-// halo can sit behind the art without slipping behind the whole screen.
-.unp-np__stage { isolation: isolate; }
+// ── The cover ──
+.unp-np__main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+// A room is open: the cover steps aside (it stays mounted for the video
+// element and so its swipe never restarts).
+.unp-np--room .unp-np__main { display: none; }
 
-.unp-np__halo {
+// The artwork fits whatever room the screen leaves (container units), so
+// the deck is never pushed off a short phone.
+.unp-np__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 10px;
+  container-type: size;
+  isolation: isolate;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+// The strip: previous · current · next, the current one centred. Swiping
+// moves the strip; the neighbour slides in.
+.unp-np__strip {
+  --np-art: min(100cqw, 100cqh, 400px);
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(100cqw, 100cqh, 380px);
-  height: min(100cqw, 100cqh, 380px);
-  translate: -50% -50%;
-  border-radius: 48px;
+  display: flex;
+  gap: 40px;
+  transform: translate(calc(-50% + var(--np-swipe, 0px)), -50%);
+
+  &.is-settling { transition: transform 0.28s $ease; }
+}
+
+.unp-np__slot,
+.unp-np__cover {
+  position: relative;
+  flex: none;
+  width: var(--np-art);
+  height: var(--np-art);
+}
+
+.unp-np__peek {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+// ★ Pulse (utils/lightPulse.js): --pulse is 0 at rest and swells to 1 on a
+//   kick (0.6 on a snare). Opacity and scale only, on the compositor.
+.unp-np__halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 44px;
   background: var(--unp-glow);
   filter: blur(44px);
   opacity: calc(var(--pulse, 0) * 0.9);
   scale: calc(1 + var(--pulse, 0) * 0.18);
   z-index: -1;
   pointer-events: none;
+  transition: opacity 0.45s ease;
 }
 
 .unp-np__art {
-  width: min(100cqw, 100cqh, 380px);
-  height: min(100cqw, 100cqh, 380px);
+  width: var(--np-art);
+  height: var(--np-art);
+  display: block;
   object-fit: cover;
-  border-radius: 22px;
-  box-shadow: 0 26px 54px rgba(0, 0, 0, 0.5);
-  transition: transform 0.55s $ease;
-  // A breath on the beat, on top of the paused shrink (separate property).
+  border-radius: 10px;
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.12), opacity 0.45s ease;
+  // A breath on the beat, on top of the paused settle (separate property).
   scale: calc(1 + var(--pulse, 0) * 0.03);
+  pointer-events: none;
 }
-.unp.is-paused .unp-np__art { transform: scale(0.84); }
+// Paused: the cover settles back a little, and the shadow with it.
+.unp.is-paused .unp-np__cover .unp-np__art:not(.npmix-artout) {
+  transform: scale(0.86);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
 
 .unp-np__video {
+  position: absolute;
+  inset: 0;
+  margin: auto;
   width: 100%;
   max-height: 100%;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #000;
   box-shadow: 0 26px 54px rgba(0, 0, 0, 0.5);
 }
 
-.unp-np__meta {
+// Under the cover: one line, always the same height.
+.unp-np__line {
   flex: none;
-  margin-top: 22px;
+  height: 34px;
+  margin-top: 12px;
   display: flex;
   align-items: center;
-  gap: 12px;
-}
-
-.unp-np__names {
-  flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+
+  // The lyric line, one line only here (the next line and its open icon
+  // belong to the old two-line layout).
+  .npl {
+    width: 100%;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+  }
+  .npl__now { font-size: 15px; line-height: 22px; font-weight: 600; color: rgba(255, 255, 255, 0.92); }
+  .npl__next,
+  .npl__open { display: none; }
+  .npl__dots { height: 22px; }
 }
 
-.unp-np__title { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.unp-np__hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  animation: unpFade 0.4s ease both;
+}
 
-.unp-np__artist {
-  margin-top: 2px;
-  font-size: 15px;
-  color: rgba(255, 255, 255, 0.7);
+// A Moment rising under the cover.
+.unp-moment {
+  max-width: 100%;
+  height: 40px;
+  padding: 0 14px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  background: rgba(20, 23, 33, 0.84);
+  color: #fff;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  animation: unpMomentIn 0.35s $ease both;
+
+  .unp-face { width: 26px; height: 26px; }
+}
+.unp-moment__text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgba(255, 255, 255, 0.88);
+
+  strong { font-weight: 700; color: #fff; }
+}
+@keyframes unpMomentIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+// A face (photo or initials) for Moments.
+.unp-face {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+.unp-face--ini {
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--unis-primary), #fff 12%);
+  color: var(--unis-on-primary, #fff);
+}
+
+// The Unis Mix line (NowPlayingMix.jsx → MixLine).
+.unp-mixline {
+  max-width: 100%;
+  height: 32px;
+  padding: 0 10px 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+
+  svg { flex: none; color: rgba(255, 255, 255, 0.7); }
+}
+.unp-mixline__tag {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--np-accent), transparent 40%);
+  background: color-mix(in srgb, var(--np-accent), transparent 80%);
+  font-size: 12px;
+  font-weight: 700;
+}
+.unp-mixline__text {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.unp-like-pill {
+// Title, artist, like.
+.unp-np__meta {
   flex: none;
-  height: 40px;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border: 0;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s ease, transform 0.18s ease;
-
-  &:active { transform: scale(0.95); }
-  &.is-on { background: linear-gradient(135deg, var(--unis-primary-2), var(--unis-primary)); }
-}
-
-.unp-np__seek { flex: none; margin-top: 16px; }
-.unp-range--np { width: 100%; display: block; }
-// ★ Pulse: the progress line glows brighter on the beat.
-.unp-range--np::-webkit-slider-runnable-track {
-  box-shadow: 0 0 calc(10px + var(--pulse, 0) * 16px) calc(-3px + var(--pulse, 0) * 3px)
-    color-mix(in srgb, var(--unis-primary), transparent calc(30% - var(--pulse, 0) * 30%));
-}
-
-.unp-np__times {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 4px;
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.62);
-  font-variant-numeric: tabular-nums;
-}
-
-.unp-np__transport {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 40px;
   margin-top: 6px;
-}
-.unp-np__transport--md { gap: 34px; margin-top: 10px; }
-
-// Lyrics and queue views: the cover shrinks into this row.
-.unp-np__compact {
-  flex: none;
-  margin-top: 12px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
 }
-
-.unp-np__compact-art {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  object-fit: cover;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
-}
-
-.unp-np__compact-text {
+.unp-np__names {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
 }
-.unp-np__compact-title { font-size: 15px; font-weight: 700; }
-.unp-np__compact-artist { font-size: 14px; color: rgba(255, 255, 255, 0.7); }
+// Long titles wrap to two lines; never a scrolling ticker.
+.unp-np__title {
+  max-width: 100%;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: left;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.unp-np__title:has(+ .unp-np__artist) { overflow-wrap: anywhere; }
+.unp-np__artist {
+  max-width: 100%;
+  margin-top: 2px;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.74);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 
-.unp-np__lyrics {
-  flex: 1;
-  min-height: 0;
-  margin-top: 14px;
+  .unp-serif { font-size: 18px; color: rgba(255, 255, 255, 0.86); }
 }
 
-// Queue view: framed like the old queue's top — a plain theme line above
-// the now-playing row, and the glowing one (QueuePanel's .qp-now-edge)
-// below Shuffle / Repeat. Both run to the screen edges.
-.unp-np__qline {
+.unp-np__like {
   flex: none;
-  height: 2px;
-  margin: 10px -24px 0;
-  background: var(--unis-primary);
-}
-.unp-np--queue .unp-np__compact { margin-top: 14px; }
-
-.unp-np__queue {
-  --qp-embed-bleed: 24px;
-  flex: 1;
-  min-height: 0;
-}
-
-// Now Playing's tray: Lyrics · Comments · Queue · More. The active view
-// wears the theme colour.
-.unp-np__dock {
-  position: absolute;
-  left: 50%;
-  bottom: calc(30px + #{$safe-bottom});
-  width: min(432px, calc(100% - 48px));
-  height: 60px;
-  transform: translateX(-50%);
-  box-sizing: border-box;
-  display: flex;
-  padding: 5px;
-  border-radius: 30px;
-  background: rgba(255, 255, 255, 0.1);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
-    0 10px 30px rgba(0, 0, 0, 0.35);
-}
-
-.unp-dock-btn {
-  flex: 1;
-  min-width: 0;
+  min-width: 52px;
+  height: 52px;
+  margin-top: -4px;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -1251,29 +1369,406 @@ body.unp-np-open { overflow: hidden; }
   justify-content: center;
   gap: 2px;
   border: 0;
-  border-radius: 25px;
+  border-radius: 26px;
   background: transparent;
   color: #fff;
-  font-size: 11px;
-  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.18s ease;
+
+  span { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.8); font-variant-numeric: tabular-nums; }
+  &.is-on { color: var(--np-accent); }
+  &:active { transform: scale(0.92); }
+}
+
+// ── The deck ──
+.unp-np__deck {
+  flex: none;
+  max-height: 460px;
+  margin-top: 18px;
+  overflow: hidden;
+  transition: max-height 0.5s $ease, opacity 0.4s ease, margin 0.5s $ease;
+}
+// Lean back: the deck tucks away and the words get the screen.
+.unp-np.is-lean .unp-np__deck {
+  max-height: 0;
+  margin-top: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.unp-np__leanline {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--np-accent);
+  pointer-events: none;
+  animation: unpFade 0.5s ease both;
+}
+
+// The waveform seek bar (components/NowPlayingWave.jsx).
+.npw { position: relative; }
+.npw__pins {
+  position: relative;
+  height: 24px;
+  margin: 0 2px;
+}
+.npw__pin {
+  position: absolute;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  background: rgba(20, 23, 33, 0.9);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.18s ease;
+
+  .unp-face { width: 100%; height: 100%; }
+  &:hover, &:focus-visible { transform: scale(1.15); }
+  // A bigger hit area than the face.
+  &::before { content: ''; position: absolute; inset: -11px; }
+}
+.npw__track {
+  position: relative;
+  height: 44px;
+}
+.npw__bars {
+  position: absolute;
+  inset: 6px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  pointer-events: none;
+
+  span {
+    flex: 1 1 0;
+    max-width: 3.5px;
+    min-height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.26);
+  }
+}
+.npw__bars--played {
+  clip-path: inset(0 calc(100% - var(--npw-p, 0%)) 0 0);
+  span { background: var(--np-accent); }
+}
+.npw__head {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: var(--npw-p, 0%);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: #fff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+  pointer-events: none;
+}
+.npw__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  touch-action: none;
+}
+.npw__track:has(.npw__input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.npw__times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  font-variant-numeric: tabular-nums;
+}
+
+// Shuffle · previous · play · next · repeat.
+.unp-np__transport {
+  height: 76px;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.unp-np__mode,
+.unp-np__skip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.18s ease, color 0.2s ease, opacity 0.2s ease;
+
+  &:active:not(:disabled) { transform: scale(0.92); }
+}
+.unp-np__mode {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  color: rgba(255, 255, 255, 0.82);
+
+  &.is-on { color: var(--np-accent); }
+  &.is-on::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  &:disabled { opacity: 0.35; cursor: default; }
+}
+.unp-np__skip {
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+
+  .skip-glyph { width: 34px; height: 34px; display: block; fill: currentColor; pointer-events: none; }
+}
+.unp-play--xl {
+  width: 76px;
+  height: 76px;
+
+  .pp-glyph { transform: scale(1.4); }
+  .unp-spinner { width: 30px; height: 30px; }
+}
+
+// Vote (the Unis action, in the theme) and Share.
+.unp-np__actions {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+}
+.unp-np__vote {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid color-mix(in srgb, var(--unis-primary), #fff 18%);
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--unis-primary), transparent 62%);
+  color: #fff;
+  font-size: 15.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.18s ease;
+
+  &:hover { background: color-mix(in srgb, var(--unis-primary), transparent 45%); }
+  &:active { transform: scale(0.97); }
+}
+.unp-np__share {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.18s ease;
+
+  &:hover { background: rgba(255, 255, 255, 0.15); }
+  &:active { transform: scale(0.94); }
+}
+
+// The room tabs: Lyrics · Up next · Comments.
+.unp-np__tabs {
+  margin-top: 14px;
+  height: 56px;
+  box-sizing: border-box;
+  padding: 4px;
+  display: flex;
+  gap: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.unp-np__tab {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13.5px;
+  font-weight: 650;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.3s $ease, color 0.3s ease;
+  transition: background 0.25s ease, color 0.2s ease;
 
-  &:hover { background: rgba(255, 255, 255, 0.08); }
+  svg { flex: none; }
+  span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  &:hover { background: rgba(255, 255, 255, 0.06); }
   &.is-on {
-    background: linear-gradient(135deg, var(--unis-primary-2), var(--unis-primary));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 18px var(--unis-primary-glow);
+    background: color-mix(in srgb, var(--unis-primary), transparent 42%);
+    color: #fff;
   }
 }
 
-// More sheet
+// ── Rooms (phones) ──
+.unp-np__room {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  animation: unpFade 0.3s ease both;
+}
+.unp-np__roomhead {
+  flex: none;
+  height: 56px;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  touch-action: none;
+}
+.unp-np__roomart {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  overflow: hidden;
+  background: transparent;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+
+  img { width: 100%; height: 100%; object-fit: cover; display: block; }
+}
+.unp-np__roomtext {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.unp-np__roomtitle {
+  max-width: 100%;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.unp-np__roomartist {
+  max-width: 100%;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  .unp-serif { font-size: 15px; }
+}
+.unp-np__roomhead .unp-np__like { min-width: 44px; width: 44px; height: 44px; margin-top: 0; }
+
+.unp-np__roombody {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+}
+.unp-np__lyrics,
+.unp-np__queue,
+.unp-np__comments {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.unp-np__queue { --qp-embed-bleed: 24px; }
+.unp-np__comments { display: flex; flex-direction: column; margin: 0 -24px; }
+
+// Comments inside a room: the list scrolls, the composer stays at the bottom.
+.unp-np .cmt.cmt--np {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  --cmt-surface: transparent;
+
+  .cmt-np__sort { padding: 0 24px 10px; }
+  .cmt-np__body { padding: 10px 24px 16px; }
+  .cmt-np__composer { padding: 10px 16px 6px; background: rgba(7, 9, 15, 0.35); }
+}
+// A comment's moment ("1:12"): tap to hear it.
+.unp-np .cmt-moment {
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--np-accent), transparent 45%);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--np-accent), transparent 82%);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.unp-np .cmt-moment-stamp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 4px 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+
+  button {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    cursor: pointer;
+  }
+}
+
+// Lyrics inside Now Playing: transparent over the stage, a little larger on
+// computers.
+.unp-np__lyrics .lv.lv--embedded { height: 100%; }
+
+// ── The ⋯ card and the Unis Mix sheet ──
 .unp-more {
   position: absolute;
   inset: 0;
   z-index: 5;
 }
-
 .unp-more__backdrop {
   position: absolute;
   inset: 0;
@@ -1281,68 +1776,136 @@ body.unp-np-open { overflow: hidden; }
   height: 100%;
   padding: 0;
   border: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.5);
   cursor: default;
   animation: unpFade 0.2s ease both;
 }
-
 .unp-more__sheet {
   position: absolute;
   left: 50%;
-  bottom: calc(10px + #{$safe-bottom});
-  width: min(460px, calc(100% - 20px));
+  bottom: calc(8px + #{$safe-bottom});
+  width: min(460px, calc(100% - 16px));
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
   box-sizing: border-box;
-  padding: 18px 16px 16px;
-  border-radius: 30px;
-  background: rgba(24, 24, 32, 0.82);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  backdrop-filter: blur(30px) saturate(180%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 -10px 40px rgba(0, 0, 0, 0.4);
+  padding: 8px 8px 10px;
+  border-radius: 24px;
+  background: rgba(20, 24, 36, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.45);
   transform: translateX(-50%);
   animation: unpSheetIn 0.4s $ease both;
+}
+
+// ★ The ⋯ card in the listener's theme colour.
+.unp-more__sheet--theme {
+  --more-ink: var(--unis-on-primary, #fff);
+  --more-ink-2: color-mix(in srgb, var(--unis-on-primary, #fff), transparent 22%);
+  --more-line: color-mix(in srgb, var(--unis-on-primary, #fff), transparent 84%);
+  --more-hover: color-mix(in srgb, var(--unis-on-primary, #fff), transparent 90%);
+  color: var(--more-ink);
+  border-color: color-mix(in srgb, var(--unis-primary), #fff 22%);
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--unis-primary), #fff 14%) 0%, transparent 60%),
+    linear-gradient(165deg, var(--unis-primary) 0%, color-mix(in srgb, var(--unis-primary), #000 28%) 100%);
 }
 
 .unp-more__head {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 4px 14px;
+  padding: 10px 12px 12px;
+  border-bottom: 1px solid var(--more-line, rgba(255, 255, 255, 0.08));
 
-  img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; }
+  img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex: none; }
   div { min-width: 0; display: flex; flex-direction: column; }
   strong, span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   strong { font-size: 15px; font-weight: 700; }
-  span { font-size: 13px; color: rgba(255, 255, 255, 0.62); }
+  span { font-size: 13px; color: var(--more-ink-2, rgba(255, 255, 255, 0.68)); }
 }
 
-.unp-more__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.unp-more__item {
-  height: 80px;
-  padding: 0 6px;
+.unp-more__list { padding: 4px 0; }
+.unp-more__row {
+  width: 100%;
+  height: 50px;
+  padding: 0 12px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  gap: 14px;
   border: 0;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  text-align: center;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.18s ease;
+  transition: background 0.18s ease;
 
-  &:hover { background: rgba(255, 255, 255, 0.14); }
-  &:active { transform: scale(0.96); }
-  &.is-on { background: color-mix(in srgb, var(--unis-primary), transparent 40%); }
+  svg { flex: none; opacity: 0.9; }
+  &:hover { background: var(--more-hover, rgba(255, 255, 255, 0.08)); }
+  &.is-on { font-weight: 700; }
 }
+
+.unp-more__sleep { margin: 2px 12px 8px; }
+
+.unp-more__switches {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--more-line, rgba(255, 255, 255, 0.08));
+}
+// (Higher specificity than the old switch rules in nowPlayingLyricLine.scss.)
+.unp-more__sheet--theme .unp-more__switch {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.unp-more__sheet--theme .unp-more__switch-text {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+
+  strong { display: block; font-size: 15px; font-weight: 700; color: inherit; }
+  span { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--more-ink-2); }
+}
+// The switch: on the theme card, "on" is the ink colour (white, or near-black
+// on yellow) with a knob in the theme colour.
+.unp-more__toggle {
+  position: relative;
+  flex: none;
+  width: 50px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: color-mix(in srgb, #000, transparent 72%);
+  box-shadow: inset 0 0 0 1px var(--more-line, rgba(255, 255, 255, 0.14));
+  cursor: pointer;
+  transition: background 0.2s ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    background: var(--more-ink, #fff);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    transition: left 0.2s $ease, background 0.2s ease;
+  }
+  &[aria-checked='true'] { background: var(--more-ink, #fff); }
+  &[aria-checked='true']::after { left: 23px; background: var(--unis-primary); }
+  &:disabled { opacity: 0.45; cursor: default; }
+  &:focus-visible { outline: 2px solid var(--more-ink, #fff); outline-offset: 2px; }
+}
+
+.unp-mixsheet { padding: 14px; }
 
 @keyframes unpFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes unpSheetIn {
@@ -1350,10 +1913,142 @@ body.unp-np-open { overflow: hidden; }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
-// Computers: Now Playing is a centred column over the full-screen blend.
+// ═══════════════════════════════════════
+//  NOW PLAYING on computers: the full-screen stage
+// ═══════════════════════════════════════
 @media (min-width: 1025px) {
   .unp-np { border-radius: 0; }
-  .unp-np__inner { padding-top: 24px; }
+  .unp-np--desk .unp-np__scrim {
+    background: linear-gradient(180deg,
+      rgba(7, 9, 15, 0.5) 0%,
+      rgba(7, 9, 15, 0.2) 30%,
+      rgba(7, 9, 15, 0.55) 70%,
+      rgba(7, 9, 15, 0.92) 100%);
+  }
+  .unp-np--desk .unp-np__frame {
+    max-width: 1320px;
+    padding: 0 40px;
+  }
+  .unp-np--desk .unp-np__top {
+    height: 72px;
+    margin: 0 -8px;
+    touch-action: auto;
+  }
+  .unp-np--desk .unp-np__body {
+    flex-direction: row;
+    align-items: center;
+    gap: 56px;
+    padding-top: 4px;
+  }
+  .unp-np--desk .unp-np__main {
+    flex: 1 1 0;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+  }
+  .unp-np--desk .unp-np__stage {
+    flex: none;
+    width: min(440px, 100%);
+    height: min(440px, 46vh);
+    margin-top: 0;
+    touch-action: auto;
+  }
+  .unp-np--desk .unp-np__strip { --np-art: min(100cqw, 100cqh); }
+  .unp-np--desk .unp-np__slot { display: none; }
+  .unp-np--desk .unp-np__art { border-radius: 12px; }
+  .unp-np--desk .unp-np__line,
+  .unp-np--desk .unp-np__meta,
+  .unp-np--desk .unp-np__actions { width: min(440px, 100%); }
+  .unp-np--desk .unp-np__line { margin-top: 14px; }
+  .unp-np--desk .unp-np__title { font-size: 32px; line-height: 38px; letter-spacing: -0.025em; font-weight: 800; }
+  .unp-np--desk .unp-np__artist { font-size: 18px; .unp-serif { font-size: 21px; } }
+  .unp-np--desk .unp-np__actions { margin-top: 18px; }
+
+  .unp-np__panel {
+    flex: 1 1 0;
+    min-width: 0;
+    height: min(600px, 100%);
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 24px;
+    background: rgba(10, 13, 22, 0.42);
+    overflow: hidden;
+  }
+  .unp-np__paneltabs {
+    flex: none;
+    padding: 10px;
+
+    .unp-np__tabs {
+      margin: 0;
+      height: auto;
+      padding: 0;
+      border: 0;
+      background: none;
+      display: flex;
+      gap: 6px;
+    }
+    .unp-np__tab { height: 44px; padding: 0 18px; font-size: 14px; flex: none; }
+  }
+  .unp-np__panelbody {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .unp-np__panel .unp-np__lyrics { padding: 0 20px; }
+  .unp-np__panel .ll--lg .ll__line { font-size: 30px; line-height: 1.26; }
+  .unp-np__panel .unp-np__queue { --qp-embed-bleed: 0px; padding: 0 16px; }
+  .unp-np__panel .unp-np__comments { margin: 0; }
+
+  .unp-np__deck--desk {
+    margin-top: 0;
+    padding: 18px 0 26px;
+    max-height: none;
+  }
+  .unp-np__deckrow {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 20px;
+  }
+  .unp-np__deckside {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .unp-np__deckside--end { justify-content: flex-end; gap: 10px; }
+  .unp-np__deck--desk .unp-np__transport {
+    height: auto;
+    margin: 0;
+    gap: 18px;
+    justify-content: center;
+  }
+  .unp-np__deck--desk .unp-play--xl { width: 68px; height: 68px; .pp-glyph { transform: scale(1.3); } }
+  .unp-np__deck--desk .unp-np__skip { width: 52px; height: 52px; .skip-glyph { width: 30px; height: 30px; } }
+  .unp-np__keys {
+    margin-left: 8px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.62);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .unp-np__deck--desk .unp-np__sleep { margin: 0; }
+  .unp-np__vol {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: rgba(255, 255, 255, 0.82);
+
+    input { width: 140px; accent-color: var(--np-accent); }
+  }
+}
+@media (min-width: 1025px) and (max-width: 1240px) {
+  .unp-np__keys { display: none; }
 }
 
 // ═══════════════════════════════════════
@@ -1375,10 +2070,10 @@ body.unp-np-open { overflow: hidden; }
   position: absolute;
   left: 50%;
   top: 50%;
-  height: min(100cqw, 100cqh, 380px);
+  height: 100%;
   aspect-ratio: 9 / 16;
   translate: -50% -50%;
-  border-radius: 22px;
+  border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 26px 54px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
   pointer-events: none;
@@ -1391,13 +2086,11 @@ body.unp-np-open { overflow: hidden; }
 .unp.is-paused .unp-np__motion .motion-cover,
 .unp.is-paused .unp-np__motion-card .motion-cover { filter: brightness(0.72) saturate(0.85); }
 
-.unp-np__art { transition: transform 0.55s $ease, opacity 0.45s ease; }
-.unp-np__halo { transition: opacity 0.45s ease; }
-
-// The loop is really on screen: the still cover and its halo step aside, and
-// on phones the scrim darkens top and bottom so text reads over any loop.
+// The loop is really on screen: the still cover and its halo step aside
+// (the square becomes a window), and on phones the scrim darkens top and
+// bottom so text reads over any loop. Nothing else moves.
 .unp-np.has-motion {
-  .unp-np__art,
+  .unp-np__cover .unp-np__art,
   .unp-np__halo { opacity: 0; }
 
   .unp-np__motion-card { opacity: 1; }
@@ -1411,24 +2104,6 @@ body.unp-np-open { overflow: hidden; }
       rgba(7, 9, 15, 0.95) 100%);
   }
 }
-
-// The motion button sits just left of More without moving the logo.
-.unp-np__top-end {
-  position: relative;
-  flex: none;
-  display: flex;
-}
-
-.unp-np__motion-btn {
-  position: absolute;
-  right: 100%;
-  top: 0;
-  border-radius: 50%;
-
-  &.is-on { background: rgba(255, 255, 255, 0.14); }
-}
-
-.unp-np__top:has(.unp-np__motion-btn) .unp-np__brand { padding: 0 44px; }
 
 // ═══════════════════════════════════════
 //  ACCESSIBILITY PREFERENCES
@@ -1454,6 +2129,11 @@ body.unp-np-open { overflow: hidden; }
   .unp-more__backdrop,
   .unp-hint { animation: none; }
 
+  .unp-np__strip.is-settling,
+  .unp-np__deck,
+  .unp-moment,
+  .unp-np__leanline { transition: none !important; animation: none !important; }
+
   .unp-np,
   .unp-np.is-open {
     transform: none;
@@ -1467,8 +2147,7 @@ body.unp-np-open { overflow: hidden; }
 // Reduced transparency: the tinted card everywhere, solid sheets.
 @media (prefers-reduced-transparency: reduce) {
   .unp.is-glass .unp-surface__tint { opacity: 1; }
-  .unp-np__dock,
-  .unp-more__sheet { background: rgba(24, 24, 32, 0.97); }
+  .unp-more__sheet:not(.unp-more__sheet--theme) { background: rgba(20, 24, 36, 0.99); }
 }
 
 // ★ no-outline: per product decision, no focus/click outline anywhere in the

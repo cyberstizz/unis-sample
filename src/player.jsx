@@ -6,6 +6,7 @@ import AuthGateSheet, { useAuthGate, incrementGateSongCount } from './AuthGateSh
 import {
   Heart, Vote, ChevronDown, ListMusic, Lock, MessageCircle, X, Mic2,
   MoreHorizontal, Maximize2, Disc3, UserRound, Moon, Gauge,
+  Shuffle, Repeat, Repeat1, Share,
 } from 'lucide-react';
 import PlaylistWizard from './playlistWizard';
 import PlaylistManager from './playlistManager';
@@ -26,7 +27,13 @@ import useScrollMotion from './hooks/useScrollMotion';
 import useCompactOnScroll from './hooks/useCompactOnScroll';
 import UnisWordmark from './components/UnisWordmark';
 import playbackEngine from './utils/playbackEngine';
-import NowPlayingMix, { MixFromLine, MixArtFade } from './NowPlayingMix';
+import NowPlayingMix, { MixFromLine, MixArtFade, MixLine } from './NowPlayingMix';
+import NowPlayingWave, { ProgressLine, MomentSlot } from './components/NowPlayingWave'; // ★ Dec 2026 Now Playing
+import useSongComments from './hooks/useSongComments';
+import useMixShowing from './hooks/useMixShowing';
+import { momentsOn, setMomentsOn } from './utils/momentsPref';
+import { fetchLyrics } from './utils/lyricsCache';
+import { openShareSheet } from './utils/shareCode';
 import SleepTimerSheet, { SleepChip } from './SleepTimerSheet';
 import { bindSleepMedia, cancelSleepFade, useSleepTimer } from './utils/sleepTimer';
 import MotionCover from './components/MotionCover';
@@ -53,8 +60,15 @@ import './player.scss';
 //     sidebar. Its strip thickens into a scrubber on hover.
 //   • Now Playing: the full-screen player, opened by tapping the mini player,
 //     the dock's artwork or expand button, or anything that calls the
-//     context's toggleExpand (Messages does). Its tray switches between the
-//     main view, lyrics and the queue, and More holds the rest.
+//     context's toggleExpand (Messages does).
+//     ★ Dec 2026 redesign (canvas "Unis Now Playing redesign"): on phones the
+//     cover or a room (Lyrics, Up next, Comments) sits above a deck that never
+//     moves (waveform seek, shuffle · prev · play · next · repeat, Vote and
+//     Share, the room tabs). Swipe the cover to skip, pull down to close.
+//     Lyrics tuck the deck away after 5 s untouched (lean back). Moments
+//     (off until switched on in ⋯) pin comments to seconds of the song.
+//     Computers: the cover on the left, the rooms as a panel on the right,
+//     the deck across the bottom, plus keys (Space, ← →, L, Q, Esc).
 //
 // Colour rule: the artwork paints the surfaces, white runs the transport,
 // the listener's theme colour marks Unis actions (Vote, active tray items),
@@ -166,6 +180,18 @@ const MotionIcon = ({ off = false }) => (
 // the art shows through.
 const ART_HERO_ROUTE = /^\/(song|artist|jurisdiction|playlist)\//;
 
+// ★ Now Playing (Dec 2026)
+const LEAN_AFTER_MS = 5000;                    // Lyrics: tuck the deck away after this long untouched
+const SWIPE_HINT_KEY = 'unis-np-swipe-hint-seen';
+const COVER_GAP = 40;                          // px between covers while swiping
+const compactCount = (n) => {
+  const v = Number(n) || 0;
+  if (v < 1000) return String(v);
+  if (v < 10000) return `${(v / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+  if (v < 1000000) return `${Math.round(v / 1000)}K`;
+  return `${(v / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+};
+
 // ─── Compact mini player: its five spots ───
 // Must match the .at-* rules in player.scss: 180×56, 10px from the sides,
 // bottom spots where the full player sits, middle spots 46% up the screen.
@@ -248,6 +274,10 @@ const Player = () => {
     next,
     prev,
     repeatMode,        // ★ REPEAT: read loop mode so `ended` can honor it
+    cycleRepeat,
+    isShuffled,
+    toggleShuffle,
+    currentIndex,
     audioRef,
     showPlaylistManager,
     closePlaylistManager,
@@ -291,7 +321,20 @@ const Player = () => {
   const [trayMore, setTrayMore] = useState(false);     // phone: tray's second row (More)
   const [showSleep, setShowSleep] = useState(false);   // sleep timer sheet
   const sleepActive = !!useSleepTimer().mode;
-  const [npMode, setNpMode] = useState('main');        // Now Playing: main | lyrics | queue
+  const [npMode, setNpMode] = useState('main');        // Now Playing (phones): main | lyrics | queue | comments
+  const [deskTab, setDeskTab] = useState('lyrics');    // Now Playing (computers): the right-hand panel
+  const [moments, setMoments] = useState(momentsOn);   // ★ Moments: off until the listener turns them on
+  const [mixSheet, setMixSheet] = useState(false);     // the full Unis Mix card, over Now Playing
+  const [swipe, setSwipe] = useState({ dx: 0, anim: false }); // cover strip while swiping
+  const [pull, setPull] = useState({ dy: 0, anim: false });   // pull down to close
+  const [lean, setLean] = useState(false);             // Lyrics: the deck tucked away
+  const [swipeHint, setSwipeHint] = useState(false);   // first visit: "Swipe the cover…"
+  const [lyricsKind, setLyricsKind] = useState(null);  // 'timed' | 'plain' | 'none' | null
+  const npRootRef = useRef(null);
+  // A sheet from elsewhere in the app (Share, a comment's delete confirm…)
+  // is open over Now Playing: its own Esc and keys win.
+  const otherDialogOpen = () => Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], [role="alertdialog"]'))
+    .some((d) => d !== npRootRef.current && !npRootRef.current?.contains(d) && d.getClientRects().length > 0);
   const [npMore, setNpMore] = useState(false);         // Now Playing: More sheet
   const [showComments, setShowComments] = useState(false); // ★ comments: slide-up comment sheet
   const [showLyrics, setShowLyrics] = useState(false); // desktop lyrics view (mic button)
@@ -748,6 +791,7 @@ const Player = () => {
     setTrayOpen(false);
     setNpMore(false);
     setNpMode(mode);
+    if (mode !== 'main') setDeskTab(mode);
     if (!isExpanded) toggleExpand();
   };
 
@@ -816,13 +860,17 @@ const Player = () => {
     if (modalOnTop || (!trayOpen && !isExpanded)) return undefined;
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
+      if (isExpanded && otherDialogOpen()) return;
       if (trayOpen) { setTrayOpen(false); trayToggleRef.current?.focus(); return; }
+      if (mixSheet) { setMixSheet(false); return; }
       if (npMore) { setNpMore(false); return; }
       if (isExpanded) toggleExpand();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [trayOpen, npMore, isExpanded, toggleExpand, showVoteWizard, showComments, showPlaylistWizard,
+    // Capture phase: runs before another sheet's own Esc handler closes it,
+    // so otherDialogOpen() still sees that sheet and leaves Now Playing be.
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [trayOpen, npMore, mixSheet, isExpanded, toggleExpand, showVoteWizard, showComments, showPlaylistWizard,
     showDownloadModal, showPocketLockIntro, showPlaylistManager]);
 
   // The tray opens on its first row every time.
@@ -861,7 +909,7 @@ const Player = () => {
   const motionCover = useMotionCover(motionSongId);
   const [motionShown, setMotionShown] = useState(false);
   useEffect(() => { setMotionShown(false); }, [motionSongId]);
-  const motionLive = !!motionCover.motion && motionCover.allowed && isExpanded && npMode === 'main';
+  const motionLive = !!motionCover.motion && motionCover.allowed && isExpanded && (isDesktop || npMode === 'main');
   const toggleMotionCovers = () => {
     const on = !motionCover.setting;
     setPlaybackSettings({ motionCovers: on });
@@ -1212,6 +1260,198 @@ const Player = () => {
 
   // Now Playing tray: tapping the active view goes back to the main view.
   const switchNpMode = (mode) => setNpMode((cur) => (cur === mode ? 'main' : mode));
+
+  // ═══ ★ Now Playing (Dec 2026 redesign) ═══
+  const songIdNow = currentMedia?.id || currentMedia?.songId || null;
+
+  // A room: on phones it replaces the cover (tap the active one to go back);
+  // on computers it's the tab of the right-hand panel.
+  const openRoom = (room) => {
+    if (isDesktop) { setDeskTab(room); return; }
+    switchNpMode(room);
+  };
+
+  // Comments for the tab's count and the Moments, only while Now Playing is open.
+  const songComments = useSongComments(!isVideo ? songIdNow : null, !!isExpanded && !isVideo);
+  const momentList = moments && !isVideo ? songComments.moments : null;
+  const toggleMoments = () => {
+    const on = !moments;
+    setMoments(on);
+    setMomentsOn(on);
+    feedback.info(on ? 'Moments on: comments now ride along the song' : 'Moments off', { id: 'np-moments' });
+  };
+  const toggleLyricLine = () => {
+    const on = !lyricLine;
+    setLyricLine(on);
+    setLyricLineOn(on);
+    feedback.info(on ? 'Lyrics under the cover: on' : 'Lyrics under the cover: off', { id: 'lyric-line' });
+  };
+
+  // The full Unis Mix card opens from the line under the cover, and closes
+  // itself when the mix is over.
+  const mixShowingNow = useMixShowing();
+  useEffect(() => { if (!mixShowingNow) setMixSheet(false); }, [mixShowingNow]);
+
+  // Which lyrics this song has: only timed lyrics lean back.
+  useEffect(() => {
+    if (!isExpanded || isVideo || !songIdNow) { setLyricsKind(null); return undefined; }
+    let gone = false;
+    fetchLyrics(songIdNow).then((d) => {
+      if (!gone) setLyricsKind(d?.syncedLyrics ? 'timed' : d?.lyrics ? 'plain' : 'none');
+    });
+    return () => { gone = true; };
+  }, [isExpanded, isVideo, songIdNow]);
+
+  // Lean back: in Lyrics on a phone, 5 s without a touch tucks the deck away
+  // and the words take the screen. Any touch, key or scroll brings it back.
+  const lastTouchRef = useRef(0);
+  const leanAllowed = !!isExpanded && !isDesktop && npMode === 'lyrics' && isPlaying
+    && lyricsKind === 'timed' && !npMore && !mixSheet && !showSleep;
+  useEffect(() => {
+    if (!leanAllowed) { setLean(false); return undefined; }
+    lastTouchRef.current = Date.now();
+    const id = setInterval(() => {
+      if (Date.now() - lastTouchRef.current >= LEAN_AFTER_MS) setLean(true);
+    }, 500);
+    return () => clearInterval(id);
+  }, [leanAllowed]);
+  const wakeNp = () => {
+    lastTouchRef.current = Date.now();
+    if (lean) setLean(false);
+  };
+
+  // First time on a phone: "Swipe the cover to change songs", for a moment.
+  useEffect(() => {
+    if (!isExpanded || isDesktop) return undefined;
+    try {
+      if (localStorage.getItem(SWIPE_HINT_KEY)) return undefined;
+      localStorage.setItem(SWIPE_HINT_KEY, '1');
+    } catch { return undefined; }
+    setSwipeHint(true);
+    const t = setTimeout(() => setSwipeHint(false), 4500);
+    return () => clearTimeout(t);
+  }, [isExpanded, isDesktop]);
+
+  // Keys while Now Playing is open (not while typing, and not on a focused
+  // button, whose own Space press wins): Space plays/pauses, ← → move 5 s,
+  // L opens Lyrics, Q opens Up next. Esc is handled above.
+  useEffect(() => {
+    if (!isExpanded) return undefined;
+    if (showVoteWizard || showComments || showPlaylistWizard || showDownloadModal || showPocketLockIntro
+      || showPlaylistManager || showSleep || npMore || mixSheet) return undefined;
+    const onKey = (e) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || otherDialogOpen()) return;
+      const el = e.target;
+      if (el && (/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(el.tagName || '') || el.isContentEditable)) return;
+      wakeNp();
+      if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); handlePlayPause(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); seekTo(clock.get() - 5); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); seekTo(clock.get() + 5); }
+      else if ((e.key === 'l' || e.key === 'L') && !isVideo) openRoom('lyrics');
+      else if (e.key === 'q' || e.key === 'Q') openRoom('queue');
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  });
+
+  // Share: the one share sheet (link with the sharer's invite, Unis Code,
+  // picture; Poster on an artist's own song).
+  const handleShare = (e) => {
+    e?.stopPropagation?.();
+    if (!songIdNow) { feedback.error("Can't share this one right now."); return; }
+    openShareSheet({
+      kind: isVideo ? 'video' : 'song',
+      id: songIdNow,
+      title: currentMedia.title || 'Untitled',
+      subtitle: currentMedia.artist || currentMedia.artistName || '',
+      artUrl: artSrc,
+      canPoster: !isVideo && !!userId && String(userId) === String(currentMedia.artistId),
+    });
+  };
+
+  // ── Gestures (touch only; every one also has a button) ──
+  // The cover: swipe sideways to the next or previous song (the neighbour
+  // slides in), pull down to close. The header and a room's title row: pull
+  // down to close.
+  const npGestureRef = useRef(null);
+  const swipeTimerRef = useRef(null);
+  const artRef = useRef(null);
+  useEffect(() => () => clearTimeout(swipeTimerRef.current), []);
+  const qLen = queue.length;
+  const qIdx = typeof currentIndex === 'number' ? currentIndex : -1;
+  const prevItem = !isVideo && qLen > 1 && qIdx >= 0 ? queue[(qIdx - 1 + qLen) % qLen] : null;
+  const nextItem = !isVideo && qLen > 1 && qIdx >= 0 && (qIdx < qLen - 1 || repeatMode === 'all')
+    ? queue[(qIdx + 1) % qLen] : null;
+
+  const onNpPointerDown = (allowX) => (e) => {
+    if (e.pointerType === 'mouse') return;
+    npGestureRef.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), axis: null, allowX, el: e.currentTarget };
+  };
+  const onNpPointerMove = (e) => {
+    const g = npGestureRef.current;
+    if (!g || g.id !== e.pointerId) return;
+    const dx = e.clientX - g.x0;
+    const dy = e.clientY - g.y0;
+    if (!g.axis) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) > Math.abs(dy)) g.axis = g.allowX ? 'x' : null;
+      else g.axis = dy > 0 ? 'y' : null;
+      if (!g.axis) { npGestureRef.current = null; return; }
+      try { g.el.setPointerCapture(e.pointerId); } catch { /* not supported */ }
+    }
+    if (g.axis === 'x') {
+      const blocked = (dx < 0 && !nextItem) || (dx > 0 && !prevItem);
+      setSwipe({ dx: blocked ? dx * 0.22 : dx, anim: false });
+    } else {
+      setPull({ dy: Math.max(0, dy), anim: false });
+    }
+  };
+  const onNpPointerUp = (e) => {
+    const g = npGestureRef.current;
+    npGestureRef.current = null;
+    if (!g || !g.axis) return;
+    const dx = e.clientX - g.x0;
+    const dy = e.clientY - g.y0;
+    const dt = Math.max(1, performance.now() - g.t0);
+    if (g.axis === 'x') {
+      const step = (artRef.current?.offsetWidth || 320) + COVER_GAP;
+      const dir = dx < 0 ? 1 : -1;
+      const target = dir > 0 ? nextItem : prevItem;
+      const far = Math.abs(dx) > step * 0.28 || (Math.abs(dx) > 40 && Math.abs(dx) / dt > 0.55);
+      if (far && target) {
+        setSwipe({ dx: -dir * step, anim: true });
+        setSwipeHint(false);
+        try { navigator.vibrate?.(8); } catch { /* not supported */ }
+        clearTimeout(swipeTimerRef.current);
+        swipeTimerRef.current = setTimeout(() => {
+          playbackEngine.onUserJump();
+          if (dir > 0) next(); else prev();
+          setSwipe({ dx: 0, anim: false });
+        }, 280);
+      } else {
+        setSwipe({ dx: 0, anim: true });
+      }
+      return;
+    }
+    if (dy > 110 || (dy > 48 && dy / dt > 0.6)) {
+      setPull({ dy: 0, anim: false });
+      closeNowPlaying();
+    } else {
+      setPull({ dy: 0, anim: true });
+    }
+  };
+  const stageGestures = {
+    onPointerDown: onNpPointerDown(true),
+    onPointerMove: onNpPointerMove,
+    onPointerUp: onNpPointerUp,
+    onPointerCancel: onNpPointerUp,
+  };
+  const pullGestures = {
+    onPointerDown: onNpPointerDown(false),
+    onPointerMove: onNpPointerMove,
+    onPointerUp: onNpPointerUp,
+    onPointerCancel: onNpPointerUp,
+  };
 
   const handlePocketLockToggle = (e) => {
     e?.stopPropagation?.();
@@ -1754,31 +1994,250 @@ const Player = () => {
     </div>
   );
 
-  // ── Now Playing ──
-  const compactPlay = (
-    <button type="button" className="unp-play unp-play--sm" onClick={handlePlayPause} aria-label={playLabel}>
-      {isBuffering ? <Spinner /> : <PlayPauseGlyph playing={isPlaying} dark />}
+  // ── Now Playing (★ Dec 2026 redesign) ──
+  const upNextCount = Math.max(0, qLen - qIdx - 1);
+  const commentCount = songComments.count;
+  const rooms = [
+    !isVideo && { id: 'lyrics', label: 'Lyrics', icon: <Mic2 size={18} aria-hidden="true" /> },
+    { id: 'queue', label: upNextCount > 0 ? `Up next · ${upNextCount}` : 'Up next', icon: <ListMusic size={18} aria-hidden="true" /> },
+    { id: 'comments', label: commentCount ? `Comments · ${compactCount(commentCount)}` : 'Comments', icon: <MessageCircle size={18} aria-hidden="true" /> },
+  ].filter(Boolean);
+  const panelTab = isVideo && deskTab === 'lyrics' ? 'queue' : deskTab;
+  const activeRoom = isDesktop ? panelTab : npMode;
+  const artOf = (m) => (m ? m.artwork || m.artworkUrl || null : null);
+  const prevArt = artOf(prevItem);
+  const nextArt = artOf(nextItem);
+  const repeatLabel = repeatMode === 'one' ? 'Repeat: this song' : repeatMode === 'all' ? 'Repeat: the queue' : 'Repeat: off';
+
+  const roomTabs = (
+    <nav className="unp-np__tabs" aria-label="Now Playing views">
+      {rooms.map((r) => (
+        <button
+          key={r.id}
+          type="button"
+          className={`unp-np__tab ${activeRoom === r.id ? 'is-on' : ''}`}
+          aria-pressed={activeRoom === r.id}
+          onClick={() => openRoom(r.id)}
+        >
+          {r.icon}<span>{r.label}</span>
+        </button>
+      ))}
+    </nav>
+  );
+
+  const renderRoom = (room) => {
+    if (room === 'lyrics' && !isVideo) {
+      return (
+        <div className="unp-np__lyrics">
+          <WithClock clock={clock}>
+            {(t) => (
+              <LyricsView
+                embedded
+                media={currentMedia}
+                mediaRef={audioRef}
+                isPlaying={isPlaying}
+                currentTime={t}
+                duration={duration}
+                onTogglePlay={lyricsTogglePlay}
+                onPrev={() => prev()}
+                onNext={() => next()}
+                onSeek={lyricsSeek}
+                onClose={() => setNpMode('main')}
+              />
+            )}
+          </WithClock>
+        </div>
+      );
+    }
+    if (room === 'comments') {
+      return (
+        <div className="unp-np__comments">
+          <CommentSection
+            embedded
+            {...(isVideo ? { videoId: songIdNow } : { songId: songIdNow })}
+            userId={userId}
+            songArtistId={currentMedia.artistId}
+            momentsOn={moments && !isVideo}
+            getMomentTime={() => clock.get()}
+            onSeekMoment={(sec) => seekTo(sec)}
+            onPosted={songComments.reload}
+          />
+        </div>
+      );
+    }
+    return (
+      <div className="unp-np__queue">
+        <QueuePanel
+          embedded
+          hideModes
+          open={isExpanded}
+          onClose={closeNowPlaying}
+          isLiked={isLiked}
+          onToggleLike={handleLike}
+        />
+      </div>
+    );
+  };
+
+  const likeButton = (size) => (
+    <button
+      type="button"
+      className={`unp-np__like ${isLiked ? 'is-on' : ''}`}
+      onClick={handleLike}
+      aria-pressed={isLiked}
+      aria-label={isLiked ? `Unlike this song, ${likeCount} likes` : `Like this song, ${likeCount} likes`}
+    >
+      <Heart size={size} fill={isLiked ? 'currentColor' : 'none'} aria-hidden="true" />
+      {size > 24 && <span>{compactCount(likeCount)}</span>}
     </button>
   );
 
-  const transport = (size) => (
-    <div className={`unp-np__transport unp-np__transport--${size}`}>
-      <button type="button" className="unp-icon unp-skip unp-skip--lg" onClick={handlePrev} aria-label="Previous"><PrevIcon /></button>
-      <button type="button" className={`unp-play unp-play--${size}`} onClick={handlePlayPause} aria-label={playLabel}>
-        {isBuffering ? <Spinner /> : <PlayPauseGlyph playing={isPlaying} dark />}
+  // Under the cover: the Unis Mix line during a mix; else a Moment when the
+  // song reaches one; else the line being sung (phones) or, the first time,
+  // the swipe hint. Always the same height, so nothing below it moves.
+  const lyricLineEl = !isVideo && lyricLine && !isDesktop ? (
+    <NowPlayingLyricLine media={currentMedia} mediaRef={audioRef} live={isExpanded} onOpen={() => openRoom('lyrics')} />
+  ) : null;
+  const hintEl = swipeHint && !isDesktop && (prevItem || nextItem) ? (
+    <span className="unp-np__hint">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M8 12h8M5 9l-3 3 3 3M19 9l3 3-3 3" /></svg>
+      Swipe the cover to change songs
+    </span>
+  ) : null;
+  const lineSlot = mixShowingNow && !isVideo ? (
+    <MixLine onOpen={() => setMixSheet(true)} />
+  ) : (
+    <MomentSlot clock={clock} moments={momentList} onOpen={() => openRoom('comments')}>
+      {hintEl || lyricLineEl}
+    </MomentSlot>
+  );
+
+  const actionRow = (
+    <div className="unp-np__actions">
+      <button type="button" className="unp-np__vote" onClick={handleVoteClick}>
+        <Vote size={20} aria-hidden="true" /><span>Vote for this song</span>
       </button>
-      <button type="button" className="unp-icon unp-skip unp-skip--lg" onClick={handleNext} aria-label="Next"><NextIcon /></button>
+      <button type="button" className="unp-np__share" onClick={handleShare} aria-label="Share this song">
+        <Share size={21} aria-hidden="true" />
+      </button>
     </div>
   );
 
+  const shuffleBtn = (
+    <button
+      type="button"
+      className={`unp-np__mode ${isShuffled ? 'is-on' : ''}`}
+      onClick={toggleShuffle}
+      disabled={qLen < 2}
+      aria-pressed={isShuffled}
+      aria-label="Shuffle"
+    >
+      <Shuffle size={22} aria-hidden="true" />
+    </button>
+  );
+  const repeatBtn = (
+    <button type="button" className={`unp-np__mode ${repeatMode !== 'off' ? 'is-on' : ''}`} onClick={cycleRepeat} aria-label={repeatLabel}>
+      {repeatMode === 'one' ? <Repeat1 size={22} aria-hidden="true" /> : <Repeat size={22} aria-hidden="true" />}
+    </button>
+  );
+  const coreTransport = (
+    <>
+      <button type="button" className="unp-np__skip" onClick={handlePrev} aria-label="Previous"><PrevIcon /></button>
+      <button type="button" className="unp-play unp-play--xl" onClick={handlePlayPause} aria-label={playLabel}>
+        {isBuffering ? <Spinner /> : <PlayPauseGlyph playing={isPlaying} dark />}
+      </button>
+      <button type="button" className="unp-np__skip" onClick={handleNext} aria-label="Next"><NextIcon /></button>
+    </>
+  );
+
+  const wave = (
+    <NowPlayingWave
+      clock={clock}
+      duration={duration}
+      songId={isVideo ? null : songIdNow}
+      onSeek={seekTo}
+      moments={momentList}
+      onMoment={(m) => seekTo(m.at)}
+    />
+  );
+
+  const coverSection = (
+    <section className="unp-np__main" aria-label="Now playing">
+      {/* The stage stays mounted in every room: it may hold the video element. */}
+      <div className="unp-np__stage" {...(isDesktop ? {} : stageGestures)}>
+        {isVideo ? (
+          <video ref={audioRef} crossOrigin="anonymous" playsInline className="unp-np__video">
+            <source src={currentMedia.url} type="video/mp4" />
+          </video>
+        ) : (
+          <div
+            className={`unp-np__strip ${swipe.anim ? 'is-settling' : ''}`}
+            style={{ '--np-swipe': `${swipe.dx}px` }}
+            onTransitionEnd={() => { if (swipe.anim && swipe.dx === 0) setSwipe({ dx: 0, anim: false }); }}
+          >
+            <div className="unp-np__slot" aria-hidden="true">
+              {prevArt && <img className="unp-np__peek" src={prevArt} alt="" draggable={false} />}
+            </div>
+            <div className="unp-np__cover">
+              {/* ★ Pulse: the halo and the cover breathe on the kick (utils/lightPulse.js). */}
+              <span className="unp-np__halo" data-pulse aria-hidden="true" />
+              <img ref={artRef} className="unp-np__art" src={artUrl} alt={`Artwork for ${title}`} data-pulse draggable={false} />
+              {motionLive && isDesktop && (
+                <span className="unp-np__motion-card" aria-hidden="true">
+                  <MotionCover songId={motionSongId} active={isPlaying} onShow={setMotionShown} />
+                </span>
+              )}
+              <MixArtFade />
+            </div>
+            <div className="unp-np__slot" aria-hidden="true">
+              {nextArt && <img className="unp-np__peek" src={nextArt} alt="" draggable={false} />}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="unp-np__line">{lineSlot}</div>
+
+      <div className="unp-np__meta">
+        <div className="unp-np__names">
+          <button type="button" className="unp-link unp-np__title" onClick={handleNavigateToSong}>{title}</button>
+          <span className="unp-np__artist">
+            <button type="button" className="unp-link" onClick={handleNavigateToArtist}>{artist}</button>
+            {jurisdiction && <> · <em className="unp-serif">{jurisdiction}</em></>}
+          </span>
+          <MixFromLine />
+        </div>
+        {likeButton(26)}
+      </div>
+
+      {isDesktop && actionRow}
+    </section>
+  );
+
+  const npRoot = [
+    'unp-np',
+    isDesktop ? 'unp-np--desk' : npMode === 'main' ? 'unp-np--main' : `unp-np--room unp-np--${npMode}`,
+    isExpanded ? 'is-open' : '',
+    motionShown && motionLive ? 'has-motion' : '',
+    lean ? 'is-lean' : '',
+    momentList ? 'has-moments' : '',
+    pull.dy > 0 ? 'is-pulling' : '',
+  ].filter(Boolean).join(' ');
+
   const nowPlaying = (
     <div
-      className={`unp-np unp-np--${npMode} ${isExpanded ? 'is-open' : ''} ${motionShown && motionLive ? 'has-motion' : ''}`}
+      ref={npRootRef}
+      className={npRoot}
       role="dialog"
       aria-modal="true"
       aria-label="Now Playing"
       aria-hidden={!isExpanded}
       inert={!isExpanded}
+      style={pull.dy > 0 || pull.anim ? { transform: `translateY(${pull.dy}px)`, transition: pull.anim ? 'transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1)' : 'none' } : undefined}
+      onTransitionEnd={(e) => { if (e.target === e.currentTarget && pull.anim) setPull({ dy: 0, anim: false }); }}
+      onPointerDownCapture={wakeNp}
+      onWheelCapture={wakeNp}
+      onFocusCapture={wakeNp}
     >
       <div className="unp-np__ambient" aria-hidden="true"><span className="unp-np__blob" data-pulse /></div>
       {motionLive && !isDesktop && (
@@ -1788,13 +2247,13 @@ const Player = () => {
       )}
       <div className="unp-np__scrim" aria-hidden="true" />
 
-      <div className="unp-np__inner">
-        <header className="unp-np__top">
-          <button ref={npCloseRef} type="button" className="unp-icon unp-icon--lg" onClick={closeNowPlaying} aria-label="Close Now Playing">
+      <div className="unp-np__frame">
+        <header className="unp-np__top" {...(isDesktop ? {} : pullGestures)}>
+          <button ref={npCloseRef} type="button" className="unp-icon unp-icon--lg unp-np__close" onClick={closeNowPlaying} aria-label="Close Now Playing">
             <ChevronDown size={26} aria-hidden="true" />
           </button>
           <div className="unp-np__brand">
-            {/* ★ Dec 2026: 20px letters, the same as the header (it was ~26px, too big). */}
+            {/* The wordmark at 20px letters, the same size as the header's. */}
             <span className="unp-np__logo">
               <UnisWordmark height={20} />
             </span>
@@ -1815,9 +2274,9 @@ const Player = () => {
             )}
             <button
               type="button"
-              className="unp-icon unp-icon--lg"
+              className={`unp-icon unp-icon--lg unp-np__morebtn ${sleepActive ? 'has-dot' : ''}`}
               onClick={() => setNpMore(true)}
-              aria-label="More options"
+              aria-label={sleepActive ? 'More options (sleep timer on)' : 'More options'}
               aria-haspopup="dialog"
               aria-expanded={npMore}
             >
@@ -1826,167 +2285,94 @@ const Player = () => {
           </div>
         </header>
 
-        {/* The stage is always mounted (it may hold the video element), and
-            hidden by CSS outside the main view. */}
-        <div className="unp-np__stage">
-          {isVideo ? (
-            <video ref={audioRef} crossOrigin="anonymous" playsInline className="unp-np__video">
-              <source src={currentMedia.url} type="video/mp4" />
-            </video>
-          ) : (
-            <>
-              {/* ★ Pulse: a halo behind the art and the art itself breathe on the
-                  kick drum (utils/lightPulse.js sets --pulse on data-pulse). */}
-              <span className="unp-np__halo" data-pulse aria-hidden="true" />
-              <img className="unp-np__art" src={artUrl} alt={`Artwork for ${title}`} data-pulse />
-              {motionLive && isDesktop && (
-                <span className="unp-np__motion-card" aria-hidden="true">
-                  <MotionCover songId={motionSongId} active={isPlaying} onShow={setMotionShown} />
-                </span>
-              )}
-              <MixArtFade />
-            </>
+        <div className="unp-np__body">
+          {coverSection}
+
+          {isDesktop ? (
+            <section className="unp-np__panel" aria-label="Lyrics, up next and comments">
+              <div className="unp-np__paneltabs">{roomTabs}</div>
+              <div className="unp-np__panelbody" key={panelTab}>{renderRoom(panelTab)}</div>
+            </section>
+          ) : npMode !== 'main' && (
+            <section className="unp-np__room" aria-label={rooms.find((r) => r.id === npMode)?.label || 'Now Playing'}>
+              <div className="unp-np__roomhead" {...pullGestures}>
+                <button type="button" className="unp-np__roomart" onClick={() => setNpMode('main')} aria-label="Back to the cover">
+                  <img src={artUrl} alt="" />
+                </button>
+                <div className="unp-np__roomtext">
+                  <button type="button" className="unp-link unp-np__roomtitle" onClick={handleNavigateToSong}>{title}</button>
+                  <span className="unp-np__roomartist">
+                    <button type="button" className="unp-link" onClick={handleNavigateToArtist}>{artist}</button>
+                    {jurisdiction && <> · <em className="unp-serif">{jurisdiction}</em></>}
+                  </span>
+                </div>
+                {likeButton(22)}
+              </div>
+              <div className="unp-np__roombody" key={npMode}>{renderRoom(npMode)}</div>
+            </section>
           )}
         </div>
 
-        {npMode === 'main' && (
-          <>
-            {/* ★ The line being sung, under the cover. Timed lyrics only;
-                otherwise nothing renders and the cover keeps its full size. */}
-            {!isVideo && lyricLine && (
-              <NowPlayingLyricLine
-                media={currentMedia}
-                mediaRef={audioRef}
-                live={isExpanded}
-                onOpen={() => switchNpMode('lyrics')}
-              />
-            )}
-            <div className="unp-np__meta">
-              <div className="unp-np__names">
-                <button type="button" className="unp-link unp-np__title" onClick={handleNavigateToSong}>{title}</button>
-                <span className="unp-np__artist">
-                  <button type="button" className="unp-link" onClick={handleNavigateToArtist}>{artist}</button>
-                  {jurisdiction && <> · <em className="unp-serif">{jurisdiction}</em></>}
-                </span>
-                <MixFromLine />
+        {isDesktop ? (
+          <div className="unp-np__deck unp-np__deck--desk">
+            {wave}
+            <div className="unp-np__deckrow">
+              <div className="unp-np__deckside">
+                {shuffleBtn}
+                {repeatBtn}
+                <span className="unp-np__keys">Space pause · L lyrics · Q up next · ← → seek</span>
               </div>
-              <button
-                type="button"
-                className={`unp-like-pill ${isLiked ? 'is-on' : ''}`}
-                onClick={handleLike}
-                aria-pressed={isLiked}
-                aria-label={isLiked ? `Unlike this song, ${likeCount} likes` : `Like this song, ${likeCount} likes`}
-              >
-                <Heart size={18} fill={isLiked ? 'currentColor' : 'none'} aria-hidden="true" />
-                <span>{likeCount}</span>
-              </button>
-            </div>
-
-            {!isVideo && <NowPlayingMix onOpenSettings={openPlaybackSettings} live={isExpanded} />}
-            <SleepChip className="unp-np__sleep" />
-
-            <div className="unp-np__seek">
-              <SeekRange clock={clock} duration={duration} className="unp-range unp-range--theme unp-range--np" onSeek={handleSeek} pulse />
-              <div className="unp-np__times">
-                <span><ClockText clock={clock} /></span>
-                <span><ClockText clock={clock} duration={duration} remaining /></span>
-              </div>
-            </div>
-
-            {transport('lg')}
-
-            <button type="button" className="unp-vote unp-vote--lg" onClick={handleVoteClick}>
-              {voteIcon}<span>Vote for this song</span>
-            </button>
-          </>
-        )}
-
-        {/* Queue view: the theme line that framed the old queue's top */}
-        {npMode === 'queue' && <div className="unp-np__qline" aria-hidden="true" />}
-
-        {npMode !== 'main' && (
-          <div className="unp-np__compact">
-            <img className="unp-np__compact-art" src={artUrl} alt="" />
-            <div className="unp-np__compact-text">
-              <button type="button" className="unp-link unp-np__compact-title" onClick={handleNavigateToSong}>{title}</button>
-              <button type="button" className="unp-link unp-np__compact-artist" onClick={handleNavigateToArtist}>{artist}</button>
-            </div>
-            {npMode === 'queue' && compactPlay}
-            <button type="button" className="unp-vote-dot" onClick={handleVoteClick} aria-label="Vote for this song">
-              <Vote size={18} aria-hidden="true" />
-            </button>
-          </div>
-        )}
-
-        {npMode === 'lyrics' && !isVideo && (
-          <>
-            <div className="unp-np__lyrics">
-              <WithClock clock={clock}>
-                {(t) => (
-                  <LyricsView
-                    embedded
-                    media={currentMedia}
-                    mediaRef={audioRef}
-                    isPlaying={isPlaying}
-                    currentTime={t}
-                    duration={duration}
-                    onTogglePlay={lyricsTogglePlay}
-                    onPrev={() => prev()}
-                    onNext={() => next()}
-                    onSeek={lyricsSeek}
-                    onClose={() => setNpMode('main')}
+              <div className="unp-np__transport">{coreTransport}</div>
+              <div className="unp-np__deckside unp-np__deckside--end">
+                <SleepChip className="unp-np__sleep" />
+                <button type="button" className={`unp-np__mode ${sleepActive ? 'is-on' : ''}`} onClick={openSleep} aria-label="Sleep timer">
+                  <Moon size={20} fill={sleepActive ? 'currentColor' : 'none'} aria-hidden="true" />
+                </button>
+                <label className="unp-np__vol">
+                  <VolumeIcon level={volume} />
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={Math.round(volume * 100)}
+                    onChange={handleVolumeChange}
+                    aria-label="Volume"
+                    style={{ '--unp-progress': `${Math.round(volume * 100)}%` }}
                   />
-                )}
-              </WithClock>
+                </label>
+              </div>
             </div>
-            {transport('md')}
-          </>
-        )}
-
-        {npMode === 'queue' && (
-          <div className="unp-np__queue">
-            <QueuePanel
-              embedded
-              open={isExpanded}
-              onClose={closeNowPlaying}
-              isLiked={isLiked}
-              onToggleLike={handleLike}
-            />
+          </div>
+        ) : (
+          <div className="unp-np__deck">
+            {wave}
+            <div className="unp-np__transport">
+              {shuffleBtn}
+              {coreTransport}
+              {repeatBtn}
+            </div>
+            {actionRow}
+            {roomTabs}
           </div>
         )}
       </div>
 
-      <nav className="unp-np__dock" aria-label="Now Playing tools">
-        {!isVideo && (
-          <button
-            type="button"
-            className={`unp-dock-btn ${npMode === 'lyrics' ? 'is-on' : ''}`}
-            onClick={() => switchNpMode('lyrics')}
-            aria-pressed={npMode === 'lyrics'}
-          >
-            <Mic2 size={20} aria-hidden="true" /><span>Lyrics</span>
-          </button>
-        )}
-        <button type="button" className="unp-dock-btn" onClick={handleOpenComments}>
-          <MessageCircle size={20} aria-hidden="true" /><span>Comments</span>
-        </button>
-        <button
-          type="button"
-          className={`unp-dock-btn ${npMode === 'queue' ? 'is-on' : ''}`}
-          onClick={() => switchNpMode('queue')}
-          aria-pressed={npMode === 'queue'}
-        >
-          <ListMusic size={20} aria-hidden="true" /><span>{queueCount > 0 ? `Queue · ${queueCount}` : 'Queue'}</span>
-        </button>
-        <button type="button" className="unp-dock-btn" onClick={() => setNpMore(true)} aria-haspopup="dialog">
-          <MoreHorizontal size={20} aria-hidden="true" /><span>More</span>
-        </button>
-      </nav>
+      {lean && <ProgressLine clock={clock} duration={duration} />}
+
+      {mixSheet && (
+        <div className="unp-more">
+          <button type="button" className="unp-more__backdrop" onClick={() => setMixSheet(false)} aria-label="Close Unis Mix" />
+          <div className="unp-more__sheet unp-mixsheet" role="dialog" aria-label="Unis Mix">
+            <NowPlayingMix onOpenSettings={openPlaybackSettings} live={isExpanded} />
+          </div>
+        </div>
+      )}
 
       {npMore && (
         <div className="unp-more">
           <button type="button" className="unp-more__backdrop" onClick={() => setNpMore(false)} aria-label="Close options" />
-          <div className="unp-more__sheet" role="dialog" aria-label="More options">
+          {/* ★ The card wears the listener's theme colour. */}
+          <div className="unp-more__sheet unp-more__sheet--theme" role="dialog" aria-label="More options">
             <div className="unp-more__head">
               <img src={artUrl} alt="" />
               <div>
@@ -1994,53 +2380,62 @@ const Player = () => {
                 <span>{artist}</span>
               </div>
             </div>
-            <div className="unp-more__grid">
-              <button type="button" className="unp-more__item" onClick={handleAddToPlaylist}>
-                <PlusIcon size={22} /><span>Add to playlist</span>
+            <div className="unp-more__list">
+              <button type="button" className="unp-more__row" onClick={handleAddToPlaylist}>
+                <PlusIcon size={21} /><span>Add to playlist</span>
               </button>
-              <button type="button" className="unp-more__item" onClick={handleDownload}>
-                <DownloadIcon size={21} /><span>Download</span>
+              <button type="button" className="unp-more__row" onClick={handleDownload}>
+                <DownloadIcon size={20} /><span>Download</span>
               </button>
-              <button
-                type="button"
-                className={`unp-more__item ${pocketLockEnabled ? 'is-on' : ''}`}
-                onClick={handlePocketLockToggle}
-                aria-pressed={pocketLockEnabled}
-              >
+              <button type="button" className="unp-more__row" onClick={handleNavigateToSong}>
+                <Disc3 size={21} aria-hidden="true" /><span>Go to song page</span>
+              </button>
+              <button type="button" className="unp-more__row" onClick={handleNavigateToArtist}>
+                <UserRound size={21} aria-hidden="true" /><span>Go to artist page</span>
+              </button>
+              <button type="button" className={`unp-more__row ${sleepActive ? 'is-on' : ''}`} onClick={openSleep} aria-pressed={sleepActive}>
+                <Moon size={21} fill={sleepActive ? 'currentColor' : 'none'} aria-hidden="true" /><span>{sleepActive ? 'Sleep timer · on' : 'Sleep timer'}</span>
+              </button>
+              <button type="button" className={`unp-more__row ${pocketLockEnabled ? 'is-on' : ''}`} onClick={handlePocketLockToggle} aria-pressed={pocketLockEnabled}>
                 <Lock size={21} aria-hidden="true" /><span>{pocketLockEnabled ? 'Pocket Lock on' : 'Pocket Lock'}</span>
               </button>
-              <button type="button" className="unp-more__item" onClick={handleNavigateToSong}>
-                <Disc3 size={21} aria-hidden="true" /><span>Song page</span>
-              </button>
-              <button type="button" className="unp-more__item" onClick={handleNavigateToArtist}>
-                <UserRound size={21} aria-hidden="true" /><span>Artist page</span>
-              </button>
-              <button type="button" className={`unp-more__item ${sleepActive ? 'is-on' : ''}`} onClick={openSleep} aria-pressed={sleepActive}>
-                <Moon size={21} fill={sleepActive ? 'currentColor' : 'none'} aria-hidden="true" /><span>Sleep timer</span>
-              </button>
             </div>
-            {/* ★ Lyrics under the cover: on/off, remembered on this device. */}
-            {!isVideo && (
+            {sleepActive && <SleepChip className="unp-more__sleep" />}
+            <div className="unp-more__switches">
+              {!isVideo && (
+                <div className="unp-more__switch">
+                  <label className="unp-more__switch-text" htmlFor="unp-sw-line">
+                    <strong>Lyrics under the cover</strong>
+                    <span>The line being sung, under the cover.</span>
+                  </label>
+                  <button id="unp-sw-line" type="button" role="switch" className="unp-more__toggle" aria-checked={lyricLine} onClick={toggleLyricLine} />
+                </div>
+              )}
               <div className="unp-more__switch">
-                <label className="unp-more__switch-text" htmlFor="unp-lyric-line">
-                  <strong>Lyrics under the cover</strong>
-                  <span>Shows the line being sung. Off keeps the cover full size. Saved on this device.</span>
+                <label className="unp-more__switch-text" htmlFor="unp-sw-motion">
+                  <strong>Motion covers</strong>
+                  <span>{motionCover.systemOff ? 'Off while your device asks for less motion.' : 'Moving art, when the artist adds it.'}</span>
                 </label>
                 <button
-                  id="unp-lyric-line"
+                  id="unp-sw-motion"
                   type="button"
                   role="switch"
-                  className="unp-switch"
-                  aria-checked={lyricLine}
-                  onClick={() => {
-                    const next = !lyricLine;
-                    setLyricLine(next);
-                    setLyricLineOn(next);
-                    feedback.info(next ? 'Lyrics under the cover: on' : 'Lyrics under the cover: off', { id: 'lyric-line' });
-                  }}
+                  className="unp-more__toggle"
+                  aria-checked={!!motionCover.setting && !motionCover.systemOff}
+                  disabled={motionCover.systemOff}
+                  onClick={toggleMotionCovers}
                 />
               </div>
-            )}
+              {!isVideo && (
+                <div className="unp-more__switch">
+                  <label className="unp-more__switch-text" htmlFor="unp-sw-moments">
+                    <strong>Moments</strong>
+                    <span>Comments pinned to the second they were written. They show on the waveform and under the cover.</span>
+                  </label>
+                  <button id="unp-sw-moments" type="button" role="switch" className="unp-more__toggle" aria-checked={moments} onClick={toggleMoments} />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
