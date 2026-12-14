@@ -1,352 +1,507 @@
-/* ============================================================
-   Unis — Login (full replacement)
-   Drop in over the existing Login.scss.
+// ─────────────────────────────────────────────────────────────────────────────
+// Log in (Dec 2026, canvas "Unis login redesign").
+// Phone: one column on the dark stage with the theme glow.
+// Desktop (≥1000px): what Unis is on the left, the form on the right.
+// Theme-aware through --unis-primary; dark text on yellow via --unis-on-primary.
+// ─────────────────────────────────────────────────────────────────────────────
 
-   Font: uses "Plus Jakarta Sans". If it isn't already loaded,
-   add this to index.html <head> (you already reference it elsewhere,
-   so it may be loaded already):
-   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-   ============================================================ */
-
-/* ---- Palette ---------------------------------------------- */
-$unis-blue:        var(--unis-primary);
-$unis-blue-deep:   var(--unis-primary);
-$unis-blue-soft:   var(--unis-primary-2);
-$text:             #f4f6fb;
-$text-muted:       #9aa3b2;
-$border:           rgba(255, 255, 255, 0.10);
-$border-strong:    rgba(255, 255, 255, 0.18);
-$glass:            rgba(255, 255, 255, 0.045);
-$font: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-
-.login-wrapper {
+.lg {
+  --lg-accent-light: color-mix(in srgb, var(--unis-primary) 45%, white);
+  --lg-field: #0c1018;
+  --lg-border: #262d3d;
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100dvh;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #06070b;
   z-index: 50;
-  font-family: $font;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-/* The background on every screen size: the near-black stage with the
-   theme-coloured glow from the top. (Computers used to show a stock space
-   video; the phone look replaced it everywhere.) */
-.login-overlay {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(110% 80% at 50% -10%, color-mix(in srgb, var(--unis-primary) 38%, transparent), transparent 60%),
-    linear-gradient(180deg, rgba(3, 4, 8, 0.55), rgba(3, 4, 8, 0.80));
-  z-index: 1;
-}
-
-/* The card */
-.login-card {
-  position: relative;
-  z-index: 2;
-  width: 90%;
-  max-width: 400px;
-  padding: 2rem 2.25rem;
-  /* Sized to fit the screen without scrolling (see the height steps at the
-     bottom). Scrolling stays only as a last resort on very short screens,
-     like a phone on its side. */
-  max-height: calc(100dvh - 2rem);
+  display: flex;
   overflow-y: auto;
-  scrollbar-width: none;
-  &::-webkit-scrollbar { width: 0; }
-  text-align: center;
-  border-radius: 22px;
-  background: rgba(12, 14, 22, 0.66);
-  border: 1px solid $border;
-  backdrop-filter: blur(34px) saturate(140%);
-  -webkit-backdrop-filter: blur(34px) saturate(140%);
-  box-shadow:
-    0 30px 70px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: #07090f;
+  color: var(--unis-text, #f3f5fa);
+  font-family: var(--unis-font-sans);
+  -webkit-font-smoothing: antialiased;
+
+  :focus-visible {
+    outline: 2px solid var(--lg-accent-light);
+    outline-offset: 2px;
+  }
 }
 
-/* Gradient hairline border — the premium detail that replaces the
-   old hard-edged radial blob */
-.login-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--unis-primary-2) 45%, transparent),
-    transparent 38%,
-    transparent 68%,
-    color-mix(in srgb, var(--unis-primary) 30%, transparent)
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-          mask-composite: exclude;
-  pointer-events: none;
-  z-index: -1;
+// ─── Desktop brand half (hidden on phones) ───
+.lg-brand {
+  display: none;
 }
 
-.login-logo {
-  display: block;
-  /* The logo files are squares with the wordmark across the middle; show
-     just that band so it doesn't spend 132px of height on empty space. */
-  width: 132px;
-  height: 46px;
-  object-fit: cover;
-  object-position: center;
-  margin: 0 auto 0.9rem;
-  filter: drop-shadow(0 0 30px color-mix(in srgb, var(--unis-primary) 45%, transparent));
+// ─── The form column ───
+.lg-main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+
+  // The theme glow from the top (kept from the old login).
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(--unis-primary) 45%, transparent), transparent 62%);
+    pointer-events: none;
+  }
 }
 
-/* Title — white, not navy. This is the big fix. */
-.login-title {
-  margin: 0 0 0.55rem;
-  font-size: clamp(1.75rem, 5.5vw, 2.25rem);
-  line-height: 1.1;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  color: $text;
-  text-wrap: balance;
-}
-
-/* Tagline — tracked-out micro-caps, like a premium mark */
-.login-subtitle {
-  margin: 0 0 1.9rem;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: $unis-blue-soft;
-}
-
-.login-form {
+.lg-panel {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: max(28px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+}
+
+.lg-logo {
+  align-self: center;
+  height: 28px;
+  width: auto;
+}
+
+.lg-title {
+  margin: 36px 0 0;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+
+  em {
+    font-family: var(--unis-font-italic);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.12em;
+    color: var(--lg-accent-light);
+  }
+
+  &--desk { display: none; }
+}
+
+.lg-sub {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--unis-text-3, #a3abbd);
+}
+
+// ─── Messages above the form ───
+.lg-alert {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 20px;
+
+  svg { flex: none; margin-top: 1px; }
+
+  &--error {
+    color: #ffd0d0;
+    background: rgba(255, 107, 107, 0.1);
+    border: 1px solid rgba(255, 107, 107, 0.35);
+    svg { color: #ff8a8a; }
+  }
+
+  &--wait {
+    color: #f7e3a6;
+    background: rgba(240, 205, 92, 0.1);
+    border: 1px solid rgba(240, 205, 92, 0.35);
+    svg { color: var(--unis-gold, #f0cd5c); }
+  }
+}
+
+.lg-inline {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+// ─── Form ───
+.lg-form {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #e6e9ef;
+  }
+
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
 
   input {
     width: 100%;
-    height: 56px;
-    padding: 0 1.1rem;
-    font-family: inherit;
-    font-size: 1rem;
-    color: $text;
-    background: $glass;
-    border: 1px solid $border;
-    border-radius: 12px;
-    transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+    height: 52px;
+    box-sizing: border-box;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid var(--lg-border);
+    background: var(--lg-field);
+    color: var(--unis-text, #f3f5fa);
+    font: 400 16px/1 var(--unis-font-sans); // 16px: no zoom on iOS
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
-    &::placeholder { color: $text-muted; }
-
-    &:hover:not(:disabled) { border-color: $border-strong; }
+    &:hover:not(:disabled) { border-color: #3a4255; }
 
     &:focus {
       outline: none;
-      border-color: $unis-blue;
-      background: rgba(255, 255, 255, 0.06);
-      box-shadow: 0 0 0 4px color-mix(in srgb, var(--unis-primary) 18%, transparent);
+      border-color: var(--lg-accent-light);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--unis-primary) 45%, transparent);
     }
 
-    &:disabled { opacity: 0.55; cursor: not-allowed; }
+    &[aria-invalid='true'] { border-color: #ff8a8a; }
+    &:disabled { opacity: 0.6; }
 
-    /* Kill Chrome's white/yellow autofill paint on the dark form */
+    // Chrome's autofill paint, kept dark.
     &:-webkit-autofill,
     &:-webkit-autofill:hover,
     &:-webkit-autofill:focus {
-      -webkit-text-fill-color: $text;
-      -webkit-box-shadow: 0 0 0 1000px rgba(20, 24, 34, 0.95) inset;
-      caret-color: $text;
+      -webkit-text-fill-color: var(--unis-text, #f3f5fa);
+      -webkit-box-shadow: 0 0 0 1000px #111624 inset;
+      caret-color: var(--unis-text, #f3f5fa);
       transition: background-color 9999s ease-in-out 0s;
     }
   }
+}
 
-  /* Primary action — lift happens on hover, not always-on */
-  button {
-    margin-top: 0.4rem;
-    height: 56px;
-    font-family: inherit;
-    font-size: 1rem;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    color: #fff;
-    background: linear-gradient(135deg, $unis-blue 0%, $unis-blue-deep 100%);
-    border: none;
-    border-radius: 12px;
-    cursor: pointer;
-    box-shadow: 0 10px 24px color-mix(in srgb, var(--unis-primary) 40%, transparent);
-    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+.lg-link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--lg-accent-light);
+  font: 600 14px/1.2 var(--unis-font-sans);
+  cursor: pointer;
 
-    &:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 16px 34px color-mix(in srgb, var(--unis-primary) 55%, transparent);
-      filter: brightness(1.06);
-    }
+  &:hover { text-decoration: underline; }
+}
 
-    &:active:not(:disabled) {
-      transform: translateY(0);
-      box-shadow: 0 8px 18px color-mix(in srgb, var(--unis-primary) 45%, transparent);
-    }
+.lg-password {
+  position: relative;
 
-    &:disabled { opacity: 0.55; cursor: not-allowed; }
+  input { padding-right: 76px; }
+}
+
+.lg-reveal {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  height: 44px;
+  min-width: 60px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--unis-text-2, #c9d0de);
+  font: 700 14px/1 var(--unis-font-sans);
+  cursor: pointer;
+
+  &:hover { background: rgba(255, 255, 255, 0.06); color: var(--unis-text, #f3f5fa); }
+}
+
+// ─── Buttons ───
+.lg-btn {
+  width: 100%;
+  height: 52px;
+  border-radius: 26px;
+  font: 700 16px/1 var(--unis-font-sans);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: filter 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+
+  &:disabled { opacity: 0.65; cursor: default; }
+
+  &--solid {
+    margin-top: 4px;
+    border: 0;
+    background: var(--unis-primary);
+    color: var(--unis-on-primary, #fff);
+    &:hover:not(:disabled) { filter: brightness(1.15); }
+  }
+
+  &--outline {
+    border: 1px solid #3a4255;
+    background: transparent;
+    color: var(--unis-text, #f3f5fa);
+    &:hover:not(:disabled) { border-color: #5a6378; background: rgba(255, 255, 255, 0.04); }
   }
 }
 
-/* "or" divider between sign-in and the create/guest actions */
-.login-divider {
+.lg-spin { animation: lg-spin 0.9s linear infinite; }
+@keyframes lg-spin { to { transform: rotate(360deg); } }
+
+.lg-divider {
   display: flex;
   align-items: center;
-  gap: 0.9rem;
-  margin: 1.4rem 0 1.1rem;
-  color: $text-muted;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  gap: 12px;
+  margin: 24px 0 16px;
+  font-size: 13px;
+  color: var(--unis-text-3, #a3abbd);
 
   &::before,
   &::after {
     content: '';
     flex: 1;
     height: 1px;
-    background: linear-gradient(90deg, transparent, $border, transparent);
+    background: #1b2130;
   }
 }
 
-/* Create account — outlined secondary, replaces the muddy gray fill */
-.create-account-btn {
-  width: 100%;
-  height: 54px;
-  font-family: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: $text;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid $border-strong;
+.lg-guest {
+  align-self: center;
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--unis-text-2, #c9d0de);
+  font: 600 14px/1 var(--unis-font-sans);
+  cursor: pointer;
+
+  &:hover { color: var(--unis-text, #f3f5fa); text-decoration: underline; }
+}
+
+// ─── Full-panel states (email not verified, waitlist) ───
+.lg-state {
+  margin-top: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  &__icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--unis-primary) 35%, transparent);
+    color: var(--lg-accent-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__title { margin: 0; font-size: 24px; line-height: 30px; font-weight: 800; letter-spacing: -0.01em; }
+  &__text { margin: 0; font-size: 15px; line-height: 22px; color: var(--unis-text-2, #c9d0de); b { color: var(--unis-text, #f3f5fa); } }
+  &__ok { margin: 0; font-size: 13px; font-weight: 600; color: var(--unis-live, #59d38c); }
+  &__bad { margin: 0; font-size: 13px; font-weight: 600; color: #ff8a8a; }
+}
+
+.lg-code {
+  padding: 16px;
+  border-radius: 16px;
+  background: #07090f;
+  border: 1px solid var(--lg-border);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &__label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--unis-text-3, #a3abbd); }
+  &__value { font-size: 28px; font-weight: 800; letter-spacing: 0.12em; }
+}
+
+.lg-progress {
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--unis-text-3, #a3abbd);
+    b { color: var(--lg-accent-light); }
+  }
+
+  &__track {
+    margin-top: 6px;
+    height: 8px;
+    border-radius: 4px;
+    background: #1b2130;
+    overflow: hidden;
+
+    span { display: block; height: 100%; border-radius: 4px; background: var(--lg-accent-light); transition: width 0.6s ease; }
+  }
+}
+
+// ─── Footer ───
+.lg-foot {
+  margin-top: auto;
+  padding-top: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  font-size: 12px;
+  color: var(--unis-text-4, #8b93a6);
+
+  a { color: var(--unis-text-4, #8b93a6); }
+  a:hover { color: var(--unis-text-2, #c9d0de); }
+}
+
+// ─── Staff two-factor step (AdminTwoFactor uses these shared class names) ───
+.lg .tfa { margin-top: 28px; }
+
+.lg .login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  input {
+    width: 100%;
+    height: 52px;
+    box-sizing: border-box;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid var(--lg-border);
+    background: var(--lg-field);
+    color: var(--unis-text, #f3f5fa);
+    font: 400 16px/1 var(--unis-font-sans);
+
+    &:focus {
+      outline: none;
+      border-color: var(--lg-accent-light);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--unis-primary) 45%, transparent);
+    }
+  }
+
+  button {
+    height: 52px;
+    border: 0;
+    border-radius: 26px;
+    background: var(--unis-primary);
+    color: var(--unis-on-primary, #fff);
+    font: 700 16px/1 var(--unis-font-sans);
+    cursor: pointer;
+
+    &:hover:not(:disabled) { filter: brightness(1.15); }
+    &:disabled { opacity: 0.65; cursor: default; }
+  }
+}
+
+.lg .login-error {
+  margin: 12px 0 0;
+  padding: 10px 14px;
   border-radius: 12px;
-  cursor: pointer;
-  transition: background .2s ease, border-color .2s ease, transform .18s ease;
+  font-size: 14px;
+  color: #ffd0d0;
+  background: rgba(255, 107, 107, 0.1);
+  border: 1px solid rgba(255, 107, 107, 0.35);
+}
 
-  &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--unis-primary) 14%, transparent);
-    border-color: color-mix(in srgb, var(--unis-primary-2) 55%, transparent);
-    transform: translateY(-1px);
+.lg .forgot-password-btn {
+  margin-top: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--unis-text-2, #c9d0de);
+  font: 600 14px/1 var(--unis-font-sans);
+  cursor: pointer;
+
+  &:hover { color: var(--unis-text, #f3f5fa); text-decoration: underline; }
+}
+
+// ─── Desktop ───
+@media (min-width: 1000px) {
+  .lg-brand {
+    position: relative;
+    flex: 1 1 55%;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 40px 56px 56px;
+    box-sizing: border-box;
+    overflow: hidden;
+    border-right: 1px solid #141a26;
+    background:
+      radial-gradient(80% 60% at 0% 100%, color-mix(in srgb, var(--unis-primary) 55%, transparent), transparent 70%),
+      radial-gradient(60% 45% at 100% 0%, color-mix(in srgb, var(--unis-primary) 25%, transparent), transparent 70%),
+      #07090f;
+
+    &__logo { position: relative; height: 30px; width: auto; align-self: flex-start; }
+    &__body { position: relative; max-width: 600px; }
+
+    &__title {
+      margin: 0;
+      font-size: 52px;
+      line-height: 58px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+
+      em {
+        font-family: var(--unis-font-italic);
+        font-style: italic;
+        font-weight: 400;
+        font-size: 1.1em;
+        color: var(--lg-accent-light);
+      }
+    }
+
+    &__points {
+      list-style: none;
+      margin: 28px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      font-size: 17px;
+      color: #e6e9ef;
+
+      li { display: flex; align-items: center; gap: 12px; }
+
+      li > span {
+        flex: none;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+    }
   }
 
-  &:disabled { opacity: 0.55; cursor: not-allowed; }
-}
+  .lg-main { flex: 0 0 45%; }
 
-/* Guest — tertiary text action */
-.guest-browse-btn {
-  width: 100%;
-  margin-top: 0.6rem;
-  padding: 0.7rem 0;
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: $text-muted;
-  background: none;
-  border: none;
-  cursor: pointer;
-  transition: color .2s ease;
+  .lg-panel {
+    justify-content: center;
+    padding: 48px 32px 28px;
+  }
 
-  &:hover { color: $text; }
-}
-
-.forgot-password-btn {
-  margin-top: 0.7rem;
-  font-family: inherit;
-  font-size: 0.85rem;
-  color: $text-muted;
-  background: none;
-  border: none;
-  cursor: pointer;
-  text-decoration: none;
-  transition: color .2s ease;
-
-  &:hover { color: $text; }
-}
-
-.login-error {
-  margin: 0.85rem 0 0;
-  padding: 0.6rem 0.85rem;
-  font-size: 0.85rem;
-  color: #ffb4b4;
-  background: rgba(220, 38, 38, 0.10);
-  border: 1px solid rgba(220, 38, 38, 0.30);
-  border-radius: 10px;
-}
-
-.login-social-proof {
-  margin-top: 1.5rem;
-  font-size: 0.8rem;
-  color: $text-muted;
-}
-
-/* Keyboard accessibility — visible focus on everything in the card */
-.login-card :focus-visible {
-  outline: 2px solid $unis-blue-soft;
-  outline-offset: 2px;
+  .lg-logo { display: none; }
+  .lg-title { margin-top: auto; font-size: 32px; }
+  .lg-title--phone { display: none; }
+  .lg-title--desk { display: inline; }
+  .lg-state { margin-top: auto; }
+  .lg .tfa { margin-top: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .login-form button,
-  .create-account-btn {
-    transition: color .2s ease, background .2s ease, border-color .2s ease;
-  }
-  .login-form button:hover:not(:disabled),
-  .create-account-btn:hover:not(:disabled) {
-    transform: none;
-  }
-}
-
-@media (max-width: 768px) {
-  .login-card { padding: 2rem 1.5rem 1.75rem; }
-}
-
-/* ---- Fit the screen's height, no scrolling --------------------------
-   Laptop screens leave ~650-750px for the page; the full-size card is
-   ~640px tall. Each step tightens spacing and sizes a little. */
-@media (max-height: 860px) {
-  .login-card { padding-top: 1.6rem; padding-bottom: 1.4rem; }
-  .login-logo { margin-bottom: 0.6rem; }
-  .login-title { font-size: clamp(1.6rem, 4.6vw, 1.95rem); margin-bottom: 0.4rem; }
-  .login-subtitle { margin-bottom: 1.3rem; }
-  .login-form { gap: 0.7rem; }
-  .login-form input,
-  .login-form button { height: 50px; }
-  .login-form button { margin-top: 0.2rem; }
-  .forgot-password-btn { margin-top: 0.55rem; }
-  .login-divider { margin: 1rem 0 0.8rem; }
-  .create-account-btn { height: 50px; }
-  .guest-browse-btn { margin-top: 0.3rem; padding: 0.55rem 0; }
-  .login-social-proof { margin-top: 0.9rem; }
-}
-
-@media (max-height: 720px) {
-  .login-card { padding-top: 1.25rem; padding-bottom: 1.1rem; }
-  .login-logo { height: 40px; margin-bottom: 0.45rem; }
-  .login-title { font-size: clamp(1.4rem, 4vw, 1.65rem); }
-  .login-subtitle { margin-bottom: 1rem; }
-  .login-form { gap: 0.6rem; }
-  .login-form input,
-  .login-form button,
-  .create-account-btn { height: 46px; }
-  .forgot-password-btn { margin-top: 0.4rem; font-size: 0.8rem; }
-  .login-divider { margin: 0.75rem 0 0.65rem; }
-  .guest-browse-btn { padding: 0.45rem 0; font-size: 0.85rem; }
-  .login-social-proof { margin-top: 0.6rem; font-size: 0.75rem; }
-}
-
-@media (max-height: 600px) {
-  .login-social-proof { display: none; }
-  .login-subtitle { margin-bottom: 0.8rem; }
+  .lg-spin { animation: none; }
+  .lg-btn, .lg-field input, .lg-progress__track span { transition: none; }
 }

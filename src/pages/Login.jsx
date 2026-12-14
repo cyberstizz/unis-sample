@@ -1,19 +1,76 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useThemeLogo } from '../utils/themeLogo';
-import CreateAccountWizard from '../createAccountWizard'; 
+import CreateAccountWizard from '../createAccountWizard';
 import ForgotPasswordWizard from '../forgotPasswordWizard';
-import { apiCall } from '../components/axiosInstance'; 
+import { apiCall } from '../components/axiosInstance';
 import AdminTwoFactor from '../components/AdminTwoFactor';
 import { useFeedback } from '../context/FeedbackContext';
 import { isBackstagePath, grantBackstagePass } from '../prelaunch/prelaunchConfig';
 import './Login.scss';
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Log in (Scout, Sketch, Ship, Dec 2026, canvas "Unis login redesign").
+//
+//   • Labels above the fields, not placeholders (NN/g, Baymard).
+//   • Show / Hide on the password; "Forgot password?" beside its label.
+//   • Browser and password-manager fill: autocomplete email / current-password.
+//   • "Log in" paired with "Sign up" (different verbs; the app says Log out).
+//   • Every failure says what to do next, in place: wrong password, email not
+//     verified (before this, that case showed nothing at all), too many tries,
+//     waitlist. Staff two-factor is unchanged.
+//   • Desktop: the empty half of the screen says what Unis is.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const AlertIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.5" />
+  </svg>
+);
+const ClockIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+  </svg>
+);
+const MailIcon = () => (
+  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" />
+  </svg>
+);
+const ClockBigIcon = () => (
+  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" />
+  </svg>
+);
+const Spinner = () => (
+  <svg className="lg-spin" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+    <path d="M21 12a9 9 0 1 1-6.2-8.6" />
+  </svg>
+);
+const CheckIcon = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
+);
+const NoteIcon = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
+);
+const CoinIcon = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>
+);
+
+/** The server's answer → which message the form shows. */
+const describeFailure = (result) => {
+  const text = String(result?.error || '');
+  if (/too many/i.test(text)) return { kind: 'wait', text };
+  if (/invalid email or password/i.test(text)) return { kind: 'wrong' };
+  return { kind: 'other', text: text || 'Something went wrong. Please try again.' };
+};
+
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [failure, setFailure] = useState(null);       // { kind: 'wrong' | 'wait' | 'other', text }
   const [loading, setLoading] = useState(false);
   const { login, completeLogin } = useAuth();
   const unisLogo = useThemeLogo(); // the Unis logo in the user's theme colour
@@ -24,38 +81,46 @@ const Login = () => {
   const [showWizard, setShowWizard] = useState(searchParams.get('signup') === '1');
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [waitlistInfo, setWaitlistInfo] = useState(null);
-  const [showWaitlistModal, setShowWaitlistModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const feedback = useFeedback();
-  const [unverifiedEmail, setUnverifiedEmail] = useState(''); 
-  const [resendMsg, setResendMsg] = useState(''); 
+  // ★ Email not verified: the "Check your inbox" panel (it used to show nothing).
+  const [unverified, setUnverified] = useState(null);   // { email, message }
+  const [resend, setResend] = useState('idle');          // idle | sending | sent | failed
+  const passwordRef = useRef(null);
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setShowWaitlistModal(false);
+    setFailure(null);
     setWaitlistInfo(null);
     setLoading(true);
 
-    const result = await login({ email, password });
+    const result = await login({ email: email.trim(), password });
 
     if (result.success) {
       // Signed in on the hidden backstage page: this account gets the full app
       // in this browser before launch (see BACKSTAGE PASS in prelaunchConfig).
       if (isBackstagePath(window.location.pathname)) grantBackstagePass(result.userId);
       navigate('/');
-    } else if (result.mfa) {
+      return;
+    }
+    if (result.mfa) {
       setMfa(result.mfa);
     } else {
       const data = result.data;
-      if (data?.unverified) {                          
-        setUnverifiedEmail(data.email || email);
+      if (data?.unverified) {
+        setUnverified({ email: data.email || email.trim(), message: data.message || '' });
+        setResend('idle');
       } else if (data?.waitlist) {
         setWaitlistInfo(data);
-        setShowWaitlistModal(true);
       } else {
-        setError(result.error || 'Login failed');
+        const f = describeFailure(result);
+        setFailure(f);
+        if (f.kind === 'wrong') {
+          // Keep the email; clear the password and put the cursor back in it.
+          setPassword('');
+          requestAnimationFrame(() => passwordRef.current?.focus());
+        }
       }
     }
     setLoading(false);
@@ -66,19 +131,30 @@ const Login = () => {
     navigator.clipboard.writeText(waitlistInfo.referralCode)
       .then(() => {
         setCopied(true);
+        feedback.success('Code copied');
         setTimeout(() => setCopied(false), 2000);
       })
       .catch(() => feedback.info(`Copy your code: ${waitlistInfo.referralCode}`));
   };
 
-  const handleResendVerification = async () => {      
-    setResendMsg('Sending…');
+  const handleResendVerification = async () => {
+    if (!unverified?.email) return;
+    setResend('sending');
     try {
-      await apiCall({ url: '/auth/resend-verification', method: 'post', data: { email: unverifiedEmail } });
-      setResendMsg('Sent! Check your inbox.');
+      await apiCall({ url: '/auth/resend-verification', method: 'post', data: { email: unverified.email } });
+      setResend('sent');
+      feedback.success('Verification email sent');
     } catch {
-      setResendMsg('Could not resend right now. Try again shortly.');
+      setResend('failed');
+      feedback.error('Couldn’t resend right now. Try again shortly.');
     }
+  };
+
+  const backToForm = () => {
+    setUnverified(null);
+    setWaitlistInfo(null);
+    setFailure(null);
+    setPassword('');
   };
 
   // The authenticator code was accepted: start the session.
@@ -88,217 +164,210 @@ const Login = () => {
       navigate('/');
     } else {
       setMfa(null);
-      setError(result.error || 'Sign-in failed. Please try again.');
+      setFailure({ kind: 'other', text: result.error || 'Sign-in failed. Please try again.' });
     }
   };
 
   const handleTwoFactorCancel = () => {
     setMfa(null);
     setPassword('');
-    setError('');
+    setFailure(null);
   };
 
-  const waitlistProgress = waitlistInfo
+  const waitlistProgress = waitlistInfo && waitlistInfo.regionThreshold
     ? Math.min(100, Math.round((waitlistInfo.regionSignupCount / waitlistInfo.regionThreshold) * 100))
     : 0;
 
+  const showForm = !mfa && !unverified && !waitlistInfo;
+
   return (
-    <div className="login-wrapper">
-      {/* One background on every screen: the dark stage with the theme glow
-          (it used to be a stock space video on computers only). */}
-      <div className="login-overlay" />
+    <div className="lg">
+      {/* Desktop: the other half of the screen says what Unis is. */}
+      <aside className="lg-brand" aria-label="About Unis">
+        <img src={unisLogo} alt="Unis" className="lg-brand__logo" />
+        <div className="lg-brand__body">
+          <p className="lg-brand__title">Harlem&rsquo;s music, voted by <em>Harlem.</em></p>
+          <ul className="lg-brand__points">
+            <li><span aria-hidden="true"><CheckIcon /></span>Vote every day for the song and artist of the day</li>
+            <li><span aria-hidden="true"><NoteIcon /></span>Hear what&rsquo;s moving on your block right now</li>
+            <li><span aria-hidden="true"><CoinIcon /></span>Your listening helps pay Harlem&rsquo;s artists</li>
+          </ul>
+        </div>
+      </aside>
 
-      <div className="login-card">
-        <img src={unisLogo} alt="UNIS" className="login-logo" />
+      <main className="lg-main">
+        <div className="lg-panel">
+          <img src={unisLogo} alt="Unis" className="lg-logo" />
 
-        <h1 className="login-title">
-          Discover The Best Songs From Harlem
-        </h1>
+          {mfa && (
+            <AdminTwoFactor mfa={mfa} onComplete={handleTwoFactorDone} onCancel={handleTwoFactorCancel} />
+          )}
 
-        <p className="login-subtitle">
-          Harlems Finest
-        </p>
-        {error && !showWaitlistModal && !mfa && <p className="login-error">{error}</p>}
+          {showForm && (
+            <>
+              <h1 className="lg-title">
+                <span className="lg-title--phone">Harlem&rsquo;s music, voted by <em>Harlem.</em></span>
+                <span className="lg-title--desk">Welcome back</span>
+              </h1>
+              <p className="lg-sub">Log in to vote today and pick up where you left off.</p>
 
-        {mfa && (
-          <AdminTwoFactor mfa={mfa} onComplete={handleTwoFactorDone} onCancel={handleTwoFactorCancel} />
-        )}
+              {failure && (
+                <div className={`lg-alert lg-alert--${failure.kind === 'wait' ? 'wait' : 'error'}`} role="alert">
+                  {failure.kind === 'wait' ? <ClockIcon /> : <AlertIcon />}
+                  <span>
+                    {failure.kind === 'wrong' && <>That email and password don&rsquo;t match. Try again, or{' '}</>}
+                    {failure.kind === 'wait' && <>{failure.text} You can also{' '}</>}
+                    {failure.kind === 'other' && failure.text}
+                    {failure.kind !== 'other' && (
+                      <button type="button" className="lg-inline" onClick={() => setShowForgotPassword(true)}>
+                        reset your password
+                      </button>
+                    )}
+                    {failure.kind !== 'other' && '.'}
+                  </span>
+                </div>
+              )}
 
-        {!showWaitlistModal && !mfa && (
-          <>
-            <form onSubmit={handleSubmit} className="login-form">
-              <input
-                type="email"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                disabled={loading}
-              />
-              <input
-                type="password"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                disabled={loading}
-              />
-              <button type="submit" disabled={loading}>
-                {loading ? 'Logging in…' : 'Login'}
+              <form onSubmit={handleSubmit} className="lg-form" noValidate={false}>
+                <div className="lg-field">
+                  <label htmlFor="email">Email</label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    disabled={loading}
+                  />
+                </div>
+
+                <div className="lg-field">
+                  <div className="lg-field__row">
+                    <label htmlFor="current-password">Password</label>
+                    <button type="button" className="lg-link" onClick={() => setShowForgotPassword(true)} disabled={loading}>
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="lg-password">
+                    <input
+                      id="current-password"
+                      name="password"
+                      ref={passwordRef}
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      aria-invalid={failure?.kind === 'wrong' || undefined}
+                      required
+                      disabled={loading}
+                    />
+                    <button
+                      type="button"
+                      className="lg-reveal"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
+                    >
+                      {showPassword ? 'Hide' : 'Show'}
+                    </button>
+                  </div>
+                </div>
+
+                <button type="submit" className="lg-btn lg-btn--solid" disabled={loading} aria-busy={loading || undefined}>
+                  {loading ? <><Spinner />Logging in&hellip;</> : 'Log in'}
+                </button>
+              </form>
+
+              <div className="lg-divider"><span>New to Unis?</span></div>
+              <button type="button" className="lg-btn lg-btn--outline" onClick={() => setShowWizard(true)} disabled={loading}>
+                Sign up free
               </button>
-            </form>
+              <button type="button" className="lg-guest" onClick={() => navigate('/')}>
+                Browse as a guest
+              </button>
+            </>
+          )}
 
-            <button
-              type="button"
-              onClick={() => setShowForgotPassword(true)}
-              className="forgot-password-btn"
-              disabled={loading}
-            >
-              Forgot Password?
-            </button>
+          {/* ★ Email not verified: say so, and offer to resend the link. */}
+          {unverified && !mfa && (
+            <section className="lg-state" aria-live="polite">
+              <span className="lg-state__icon"><MailIcon /></span>
+              <h1 className="lg-state__title">Check your inbox</h1>
+              <p className="lg-state__text">
+                We sent a link to <b>{unverified.email}</b>. Open it to finish setting up your account, then log in.
+              </p>
+              <button type="button" className="lg-btn lg-btn--solid" onClick={handleResendVerification} disabled={resend === 'sending'}>
+                {resend === 'sending' ? <><Spinner />Sending&hellip;</> : 'Resend the email'}
+              </button>
+              {resend === 'sent' && <p className="lg-state__ok">Sent. It can take a minute, so check spam too.</p>}
+              {resend === 'failed' && <p className="lg-state__bad">Couldn&rsquo;t resend right now. Try again shortly.</p>}
+              <button type="button" className="lg-guest" onClick={backToForm}>Use a different email</button>
+            </section>
+          )}
 
-            {/* ★ NEW: divider to separate sign-in from create/guest actions */}
-            <div className="login-divider">or</div>
+          {/* Waitlist / visitor held (VisitorService on the backend) */}
+          {waitlistInfo && !mfa && (
+            <section className="lg-state" aria-live="polite">
+              <span className="lg-state__icon"><ClockBigIcon /></span>
+              {waitlistInfo.held ? (
+                <>
+                  <h1 className="lg-state__title">You&rsquo;re on the list, {waitlistInfo.metroRegion}</h1>
+                  <p className="lg-state__text">
+                    We&rsquo;re letting out-of-town visitors in a few at a time right now. Your username and
+                    your spot are held, and your code already counts for {waitlistInfo.metroRegion}. We&rsquo;ll
+                    email you the moment you&rsquo;re in.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h1 className="lg-state__title">You&rsquo;re on the waitlist, {waitlistInfo.username}</h1>
+                  <p className="lg-state__text">
+                    Unis isn&rsquo;t in <b>{waitlistInfo.metroRegion}</b>, <b>{waitlistInfo.stateName}</b> yet.
+                    Share your code to unlock it faster.
+                  </p>
+                </>
+              )}
 
-            <button
-              type="button"
-              onClick={() => setShowWizard(true)}
-              className="create-account-btn"
-              disabled={loading}
-            >
-              Create an account{/* ★ cleaner copy than "Don't have an account? Create one" */}
-            </button>
-            <button 
-              className="guest-browse-btn"
-              onClick={() => navigate('/')}
-              type="button"
-            >
-              Browse as a guest{/* ★ sentence case for consistency */}
-            </button>
+              {waitlistInfo.referralCode && (
+                <div className="lg-code">
+                  <span className="lg-code__label">Your code</span>
+                  <span className="lg-code__value">{waitlistInfo.referralCode}</span>
+                </div>
+              )}
 
-            <div className="login-social-proof">
-              Unis Music Corporation @2026
-            </div>
-          </>
-        )}
+              {waitlistInfo.regionThreshold > 0 && (
+                <div className="lg-progress">
+                  <div className="lg-progress__row">
+                    <span>{waitlistInfo.regionSignupCount} of {waitlistInfo.regionThreshold} sign-ups</span>
+                    <b>{waitlistProgress}%</b>
+                  </div>
+                  <div className="lg-progress__track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={waitlistProgress} aria-label="Sign-ups in your area">
+                    <span style={{ width: `${waitlistProgress}%` }} />
+                  </div>
+                </div>
+              )}
 
-        {showWaitlistModal && waitlistInfo && (
-          <div style={{
-            background: 'rgba(17,17,20,0.95)',
-            borderRadius: '16px',
-            padding: '32px',
-            border: '1px solid color-mix(in srgb, var(--unis-primary) 30%, transparent)',
-            marginTop: '20px',
-            textAlign: 'center',
-          }}>
-            <div style={{ marginBottom: '16px' }}>
-              <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
-                <circle cx="28" cy="28" r="26" strokeWidth="2" style={{ stroke: 'var(--unis-primary-2)', fill: 'color-mix(in srgb, var(--unis-primary) 15%, transparent)' }} />
-                <path d="M28 16v12l7 3.5" strokeWidth="2.5" strokeLinecap="round" style={{ stroke: 'var(--unis-primary-2)' }} />
-              </svg>
-            </div>
-            {waitlistInfo.held ? (
-              // A visitor who joined while out-of-town sign-ups were paused or
-              // the day's cap was reached (VisitorService on the backend).
-              <>
-                <h3 style={{ color: '#fff', fontSize: '20px', fontWeight: '700', marginBottom: '8px' }}>
-                  You&rsquo;re on the list, {waitlistInfo.metroRegion}.
-                </h3>
-                <p style={{ color: '#A9A9A9', fontSize: '14px', lineHeight: '1.6', marginBottom: '20px' }}>
-                  We&rsquo;re letting out-of-town visitors in a few at a time right now. Your username and
-                  your spot are held, and your code already counts for {waitlistInfo.metroRegion}. We&rsquo;ll
-                  email you the moment you&rsquo;re in.
-                </p>
-              </>
-            ) : (
-              <>
-                <h3 style={{ color: '#fff', fontSize: '20px', fontWeight: '700', marginBottom: '8px' }}>
-                  You're on the waitlist, {waitlistInfo.username}!
-                </h3>
-                <p style={{ color: '#A9A9A9', fontSize: '14px', lineHeight: '1.6', marginBottom: '20px' }}>
-                  Unis isn't in <strong style={{ color: '#fff' }}>{waitlistInfo.metroRegion}</strong>,{' '}
-                  <strong style={{ color: '#fff' }}>{waitlistInfo.stateName}</strong> yet.
-                  Share your code to unlock it faster.
-                </p>
-              </>
-            )}
+              {waitlistInfo.referralCode && (
+                <button type="button" className="lg-btn lg-btn--solid" onClick={handleCopyCode}>
+                  {copied ? 'Copied' : 'Copy your code'}
+                </button>
+              )}
+              <button type="button" className="lg-guest" onClick={backToForm}>Back to log in</button>
+            </section>
+          )}
 
-            <div style={{
-              background: '#0a0a0c',
-              borderRadius: '12px',
-              padding: '20px',
-              border: '1px solid color-mix(in srgb, var(--unis-primary) 40%, transparent)',
-              marginBottom: '20px',
-            }}>
-              <div style={{
-                color: '#A9A9A9', fontSize: '11px',
-                letterSpacing: '1px', textTransform: 'uppercase',
-                marginBottom: '6px',
-              }}>
-                Your Referral Code
-              </div>
-              <div style={{
-                color: '#fff', fontSize: '28px', fontWeight: '700',
-                letterSpacing: '3px', fontFamily: "'DM Sans', sans-serif",
-              }}>
-                {waitlistInfo.referralCode}
-              </div>
-            </div>
-
-            <div style={{ marginBottom: '20px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                <span style={{ color: '#A9A9A9', fontSize: '13px' }}>
-                  {waitlistInfo.regionSignupCount} of {waitlistInfo.regionThreshold} signups
-                </span>
-                <span style={{ color: 'var(--unis-primary-2)', fontSize: '13px', fontWeight: '600' }}>
-                  {waitlistProgress}%
-                </span>
-              </div>
-              <div style={{
-                width: '100%', height: '8px',
-                background: 'rgba(255,255,255,0.08)',
-                borderRadius: '4px', overflow: 'hidden',
-              }}>
-                <div style={{
-                  width: `${waitlistProgress}%`,
-                  height: '100%',
-                  background: 'linear-gradient(90deg, var(--unis-primary), var(--unis-primary-2))',
-                  borderRadius: '4px',
-                  transition: 'width 0.6s ease',
-                }} />
-              </div>
-            </div>
-
-            <button
-              onClick={handleCopyCode}
-              style={{
-                width: '100%', padding: '14px',
-                background: 'var(--unis-primary)', color: '#fff', border: 'none',
-                borderRadius: '10px', fontSize: '15px', fontWeight: '600',
-                cursor: 'pointer', fontFamily: "'DM Sans', sans-serif",
-              }}
-            >
-              {copied ? 'Copied!' : 'Copy Referral Code'}
-            </button>
-
-            <button
-              onClick={() => {
-                setShowWaitlistModal(false);
-                setWaitlistInfo(null);
-              }}
-              style={{
-                width: '100%', padding: '10px', marginTop: '10px',
-                background: 'transparent', color: '#A9A9A9',
-                border: '1px solid rgba(255,255,255,0.1)',
-                borderRadius: '10px', fontSize: '13px', cursor: 'pointer',
-                fontFamily: "'DM Sans', sans-serif",
-              }}
-            >
-              Back to Login
-            </button>
-          </div>
-        )}
-      </div>
+          <footer className="lg-foot">
+            <span>&copy; 2026 Unis Music Corporation</span>
+            <Link to="/privacy">Privacy</Link>
+            <Link to="/terms">Terms</Link>
+          </footer>
+        </div>
+      </main>
 
       {showForgotPassword && (
         <ForgotPasswordWizard
