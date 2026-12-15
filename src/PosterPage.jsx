@@ -19,6 +19,7 @@ import { shareUrl } from './utils/shareLink';
 import { qrPath, codeInk, themeColor, QUIET } from './utils/shareCode';
 import { useThemeLogo } from './utils/themeLogo';
 import './posterPage.scss';
+import { nameOf } from './utils/displayName';
 
 const TABS = [0, 1, 2, 3, 4, 5, 6, 7];
 
@@ -28,7 +29,7 @@ async function loadPoster(kind, id) {
     const area = data?.jurisdiction?.name || '';
     return {
       title: data?.title || 'Untitled',
-      by: data?.artist?.username || '',
+      by: nameOf(data?.artist) || '',
       area,
       art: buildUrl(data?.artworkUrl) || null,
       round: false,

@@ -27,6 +27,7 @@ import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-
 import { apiCall } from "./components/axiosInstance";
 import { buildUrl } from "./utils/buildUrl";
 import "./DownloadModal.scss";
+import { nameOf } from './utils/displayName';
 
 // Loaded only when someone actually buys, and only if the key exists, so a
 // missing key can't break the player (same rule as SupportSheet).
@@ -193,7 +194,7 @@ export default function DownloadModal({
 
   const artistName = typeof artist === "string"
     ? artist
-    : artist?.name || artist?.username || "Unknown Artist";
+    : artist?.name || nameOf(artist) || "Unknown Artist";
 
   const policy = info?.downloadPolicy || "free";
   const owned = Boolean(info?.alreadyPurchased);

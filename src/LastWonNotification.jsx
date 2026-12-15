@@ -24,6 +24,7 @@ import { buildUrl } from './utils/buildUrl';
 import { useAuth } from './context/AuthContext';
 import { INTERVAL_IDS } from './utils/idMappings';
 import './lastWonNotification.scss';
+import { nameOf } from './utils/displayName';
 
 const DISPLAY_DURATION = 12000;
 
@@ -264,7 +265,7 @@ const LastWonNotification = () => {
                 return {
                   category: cat,
                   title: award.song.title || 'Unknown Song',
-                  artist: award.song.artist?.username || 'Unknown Artist',
+                  artist: nameOf(award.song.artist) || 'Unknown Artist',
                   jurisdiction: award.jurisdiction?.name || 'Unknown',
                   dateLabel: getAwardDateLabel(cat.key, award.awardDate),
                   date: isWeekly ? toWeeklyRange(award.awardDate) : toDisplayDate(award.awardDate),
@@ -410,7 +411,7 @@ const LastWonNotification = () => {
         id: song.songId,
         url: buildUrl(song.fileUrl),
         title: song.title,
-        artist: song.artist?.username || 'Unknown',
+        artist: nameOf(song.artist) || 'Unknown',
         artwork: buildUrl(song.artworkUrl),
       });
     } else if (notification?.navigateTo) {

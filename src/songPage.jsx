@@ -50,6 +50,7 @@ import { peekMorphSeed } from './utils/morph'; // ★ Morph: the tapped cover, s
 import MotionCover from './components/MotionCover'; // ★ motion cover on the poster
 import { useMotionCover } from './utils/motionCover';
 import DayOnes from './components/DayOnes'; // ★ Day ones: First fans and Top fans
+import { nameOf } from './utils/displayName';
 
 const SongPage = () => {
   const { songId } = useParams();
@@ -169,7 +170,7 @@ const SongPage = () => {
         const normalized = {
           id: songData.songId,
           title: songData.title,
-          artist: songData.artist.username,
+          artist: nameOf(songData.artist),
           artistId: songData.artist.userId,
           artistPhoto: buildUrl(songData.artist.photoUrl) || null,
           jurisdiction: songData.jurisdiction?.name || 'Unknown',

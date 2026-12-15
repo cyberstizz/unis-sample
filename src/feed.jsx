@@ -38,6 +38,7 @@ import {
 import { SplashHold } from './boot/bootSplash';
 import SongMenu, { anchorFromEvent } from './SongMenu'; // ★ song ⋮ menu
 import './feed.scss';
+import { nameOf } from './utils/displayName';
 
 // ═══════════════════════════════════════════════════════════════════
 //  MODULE-SCOPE HELPERS & COMPONENTS
@@ -205,7 +206,7 @@ const Feed = () => {
   const normalizeMedia = useCallback((items) => (items || []).map(item => ({
     id: item.songId || item.videoId,
     title: item.title,
-    artist: item.artist?.username || 'Unknown',
+    artist: nameOf(item.artist) || 'Unknown',
     artistData: item.artist || { userId: 'unknown', username: 'Unknown' },
     artworkUrl: buildUrl(item.artworkUrl),
     mediaUrl: buildUrl(item.fileUrl),
@@ -258,7 +259,7 @@ const Feed = () => {
             songId: award.song.songId || award.targetId,
             title: award.song.title || 'Unknown',
             artworkUrl: buildUrl(award.song.artworkUrl),
-            artistName: award.song.artist?.username || 'Unknown',
+            artistName: nameOf(award.song.artist) || 'Unknown',
             artistId: award.song.artist?.userId,
             fileUrl: buildUrl(award.song.fileUrl),
           }))
@@ -549,7 +550,7 @@ const Feed = () => {
           url: buildUrl(defaultRes.data.fileUrl) || song1,
           fileUrl: buildUrl(defaultRes.data.fileUrl) || song1,
           title: defaultRes.data.title || 'Default Track',
-          artist: media.artistData?.username || media.artist,
+          artist: nameOf(media.artistData) || media.artist,
           artistId: media.artistData?.userId,
           artwork: buildUrl(defaultRes.data.artworkUrl) || media.artworkUrl,
           artworkUrl: buildUrl(defaultRes.data.artworkUrl) || media.artworkUrl,
@@ -558,7 +559,7 @@ const Feed = () => {
         console.error('Default song fetch error:', err);
         // Nothing to play: say so rather than starting the placeholder track,
         // which sounded like a bug ("why is this not their song?").
-        feedback.info(`${media.artistData?.username || media.artist || 'This artist'} hasn\u2019t picked a song to feature yet`);
+        feedback.info(`${nameOf(media.artistData) || media.artist || 'This artist'} hasn\u2019t picked a song to feature yet`);
         return;
       }
     }

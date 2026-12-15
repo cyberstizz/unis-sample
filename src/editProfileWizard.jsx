@@ -1,14 +1,19 @@
 import React, { useState } from 'react';
-import { X, Upload, Type, Camera } from 'lucide-react';
+import { X, Upload, Type, Camera, AtSign } from 'lucide-react';
 import { apiCall } from './components/axiosInstance';
 import { useFeedback, errorMessage } from './context/FeedbackContext';
 import cacheService from './services/cacheService';
 import buildUrl from './utils/buildUrl';
+import { artistNameProblem, ARTIST_NAME_MAX } from './utils/displayName';
 import './editProfileWizard.scss';
 
 const EditProfileWizard = ({ show, onClose, userProfile, onSuccess }) => {
   const [activeTab, setActiveTab] = useState('photo');
   const [bio, setBio] = useState(userProfile?.bio || '');
+  const savedName = userProfile?.displayName || '';
+  const [artistName, setArtistName] = useState(savedName);
+  const isArtist = String(userProfile?.role || '').toLowerCase() === 'artist';
+  const nameProblem = artistNameProblem(artistName);
   const [photoFile, setPhotoFile] = useState(null);
   const [preview, setPreview] = useState(buildUrl(userProfile?.photoUrl));
   const [loading, setLoading] = useState(false);
@@ -73,10 +78,37 @@ const EditProfileWizard = ({ show, onClose, userProfile, onSuccess }) => {
     }
   };
 
+  const handleSaveName = async () => {
+    const next = artistName.trim().replace(/\s+/g, ' ');
+    if (next === savedName) { onClose(); return; }
+    setLoading(true);
+    try {
+      await apiCall({
+        method: 'put',
+        url: `/v1/users/profile/${userProfile.userId}/name`,
+        data: { displayName: next },
+      });
+      cacheService.invalidate('user', userProfile.userId);
+      cacheService.invalidate('artist', userProfile.userId);
+      feedback.success(next ? 'Artist name saved' : `Showing @${userProfile.username} again`);
+      onSuccess?.();
+      onClose();
+    } catch (err) {
+      console.error(err);
+      feedback.error(errorMessage(err, "Couldn't save your artist name. Try again."));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const isSaveDisabled =
     loading ||
     (activeTab === 'photo' && !photoFile) ||
-    (activeTab === 'bio' && bio === userProfile?.bio);
+    (activeTab === 'bio' && bio === userProfile?.bio) ||
+    (activeTab === 'name' && (!!nameProblem || artistName.trim().replace(/\s+/g, ' ') === savedName));
+
+  const saveHandler = activeTab === 'photo' ? handleSavePhoto : activeTab === 'name' ? handleSaveName : handleSaveBio;
+  const saveLabel = activeTab === 'photo' ? 'photo' : activeTab === 'name' ? 'name' : 'bio';
 
   return (
     <div className="epw-overlay">
@@ -137,6 +169,17 @@ const EditProfileWizard = ({ show, onClose, userProfile, onSuccess }) => {
             <Type size={13} aria-hidden="true" />
             Bio
           </button>
+          {isArtist && (
+            <button
+              role="tab"
+              aria-selected={activeTab === 'name'}
+              className={`epw__tab ${activeTab === 'name' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('name')}
+            >
+              <AtSign size={13} aria-hidden="true" />
+              Name
+            </button>
+          )}
         </div>
 
         {/* ── Scrollable body ── */}
@@ -200,6 +243,33 @@ const EditProfileWizard = ({ show, onClose, userProfile, onSuccess }) => {
               <p className="epw__char-count">{bio.length} / 500</p>
             </>
           )}
+
+          {activeTab === 'name' && isArtist && (
+            <>
+              <div className="epw__section-label">
+                <AtSign size={12} aria-hidden="true" />
+                Artist name
+              </div>
+              <p className="epw__intro">
+                How your name shows on Unis, spaces and all. Your username stays @{userProfile?.username} for sign-in and links.
+              </p>
+              <label className="epw__sr" htmlFor="epw-artist-name">Artist name</label>
+              <input
+                id="epw-artist-name"
+                className="epw__textarea epw__input"
+                type="text"
+                value={artistName}
+                onChange={(e) => setArtistName(e.target.value)}
+                placeholder={userProfile?.username || 'Your artist name'}
+                maxLength={ARTIST_NAME_MAX}
+                aria-invalid={!!nameProblem}
+                aria-describedby="epw-artist-name-msg"
+              />
+              <p id="epw-artist-name-msg" className={`epw__char-count${nameProblem ? ' is-bad' : ''}`}>
+                {nameProblem || (artistName.trim() ? `${artistName.trim().length} / ${ARTIST_NAME_MAX}` : `Blank shows @${userProfile?.username || 'your username'}`)}
+              </p>
+            </>
+          )}
         </div>
 
         {/* ── Footer ── */}
@@ -209,10 +279,10 @@ const EditProfileWizard = ({ show, onClose, userProfile, onSuccess }) => {
           </button>
           <button
             className="epw__btn epw__btn--save"
-            onClick={activeTab === 'photo' ? handleSavePhoto : handleSaveBio}
+            onClick={saveHandler}
             disabled={isSaveDisabled}
           >
-            {loading ? 'Saving…' : `Save ${activeTab === 'photo' ? 'photo' : 'bio'}`}
+            {loading ? 'Saving…' : `Save ${saveLabel}`}
           </button>
         </div>
 

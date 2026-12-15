@@ -25,6 +25,7 @@ import {
   markAlertsSeen,
 } from './utils/releaseAlerts';
 import './releaseAlerts.scss';
+import { nameOf } from './utils/displayName';
 
 export const NewReleasesRow = ({ onOpen }) => {
   const [summary, setSummary] = useState(null);
@@ -78,8 +79,8 @@ const toTrack = (s, fallbackArtist, fallbackCover) => {
     playlistItemId: id,
     type: 'song',
     title: s.title || 'Untitled',
-    artist: s.artist?.username || fallbackArtist,
-    artistName: s.artist?.username || fallbackArtist,
+    artist: nameOf(s.artist) || fallbackArtist,
+    artistName: nameOf(s.artist) || fallbackArtist,
     artistId: s.artist?.userId || s.artistId,
     artworkUrl: buildUrl(s.artworkUrl) || buildUrl(fallbackCover),
     artwork: buildUrl(s.artworkUrl) || buildUrl(fallbackCover),

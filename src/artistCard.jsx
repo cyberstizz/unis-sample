@@ -1,6 +1,7 @@
 import React from 'react';
 import './ArtistCard.scss';
 import { buildUrl } from './utils/buildUrl';
+import { nameOf } from './utils/displayName';
 
 
 // An artist with no photo used to fall through to picsum.photos, which serves
@@ -18,7 +19,7 @@ const monogramHue = (name = '') => {
 const ArtistCard = ({ artist, onPress, onViewPress, index = 0 }) => {
   const locationName = artist.jurisdictionName || 'Your Area';
   const photoUrl = buildUrl(artist.photoUrl);
-  const initial = (artist.username || '?').trim().charAt(0).toUpperCase();
+  const initial = (nameOf(artist) || '?').trim().charAt(0).toUpperCase();
   const hue = monogramHue(artist.username);
 
   return (
@@ -63,7 +64,7 @@ const ArtistCard = ({ artist, onPress, onViewPress, index = 0 }) => {
                 <span className="ac-location__label">{locationName}</span>
               </div>
 
-              <div className="ac-name">{artist.username}</div>
+              <div className="ac-name">{nameOf(artist)}</div>
 
               <div className="ac-separator" />
             </div>

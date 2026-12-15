@@ -13,6 +13,7 @@ import AdSlot from "./components/AdSlot";
 import { LyricMatchesSection } from "./components/LyricMatches"; // ★ find a song by a line
 
 import "./DiscoverPage.scss";
+import { nameOf } from './utils/displayName';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DISCOVER — Scout, Sketch, Ship (Dec 2026, canvas "Unis Discover and the
@@ -135,7 +136,7 @@ const fetchPlacePlaylists = async ({ jurisdictionId, limit, offset = 0 }) => {
 const normalizeVideo = (v) => ({
   id: v.videoId,
   name: v.title,
-  subtitle: v.artist?.username || "Unknown artist",
+  subtitle: nameOf(v.artist) || "Unknown artist",
   type: "video",
   artworkUrl: v.artworkUrl || null,
   score: v.playCount ?? v.score ?? 0,

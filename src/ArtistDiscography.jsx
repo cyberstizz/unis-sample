@@ -15,6 +15,7 @@ import { useFeedback } from './context/FeedbackContext';
 import { buildUrl } from './utils/buildUrl';
 import { RELEASE_CHIPS, RELEASE_TYPE_LABEL, formatReleaseLength, isNewRelease } from './utils/releases';
 import './artistDiscography.scss';
+import { nameOf } from './utils/displayName';
 
 const shortDate = (iso) => {
   const d = iso ? new Date(iso) : null;
@@ -93,8 +94,8 @@ const ArtistDiscography = ({ artistId, artistName, songs = [], onShowAllSongs })
             songId: id,
             playlistItemId: id,
             title: s.title,
-            artist: s.artist?.username || artistName,
-            artistName: s.artist?.username || artistName,
+            artist: nameOf(s.artist) || artistName,
+            artistName: nameOf(s.artist) || artistName,
             artistId: s.artist?.userId || artistId,
             artworkUrl: buildUrl(s.artworkUrl) || cover,
             artwork: buildUrl(s.artworkUrl) || cover,

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import './artistOfWeekCard.scss';
+import { nameOf } from './utils/displayName';
 
 // ============================================================================
 // ArtistOfWeekCard — the feed's Artist of the Week.
@@ -58,7 +59,7 @@ const ArtistOfWeekCard = ({ artist, place, onOpen }) => {
 
   if (!artist) return null;
 
-  const name = artist.username || 'Unknown';
+  const name = nameOf(artist) || 'Unknown';
   const initial = name.trim().charAt(0).toUpperCase() || '?';
   const showPhoto = !!artist.photoUrl && !photoBroken;
   const votes = artist.votesCount || 0;

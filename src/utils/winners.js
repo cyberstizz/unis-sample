@@ -15,6 +15,7 @@ import { apiCall } from '../components/axiosInstance';
 import { buildUrl } from './buildUrl';
 import { GENRE_IDS, INTERVAL_IDS } from './idMappings';
 import { getPeriodRange, isPeriodComplete, toLocalISO, fromLocalISO } from './periodBounds';
+import { nameOf } from './displayName';
 
 // How many periods back one request covers, per interval.
 const FETCH_PERIODS = { daily: 45, weekly: 52, monthly: 24, quarterly: 12, midterm: 8, annual: 6 };
@@ -94,7 +95,7 @@ export function normalizeAward(award, period) {
       ...base,
       targetId: award.song.songId,
       name: award.song.title || 'Untitled',
-      artistName: award.song.artist?.username || '',
+      artistName: nameOf(award.song.artist) || '',
       artistId: award.song.artist?.userId || null,
       artwork: buildUrl(award.song.artworkUrl) || null,
       fileUrl: buildUrl(award.song.fileUrl) || null,

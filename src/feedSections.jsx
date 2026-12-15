@@ -19,6 +19,7 @@ import { formatCount } from './utils/standings';
 import { buildUrl } from './utils/buildUrl';
 import randomRapper from './assets/randomrapper.jpeg';
 import './feedSections.scss';
+import { nameOf } from './utils/displayName';
 
 // ─── Small helpers ───────────────────────────────────────────────────────────
 
@@ -355,7 +356,7 @@ export const NewShelf = ({ placeName, released, upcoming, onOpen, onPlay }) => {
               </span>
             </div>
             <p className="fs-tile__title">{item.title}</p>
-            <p className="fs-tile__sub">{item.artist?.username || 'Unknown'}</p>
+            <p className="fs-tile__sub">{nameOf(item.artist) || 'Unknown'}</p>
           </div>
         ))}
       </div>
@@ -395,12 +396,12 @@ export const WinnerTiles = ({ placeName, song, artist, onSong, onArtist, onPlay,
         {artist && (
           <article className="fs-win">
             <div className="fs-win__art">
-              <button type="button" className="fs-win__open is-round" onClick={() => onArtist(artist.userId)} aria-label={`Open ${artist.username}`}>
+              <button type="button" className="fs-win__open is-round" onClick={() => onArtist(artist.userId)} aria-label={`Open ${nameOf(artist)}`}>
                 <img src={artist.photoUrl || randomRapper} alt="" onError={onImgError} data-morph={`artist:${artist.userId}`} />
               </button>
             </div>
             <span className="fs-win__kind"><Crown />Artist</span>
-            <button type="button" className="fs-win__name" onClick={() => onArtist(artist.userId)}>{artist.username}</button>
+            <button type="button" className="fs-win__name" onClick={() => onArtist(artist.userId)}>{nameOf(artist)}</button>
             <span className="fs-win__sub">{artist.votesCount > 0 ? `${formatCount(artist.votesCount)} vote${artist.votesCount === 1 ? '' : 's'}` : 'Artist of the Week'}</span>
             {artist.awardId && <button type="button" className="fs-btn fs-btn--small fs-win__award" onClick={() => onAward(artist.awardId)}>Award card</button>}
           </article>

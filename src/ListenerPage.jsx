@@ -12,6 +12,7 @@ import Layout from "./layout";
 import ProfilePhotos from "./ProfilePhotos"; // photo grid + viewer; who sees them is decided server-side
 import MessageButton from "./MessageButton";
 import "./ListenerPage.scss";
+import { nameOf } from './utils/displayName';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // LISTENER PROFILE — Scout, Sketch, Ship (Dec 2026, canvas "Unis listener
@@ -274,12 +275,12 @@ const ListenerPage = () => {
       const art = buildUrl(s.artworkUrl) || buildUrl(a.photoUrl);
       requestPlay?.({
         type: "song", id: s.songId, songId: s.songId, url, fileUrl: url,
-        title: s.title, artist: a.username, artistId: a.userId,
+        title: s.title, artist: nameOf(a), artistId: a.userId,
         artwork: art, artworkUrl: art, source: "listener-profile",
       });
     } catch (err) {
       console.error("[ListenerPage] backed artist play failed:", err?.message || err);
-      feedback.error(`${a.username} has nothing to play right now.`);
+      feedback.error(`${nameOf(a)} has nothing to play right now.`);
     }
   };
 
@@ -642,16 +643,16 @@ const ListenerPage = () => {
 
           <aside className="lp-aside">
             {supporting && (
-              <section className="lp-backing lp-o-backing" aria-label={`Backing ${supporting.username}`}>
+              <section className="lp-backing lp-o-backing" aria-label={`Backing ${nameOf(supporting)}`}>
                 <Link to={`/artist/${supporting.userId}`} className="lp-backing__open">
-                  <Cover src={supporting.photoUrl} label={supporting.username} round className="lp-backing__art" />
+                  <Cover src={supporting.photoUrl} label={nameOf(supporting)} round className="lp-backing__art" />
                   <span className="lp-backing__text">
                     <span className="lp-backing__eyebrow">Backing</span>
-                    <span className="lp-backing__name">{supporting.username}</span>
+                    <span className="lp-backing__name">{nameOf(supporting)}</span>
                     {supporting.place && <span className="lp-backing__place">{supporting.place}</span>}
                   </span>
                 </Link>
-                <button type="button" className="lp-play" onClick={playBacked} aria-label={`Play ${supporting.username}`}><PlayIcon /></button>
+                <button type="button" className="lp-play" onClick={playBacked} aria-label={`Play ${nameOf(supporting)}`}><PlayIcon /></button>
               </section>
             )}
 

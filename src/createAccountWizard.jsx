@@ -22,6 +22,7 @@ import './createAccountWizard.scss';
 // The themed logo (the remastered one, utils/themeLogo), so it repaints with
 // the color picker.
 import { themeLogo } from './utils/themeLogo';
+import { nameOf, artistNameProblem, ARTIST_NAME_MAX } from './utils/displayName';
 
 
 // ============================================
@@ -176,6 +177,7 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
     referralCode: '',
     referrerUsername: '',
     username: '',
+    displayName: '',   // artist name, spaces allowed (artists only)
     email: '',
     password: '',
     dateOfBirth: '',              // built from the three birthday boxes
@@ -597,7 +599,7 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
   
   const filteredArtists = artists.filter(artist => {
     const matchesSearch = !artistSearch || 
-      artist.username?.toLowerCase().includes(artistSearch.toLowerCase());
+      (nameOf(artist).toLowerCase().includes(artistSearch.toLowerCase()) || artist.username?.toLowerCase().includes(artistSearch.toLowerCase()));
     const matchesFilter = artistFilter === 'all' || 
       artist.jurisdiction?.jurisdictionId === artistFilter;
     return matchesSearch && matchesFilter;
@@ -692,7 +694,7 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
       case 'role':
         return !!formData.role;
       case 'artistProfile':
-        return formData.artistPhotoFile && formData.genreId;
+        return formData.artistPhotoFile && formData.genreId && !artistNameProblem(formData.displayName);
       case 'songUpload':
         return formData.songTitle.trim() && formData.songFile && formData.songArtworkFile
           && isDiscoveryComplete(songDiscovery);
@@ -876,6 +878,7 @@ const handleSubmit = async () => {
 
       const registerPayload = {
         username: formData.username,
+        displayName: formData.role === 'artist' ? (formData.displayName.trim().replace(/\s+/g, ' ') || null) : null,
         email: formData.email,
         password: formData.password,
         role: formData.role,
@@ -1426,7 +1429,7 @@ const handleSubmit = async () => {
         <div className="caw-banner__shade" />
         <div className="caw-banner__who">
           <div className="caw-label-sm">Artist · {formData.jurisdictionName || 'Harlem'}</div>
-          <div className="caw-banner__name">{formData.username || 'you'}</div>
+          <div className="caw-banner__name">{formData.displayName.trim() || formData.username || 'you'}</div>
         </div>
         <label className="caw-banner__btn">
           <input id="wizard-artist-photo" type="file" accept="image/*" onChange={handleArtistPhotoChange}
@@ -1435,6 +1438,23 @@ const handleSubmit = async () => {
         </label>
       </div>
       {fileError('artistPhoto') || <div className="caw-note caw-under">A clear photo of you. JPG, PNG or WebP, up to {FILE_LIMITS.photo.sizeLabel}.</div>}
+
+      <label className={`caw-field caw-gap${artistNameProblem(formData.displayName) ? ' is-bad' : ''}`}>
+        <span>Artist name <span className="caw-note">Optional</span></span>
+        <input
+          id="wizard-artist-name"
+          type="text"
+          placeholder={formData.username || 'Your artist name'}
+          value={formData.displayName}
+          maxLength={ARTIST_NAME_MAX}
+          onChange={(e) => updateForm('displayName', e.target.value)}
+          aria-invalid={!!artistNameProblem(formData.displayName)}
+          aria-describedby="wizard-artist-name-msg"
+        />
+      </label>
+      <Msg id="wizard-artist-name-msg" tone={artistNameProblem(formData.displayName) ? 'error' : undefined}>
+        {artistNameProblem(formData.displayName) || `How your name shows on Unis, spaces and all. Leave it blank to use @${formData.username || 'yourname'}.`}
+      </Msg>
 
       <div className="caw-sub" id="wizard-genre-label">Your main genre</div>
       <div className="caw-note caw-sub-why">Decides which artist races you compete in.</div>
@@ -1469,7 +1489,7 @@ const handleSubmit = async () => {
           </span>
           <span className="caw-preview__text">
             <b>{formData.songTitle.trim() || 'Your song title'}</b>
-            <span>{formData.username || 'you'}{genreName ? ` · ${cap(genreName)}` : ''}</span>
+            <span>{formData.displayName.trim() || formData.username || 'you'}{genreName ? ` · ${cap(genreName)}` : ''}</span>
           </span>
           <span className="caw-preview__play" aria-hidden="true"><Play size={16} fill="currentColor" /></span>
         </div>
@@ -1576,7 +1596,7 @@ const handleSubmit = async () => {
               const playing = playingArtistId === artist.userId && !previewPaused;
               const song = previewSongs[artist.userId];
               const cover = song?.artworkUrl || artist.photoUrl;
-              const pick = () => { updateForm('supportedArtistId', artist.userId); updateForm('supportedArtistName', artist.username); };
+              const pick = () => { updateForm('supportedArtistId', artist.userId); updateForm('supportedArtistName', nameOf(artist)); };
               return (
                 <li key={artist.userId} className={`caw-artist${sel ? ' is-on' : ''}${playingArtistId === artist.userId ? ' is-now' : ''}`}>
                   <button
@@ -1584,9 +1604,9 @@ const handleSubmit = async () => {
                     className="caw-artist__cover"
                     onClick={() => playArtistPreview(artist)}
                     disabled={!artist.defaultSongId}
-                    aria-label={!artist.defaultSongId ? `${artist.username} has no song yet` : `${playing ? 'Pause' : 'Play'} ${artist.username}’s song`}
+                    aria-label={!artist.defaultSongId ? `${nameOf(artist)} has no song yet` : `${playing ? 'Pause' : 'Play'} ${nameOf(artist)}’s song`}
                   >
-                    {cover ? <img src={buildUrl(cover)} alt="" /> : <span className="caw-artist__initial">{artist.username?.charAt(0).toUpperCase()}</span>}
+                    {cover ? <img src={buildUrl(cover)} alt="" /> : <span className="caw-artist__initial">{nameOf(artist)?.charAt(0).toUpperCase()}</span>}
                     {artist.defaultSongId && (
                       <span className="caw-artist__play" aria-hidden="true">
                         {playing ? <span className="caw-eq"><i /><i /><i /></span> : <Play size={12} fill="currentColor" />}
@@ -1594,9 +1614,9 @@ const handleSubmit = async () => {
                     )}
                   </button>
                   <button type="button" className="caw-artist__pick" onClick={pick} aria-pressed={sel}
-                    aria-label={`${sel ? 'Supporting' : 'Support'} ${artist.username}`}>
+                    aria-label={`${sel ? 'Supporting' : 'Support'} ${nameOf(artist)}`}>
                     <span className="caw-artist__text">
-                      <b>{artist.username}</b>
+                      <b>{nameOf(artist)}</b>
                       <span>
                         {song?.title ? `${song.title} · ` : ''}
                         {artist.jurisdiction?.name || 'Harlem'}
@@ -1626,7 +1646,7 @@ const handleSubmit = async () => {
             </span>
             <span className="caw-now__text">
               <span className="caw-label-sm">Now previewing</span>
-              <b>{nowSong?.title ? `${nowSong.title} · ` : ''}{nowArtist.username}</b>
+              <b>{nowSong?.title ? `${nowSong.title} · ` : ''}{nameOf(nowArtist)}</b>
             </span>
             <button type="button" className="caw-now__pp" onClick={() => playArtistPreview(nowArtist)}
               aria-label={previewPaused ? 'Play preview' : 'Pause preview'}>
@@ -1634,7 +1654,7 @@ const handleSubmit = async () => {
             </button>
             {formData.supportedArtistId !== nowArtist.userId && (
               <button type="button" className="caw-now__choose"
-                onClick={() => { updateForm('supportedArtistId', nowArtist.userId); updateForm('supportedArtistName', nowArtist.username); }}>
+                onClick={() => { updateForm('supportedArtistId', nowArtist.userId); updateForm('supportedArtistName', nameOf(nowArtist)); }}>
                 Choose
               </button>
             )}

@@ -5,6 +5,7 @@ import { useFeedback } from './context/FeedbackContext';
 import buildUrl from './utils/buildUrl';
 import './SupportedArtistPicker.scss';
 import useModalA11y from './hooks/useModalA11y';
+import { nameOf } from './utils/displayName';
 
 // ★ item 12: same debounce the main SearchBar uses (250ms)
 function useDebounce(value, delay) {
@@ -344,7 +345,7 @@ const SupportedArtistPicker = ({
                       const isCurrent = artist.userId === currentArtistId;
                       const isSelected = artist.userId === selectedId;
                       const photo = buildUrl(artist.photoUrl);
-                      const initial = (artist.username || '?').charAt(0).toUpperCase();
+                      const initial = (nameOf(artist) || '?').charAt(0).toUpperCase();
                       return (
                         <button
                           key={artist.userId}
@@ -360,7 +361,7 @@ const SupportedArtistPicker = ({
                             <div className="sap-row__avatar sap-row__avatar--ph" aria-hidden="true">{initial}</div>
                           )}
                           <div className="sap-row__info">
-                            <span className="sap-row__name">{artist.username}</span>
+                            <span className="sap-row__name">{nameOf(artist)}</span>
                             <span className="sap-row__meta">
                               {artist.score != null ? `${artist.score} pts` : 'Artist'} {/* ★ item 12: no fake 0 pts on search rows */}
                               {isCurrent && <span className="sap-row__current-tag">Current</span>}

@@ -478,6 +478,16 @@ $ap3-wide: 1200px;
 
     @media (max-width: $ap3-phone) { font-size: clamp(48px, 17vw, 72px); }
   }
+
+  // The @handle under an artist name with spaces ("Midnight Avenue" / @midnightavenue).
+  &__handle {
+    margin: 6px 0 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.72);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    overflow-wrap: anywhere;
+  }
 }
 
 // ── Identity + actions ─────────────────────────────────────────

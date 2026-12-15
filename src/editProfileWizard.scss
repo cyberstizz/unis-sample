@@ -442,3 +442,20 @@
   .epw__titles h2 { font-size: 19px; }
   .epw__photo-ring { width: 120px; height: 120px; }
 }
+// Artist name: a one-line field styled like the bio box.
+.epw__input {
+  min-height: 0;
+  resize: none;
+  line-height: 1.4;
+}
+
+.epw__char-count.is-bad { color: var(--unis-danger, #ff6b6b); }
+
+.epw__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

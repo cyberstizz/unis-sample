@@ -45,6 +45,7 @@ import { placeKey } from './utils/winners';
 import './winnersTimeline.scss';
 import songArtworkOne from './assets/songartworkfour.jpeg';
 import songArtworkTwo from './assets/songartworktwo.jpeg';
+import { nameOf } from './utils/displayName';
 
 // ─── Inline icons (matching existing Unis pattern) ─────────
 const PlayIcon = ({ size = 12 }) => (
@@ -189,7 +190,7 @@ const normalizeAward = (award, interval) => {
       winner: {
         id: award.song.songId,
         title: award.song.title,
-        artist: award.song.artist?.username || 'Unknown',
+        artist: nameOf(award.song.artist) || 'Unknown',
         artistId: award.song.artist?.userId,
         artwork: buildUrl(award.song.artworkUrl) || songArtworkOne,
         fileUrl: buildUrl(award.song.fileUrl),

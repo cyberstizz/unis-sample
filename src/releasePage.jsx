@@ -26,6 +26,7 @@ import { buildUrl } from './utils/buildUrl';
 import { RELEASE_TYPE_LABEL, formatReleaseLength, toSeconds } from './utils/releases';
 import './playlistPage.scss';
 import './releasePage.scss';
+import { nameOf } from './utils/displayName';
 
 const formatTrackTime = (d) => {
   const sec = toSeconds(d);
@@ -136,8 +137,8 @@ const ReleasePage = () => {
             songId: id,
             playlistItemId: id,
             title: s.title || 'Untitled',
-            artist: s.artist?.username || rel.artistName,
-            artistName: s.artist?.username || rel.artistName,
+            artist: nameOf(s.artist) || rel.artistName,
+            artistName: nameOf(s.artist) || rel.artistName,
             artistId: s.artist?.userId || rel.artistId,
             artworkUrl: buildUrl(s.artworkUrl) || buildUrl(rel.coverUrl),
             artwork: buildUrl(s.artworkUrl) || buildUrl(rel.coverUrl),

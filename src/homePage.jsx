@@ -61,6 +61,7 @@ import { fetchStandings, formatCloseTime, describeBoard, playEntry } from './uti
 import { toLocalISO } from './utils/periodBounds';
 import { JURISDICTION_NAMES, INTERVAL_IDS } from './utils/idMappings';
 import './homePage.scss';
+import { nameOf } from './utils/displayName';
 
 // Launch area for signed-out visitors and accounts without one yet.
 const DEFAULT_JURISDICTION = { id: '1cf6ceb1-aae6-4113-98c0-d9fe8ad8b5e3', name: 'Harlem' };
@@ -114,7 +115,7 @@ const toSong = (item) => ({
   songId: item.songId || item.id,
   type: 'song',
   title: item.title || 'Untitled',
-  artist: item.artist?.username || item.artistName || 'Unknown artist',
+  artist: nameOf(item.artist) || item.artistName || 'Unknown artist',
   artistId: item.artist?.userId || item.artistId || null,
   artwork: buildUrl(item.artworkUrl),
   artworkUrl: buildUrl(item.artworkUrl),

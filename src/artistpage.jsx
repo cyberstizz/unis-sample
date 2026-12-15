@@ -23,6 +23,7 @@ import ArtistDiscography from './ArtistDiscography'; // ★ albums, EPs, mixtape
 import ReleaseAlertBell from './ReleaseAlertBell'; // ★ release alerts
 import FoilCard from './components/FoilCard';        // ★ Foil trophy case
 import { tierForInterval } from './utils/foil';
+import { nameOf, handleUnder } from './utils/displayName';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ArtistPage — v4 redesign (Nov 2026, signed-off mockup "Unis artist page
@@ -953,7 +954,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
     }
     const previousState = isFollowing;
     const previousCount = followerCount;
-    const who = artist?.username || 'this artist';
+    const who = nameOf(artist) || 'this artist';
     setIsFollowing(!previousState);
     setFollowerCount(prev => (!previousState ? prev + 1 : prev - 1));
     try {
@@ -992,7 +993,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
       const data = res.data || {};
       console.log('[Support] supported-artist update ok:', { artistId, status: data.status });
       setSupporterResult(data);
-      const who = artist?.username || 'this artist';
+      const who = nameOf(artist) || 'this artist';
       if (data.status === 'immediate' || data.status === 'cancelled') {
         setIsSupporting(true);
         setPendingSwitch(null);
@@ -1052,7 +1053,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
   const handleVote = () => {
     setSelectedNominee({
       id: artistId,
-      name: artist.username,
+      name: nameOf(artist),
       type: 'artist',
       jurisdiction: artist.jurisdiction,
       jurisdictionId: artist.jurisdiction?.jurisdictionId || null,
@@ -1074,7 +1075,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
       url: buildUrl(song.fileUrl),
       fileUrl: buildUrl(song.fileUrl),
       title: song.title,
-      artist: artist?.username,
+      artist: nameOf(artist),
       artistId: artist?.userId,
       artwork: art,
       artworkUrl: art,
@@ -1091,11 +1092,11 @@ const ArtistPage = ({ isOwnProfile = false }) => {
   // never wiped.
   const playCatalog = ({ startIndex = 0, shuffle = false } = {}) => {
     if (!catalog.length) {
-      feedback.info(`${artist?.username || 'This artist'} hasn’t uploaded any songs yet`);
+      feedback.info(`${nameOf(artist) || 'This artist'} hasn’t uploaded any songs yet`);
       return;
     }
     if (isGuest) incrementGateSongCount();
-    requestPlayCollection({ tracks: catalog, startIndex, shuffle, title: artist?.username });
+    requestPlayCollection({ tracks: catalog, startIndex, shuffle, title: nameOf(artist) });
   };
 
   const playFromSong = (song) => {
@@ -1127,7 +1128,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
     openShareSheet({
       kind: 'artist',
       id,
-      title: artist?.username || 'Artist',
+      title: nameOf(artist) || 'Artist',
       subtitle: artist?.jurisdiction?.name || '',
       artUrl: artist?.photoUrl ? buildUrl(artist.photoUrl) : null,
       round: true,
@@ -1204,10 +1205,10 @@ const ArtistPage = ({ isOwnProfile = false }) => {
   const onDockPlay = () => (playingThem ? togglePlayPause() : playCatalog());
 
   const supportSub = isSupporting
-    ? `Your listening backs ${artist.username} every month.`
+    ? `Your listening backs ${nameOf(artist)} every month.`
     : pendingSwitch
-      ? `You'll switch to ${artist.username} on ${formatEffective(pendingSwitch.effectiveDate)}.`
-      : `Make ${artist.username} your supported artist and your listening backs them.`;
+      ? `You'll switch to ${nameOf(artist)} on ${formatEffective(pendingSwitch.effectiveDate)}.`
+      : `Make ${nameOf(artist)} your supported artist and your listening backs them.`;
 
   const visibleSongs = showAllSongs ? popularSongs : popularSongs.slice(0, POPULAR_COUNT);
   const bioText = (bio || '').trim();
@@ -1216,7 +1217,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
   // Shape the ⋮ menu (SongMenu) expects — same as feed items.
   const menuSong = (song) => {
     const t = toTrack(song);
-    return { ...t, id: song.songId, type: 'song', artistData: { userId: artist.userId, username: artist.username } };
+    return { ...t, id: song.songId, type: 'song', artistData: { userId: artist.userId, username: artist.username, displayName: artist.displayName } };
   };
 
   const stats = (
@@ -1239,10 +1240,10 @@ const ArtistPage = ({ isOwnProfile = false }) => {
         <img src={artistPhoto} alt="" className="ap3-bar__photo" />
         <div className="ap3-bar__tint" />
         <div className="ap3-bar__inner">
-          <button type="button" className="ap3-bar__who" onClick={scrollToTop} aria-label={`Back to the top of ${artist.username}`}>
+          <button type="button" className="ap3-bar__who" onClick={scrollToTop} aria-label={`Back to the top of ${nameOf(artist)}`}>
             <img src={artistPhoto} alt="" className="ap3-bar__avatar" />
             <span className="ap3-bar__text">
-              <span className="ap3-bar__name">{artist.username}</span>
+              <span className="ap3-bar__name">{nameOf(artist)}</span>
               {playingThem && isPlaying ? (
                 <span className="ap3-bar__line">
                   <span className="ap3-bar__eq" aria-hidden="true"><i /><i /><i /></span>
@@ -1270,7 +1271,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
             className="ap3-bar__shuffle ap3-hide-phone"
             onClick={() => playCatalog({ shuffle: true })}
             disabled={!catalog.length}
-            aria-label={`Shuffle all of ${artist.username}'s songs`}
+            aria-label={`Shuffle all of ${nameOf(artist)}'s songs`}
           >
             <ShuffleGlyph size={20} />
           </button>
@@ -1279,7 +1280,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
             className="ap3-bar__play"
             onClick={onDockPlay}
             disabled={!catalog.length && !playingThem}
-            aria-label={playingThem && isPlaying ? 'Pause' : `Play all of ${artist.username}'s songs`}
+            aria-label={playingThem && isPlaying ? 'Pause' : `Play all of ${nameOf(artist)}'s songs`}
             tabIndex={barDocked ? 0 : -1}
           >
             {playingThem && isPlaying ? <PauseFill size={16} /> : <PlayFill size={17} />}
@@ -1298,7 +1299,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
             <button type="button" className="ap3-circ ap3-circ--glass" onClick={() => navigate(-1)} aria-label="Back">
               <BackGlyph />
             </button>
-            <button type="button" className="ap3-circ ap3-circ--glass" onClick={handleShareArtist} aria-label={`Share ${artist.username}`}>
+            <button type="button" className="ap3-circ ap3-circ--glass" onClick={handleShareArtist} aria-label={`Share ${nameOf(artist)}`}>
               <ShareGlyph />
             </button>
           </div>
@@ -1332,7 +1333,8 @@ const ArtistPage = ({ isOwnProfile = false }) => {
                 </span>
               )}
             </div>
-            <h1 className="ap3-hero__name" ref={nameRef}>{artist.username}</h1>
+            <h1 className="ap3-hero__name" ref={nameRef}>{nameOf(artist)}</h1>
+            {handleUnder(artist) && <p className="ap3-hero__handle">{handleUnder(artist)}</p>}
             <div className="ap3-hide-phone">{stats}</div>
           </div>
         </section>
@@ -1345,7 +1347,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
             <div className="ap3-teaser ap3-hide-desktop">
               <p className="ap3-teaser__text">{bioText}</p>
               <button type="button" className="ap3-link ap3-link--bright" onClick={openAbout}>
-                more about {artist.username}
+                more about {nameOf(artist)}
               </button>
             </div>
           )}
@@ -1364,7 +1366,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
             )}
             {/* ★ Release alerts: the bell picks every release, big releases only, or off */}
             {showActionButtons && !isGuest && (
-              <ReleaseAlertBell artistId={artistId} artistName={artist.username} isFollowing={isFollowing} className="ap3-circ" />
+              <ReleaseAlertBell artistId={artistId} artistName={nameOf(artist)} isFollowing={isFollowing} className="ap3-circ" />
             )}
             {showActionButtons && (
               <button type="button" className="ap3-pill ap3-pill--vote ap3-act--vote ap3-hide-phone" onClick={handleVote}>
@@ -1377,7 +1379,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
                 type="button"
                 className={`ap3-circ ap3-act--support ${isSupporting ? 'is-on' : ''}`}
                 onClick={openSupporterSheet}
-                aria-label={isSupporting ? `Supporting ${artist.username}` : `Support ${artist.username}`}
+                aria-label={isSupporting ? `Supporting ${nameOf(artist)}` : `Support ${nameOf(artist)}`}
                 title={isSupporting ? 'Supporting' : 'Support'}
               >
                 <SupportIcon size={21} active={false} tone={isSupporting ? 'on' : 'default'} />
@@ -1388,11 +1390,11 @@ const ArtistPage = ({ isOwnProfile = false }) => {
                 iconOnly
                 className="ap3-circ ap3-act--message"
                 recipientId={artistId}
-                recipientName={artist.username}
+                recipientName={nameOf(artist)}
                 recipientPhotoUrl={artist.photoUrl ? buildUrl(artist.photoUrl) : null}
               />
             )}
-            <button type="button" className="ap3-circ ap3-act--share ap3-hide-phone" onClick={handleShareArtist} aria-label={`Share ${artist.username}`} title="Share">
+            <button type="button" className="ap3-circ ap3-act--share ap3-hide-phone" onClick={handleShareArtist} aria-label={`Share ${nameOf(artist)}`} title="Share">
               <ShareGlyph />
             </button>
 
@@ -1403,7 +1405,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
               className="ap3-circ ap3-circ--bare ap3-act--shuffle"
               onClick={() => playCatalog({ shuffle: true })}
               disabled={!catalog.length}
-              aria-label={`Shuffle all of ${artist.username}'s songs`}
+              aria-label={`Shuffle all of ${nameOf(artist)}'s songs`}
               title="Shuffle all"
             >
               <ShuffleGlyph />
@@ -1414,7 +1416,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
               className="ap3-play ap3-act--play"
               onClick={() => playCatalog()}
               disabled={!catalog.length}
-              aria-label={`Play all of ${artist.username}'s songs`}
+              aria-label={`Play all of ${nameOf(artist)}'s songs`}
               title="Play all"
             >
               <PlayFill />
@@ -1425,7 +1427,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
             <button type="button" className="ap3-votecard ap3-hide-desktop" onClick={handleVote}>
               <VoteIcon size={22} />
               <span className="ap3-votecard__text">
-                <span className="ap3-votecard__title">Vote for {artist.username}</span>
+                <span className="ap3-votecard__title">Vote for {nameOf(artist)}</span>
                 <span className="ap3-votecard__sub">Moves them up the {standingArea} rankings</span>
               </span>
               <ChevronGlyph />
@@ -1435,7 +1437,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
 
         {/* ===== TABS ===== */}
         <div className="ap3-tabs" ref={tabsRef}>
-          <div className="ap3-wrap ap3-tabs__row" role="tablist" aria-label={artist.username}>
+          <div className="ap3-wrap ap3-tabs__row" role="tablist" aria-label={nameOf(artist)}>
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -1536,7 +1538,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
                 <div className="ap3-card ap3-aboutcard ap3-hide-phone">
                   <img src={aboutPhoto} alt="" className="ap3-aboutcard__img" />
                   <div className="ap3-aboutcard__body">
-                    <h3 className="ap3-h3 ap3-h3--sm"><em>About</em> {artist.username}</h3>
+                    <h3 className="ap3-h3 ap3-h3--sm"><em>About</em> {nameOf(artist)}</h3>
                     <p className="ap3-aboutcard__text">{bioText}</p>
                     <button type="button" className="ap3-link ap3-link--bright" onClick={openAbout}>Read more</button>
                   </div>
@@ -1544,7 +1546,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
               )}
 
               <ArtistStanding
-                artistName={artist.username}
+                artistName={nameOf(artist)}
                 standing={standing}
                 territory={territory}
                 className="ap3-o-standing"
@@ -1555,7 +1557,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
                   <div className="ap3-support__head">
                     <img src={artistPhoto} alt="" className="ap3-support__avatar" />
                     <div>
-                      <h3 className="ap3-support__title">Support {artist.username}</h3>
+                      <h3 className="ap3-support__title">Support {nameOf(artist)}</h3>
                       <p className="ap3-support__sub">{supportSub}</p>
                     </div>
                   </div>
@@ -1581,7 +1583,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
               {/* ★ Latest release + Discography (albums, EPs, mixtapes, singles) */}
               <ArtistDiscography
                 artistId={artistId}
-                artistName={artist.username}
+                artistName={nameOf(artist)}
                 songs={songs}
                 onShowAllSongs={() => {
                   setShowAllSongs(true);
@@ -1589,12 +1591,12 @@ const ArtistPage = ({ isOwnProfile = false }) => {
                 }}
               />
               {earnedAwards.length > 0 && (
-                <section className="ap3-awards ap3-o-awards" aria-label={`${artist.username} awards`}>
+                <section className="ap3-awards ap3-o-awards" aria-label={`${nameOf(artist)} awards`}>
                   <div className="ap3-sechead ap3-case__head">
                     <div>
                       <h3 className="ap3-h3"><em>Trophy case</em></h3>
                       <p className="ap3-case__sub">
-                        Every award {artist.jurisdiction?.name || 'the neighborhood'} voted to {artist.username}.
+                        Every award {artist.jurisdiction?.name || 'the neighborhood'} voted to {nameOf(artist)}.
                         <span className="ap3-hide-phone"> Hover a card to catch the light.</span>
                       </p>
                     </div>
@@ -1605,7 +1607,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
                       const latest = awardLatest[a.key];
                       const isSongAward = a.entity === 'song';
                       const when = latest ? shortPeriod(a.interval, latest.latestAwardDate) : '';
-                      const title = isSongAward ? (latest?.songTitle || 'A winning song') : artist.username;
+                      const title = isSongAward ? (latest?.songTitle || 'A winning song') : nameOf(artist);
                       const art = isSongAward ? (latest?.artworkUrl ? buildUrl(latest.artworkUrl) : null) : artistPhoto;
                       const times = a.count === 1 ? 'once' : `${fmt(a.count)} times`;
                       return (
@@ -1684,7 +1686,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
               <p className="ap2-empty ap3-wrap">
                 {isOwnProfile || isCurrentUser
                   ? 'No photos yet. Add some from your artist dashboard.'
-                  : `${artist.username} hasn’t posted any photos yet.`}
+                  : `${nameOf(artist)} hasn’t posted any photos yet.`}
               </p>
             ) : (
               <>
@@ -1712,9 +1714,9 @@ const ArtistPage = ({ isOwnProfile = false }) => {
         {/* ===== ABOUT — the bio gets its own room, never on top of the photo ===== */}
         {tab === 'about' && (
           <div className="ap3-wrap ap3-about" role="tabpanel" id="ap3-panel-about" aria-labelledby="ap3-tab-about">
-            <img src={aboutPhoto} alt={`${artist.username}`} className="ap3-about__img" />
+            <img src={aboutPhoto} alt={`${nameOf(artist)}`} className="ap3-about__img" />
             <div className="ap3-about__body">
-              <h2 className="ap3-about__title"><em>About</em> {artist.username}</h2>
+              <h2 className="ap3-about__title"><em>About</em> {nameOf(artist)}</h2>
 
               <div className="ap3-about__stats">
                 <div className="ap3-stat"><b>{fmt(artist.totalPlays)}</b><span>Plays</span></div>
@@ -1755,7 +1757,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
                   {bioParagraphs.map((p, i) => <p key={i}>{p}</p>)}
                 </div>
               ) : (
-                <p className="ap3-about__empty">{artist.username} hasn&rsquo;t written a bio yet.</p>
+                <p className="ap3-about__empty">{nameOf(artist)} hasn&rsquo;t written a bio yet.</p>
               )}
 
               {socialLinks.length > 0 && (
@@ -1769,7 +1771,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
                         target="_blank"
                         rel="noreferrer noopener"
                         className="ap3-social"
-                        aria-label={`${artist.username} on ${sl.name}`}
+                        aria-label={`${nameOf(artist)} on ${sl.name}`}
                       >
                         <span className="ap3-social__icon">{SOCIAL_ICONS[sl.key]}</span>
                         <span className="ap3-social__name">{sl.name}</span>
@@ -1801,7 +1803,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
       <SupporterSheet
         show={showSupporterSheet}
         onClose={() => setShowSupporterSheet(false)}
-        artistName={artist.username}
+        artistName={nameOf(artist)}
         artistPhoto={artistPhoto}
         isFirstPick={isFirstPick}
         alreadySupporting={isSupporting && !supporterResult}
@@ -1814,7 +1816,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
       <PhotoLightbox
         photos={photos}
         index={lightboxIndex}
-        artistName={artist.username}
+        artistName={nameOf(artist)}
         onClose={() => setLightboxIndex(null)}
         onPrev={showPrevPhoto}
         onNext={showNextPhoto}
@@ -1823,7 +1825,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
       <ShopSheet
         show={showShopSheet}
         onClose={() => setShowShopSheet(false)}
-        artistName={artist.username}
+        artistName={nameOf(artist)}
         songs={songs}
         onPick={handleShopPick}
       />
@@ -1835,12 +1837,12 @@ const ArtistPage = ({ isOwnProfile = false }) => {
         song={shopSong ? {
           id: shopSong.songId,
           title: shopSong.title || 'Untitled',
-          artist: artist.username,
+          artist: nameOf(artist),
           artworkUrl: buildUrl(shopSong.artworkUrl) || artistPhoto,
           downloadUrl: buildUrl(shopSong.fileUrl),
           downloadPolicy: shopSong.downloadPolicy || 'free',
           downloadPrice: shopSong.downloadPrice || null,
-          fileName: `${artist.username} - ${shopSong.title || 'Track'}.mp3`,
+          fileName: `${nameOf(artist)} - ${shopSong.title || 'Track'}.mp3`,
         } : {}}
       />
 

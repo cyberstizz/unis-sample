@@ -25,6 +25,7 @@ import { RELEASE_TYPE_LABEL } from './utils/releases';
 import { ALERTS_CHANGED, alertPath, alertWhen, fetchAlertSummary } from './utils/releaseAlerts';
 import './profile.scss';
 import './dashShell.scss';
+import { nameOf } from './utils/displayName';
 
 // ---------------------------------------------------------------------------
 // Inline section UI helpers
@@ -307,7 +308,7 @@ const Profile = () => {
   const featuredArt = supportedArtist
     ? (buildUrl(supportedArtist.photoUrl) || buildUrl(supportedArtist.defaultSong?.artworkUrl))
     : null;
-  const featuredTitle = supportedArtist?.defaultSong?.title || supportedArtist?.username;
+  const featuredTitle = supportedArtist?.defaultSong?.title || nameOf(supportedArtist);
   const hasPlayableSong = Boolean(supportedArtist?.defaultSong);
 
   const pendingEffective = pendingSupportedArtist?.effectiveDate
@@ -334,8 +335,8 @@ const Profile = () => {
       url: songUrl,
       fileUrl: songUrl,
       title: song.title,
-      artist: supportedArtist.username,
-      artistName: supportedArtist.username,
+      artist: nameOf(supportedArtist),
+      artistName: nameOf(supportedArtist),
       artistId: supportedArtist.userId,
       artwork: artworkResolved,
       artworkUrl: artworkResolved,
@@ -363,14 +364,14 @@ const Profile = () => {
       </div>
 
       {supportedArtist ? (
-        <section className="lp-support" aria-label={`Supporting ${supportedArtist.username}`}>
+        <section className="lp-support" aria-label={`Supporting ${nameOf(supportedArtist)}`}>
           {featuredArt && (
             <div className="lp-support__media" style={{ backgroundImage: `url(${featuredArt})` }} aria-hidden="true" />
           )}
           <div className="lp-support__shade" aria-hidden="true" />
           <div className="lp-support__content">
             <span className="lp-support__tag">You support</span>
-            <h2 className="lp-support__name">{supportedArtist.username}</h2>
+            <h2 className="lp-support__name">{nameOf(supportedArtist)}</h2>
             <div className="lp-support__sub">
               {hasPlayableSong ? `Featured: ${featuredTitle}` : 'No featured track yet'}
             </div>

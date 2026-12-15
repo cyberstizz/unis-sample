@@ -38,6 +38,7 @@ import {
   ArrowBackIcon, ArrowDownIcon, MoreIcon, ShareSongIcon, SupportIcon, SendIcon,
   ReactIcon, CopyIcon, RetryIcon, CloseIcon, FindIcon, NoteIcon, PlayGlyph, PauseGlyph,
 } from './icons/UnisIcons';
+import { nameOf } from './utils/displayName';
 
 const GROUP_GAP_MS = 5 * 60 * 1000;    // bubbles closer than this stack together
 const SITTING_GAP_MS = 60 * 60 * 1000;  // a longer gap gets a time divider
@@ -184,7 +185,7 @@ const TrackCard = ({ song, rank, onPlay, onOpen, className = '' }) => {
           : <span className="udm-track__art udm-track__art--blank" aria-hidden="true"><NoteIcon size={22} tone="on" /></span>}
         <span className="udm-track__meta">
           <span className="udm-track__title">{song.title}</span>
-          <span className="udm-track__sub">{song.artist?.username || 'Unknown artist'}</span>
+          <span className="udm-track__sub">{nameOf(song.artist) || 'Unknown artist'}</span>
           {rank && (
             <span className="udm-track__chips">
               <span className="udm-track__rank">#{rank.rank} {rank.place}</span>
@@ -1039,7 +1040,7 @@ export default function MessageThread({
       url,
       fileUrl: url,
       title: song.title,
-      artist: song.artist?.username,
+      artist: nameOf(song.artist),
       artistId: song.artist?.userId,
       artwork: art,
       artworkUrl: art,

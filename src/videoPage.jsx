@@ -24,6 +24,7 @@ import { useAuth } from './context/AuthContext';
 import { useFeedback, errorMessage } from './context/FeedbackContext';
 import { useReward } from './context/RewardContext';
 import { buildUrl } from './utils/buildUrl';
+import { nameOf } from './utils/displayName';
 
 const VideoPage = () => {
   const { videoId } = useParams();
@@ -116,7 +117,7 @@ const VideoPage = () => {
         const normalized = {
           id: videoData.videoId,
           title: videoData.title,
-          artist: videoData.artist?.username || 'Unknown Artist',
+          artist: nameOf(videoData.artist) || 'Unknown Artist',
           artistId: videoData.artist?.userId || null,
           artistPhoto: buildUrl(videoData.artist?.photoUrl) || null,
           jurisdiction: videoData.jurisdiction?.name || 'Unknown',

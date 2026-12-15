@@ -31,6 +31,7 @@ import logogreen from './assets/logo-green.png';
 import logopurple from './assets/logo-purple.png';
 import logoyellow from './assets/logo-gold.png';
 import logodianna from './assets/logo-dianna.png';
+import { nameOf } from './utils/displayName';
 
 const LOGO_MAP = {
   blue: logoblue,
@@ -551,7 +552,7 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
   const raceJurisdiction = jurisdictionOptions[0] || null;
 
   const pickArtist = isSongVote
-    ? (selectedNominee?.artistName || selectedNominee?.artist?.username
+    ? (selectedNominee?.artistName || nameOf(selectedNominee?.artist)
       || (typeof selectedNominee?.artist === 'string' ? selectedNominee.artist : null))
     : null;
 

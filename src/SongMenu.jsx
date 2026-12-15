@@ -42,6 +42,7 @@ import DownloadModal from './DownloadModal';
 import './songMenu.scss';
 import { openShareSheet } from './utils/shareCode';
 import { useAuth } from './context/AuthContext';
+import { nameOf } from './utils/displayName';
 
 const PHONE_QUERY = '(max-width: 640px)';
 const LONG_PRESS_MS = 480;
@@ -370,7 +371,7 @@ export default function SongMenu({
 
   // ★ Opens the share sheet (link, Unis Code, picture; Poster on your own song).
   const handleShare = () => {
-    const artistName = song.artistData?.username || song.artist || '';
+    const artistName = nameOf(song.artistData) || song.artist || '';
     dismiss();
     openShareSheet({
       kind: isSong ? 'song' : 'video',
@@ -412,7 +413,7 @@ export default function SongMenu({
   }
 
   if (view === 'download') {
-    const artistName = song.artistData?.username || song.artist || 'Unknown Artist';
+    const artistName = nameOf(song.artistData) || song.artist || 'Unknown Artist';
     return (
       <DownloadModal
         isOpen
@@ -429,7 +430,7 @@ export default function SongMenu({
   }
 
   const artwork = song.artworkUrl || song.artwork;
-  const artistName = song.artistData?.username || song.artist || '';
+  const artistName = nameOf(song.artistData) || song.artist || '';
 
   const items = [
     { key: 'next', label: 'Play next', icon: <IconPlayNext />, onClick: handlePlayNext },

@@ -3,6 +3,7 @@ import { apiCall } from './components/axiosInstance';
 import { useAuth } from './context/AuthContext';
 import { buildUrl } from './utils/buildUrl';
 import './winnersNotification.scss';
+import { nameOf } from './utils/displayName';
 
 // ─── Thresholds ──────────────────────────────────────────────
 // These control when different message tiers trigger.
@@ -153,7 +154,7 @@ const WinnersNotification = () => {
           // Artist awards: entry.user has the username + photoUrl
           const artistRecord = entry.user || {};
           return {
-            name: artistRecord.username || entry.name || 'Unknown',
+            name: nameOf(artistRecord) || entry.name || 'Unknown',
             votes: entry.votesCount || entry.votes || 0,
             artwork:
               buildUrl(artistRecord.photoUrl || entry.artwork || entry.artworkUrl) || null,

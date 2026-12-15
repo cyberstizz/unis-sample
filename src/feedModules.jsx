@@ -21,6 +21,7 @@ import { formatScore } from './context/RewardContext';
 import useFitLine from './hooks/useFitLine';
 import PaintFight from './components/PaintFight';
 import './feedModules.scss';
+import { nameOf } from './utils/displayName';
 
 // ── Small shared pieces ──────────────────────────────────────────────────────
 
@@ -548,7 +549,7 @@ export const FollowingDrops = ({ drops, onOpen }) => {
       <ul className="fm-drops__row">
         {drops.map((d) => {
           const fresh = d.createdAt && Date.now() - new Date(d.createdAt).getTime() < TWO_DAYS;
-          const name = d.artistData?.username || d.artist || 'Artist';
+          const name = nameOf(d.artistData) || d.artist || 'Artist';
           const photo = d.artistPhoto || d.artworkUrl;
           return (
             <li key={d.id}>

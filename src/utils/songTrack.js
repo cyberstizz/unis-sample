@@ -2,6 +2,7 @@
 // into the track shape the player expects. Used by the browse shelves and the
 // song page's recommended carousel.
 import { buildUrl } from './buildUrl';
+import { nameOf } from './displayName';
 
 export function songToTrack(s, source = null) {
   if (!s) return null;
@@ -14,7 +15,7 @@ export function songToTrack(s, source = null) {
     url,
     fileUrl: url,
     title: s.title,
-    artist: s.artist?.username || 'Unknown artist',
+    artist: nameOf(s.artist) || 'Unknown artist',
     artistId: s.artist?.userId || null,
     artwork: art,
     artworkUrl: art,
