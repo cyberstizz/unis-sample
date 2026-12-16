@@ -15,6 +15,9 @@
 // signed up their code back, and the waitlist link opens the pitch page for
 // people outside Harlem.
 //
+// Behind it all, a faint photo of the Harlem viaduct's steel arches,
+// tinted in the theme color and faded out behind the words (.cs-backdrop).
+//
 // The "Doors open in" countdown (LaunchCountdown) only shows when a launch date
 // is set (VITE_LAUNCH_AT, see prelaunchConfig). With a date it sits beside the
 // headline on wide screens and under the copy on phones. Without one, the page
@@ -114,6 +117,8 @@ export default function ComingSoon({ autoSignup = false, initialReferralCode = '
 
   return (
     <div className="cs-page">
+      <div className="cs-backdrop" aria-hidden="true" />
+
       <header className="cs-top">
         <img className="cs-logo" src={activeLogo} alt="UNIS" draggable="false" />
         <nav className="cs-legal" aria-label="Legal">

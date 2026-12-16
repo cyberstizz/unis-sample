@@ -15,12 +15,51 @@
   // Copy takes what it needs; the skyline fills whatever height is left, so
   // the whole page fits one screen on desktop and phones alike.
   grid-template-rows: auto auto minmax(120px, 1fr) auto;
+  isolation: isolate; // the backdrop photo sits behind everything, above this background
   background:
     radial-gradient(120% 70% at 70% 0%, var(--unis-primary-soft, rgba(22, 51, 135, 0.14)), transparent 60%),
     var(--unis-bg, #07090f);
   color: var(--unis-text, #fff);
   font-family: var(--unis-font-sans, 'Inter', system-ui, sans-serif);
   overflow: hidden;
+}
+
+// --------------------------------------------------------------- backdrop ---
+// The Harlem viaduct's steel arches, barely there: a grayscale photo,
+// recolored in the theme (mix-blend color), faint, and faded out on the left
+// where the words are and toward the bottom where the skyline stands.
+.cs-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  isolation: isolate;
+  opacity: 0.15;
+  -webkit-mask-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.35) 40%, #000 78%),
+    linear-gradient(to bottom, #000 0%, #000 38%, transparent 82%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.35) 40%, #000 78%),
+    linear-gradient(to bottom, #000 0%, #000 38%, transparent 82%);
+  mask-composite: intersect;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  &::before {
+    background: url('../assets/harlem-viaduct.webp') 62% 38% / cover no-repeat;
+  }
+
+  // The photo's light and shade, in the theme's color.
+  &::after {
+    background: var(--unis-primary, #163387);
+    mix-blend-mode: color;
+  }
 }
 
 // ---------------------------------------------------------------- top bar ---
@@ -64,7 +103,7 @@
 }
 
 // Wide screens: copy on the left, the countdown on the right.
-@media (min-width: 1180px) {
+@media (min-width: 960px) {
   .cs-main {
     max-width: 1480px;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -78,7 +117,7 @@
   }
 
   .cs-status   { grid-area: status; }
-  .cs-headline { grid-area: headline; font-size: clamp(3.4rem, 7.4vw, 8.5rem); }
+  .cs-headline { grid-area: headline; }
   .cs-lede     { grid-area: lede; }
   .cs-actions  { grid-area: actions; }
   .cs-main > .lc {
@@ -399,6 +438,86 @@
   80%, 100% { transform: scale(2.6); opacity: 0; }
 }
 
+// ----------------------------------------------------------- desktop fit ---
+// Tablets and computers: the whole page fits one screen, buttons and skyline
+// included. Type and spacing follow the screen's HEIGHT as well as its width
+// (laptop windows are often only 650–800px tall), and the skyline always
+// keeps a band of its own above the footer. These rules sit after the base
+// rules on purpose: an earlier desktop headline size used to sit above them
+// and was always overridden, so laptops got the 148px phone-and-tablet size.
+@media (min-width: 641px) {
+  .cs-page { grid-template-rows: auto auto minmax(clamp(64px, 12vh, 150px), 1fr) auto; }
+
+  .cs-top { padding-top: clamp(8px, 1.6vh, 14px); }
+  .cs-logo { height: clamp(48px, min(6vw, 8.5vh), 84px); }
+
+  .cs-main {
+    padding: clamp(8px, 3vh, 56px) var(--cs-pad) clamp(10px, 2.2vh, 32px);
+  }
+
+  .cs-status { margin-bottom: clamp(12px, 2.2vh, 26px); }
+
+  .cs-headline { font-size: clamp(3rem, min(10.5vw, 14.5vh), 9.25rem); }
+
+  .cs-lede {
+    max-width: 56ch;
+    margin-top: clamp(12px, 2.4vh, 30px);
+    font-size: clamp(15px, min(1.3vw, 2.4vh), 19px);
+    line-height: 1.5;
+  }
+
+  .cs-actions {
+    gap: 12px 24px;
+    margin-top: clamp(14px, 3vh, 34px);
+  }
+
+  .cs-signup,
+  .cs-help { height: clamp(44px, 6.6vh, 52px); }
+
+  .cs-break { margin-top: -12px; }
+
+  .cs-skyline { max-height: 40vh; }
+
+  .cs-foot { padding: clamp(8px, 1.5vh, 14px) var(--cs-pad) clamp(10px, 1.8vh, 18px); }
+}
+
+// Wide screens: two lines of headline, never more, beside the countdown.
+@media (min-width: 960px) {
+  .cs-line { white-space: nowrap; }
+
+  .cs-headline { font-size: clamp(3rem, min(6.6vw, 14.5vh), 8rem); }
+}
+
+// Small laptops and landscape tablets: a smaller countdown, so the headline
+// keeps a column wide enough for its two lines.
+@media (min-width: 960px) and (max-width: 1179px) {
+  .cs-headline { font-size: clamp(3rem, min(7.4vw, 14.5vh), 8rem); }
+
+  .cs-main > .lc {
+    --lc-digit: clamp(42px, 4.8vw, 54px);
+    padding: 20px 22px 16px;
+  }
+}
+
+// Full width when there's no countdown.
+@media (min-width: 1180px) {
+  .cs-main--no-date .cs-headline { font-size: clamp(3rem, min(7.4vw, 14.5vh), 8.5rem); }
+}
+@media (min-width: 960px) and (max-width: 1179px) {
+  .cs-main--no-date .cs-headline { font-size: clamp(3rem, min(10.5vw, 14.5vh), 9.25rem); }
+}
+
+// Short laptop windows (650–700px tall): a little less air between the parts,
+// so the countdown layout (whose links take two rows) still fits above the
+// skyline.
+@media (min-width: 641px) and (max-height: 700px) {
+  .cs-main { padding-top: 8px; padding-bottom: 10px; }
+  .cs-status { margin-bottom: 10px; }
+  .cs-lede { margin-top: 10px; }
+  .cs-actions { gap: 8px 22px; margin-top: 14px; }
+  .cs-break { margin-top: -8px; }
+}
+
 // ---------------------------------------------------------------- mobile ---
 // Phones: everything fits one screen with no scrolling. Spacing and type
 // scale with the screen's height (svh: the height left after the browser's
@@ -464,6 +583,14 @@
 
   .cs-skyline { gap: 2px; }
   .cs-bar:nth-child(even) { display: none; }
+
+  .cs-backdrop {
+    opacity: 0.14;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 34%, transparent 62%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 34%, transparent 62%);
+
+    &::before { background-position: 50% 0; background-size: auto 62%; }
+  }
 
   .cs-foot {
     gap: 2px 14px;
