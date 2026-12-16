@@ -10,7 +10,8 @@
 //   Screen readers (their "activate" has no press) and reduced motion:
 //     tap once, then tap again within a few seconds to confirm.
 //
-// onConfirm runs once per completed hold. `busy` shows the sending state.
+// onConfirm runs once per completed hold (with a short buzz where the phone
+// supports it). `busy` shows the sending state, with a check: the hold is done.
 // ─────────────────────────────────────────────────────────────
 import React, { useEffect, useRef, useState } from 'react';
 
@@ -57,6 +58,8 @@ export default function HoldToVote({
     doneRef.current = true;
     setArmed(false);
     clearTimeout(armTimerRef.current);
+    // A short buzz says "that's it" on phones that can (Android; iPhones skip it).
+    try { navigator.vibrate?.(18); } catch { /* not supported */ }
     onConfirm?.();
   };
 
@@ -158,9 +161,12 @@ export default function HoldToVote({
         aria-hidden="true"
       />
       <span className="vw-hold__label">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        {/* The check only shows once the hold is complete: it means "done". */}
+        {busy && (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
         {text}
       </span>
     </button>

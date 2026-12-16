@@ -1,23 +1,33 @@
-// votingWizard.scss — the vote sheet (Dec 2026 redesign). See votingWizard.jsx.
+// votingWizard.scss — the vote sheet. See votingWizard.jsx.
+// Dec 2026 redesign; Master Craftsmanship pass Dec 16 2026 (option A: poster).
 //
-// Phones: a bottom sheet over the page. Computers: the same sheet as a
-// centered card. After the vote: "Your vote is in" fills the screen (a tall
-// card on computers), tinted by the nominee's artwork.
+// Phones: a bottom sheet over the page, pulled down by its top to close.
+// Computers: the same sheet as a centered card. After the vote, "Your vote is
+// in" fills the screen (a card on computers) in the nominee's colours.
 //
-// Inter, with Instrument Serif italic for the name on the done screen.
-// Theme colour from --unis-primary; the yellow theme gets dark text on fills.
+// Colour rule:
+//   • The art's colours where the art is: --vw-glow / --vw-deep / --vw-rest,
+//     read from the cover by hooks/useArtworkPalette and set on the sheet.
+//   • Everywhere else the user's theme (--unis-primary), never a plain grey:
+//     chips, lines, strips, secondary text and buttons are theme-tinted.
+//   • Until the art's colours arrive, the theme stands in for them.
+// Inter, with Instrument Serif italic for "of the Day" and the name on the
+// done screen. The yellow theme gets dark text on fills (--unis-on-primary).
 
 .vw-overlay {
   --vw-accent: var(--unis-primary, #163387);
-  --vw-on-accent: #ffffff;
-  --vw-tint: color-mix(in srgb, var(--vw-accent), white 48%);
-  --vw-text: #f3f5fa;
-  --vw-muted: #a3abbd;
-  --vw-dim: #8b93a6;
+  --vw-on-accent: var(--unis-on-primary, #ffffff);
+  --vw-text: var(--unis-text, #f3f5fa);
+  --vw-tint: color-mix(in srgb, var(--vw-accent) 48%, white);                          // small accents
+  --vw-muted: color-mix(in srgb, var(--vw-accent) 30%, var(--unis-text-2, #c9d0de));   // secondary text
+  --vw-soft: color-mix(in srgb, var(--vw-accent) 20%, transparent);                    // fills
+  --vw-edge: color-mix(in srgb, var(--vw-accent) 42%, transparent);                    // lines
+  --vw-ground: color-mix(in srgb, var(--vw-accent) 16%, var(--unis-surface-2, #111624)); // the sheet below the art
+  --vw-theme-deep: color-mix(in srgb, var(--vw-accent) 34%, #07090f);                  // stands in for the art
 
   position: fixed;
   inset: 0;
-  z-index: 1500;
+  z-index: var(--unis-z-sheet, 1500);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -32,7 +42,7 @@
     -webkit-tap-highlight-color: transparent;
 
     &:focus-visible {
-      outline: 2px solid rgba(255, 255, 255, 0.55);
+      outline: 2px solid var(--vw-tint);
       outline-offset: 2px;
     }
   }
@@ -42,10 +52,8 @@
 // the sheet back into the page; this ID rule outranks it.
 #root > .vw-overlay {
   position: fixed;
-  z-index: 1500;
+  z-index: var(--unis-z-sheet, 1500);
 }
-
-[data-theme='yellow'] .vw-overlay { --vw-on-accent: #0c1018; }
 
 // ── The sheet ───────────────────────────────────────────────
 .vw-sheet {
@@ -54,12 +62,23 @@
   max-width: 480px;
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   box-sizing: border-box;
-  padding: 10px 20px calc(26px + env(safe-area-inset-bottom, 0px));
+  padding: 0;
   border-radius: 28px 28px 0 0;
-  background: #111624;
-  border-top: 1px solid #262d3d;
-  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5);
+  background:
+    linear-gradient(180deg,
+      var(--vw-deep, var(--vw-theme-deep)) 0%,
+      var(--vw-ground) 48%,
+      var(--vw-ground) 100%);
+  border-top: 1px solid var(--vw-edge);
+  box-shadow:
+    0 -24px 60px rgba(0, 0, 0, 0.55),
+    0 -2px 44px -14px color-mix(in srgb, var(--vw-glow, var(--vw-accent)) 38%, transparent);
+  outline: none;
+
+  &::-webkit-scrollbar { display: none; }
 }
 
 @media (min-width: 768px) {
@@ -68,22 +87,8 @@
   .vw-sheet {
     max-width: 440px;
     border-radius: 28px;
-    border: 1px solid #262d3d;
-    padding-bottom: 26px;
+    border: 1px solid var(--vw-edge);
   }
-}
-
-.vw-grabber {
-  display: block;
-  width: 40px;
-  height: 5px;
-  margin: 0 auto 18px;
-  border-radius: 3px;
-  background: #262d3d;
-}
-
-@media (min-width: 768px) {
-  .vw-grabber { visibility: hidden; margin-bottom: 8px; }
 }
 
 .vw-sr {
@@ -95,91 +100,186 @@
   white-space: nowrap;
 }
 
-// ── Who ─────────────────────────────────────────────────────
-.vw-pic {
-  flex: 0 0 auto;
-  display: inline-block;
+// ── The poster: the cover across the top, fading into its own colour ──
+.vw-poster {
+  position: relative;
+  height: 224px;
   overflow: hidden;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--vw-tint), white 20%), var(--vw-accent) 60%, #0c1018);
+  background:
+    radial-gradient(90% 120% at 25% 0%, color-mix(in srgb, var(--vw-glow, var(--vw-accent)) 55%, transparent), transparent 70%),
+    var(--vw-deep, var(--vw-theme-deep));
+  touch-action: none; // the top is for pulling the sheet down, not scrolling
 
-  img {
+  &__art {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    min-width: 0;
-    min-height: 0;
     object-fit: cover;
-    display: block;
+    object-position: center 35%;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    animation: vw-fade-in 0.45s ease both;
+
+    &.is-person { object-position: center 22%; }
   }
 
-  &--song { border-radius: 18%; }
-}
-
-.vw-who {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-
-  &__text { min-width: 0; }
-
-  &__eyebrow {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--vw-tint);
+  &__fade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg,
+      rgba(0, 0, 0, 0.3) 0%,
+      transparent 22%,
+      transparent 32%,
+      color-mix(in srgb, var(--vw-deep, var(--vw-theme-deep)) 70%, transparent) 64%,
+      var(--vw-deep, var(--vw-theme-deep)) 100%);
   }
 
-  &__name {
-    margin: 3px 0 0;
-    font-size: 22px;
-    line-height: 1.1;
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    color: var(--vw-text);
-    overflow-wrap: anywhere;
+  &__words {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0 20px 14px;
   }
 
-  &__line {
-    margin: 3px 0 0;
-    font-size: 13px;
-    color: var(--vw-muted);
-    font-variant-numeric: tabular-nums;
+  &--compact {
+    height: 150px;
+
+    .vw-name { font-size: 24px; }
   }
 }
 
-// ── Which race (opened outside the Vote tab) ────────────────
+.vw-grabber {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--vw-tint) 60%, white);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+  opacity: 0.9;
+}
+
+@media (min-width: 768px) {
+  .vw-grabber { display: none; }
+  .vw-poster { height: 240px; }
+  .vw-poster--compact { height: 156px; }
+}
+
+// The race, in the Vote tab's voice: "Song of the Day".
+.vw-race {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--vw-glow, var(--vw-tint)) 50%, white);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
+
+  em {
+    font-family: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.24em;
+  }
+
+  &__genre { font-weight: 600; opacity: 0.85; }
+}
+
+.vw-name {
+  margin: 4px 0 0;
+  font-size: 30px;
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.vw-line {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.84);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+}
+
+// ── Everything under the poster ─────────────────────────────
+.vw-body {
+  padding: 16px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .vw-body { padding-bottom: 22px; }
+}
+
+// ── Which race (opened outside the Vote tab): all six, in a grid ──
 .vw-periods {
-  display: flex;
-  gap: 6px;
-  margin-top: 18px;
-  overflow-x: auto;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar { display: none; }
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 4px;
 }
 
 .vw-period {
-  flex: 0 0 auto;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 22px;
-  border: 1px solid #262d3d;
-  background: transparent;
-  color: #c9d0de;
+  min-width: 0;
+  height: 46px;
+  padding: 0 6px;
+  border-radius: 14px;
+  border: 1px solid var(--vw-edge);
+  background: var(--vw-soft);
+  color: var(--vw-text);
   font-size: 13px;
   font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+
+  &:active { transform: scale(0.97); }
+
+  &__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+  &__mark {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--vw-tint);
+  }
+
+  &.is-used { opacity: 0.62; }
 
   &.is-selected {
-    border-color: var(--vw-accent);
+    border-color: transparent;
     background: var(--vw-accent);
     color: var(--vw-on-accent);
     font-weight: 700;
+    opacity: 1;
+
+    .vw-period__mark { color: var(--vw-on-accent); opacity: 0.8; }
   }
+
+  &:disabled { cursor: default; }
 }
 
-// ── Where it counts ─────────────────────────────────────────
+// ── Where it counts: places on one line, most local first ───
+.vw-counts { margin-top: 16px; }
+
 .vw-label {
-  margin: 22px 0 8px;
+  margin: 0 0 10px;
   font-size: 12px;
   font-weight: 600;
   color: var(--vw-muted);
@@ -187,29 +287,64 @@
 
 .vw-chain {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  min-height: 32px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 
-  &__arrow { color: #8b93a6; flex-shrink: 0; }
+  &__stop {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    text-align: center;
+
+    // The line back to the previous place.
+    & + &::before {
+      content: '';
+      position: absolute;
+      top: 6px;
+      left: -50%;
+      width: 100%;
+      height: 2px;
+      background: var(--vw-edge);
+    }
+  }
+
+  &__dot {
+    position: relative;
+    z-index: 1;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--vw-accent);
+    box-shadow: 0 0 0 4px var(--vw-soft);
+  }
+
+  &__stop:first-child &__dot { background: var(--vw-tint); }
+
+  &__name {
+    max-width: 100%;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--vw-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &--loading { gap: 8px; }
 }
 
-.vw-chip {
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 14px;
-  background: #1b2130;
-  display: inline-flex;
-  align-items: center;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--vw-text);
-
-  &--loading {
-    width: 96px;
-    animation: vw-pulse 1.2s ease-in-out infinite;
-  }
+.vw-sk {
+  flex: 1;
+  height: 34px;
+  border-radius: 12px;
+  background: var(--vw-soft);
+  animation: vw-pulse 1.2s ease-in-out infinite;
 }
 
 @keyframes vw-pulse {
@@ -217,37 +352,36 @@
   50% { opacity: 1; }
 }
 
-// ── What each side gets ─────────────────────────────────────
+// ── What each side gets: one strip, split ───────────────────
 .vw-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 16px;
+  margin-top: 18px;
+  border-radius: 16px;
+  background: var(--vw-soft);
+  border: 1px solid var(--vw-edge);
 }
 
 .vw-fact {
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: #0c1018;
-  border: 1px solid #1b2130;
   min-width: 0;
+  padding: 12px 16px;
 
-  p {
-    margin: 0;
-    font-size: 12px;
-    color: var(--vw-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  & + & { border-left: 1px solid var(--vw-edge); }
+
+  p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  &__label { font-size: 12px; color: var(--vw-muted); }
 
   &__value {
-    margin-top: 3px !important;
-    font-size: 17px !important;
-    font-weight: 700;
-    color: var(--vw-text) !important;
+    margin-top: 2px !important;
+    font-size: 24px;
+    line-height: 1.1;
+    font-weight: 800;
+    color: var(--vw-text);
     font-variant-numeric: tabular-nums;
   }
+
+  &__sub { margin-top: 1px !important; font-size: 12px; font-weight: 600; color: var(--vw-tint); }
 }
 
 .vw-fine {
@@ -255,30 +389,36 @@
   font-size: 13px;
   line-height: 1.45;
   color: var(--vw-muted);
+
+  &.is-used { color: var(--vw-tint); font-weight: 600; }
 }
 
-// ── Hold to vote ────────────────────────────────────────────
+// ── Hold to vote: the main action, solid in the theme ───────
 .vw-hold {
   position: relative;
   overflow: hidden;
   width: 100%;
-  height: 58px;
+  height: 60px;
   margin-top: 18px;
-  border-radius: 29px;
-  border: 1px solid var(--vw-accent);
-  background: #181e2d;
-  color: var(--vw-text);
-  font-size: 15px;
+  border-radius: 30px;
+  border: 0;
+  background: var(--vw-accent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, white 14%, transparent),
+    0 14px 30px -16px color-mix(in srgb, var(--vw-accent) 85%, transparent);
+  color: var(--vw-on-accent);
+  font-size: 16px;
   font-weight: 700;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 
+  // A lighter shade of the theme sweeps across as you hold.
   &__fill {
     position: absolute;
     inset: 0;
-    background: var(--vw-accent);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--vw-accent) 82%, white), color-mix(in srgb, var(--vw-accent) 66%, white));
     transform-origin: left center;
     pointer-events: none;
   }
@@ -292,12 +432,10 @@
     transition: color 0.12s ease;
   }
 
-  &.is-filled .vw-hold__label { color: var(--vw-on-accent); }
-
   &.is-busy { cursor: progress; }
 
   &:disabled {
-    opacity: 0.45;
+    opacity: 0.5;
     cursor: default;
   }
 }
@@ -306,7 +444,7 @@
   margin: 10px 0 0;
   text-align: center;
   font-size: 12px;
-  color: var(--vw-dim);
+  color: var(--vw-muted);
 }
 
 // ── Buttons ─────────────────────────────────────────────────
@@ -314,25 +452,30 @@
   width: 100%;
   border: 0;
   font-weight: 700;
-  transition: transform 0.12s ease, opacity 0.15s ease;
+  transition: transform 0.12s ease, opacity 0.15s ease, filter 0.15s ease;
 
   &:active { transform: scale(0.98); }
   &:disabled { opacity: 0.5; cursor: default; }
 
-  &--primary {
+  &--primary,
+  &--solid {
     height: 52px;
-    margin-top: 20px;
     border-radius: 26px;
     background: var(--vw-accent);
     color: var(--vw-on-accent);
     font-size: 15px;
+
+    &:hover { filter: brightness(1.12); }
   }
+
+  &--primary { margin-top: 20px; }
+  &--solid { flex: 1; font-weight: 800; }
 
   &--text {
     height: 44px;
     margin-top: 4px;
     background: transparent;
-    color: #c9d0de;
+    color: var(--vw-tint);
     font-size: 14px;
     font-weight: 600;
   }
@@ -341,46 +484,40 @@
     flex: 1;
     height: 52px;
     border-radius: 26px;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    background: transparent;
+    border: 1px solid var(--vw-edge);
+    background: var(--vw-soft);
     color: #ffffff;
     font-size: 15px;
   }
-
-  &--white {
-    flex: 1;
-    height: 52px;
-    border-radius: 26px;
-    background: #ffffff;
-    color: #07090f;
-    font-size: 15px;
-    font-weight: 800;
-  }
 }
 
-// ── Problem sheets: signed out, phone, outside area, errors ─
+// ── Problem sheets: still under the nominee's poster ────────
 .vw-icon {
-  width: 52px;
-  height: 52px;
+  flex: none;
+  width: 44px;
+  height: 44px;
   border-radius: 14px;
-  background: #1b2130;
+  background: var(--vw-soft);
+  border: 1px solid var(--vw-edge);
   color: var(--vw-tint);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.vw-state {
+.vw-problem {
+  &__head { display: flex; align-items: center; gap: 12px; }
+
   &__title {
-    margin: 16px 0 0;
-    font-size: 22px;
-    line-height: 1.15;
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.2;
     font-weight: 800;
     color: var(--vw-text);
   }
 
   &__body {
-    margin: 8px 0 0;
+    margin: 10px 0 0;
     font-size: 14px;
     line-height: 1.5;
     color: var(--vw-muted);
@@ -391,6 +528,8 @@
 .vw-overlay--done { background: #07090f; }
 
 .vw-sheet--done {
+  --vw-done-art: min(188px, 46vw);
+
   max-width: none;
   height: 100dvh;
   max-height: none;
@@ -399,52 +538,60 @@
   border-radius: 0;
   box-shadow: none;
   background:
-    radial-gradient(120% 70% at 50% 18%, rgba(var(--vw-art, 147, 171, 242), 0.55), #07090f 55%, #07090f);
+    radial-gradient(110% 62% at 50% 22%, color-mix(in srgb, var(--vw-glow, var(--vw-accent)) 52%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--vw-deep, var(--vw-theme-deep)) 0%, #07090f 78%);
 }
 
 @media (min-width: 768px) {
   .vw-overlay--done { background: rgba(3, 4, 8, 0.8); }
 
+  // A card that's as tall as what's in it.
   .vw-sheet--done {
+    --vw-done-art: 220px;
     max-width: 440px;
-    height: min(780px, calc(100dvh - 48px));
+    height: auto;
+    max-height: calc(100dvh - 48px);
     border-radius: 28px;
-    border: 1px solid #262d3d;
+    border: 1px solid var(--vw-edge);
   }
 }
 
 .vw-done {
   position: relative;
-  height: 100%;
+  min-height: 100%;
   box-sizing: border-box;
-  padding: 0 28px calc(40px + env(safe-area-inset-bottom, 0px));
+  padding: 0 28px calc(36px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
 
   &__close {
     position: absolute;
     top: calc(16px + env(safe-area-inset-top, 0px));
     right: 16px;
+    z-index: 2;
     width: 44px;
     height: 44px;
     border-radius: 22px;
-    border: 0;
-    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--vw-edge);
+    background: var(--vw-soft);
     color: #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
-  &__pic {
-    position: absolute;
-    top: 14%;
-    left: 50%;
-    transform: translateX(-50%);
-    animation: vw-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  // The cover, centered in the space above the words.
+  &__stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 72px 0 28px;
+  }
 
-    .vw-pic { box-shadow: 0 30px 80px -20px rgba(var(--vw-art, 147, 171, 242), 0.6); }
+  &__pic {
+    position: relative;
+    animation: vw-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
   }
 
   &__check {
@@ -459,7 +606,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 0 4px #07090f;
+    box-shadow: 0 0 0 4px var(--vw-deep, var(--vw-theme-deep));
     animation: vw-pop 0.45s 0.15s cubic-bezier(0.2, 1.4, 0.4, 1) both;
   }
 
@@ -468,8 +615,15 @@
   &__eyebrow {
     margin: 0;
     font-size: 13px;
-    font-weight: 600;
-    color: var(--vw-tint);
+    font-weight: 700;
+    color: color-mix(in srgb, var(--vw-glow, var(--vw-tint)) 50%, white);
+
+    em {
+      font-family: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
+      font-style: italic;
+      font-weight: 400;
+      font-size: 1.24em;
+    }
   }
 
   &__head {
@@ -493,22 +647,67 @@
     margin: 14px 0 0;
     font-size: 15px;
     line-height: 1.5;
-    color: #c9d0de;
+    color: var(--vw-muted);
     font-variant-numeric: tabular-nums;
 
     strong { color: #ffffff; }
   }
 
+  // Where they stand now, and when the results come in.
+  &__race {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  &__pill {
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--vw-soft);
+    border: 1px solid var(--vw-edge);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--vw-text);
+    font-variant-numeric: tabular-nums;
+
+    strong { font-weight: 800; color: #ffffff; }
+  }
+
   &__actions {
     display: flex;
     gap: 10px;
-    margin-top: 26px;
+    margin-top: 24px;
   }
 }
 
+// The done screen's cover: square for a song, round for a person.
+.vw-cover {
+  display: block;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--vw-soft);
+  box-shadow: 0 30px 80px -20px color-mix(in srgb, var(--vw-glow, var(--vw-accent)) 75%, transparent);
+
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+  &--song { border-radius: 18%; }
+}
+
+@media (min-width: 768px) {
+  .vw-done { min-height: 0; padding-bottom: 28px; }
+}
+
 @media (max-height: 640px) {
-  .vw-done__pic { top: 8%; .vw-pic { width: 128px !important; height: 128px !important; } }
+  .vw-sheet--done { --vw-done-art: 128px; }
+  .vw-done__stage { padding-top: 56px; }
   .vw-done__head { font-size: 34px; }
+  .vw-poster { height: 176px; }
+}
+
+@keyframes vw-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes vw-pop {

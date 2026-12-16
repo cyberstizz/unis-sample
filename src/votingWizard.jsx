@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence, useDragControls } from 'framer-motion';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { apiCall } from './components/axiosInstance';
 import { useReward, formatScore } from './context/RewardContext';
 import { useAuth } from './context/AuthContext';
@@ -13,7 +13,10 @@ import { GENRE_IDS, GENRE_NAMES, JURISDICTION_IDS, INTERVAL_IDS } from './utils/
 // rule #2). VOTE_POINTS mirrors ScoreUpdateService.onVote on the backend.
 import { VOTE_POINTS, INTERVAL_WEIGHTS } from './data/helpContent';
 import { buildUrl } from './utils/buildUrl';
-import { PERIODS, periodOf } from './utils/ballot';
+import { PERIODS, periodOf, normalizeBallot } from './utils/ballot';
+import { normalizeBoard } from './utils/standings';
+import useArtworkPalette from './hooks/useArtworkPalette';
+import useModalA11y from './hooks/useModalA11y';
 import HoldToVote from './components/HoldToVote';
 import PhoneVerificationModal from './phoneVerificationModal';
 import VisitorLockSheet from './components/VisitorLockSheet';
@@ -113,47 +116,6 @@ function artworkCandidatesFor(n) {
   collectArtwork(n, out);
   collectArtwork(n.song || n.track || n.artistProfile || n.user, out);
   return out;
-}
-
-// Average colour of the artwork, lifted a little — tints the glow and accents.
-// Cross-origin images taint the canvas; that's fine, we just fall back to the
-// theme colour (the image itself still shows).
-function dominantColor(img) {
-  try {
-    const SIZE = 20;
-    const canvas = document.createElement('canvas');
-    canvas.width = SIZE;
-    canvas.height = SIZE;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    ctx.drawImage(img, 0, 0, SIZE, SIZE);
-    const { data } = ctx.getImageData(0, 0, SIZE, SIZE);
-
-    let r = 0;
-    let g = 0;
-    let b = 0;
-    let n = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3] < 125) continue;
-      r += data[i];
-      g += data[i + 1];
-      b += data[i + 2];
-      n += 1;
-    }
-    if (n === 0) return null;
-
-    let R = r / n;
-    let G = g / n;
-    let B = b / n;
-    const avg = (R + G + B) / 3;
-    const lift = 1.28;
-    R = Math.max(0, Math.min(255, avg + (R - avg) * lift));
-    G = Math.max(0, Math.min(255, avg + (G - avg) * lift));
-    B = Math.max(0, Math.min(255, avg + (B - avg) * lift));
-    return [Math.round(R), Math.round(G), Math.round(B)];
-  } catch {
-    return null;
-  }
 }
 
 // -------------------------------------------------------------------------
@@ -274,19 +236,35 @@ const ICON_PATHS = {
 
 const EMPTY_EXTRAS = { genreId: null, artwork: null, pending: false };
 
-// The vote sheet (Dec 2026 redesign: Scout, Sketch, Ship).
+// A phone-sized screen: the sheet sits at the bottom and can be pulled down.
+const isPhoneScreen = () => {
+  try {
+    return typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 767px)')?.matches;
+  } catch {
+    return false;
+  }
+};
+
+// The vote sheet (Dec 2026 redesign: Scout, Sketch, Ship; Master Craftsmanship
+// pass Dec 16 2026).
 //
-// One sheet instead of three steps: who you're voting for, the race, every
-// place the vote counts, what each side gets, and one button you press and
-// hold for a second. Then a full-screen "your vote is in".
+// One sheet: the nominee's cover runs across the top and fades into its own
+// colours (the "poster", read with hooks/useArtworkPalette like the song page
+// and the player), then the race, every place the vote counts, what each side
+// gets, and one button you press and hold for a second. Then a full-screen
+// "your vote is in" in the same colours, with when the results come in.
+//
+// Colour rule: the art's colours where the art is; everywhere else the user's
+// theme colour, never a plain grey.
 //
 // Opened from the Vote tab (filters.fromBallot) the race is the one on
-// screen. Opened anywhere else (song page, artist page, the player) a row of
-// periods lets the voter pick which race the vote goes to.
+// screen. Opened anywhere else (song page, artist page, the player) the six
+// races show as a grid, with the ones you've already used marked "Voted".
 //
-// Before anything is sent, problems get their own sheet: signed out, phone
-// not verified, a nominee outside every race the voter is part of (refused:
-// you vote where you live), or a race that couldn't load.
+// Before anything is sent, problems get their own sheet, still under the
+// nominee's poster: signed out, phone not verified, a nominee outside every
+// race the voter is part of (refused: you vote where you live), or a race
+// that couldn't load.
 const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }) => {
   const [currentFilters, setCurrentFilters] = useState({
     selectedGenre: 'rap',
@@ -296,6 +274,7 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
   const { setScoreTotal, displayedScore } = useReward();
   const { theme, user, isGuest, refreshUser } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const shareCardLogo = LOGO_MAP[theme] || logoblue; // vote card image (old art, for now)
 
   const [submitting, setSubmitting] = useState(false);
@@ -314,12 +293,19 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
   const [showPhoneModal, setShowPhoneModal] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [armed, setArmed] = useState(false);
+  // Your ballot (which races you've already used), when opened outside the Vote tab.
+  const [ballot, setBallot] = useState(null);
+  // Where the nominee stands once your vote is in: { rank, place }.
+  const [standing, setStanding] = useState(null);
   const feedback = useFeedback();
 
-  // The artwork URL that actually LOADED (null until one does).
+  // The artwork URL that actually LOADED (null until one does), and its colours.
   const [artworkSrc, setArtworkSrc] = useState(null);
-  // Dominant colour "R, G, B" from the artwork; null → theme fallback.
-  const [artRGB, setArtRGB] = useState(null);
+  const palette = useArtworkPalette(artworkSrc);
+
+  const sheetRef = useRef(null);
+  const dragControls = useDragControls();
+  const [canDrag, setCanDrag] = useState(false);
 
   const prevShowRef = useRef(false);
   const latestRef = useRef({ nominee, filters });
@@ -339,7 +325,9 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
       submittingRef.current = false;
       setShowPhoneModal(false);
       setArtworkSrc(null);
-      setArtRGB(null);
+      setBallot(null);
+      setStanding(null);
+      setCanDrag(isPhoneScreen());
       setJurisdictionOptions([]);
       setJurisdictionStatus('loading');
       setCurrentFilters({
@@ -454,6 +442,21 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
     };
   }, [show, nominee?.id, nominee?.type, reloadKey]);
 
+  // --- YOUR BALLOT (outside the Vote tab) ----------------------------------
+  // So a race you've already used shows "Voted" before you hold anything,
+  // instead of "You already voted" after. Same rule as the Vote tab.
+  useEffect(() => {
+    if (!show || fromBallot || !user || isGuest) return undefined;
+    let cancelled = false;
+    apiCall({ method: 'get', url: '/v1/vote/ballot', useCache: false })
+      .then((res) => { if (!cancelled) setBallot(normalizeBallot(res.data)); })
+      .catch((err) => {
+        console.warn('[VotingWizard] ballot unavailable (no "Voted" marks):', err?.response?.status, err?.message);
+        if (!cancelled) setBallot(null);
+      });
+    return () => { cancelled = true; };
+  }, [show, fromBallot, user, isGuest]);
+
   // --- ARTWORK: TRY EACH CANDIDATE UNTIL ONE LOADS ------------------------
   const artCandidates = useMemo(() => {
     const list = artworkCandidatesFor(selectedNominee);
@@ -481,7 +484,6 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
       if (!active) return;
       if (i >= list.length) {
         setArtworkSrc(null);
-        setArtRGB(null);
         return;
       }
       const src = list[i];
@@ -490,7 +492,6 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
       img.onload = () => {
         if (!active) return;
         setArtworkSrc(src);
-        setArtRGB(dominantColor(img));
       };
       img.onerror = () => {
         if (!active) return;
@@ -515,15 +516,20 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
     if (submittingRef.current) return;
     onClose?.();
   };
+  // A stable close for the focus trap (a new function each render would
+  // re-run its effect and pull focus back to the top on every render).
+  const closeRef = useRef(handleClose);
+  closeRef.current = handleClose;
+  const stableClose = useCallback(() => closeRef.current?.(), []);
 
+  // Focus moves into the sheet, Tab stays inside it, Escape closes it, and
+  // focus goes back where it was afterwards. Paused while the phone sheet is up.
+  useModalA11y({ active: Boolean(show) && !showPhoneModal, onClose: stableClose, modalRef: sheetRef });
+  // Start on the sheet itself (screen readers announce "Vote for …"), not on
+  // its first button; Tab then moves through it.
   useEffect(() => {
-    if (!show) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'Escape' && !showPhoneModal) handleClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+    if (show && !showPhoneModal) sheetRef.current?.focus({ preventScroll: true });
+  }, [show, showPhoneModal]);
 
   // --- DERIVED ------------------------------------------------------------
   // Genre: the nominee's real UUID first, then fetched details, then the
@@ -556,17 +562,28 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
       || (typeof selectedNominee?.artist === 'string' ? selectedNominee.artist : null))
     : null;
 
+  // "by Dre Malik · #2 in Harlem · 296 pts", or "by Dre Malik · Harlem".
   const nomineeLine = (() => {
     const pts = Number(selectedNominee?.points);
     const place = selectedNominee?.jurisdiction && typeof selectedNominee.jurisdiction === 'string'
       ? selectedNominee.jurisdiction
       : selectedNominee?.jurisdiction?.name || '';
+    const bits = [];
+    if (isSongVote && pickArtist) bits.push(`by ${pickArtist}`);
     if (selectedNominee?.rank && pts > 0) {
-      return `#${selectedNominee.rank}${place ? ` in ${place}` : ''} · ${pts.toLocaleString('en-US')} pts`;
+      bits.push(`#${selectedNominee.rank}${place ? ` in ${place}` : ''} · ${pts.toLocaleString('en-US')} pts`);
+    } else if (place) {
+      bits.push(place);
     }
-    if (isSongVote && pickArtist) return `by ${pickArtist}`;
-    return place;
+    return bits.join(' · ');
   })();
+
+  // Which races you've already used (Vote tab rule: one per type, per genre).
+  const usedRace = (key) => {
+    const votes = ballot?.[key]?.votes || [];
+    return votes.some((v) => v.targetType === voteType && (!v.genreId || !resolvedGenreId || v.genreId === resolvedGenreId));
+  };
+  const usedHere = !fromBallot && usedRace(intervalKey);
 
   // Problems the voter should learn about before holding anything.
   let issue = null;
@@ -601,13 +618,17 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
       kind: 'area',
       title: 'You can’t vote in this race',
       body: `You vote in your own neighborhood’s races. ${nomineeName || 'This nominee'} isn’t in any race you’re part of.`,
-      actionLabel: 'Pick someone nearby',
-      onAction: handleClose,
+      actionLabel: 'See races near you',
+      onAction: () => {
+        onClose?.();
+        if (!pathname.startsWith('/voteawards')) navigate('/voteawards');
+      },
     };
   }
 
   const canVote =
     !issue &&
+    !usedHere &&
     Boolean(user) &&
     jurisdictionStatus === 'ready' &&
     Boolean(resolvedGenreId) &&
@@ -694,6 +715,23 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
         scoreBefore,
         scoreAfter,
       });
+
+      // Where the nominee stands now, in the most local race (best effort:
+      // the done screen simply leaves the line out if this fails).
+      const params = new URLSearchParams({
+        type: voteType,
+        jurisdictionId,
+        intervalId,
+        limit: '50',
+        offset: '0',
+      });
+      params.set('genreId', genreId);
+      apiCall({ method: 'get', url: `/v1/awards/standings?${params.toString()}`, useCache: false })
+        .then((res) => {
+          const me = normalizeBoard(res.data).entries.find((e) => e.id === selectedNominee.id);
+          if (me?.rank) setStanding({ rank: me.rank, place: raceJurisdiction?.name || '' });
+        })
+        .catch((err) => console.warn('[VotingWizard] standing after vote unavailable:', err?.message));
     } catch (err) {
       const resp = err.response;
       const status = resp?.status;
@@ -821,9 +859,42 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
   };
 
   // --- PIECES -------------------------------------------------------------
-  const picture = (size) => (
+
+  // Pulling the top of the sheet down closes it (phones only; the hold
+  // button below is never part of the drag).
+  const startDrag = (e) => {
+    if (!canDrag || submitting) return;
+    dragControls.start(e);
+  };
+
+  // The poster: the cover across the top of the sheet, fading into its own
+  // colours, with the race and the nominee set on it.
+  const poster = (compact = false) => (
+    <div className={`vw-poster${compact ? ' vw-poster--compact' : ''}`} onPointerDown={startDrag}>
+      {showArtwork && (
+        <img
+          className={`vw-poster__art${isSongVote ? '' : ' is-person'}`}
+          src={artworkSrc}
+          alt=""
+          draggable="false"
+        />
+      )}
+      <span className="vw-poster__fade" aria-hidden="true" />
+      <span className="vw-grabber" aria-hidden="true" />
+      <div className="vw-poster__words">
+        <p className="vw-race">
+          {typeWord} <em>of the {period.race}</em>
+          {genreLabel && <span className="vw-race__genre"> · {genreLabel}</span>}
+        </p>
+        <h2 className="vw-name" id="vw-name">{nomineeName}</h2>
+        {nomineeLine && <p className="vw-line">{nomineeLine}</p>}
+      </div>
+    </div>
+  );
+
+  const cover = (size) => (
     <span
-      className={`vw-pic ${isSongVote ? 'vw-pic--song' : ''}`}
+      className={`vw-cover ${isSongVote ? 'vw-cover--song' : ''}`}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
@@ -833,129 +904,150 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
 
   const iconTile = (kind) => (
     <span className="vw-icon" aria-hidden="true">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
         <path d={ICON_PATHS[kind] || ICON_PATHS.error} stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </span>
   );
 
-  const renderIssue = () => (
-    <div className="vw-state" role="status">
-      {iconTile(issue.kind)}
-      <h2 className="vw-state__title">{issue.title}</h2>
-      <p className="vw-state__body">{issue.body}</p>
-      <button type="button" className="vw-btn vw-btn--primary" onClick={issue.onAction}>{issue.actionLabel}</button>
-      <button type="button" className="vw-btn vw-btn--text" onClick={issue.onSecondary || handleClose}>
-        {issue.secondaryLabel || 'Not now'}
-      </button>
-    </div>
+  // Every problem keeps the nominee's poster on top, so it's clear what the
+  // problem is about.
+  const renderProblem = ({ kind, title, body, primary, secondary, role = 'status' }) => (
+    <>
+      {poster(true)}
+      <div className="vw-body vw-problem" role={role}>
+        <div className="vw-problem__head">
+          {iconTile(kind)}
+          <h3 className="vw-problem__title">{title}</h3>
+        </div>
+        <p className="vw-problem__body">{body}</p>
+        <button type="button" className="vw-btn vw-btn--primary" onClick={primary.onClick}>{primary.label}</button>
+        {secondary && (
+          <button type="button" className="vw-btn vw-btn--text" onClick={secondary.onClick}>{secondary.label}</button>
+        )}
+      </div>
+    </>
   );
+
+  const renderIssue = () => renderProblem({
+    kind: issue.kind,
+    title: issue.title,
+    body: issue.body,
+    primary: { label: issue.actionLabel, onClick: issue.onAction },
+    secondary: { label: issue.secondaryLabel || 'Not now', onClick: issue.onSecondary || handleClose },
+  });
 
   const renderError = () => {
     const { status, message, details } = voteResult;
     const retry = status === 'network' || status === 'error';
-    return (
-      <div className={`vw-state vw-state--${status}`} role="alert">
-        {iconTile(status === 'duplicate' ? 'duplicate' : 'error')}
-        <h2 className="vw-state__title">{message}</h2>
-        <p className="vw-state__body">{details}</p>
-        {retry ? (
-          <button type="button" className="vw-btn vw-btn--primary" onClick={() => setVoteResult({ status: 'idle' })}>Try again</button>
-        ) : (
-          <button type="button" className="vw-btn vw-btn--primary" onClick={handleClose}>Close</button>
-        )}
-        {retry && <button type="button" className="vw-btn vw-btn--text" onClick={handleClose}>Not now</button>}
-      </div>
-    );
+    return renderProblem({
+      kind: status === 'duplicate' ? 'duplicate' : 'error',
+      title: message,
+      body: details,
+      role: 'alert',
+      primary: retry
+        ? { label: 'Try again', onClick: () => setVoteResult({ status: 'idle' }) }
+        : { label: 'Close', onClick: handleClose },
+      secondary: retry ? { label: 'Not now', onClick: handleClose } : null,
+    });
   };
 
+  const holdHint = (() => {
+    if (jurisdictionStatus === 'loading') return 'Checking where your vote counts…';
+    if (usedHere) return 'Pick a race you haven’t used yet';
+    if (armed) return 'Tap again to confirm';
+    return 'Press and hold for one second';
+  })();
+
   const renderMain = () => (
-    <div className="vw-main">
-      <div className="vw-who">
-        {picture(64)}
-        <div className="vw-who__text">
-          <p className="vw-who__eyebrow">{category} · {genreLabel}</p>
-          <h2 className="vw-who__name" id="vw-name">{nomineeName}</h2>
-          {nomineeLine && <p className="vw-who__line">{nomineeLine}</p>}
-        </div>
-      </div>
-
-      {!fromBallot && (
-        <div className="vw-periods" role="group" aria-label="Which race">
-          {PERIODS.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              className={`vw-period ${p.key === intervalKey ? 'is-selected' : ''}`}
-              aria-pressed={p.key === intervalKey}
-              onClick={() => setCurrentFilters((f) => ({ ...f, selectedInterval: p.key }))}
-              disabled={submitting}
-            >
-              {p.chip}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <p className="vw-label">Your vote counts in</p>
-      <div className="vw-chain" aria-live="polite">
-        {jurisdictionStatus === 'loading' ? (
-          <>
-            <span className="vw-chip vw-chip--loading" aria-hidden="true" />
-            <span className="vw-chip vw-chip--loading" aria-hidden="true" />
-            <span className="vw-sr">Loading where your vote counts</span>
-          </>
-        ) : (
-          chainNames.map((name, i) => (
-            <React.Fragment key={name}>
-              {i > 0 && (
-                <svg className="vw-chain__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-                </svg>
-              )}
-              <span className="vw-chip">{name}</span>
-            </React.Fragment>
-          ))
+    <>
+      {poster(false)}
+      <div className="vw-body">
+        {!fromBallot && (
+          <div className="vw-periods" role="group" aria-label="Which race">
+            {PERIODS.map((p) => {
+              const selected = p.key === intervalKey;
+              const used = usedRace(p.key);
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  className={`vw-period${selected ? ' is-selected' : ''}${used ? ' is-used' : ''}`}
+                  aria-pressed={selected}
+                  aria-label={used ? `${p.chip}: you already voted` : p.chip}
+                  onClick={() => setCurrentFilters((f) => ({ ...f, selectedInterval: p.key }))}
+                  disabled={submitting}
+                >
+                  <span className="vw-period__name">{p.chip}</span>
+                  {used && <span className="vw-period__mark">Voted</span>}
+                </button>
+              );
+            })}
+          </div>
         )}
-      </div>
 
-      <div className="vw-facts">
-        <div className="vw-fact">
-          <p>{nomineeName || 'They'} gets</p>
-          <p className="vw-fact__value">{weight ? `+${weight} award pts` : 'Your vote'}</p>
+        <div className="vw-counts">
+          <p className="vw-label" id="vw-counts-label">Your vote counts in</p>
+          {jurisdictionStatus === 'loading' ? (
+            <div className="vw-chain vw-chain--loading" aria-live="polite">
+              <span className="vw-sk" aria-hidden="true" />
+              <span className="vw-sk" aria-hidden="true" />
+              <span className="vw-sk" aria-hidden="true" />
+              <span className="vw-sr">Loading where your vote counts</span>
+            </div>
+          ) : (
+            <ol className="vw-chain" aria-labelledby="vw-counts-label">
+              {chainNames.map((name) => (
+                <li key={name} className="vw-chain__stop">
+                  <span className="vw-chain__dot" aria-hidden="true" />
+                  <span className="vw-chain__name">{name}</span>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
-        <div className="vw-fact">
-          <p>You get</p>
-          <p className="vw-fact__value">+{VOTE_POINTS} points</p>
+
+        <div className="vw-facts">
+          <div className="vw-fact">
+            <p className="vw-fact__label">{nomineeName || 'They'} gets</p>
+            <p className="vw-fact__value">{weight ? `+${weight}` : '+1 vote'}</p>
+            <p className="vw-fact__sub">toward {category}</p>
+          </div>
+          <div className="vw-fact">
+            <p className="vw-fact__label">You get</p>
+            <p className="vw-fact__value">+{VOTE_POINTS}</p>
+            <p className="vw-fact__sub">points for you</p>
+          </div>
         </div>
+
+        <p className={`vw-fine${usedHere ? ' is-used' : ''}`}>
+          {usedHere
+            ? `You already used your ${voteType} vote for ${period.noun}. Pick another race above.`
+            : `This is your one ${voteType} vote for ${period.noun}. It can’t be changed once it’s in.`}
+        </p>
+
+        <HoldToVote
+          label="Hold to vote"
+          name={nomineeName}
+          onConfirm={castVote}
+          disabled={!canVote}
+          busy={submitting}
+          hintId="vw-hold-hint"
+          onArmedChange={setArmed}
+        />
+        <p id="vw-hold-hint" className="vw-hint">{holdHint}</p>
+        <button type="button" className="vw-btn vw-btn--text" onClick={handleClose} disabled={submitting}>
+          Not now
+        </button>
       </div>
-
-      <p className="vw-fine">
-        This is your one {voteType} vote for {period.noun}. It can’t be changed once it’s in.
-      </p>
-
-      <HoldToVote
-        label="Hold to vote"
-        name={nomineeName}
-        onConfirm={castVote}
-        disabled={!canVote}
-        busy={submitting}
-        hintId="vw-hold-hint"
-        onArmedChange={setArmed}
-      />
-      <p id="vw-hold-hint" className="vw-hint">
-        {armed ? 'Tap again to confirm' : 'Press and hold for one second'}
-      </p>
-      <button type="button" className="vw-btn vw-btn--text" onClick={handleClose} disabled={submitting}>
-        Not now
-      </button>
-    </div>
+    </>
   );
 
   const renderDone = () => {
     const { points = VOTE_POINTS, scoreAfter } = voteResult;
     const hasScore = typeof scoreAfter === 'number';
     const where = chainNames.length ? joinPlaces(chainNames) : '';
+    const resultsWhen = closeLabel(null, null, intervalKey);
     return (
       <div className="vw-done" role="status" aria-live="polite">
         <button type="button" className="vw-done__close" onClick={handleClose} aria-label="Close">
@@ -963,16 +1055,20 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
             <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
           </svg>
         </button>
-        <div className="vw-done__pic">
-          {picture(172)}
-          <span className="vw-done__check" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-              <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
+        <div className="vw-done__stage">
+          <div className="vw-done__pic">
+            {cover('var(--vw-done-art)')}
+            <span className="vw-done__check" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+          </div>
         </div>
         <div className="vw-done__words">
-          <p className="vw-done__eyebrow">{category}{raceJurisdiction?.name ? ` · ${raceJurisdiction.name}` : ''}</p>
+          <p className="vw-done__eyebrow">
+            {typeWord} <em>of the {period.race}</em>{raceJurisdiction?.name ? ` · ${raceJurisdiction.name}` : ''}
+          </p>
           <h2 className="vw-done__head">Your vote is in for <em>{nomineeName}</em></h2>
           <p className="vw-done__line">
             {where ? `Counted in ${where}. ` : ''}
@@ -980,11 +1076,19 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
               ? <>You’re at <strong>{formatScore(scoreAfter)} points</strong> (+{points}).</>
               : <>You get <strong>+{points} points</strong>.</>}
           </p>
+          <div className="vw-done__race">
+            {standing && (
+              <span className="vw-done__pill">
+                <strong>#{standing.rank}</strong>{standing.place ? ` in ${standing.place}` : ''} right now
+              </span>
+            )}
+            <span className="vw-done__pill">Results {resultsWhen}</span>
+          </div>
           <div className="vw-done__actions">
             <button type="button" className="vw-btn vw-btn--ghost" onClick={shareMyPick} disabled={sharing}>
               {sharing ? 'Making image…' : 'Share my vote'}
             </button>
-            <button type="button" className="vw-btn vw-btn--white" onClick={() => onVoteSuccess?.(selectedNominee?.id)}>
+            <button type="button" className="vw-btn vw-btn--solid" onClick={() => onVoteSuccess?.(selectedNominee?.id)}>
               Done
             </button>
           </div>
@@ -1001,11 +1105,15 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
 
   const done = voteResult.status === 'success';
   const failed = voteResult.status !== 'idle' && !done;
-  const artStyle = artRGB ? { '--vw-art': artRGB.join(', ') } : undefined;
+  // The art's colours (falls back to the theme in the stylesheet until they arrive).
+  const artStyle = palette.ready
+    ? { '--vw-glow': palette.glow, '--vw-deep': palette.deep, '--vw-rest': palette.rest1 }
+    : undefined;
 
   // Drawn straight into #root, over the bottom bar and the player
   // (votingWizard.scss: #root > .vw-overlay), from whichever page opened it.
   const portalTarget = (typeof document !== 'undefined' && document.getElementById('root')) || null;
+  const dragOn = canDrag && !done;
 
   const sheet = (
     <AnimatePresence>
@@ -1020,18 +1128,28 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
           onClick={done ? undefined : handleClose}
         >
           <motion.section
-            className={`vw-sheet ${done ? 'vw-sheet--done' : ''}`}
+            ref={sheetRef}
+            tabIndex={-1}
+            className={`vw-sheet ${done ? 'vw-sheet--done' : ''}${palette.ready ? ' has-art' : ''}`}
             style={artStyle}
             variants={sheetVariants}
             initial="hidden"
             animate="visible"
             exit="exit"
+            drag={dragOn ? 'y' : false}
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.85 }}
+            dragSnapToOrigin
+            onDragEnd={(e, info) => {
+              if (info.offset.y > 110 || info.velocity.y > 650) handleClose();
+            }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label={nomineeName ? `Vote for ${nomineeName}` : 'Vote'}
           >
-            {!done && <span className="vw-grabber" aria-hidden="true" />}
             {done ? renderDone() : failed ? renderError() : issue ? renderIssue() : renderMain()}
           </motion.section>
         </motion.div>

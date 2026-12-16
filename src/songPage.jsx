@@ -318,6 +318,7 @@ const SongPage = () => {
       id: song.id,
       name: song.title,
       type: 'song',
+      artistName: song.artist, // so the vote sheet says who made it ("by …")
       jurisdiction: song.jurisdiction,
       genreId: song.genreId, // ★ real UUID beats name-derived lookup in the wizard
       artwork: song.artwork,
