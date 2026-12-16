@@ -48,7 +48,7 @@
   padding: 18px 0 6px;
 
   h1 { font-size: clamp(26px, 5vw, 40px); line-height: 1.12; margin: 0 0 12px; }
-  p { color: var(--unis-text-2, rgba(255, 255, 255, 0.72)); font-size: 16px; line-height: 1.55; margin: 0 0 14px; }
+  p { color: var(--unis-text-2, rgba(255, 255, 255, 0.72)); font-size: 15px; line-height: 1.55; margin: 0 0 14px; }
 }
 
 .sp-back {
@@ -81,7 +81,7 @@
   padding: 0;
   border: 0;
 
-  legend { font-weight: 700; margin-bottom: 10px; font-size: 16px; }
+  legend { font-weight: 700; margin-bottom: 10px; font-size: 15px; }
 }
 
 .sp-area {
@@ -125,18 +125,18 @@
     width: 100%;
     min-height: 46px;
     padding: 10px 12px;
-    border-radius: 12px;
+    border-radius: 14px;
     border: 1px solid var(--unis-border-hi, rgba(255, 255, 255, 0.14));
     background: rgba(255, 255, 255, 0.04);
     color: inherit;
     font: inherit;
-    font-size: 16px; // no zoom on iPhone
+    font-size: 15px; // no zoom on iPhone
 
     &:focus { outline: 2px solid var(--unis-primary, #3b82f6); outline-offset: 1px; }
   }
 
   input[type='file'] { min-height: 0; padding: 10px; font-size: 14px; }
-  option { color: #111; }
+  option { color: #0c1018; }
 }
 
 .sp-preview {
@@ -180,7 +180,7 @@
   color: #fff;
   font: inherit;
   font-weight: 700;
-  font-size: 16px;
+  font-size: 15px;
   text-decoration: none;
   cursor: pointer;
 
@@ -207,7 +207,7 @@
 
 .sp-fine { margin: 0; font-size: 12px; color: var(--unis-text-3, rgba(255, 255, 255, 0.5)); }
 
-.sp-rules h2 { font-size: 18px; }
+.sp-rules h2 { font-size: 17px; }
 
 @media (max-width: 520px) {
   .sp-row { grid-template-columns: 1fr; }

@@ -10,7 +10,7 @@ $foil-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 $foil-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
 $foil-p: var(--unis-primary, #163387);
 $foil-p-light: color-mix(in oklab, var(--unis-primary, #163387) 55%, white);
-$foil-panel: #0b0e17;
+$foil-panel: #0c1018;
 $rainbow: repeating-linear-gradient(110deg,
   hsl(355, 95%, 68%) 0%, hsl(45, 95%, 66%) 7%, hsl(140, 85%, 62%) 14%,
   hsl(195, 95%, 64%) 21%, hsl(275, 90%, 70%) 28%, hsl(355, 95%, 68%) 35%);
@@ -29,10 +29,10 @@ $stars: radial-gradient(circle, #fff 0 1px, transparent 1.6px),
 .foil {
   --op: 0.6;       // the tier's shine strength
   --rest: 0.8;     // share of it shown at rest
-  --ink: #d9e1ee;  // tier name colour
+  --ink: #c9d0de;  // tier name colour
   position: relative;
   display: block;
-  font-family: $foil-sans;
+  font-family: var(--unis-font-sans);
   -webkit-tap-highlight-color: transparent;
 
   &.is-touch { touch-action: none; }
@@ -51,7 +51,7 @@ $stars: radial-gradient(circle, #fff 0 1px, transparent 1.6px),
   flex-direction: column;
   box-sizing: border-box;
   padding: 9px;
-  border-radius: 18px;
+  border-radius: 22px;
   overflow: hidden;
   color: #fff;
   text-decoration: none;
@@ -88,7 +88,7 @@ $stars: radial-gradient(circle, #fff 0 1px, transparent 1.6px),
   justify-content: space-between;
   gap: 8px;
   padding: 2px 4px 8px;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -111,7 +111,7 @@ $stars: radial-gradient(circle, #fff 0 1px, transparent 1.6px),
   border-radius: 999px;
   background: rgba(7, 9, 15, 0.55);
   color: var(--ink);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: none;
@@ -123,9 +123,9 @@ $stars: radial-gradient(circle, #fff 0 1px, transparent 1.6px),
   display: block;
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 11px;
+  border-radius: 10px;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 45%, #1b2a55, #070912 70%);
+  background: radial-gradient(circle at 50% 45%, #1b2a55, #07090f 70%);
   isolation: isolate;
 
   img {
@@ -143,7 +143,7 @@ $stars: radial-gradient(circle, #fff 0 1px, transparent 1.6px),
   width: 100%;
   height: 100%;
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--unis-primary, #163387), white 25%), $foil-p 70%);
-  font-family: $foil-serif;
+  font-family: var(--unis-font-italic);
   font-size: 120px;
   line-height: 1;
   color: #fff;
@@ -208,7 +208,7 @@ $stars: radial-gradient(circle, #fff 0 1px, transparent 1.6px),
   justify-content: space-between;
   gap: 8px;
   margin-top: 8px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: rgba(255, 255, 255, 0.66);
 
   > span:first-child {
@@ -221,7 +221,7 @@ $stars: radial-gradient(circle, #fff 0 1px, transparent 1.6px),
 
 .foil__num {
   flex: none;
-  font-family: $foil-serif;
+  font-family: var(--unis-font-italic);
   font-style: italic;
   font-size: 15px;
   color: $foil-p-light;
@@ -246,19 +246,19 @@ $stars: radial-gradient(circle, #fff 0 1px, transparent 1.6px),
 .foil__stack {
   position: absolute;
   inset: 0 0 12px;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.09);
   transform-origin: 50% 100%;
   pointer-events: none;
 
-  &--1 { background: #1b2133; transform: translateY(6px) scale(0.96); }
-  &--2 { background: #161b2b; transform: translateY(12px) scale(0.92); }
+  &--1 { background: #1b2130; transform: translateY(6px) scale(0.96); }
+  &--2 { background: #181e2d; transform: translateY(12px) scale(0.92); }
 }
 
 // ── The four foils ──
 .foil--chrome {
   --op: 0.9;
-  --ink: #d9e1ee;
+  --ink: #c9d0de;
   .foil__shine {
     background-image: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.8) 46%, rgba(190, 205, 230, 0.55) 52%, transparent 66%);
     background-size: 260% 260%;
@@ -315,7 +315,7 @@ $stars: radial-gradient(circle, #fff 0 1px, transparent 1.6px),
 
   .foil__card {
     padding: 8px;
-    border-radius: 16px;
+    border-radius: 14px;
     box-shadow: 0 12px 24px -16px rgba(0, 0, 0, 0.8);
     transform:
       perspective(800px)
@@ -336,10 +336,10 @@ $stars: radial-gradient(circle, #fff 0 1px, transparent 1.6px),
     font-size: 8.5px;
     letter-spacing: 0.12em;
   }
-  .foil__tier { font-size: 9px; padding: 2px 5px; }
+  .foil__tier { font-size: 11px; padding: 2px 5px; }
   .foil__art { border-radius: 10px; }
   .foil__initial { font-size: 64px; }
-  .foil__panel { padding: 8px 9px; border-radius: 9px; }
+  .foil__panel { padding: 8px 9px; border-radius: 10px; }
   .foil__title { font-size: 14px; }
   .foil__foot { margin-top: 3px; font-size: 11px; }
   .foil__num { font-size: 13px; }
@@ -351,7 +351,7 @@ $stars: radial-gradient(circle, #fff 0 1px, transparent 1.6px),
 // ── Yellow theme: dark words on the yellow frame and tiles ──
 [data-theme='yellow'] {
   .foil__head,
-  .foil__initial { color: #16120a; }
+  .foil__initial { color: #0c1018; }
 }
 
 // ── Reduced motion: one still shine (utils/foil.js sets it), no movement ──

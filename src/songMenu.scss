@@ -6,7 +6,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 .song-menu {
-  --sm-ink: #05060a;
+  --sm-ink: #07090f;
   --sm-top: color-mix(in srgb, var(--unis-primary, #163387) 80%, var(--sm-ink));
   --sm-bottom: color-mix(in srgb, var(--unis-primary, #163387) 58%, var(--sm-ink));
 
@@ -77,7 +77,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 500;
   letter-spacing: -0.005em;
   text-align: left;
@@ -154,7 +154,7 @@
   .song-menu__item {
     min-height: 52px;
     padding: 0 22px;
-    font-size: 15.5px;
+    font-size: 15px;
     gap: 16px;
   }
 
@@ -189,7 +189,7 @@
   width: 48px;
   height: 48px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   object-fit: cover;
   box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.6);
 }
@@ -199,8 +199,8 @@
 }
 
 .song-menu__title {
-  font-size: 15.5px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -11,11 +11,11 @@ $unis-blue: var(--unis-primary);
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--unis-font-sans);
 
   .upload-wizard {
     background: #ffffff;
-    border-radius: 16px;
+    border-radius: 14px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
     width: 95%;
     max-width: 520px;
@@ -31,9 +31,9 @@ $unis-blue: var(--unis-primary);
       right: 15px;
       background: none;
       border: none;
-      font-size: 1.6rem;
+      font-size: 28px;
       cursor: pointer;
-      color: #888;
+      color: #8b93a6;
       transition: color 0.2s ease;
       &:hover {
         color: #000;
@@ -42,7 +42,7 @@ $unis-blue: var(--unis-primary);
 
     h2 {
       text-align: center;
-      font-size: 1.6rem;
+      font-size: 28px;
       font-weight: 600;
       margin-bottom: 1rem;
       color: var(--unis-primary);
@@ -50,9 +50,9 @@ $unis-blue: var(--unis-primary);
 
     .wizard-intro {
       text-align: center;
-      color: #666;
+      color: #8b93a6;
       margin-bottom: 1.5rem;
-      font-size: 0.95rem;
+      font-size: 15px;
     }
 
     /* STEP SECTIONS */
@@ -66,7 +66,7 @@ $unis-blue: var(--unis-primary);
         font-weight: 600;
         color: var(--unis-primary);
         text-align: left;
-        font-size: 1.1rem;
+        font-size: 17px;
         margin-top: 1rem;
         margin-bottom: 0.5rem;
         border-left: 3px solid var(--unis-primary);
@@ -80,15 +80,15 @@ $unis-blue: var(--unis-primary);
 
         label {
           font-weight: 600;
-          color: #333;
-          font-size: 0.9rem;
+          color: #262d3d;
+          font-size: 14px;
         }
 
         .input-field {
           padding: 0.6rem;
-          border: 1px solid #d0d0d0;
+          border: 1px solid #c9d0de;
           border-radius: 6px;
-          font-size: 0.95rem;
+          font-size: 15px;
           width: 100%;
           transition: border 0.2s ease;
           &:focus {
@@ -105,17 +105,17 @@ $unis-blue: var(--unis-primary);
 
         label {
           font-weight: 600;
-          font-size: 0.9rem;
-          color: #333;
+          font-size: 14px;
+          color: #262d3d;
         }
 
         input,
         textarea {
           width: 100%;
           padding: 0.8rem;
-          border: 1px solid #ccc;
+          border: 1px solid #c9d0de;
           border-radius: 6px;
-          font-size: 0.95rem;
+          font-size: 15px;
           box-sizing: border-box;
           &:focus {
             outline: none;
@@ -130,8 +130,8 @@ $unis-blue: var(--unis-primary);
 
         input[type='file'] {
           padding: 0.6rem;
-          background: #f9f9f9;
-          border: 1px dashed #bbb;
+          background: #f3f5fa;
+          border: 1px dashed #a3abbd;
           border-radius: 6px;
           cursor: pointer;
           &:hover {
@@ -140,27 +140,27 @@ $unis-blue: var(--unis-primary);
         }
 
         .file-preview {
-          font-size: 0.9rem;
-          color: #666;
+          font-size: 14px;
+          color: #8b93a6;
           margin-top: 0.4rem;
           word-break: break-word;
         }
       }
 
       .confirmation-summary {
-        background: #f6f9ff;
+        background: #f3f5fa;
         padding: 1rem;
-        border-radius: 8px;
-        border: 1px solid #e3ecff;
-        color: #333;
+        border-radius: 10px;
+        border: 1px solid #f3f5fa;
+        color: #262d3d;
 
         .preview-media,
         .preview-artwork {
           text-align: center;
           margin-top: 1rem;
           img {
-            border: 1px solid #ddd;
-            border-radius: 8px;
+            border: 1px solid #c9d0de;
+            border-radius: 10px;
             max-width: 100%;
             height: auto;
           }
@@ -171,7 +171,7 @@ $unis-blue: var(--unis-primary);
         color: #d9534f;
         font-style: italic;
         text-align: center;
-        font-size: 0.9rem;
+        font-size: 14px;
       }
 
       .error-message {
@@ -195,18 +195,18 @@ $unis-blue: var(--unis-primary);
         flex: 1;
         padding: 0.75rem 1.2rem;
         border: none;
-        border-radius: 8px;
-        font-size: 1rem;
+        border-radius: 10px;
+        font-size: 15px;
         font-weight: 600;
         cursor: pointer;
         transition: all 0.2s ease;
       }
 
       .back-button {
-        background: #6c757d;
+        background: #8b93a6;
         color: #fff;
         &:hover {
-          background: #5a6268;
+          background: #8b93a6;
         }
       }
 
@@ -225,7 +225,7 @@ $unis-blue: var(--unis-primary);
           background: #218838;
         }
         &:disabled {
-          background: #6c757d;
+          background: #8b93a6;
           cursor: not-allowed;
         }
       }

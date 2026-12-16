@@ -521,7 +521,7 @@ describe('PlaylistPage — row menu', () => {
     await openRowMenu(user, 'Track 2');
     const menu = screen.getByRole('menu');
     expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent.trim()))
-      .toEqual(['Play next', 'Add to queue', 'Save to playlist', 'Download', 'Share', 'Go to song', 'Go to artist']);
+      .toEqual(['Play next', 'Add to queue', 'Save to playlist', 'Pin to your top four', 'Download', 'Share', 'Go to song', 'Go to artist']);
   });
 
   it('Add to queue queues that one song, tagged with the playlist it came from', async () => {

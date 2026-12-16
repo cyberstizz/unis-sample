@@ -27,13 +27,13 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   --cmt-hover: rgba(255, 255, 255, 0.08);
   --cmt-press: rgba(255, 255, 255, 0.14);
   --cmt-chip: rgba(255, 255, 255, 0.09);
-  --cmt-surface: color-mix(in srgb, var(--unis-primary, #163387) 5%, #101116);
-  --cmt-raised: color-mix(in srgb, var(--unis-primary, #163387) 8%, #1a1b21);
+  --cmt-surface: color-mix(in srgb, var(--unis-primary, #163387) 5%, #0c1018);
+  --cmt-raised: color-mix(in srgb, var(--unis-primary, #163387) 8%, #181e2d);
   --cmt-glow-a: color-mix(in srgb, var(--unis-primary, #163387), white 34%);
   --cmt-glow-b: var(--unis-primary, #163387);
   --cmt-danger: #ff7b7b;
 
-  font-family: $font;
+  font-family: var(--unis-font-sans);
 }
 
 .cmt {
@@ -66,7 +66,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  font-family: $font;
+  font-family: var(--unis-font-sans);
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.005em;
@@ -183,7 +183,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   background: var(--cmt-chip);
   user-select: none;
 
-  &--xs { width: 24px; height: 24px; font-size: 10.5px; }
+  &--xs { width: 24px; height: 24px; font-size: 11px; }
   &--sm { width: 28px; height: 28px; font-size: 12px; }
   &--md { width: 40px; height: 40px; font-size: 15px; }
 
@@ -249,7 +249,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   gap: 8px;
   margin: 0;
   color: var(--cmt-text);
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -257,7 +257,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
 
 .cmt-head__count {
   color: var(--cmt-muted);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -274,10 +274,10 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   min-height: 32px;
   padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   color: var(--cmt-text);
   background: var(--cmt-chip);
-  font-family: $font;
+  font-family: var(--unis-font-sans);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -300,8 +300,8 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   &.is-active {
-    color: #0f0f12;
-    background: #f1f1f3;
+    color: #0c1018;
+    background: #f3f5fa;
   }
 }
 
@@ -339,7 +339,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   outline: none;
   background: transparent;
   color: var(--cmt-text);
-  font-family: $font;
+  font-family: var(--unis-font-sans);
   font-size: 14px;
   font-weight: 400;
   line-height: 1.45;
@@ -409,7 +409,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   border: 0;
   background: transparent;
   color: var(--cmt-muted);
-  font-family: $font;
+  font-family: var(--unis-font-sans);
   font-size: 14px;
   text-align: left;
   cursor: pointer;
@@ -435,14 +435,14 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   &:focus-visible {
     outline: 2px solid var(--cmt-accent);
     outline-offset: 4px;
-    border-radius: 8px;
+    border-radius: 10px;
   }
 }
 
 .cmt-limit {
   margin-bottom: 22px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--cmt-accent-soft);
   border: 1px solid color-mix(in srgb, var(--unis-primary, #163387) 30%, transparent);
 
@@ -560,7 +560,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   border: 0;
   background: none;
   color: var(--cmt-muted);
-  font-family: $font;
+  font-family: var(--unis-font-sans);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -593,7 +593,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   border-radius: 999px;
   color: var(--cmt-muted);
   background: transparent;
-  font-family: $font;
+  font-family: var(--unis-font-sans);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 
@@ -668,7 +668,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   border-radius: 999px;
   color: var(--cmt-muted);
   background: transparent;
-  font-family: $font;
+  font-family: var(--unis-font-sans);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -760,7 +760,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   border-radius: 10px;
   color: var(--cmt-text);
   background: transparent;
-  font-family: $font;
+  font-family: var(--unis-font-sans);
   font-size: 14px;
   font-weight: 500;
   text-align: left;
@@ -802,7 +802,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .cmt-reply-box__input {
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .cmt-reply-box__actions {
@@ -828,7 +828,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   border-radius: 999px;
   color: var(--cmt-accent);
   background: transparent;
-  font-family: $font;
+  font-family: var(--unis-font-sans);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -965,7 +965,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   text-align: left;
   color: var(--cmt-text);
   background: var(--cmt-chip);
-  font-family: $font;
+  font-family: var(--unis-font-sans);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -1120,7 +1120,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   gap: 8px;
   margin: 0;
   color: var(--cmt-text);
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -1296,7 +1296,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
 .cmt-confirm__card {
   width: min(100%, 360px);
   padding: 22px 20px 14px 22px;
-  border-radius: 18px;
+  border-radius: 22px;
   background: var(--cmt-raised);
   border: 1px solid var(--cmt-line-hi);
   box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);

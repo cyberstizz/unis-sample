@@ -11,7 +11,7 @@
   --va-tint: color-mix(in srgb, var(--va-accent), white 48%);
   --va-glow: color-mix(in srgb, var(--va-tint), transparent 62%);
   --va-ground: #07090f;
-  --va-card: #0e121b;
+  --va-card: #0c1018;
   --va-row: #0c1018;
   --va-edge: #1b2130;
   --va-edge-2: #262d3d;
@@ -40,7 +40,7 @@
   }
 }
 
-[data-theme='yellow'] .va { --va-on-accent: #111111; }
+[data-theme='yellow'] .va { --va-on-accent: #0c1018; }
 
 .va-main {
   min-width: 0;
@@ -87,7 +87,7 @@
     font-family: var(--unis-font-italic, 'Instrument Serif', Georgia, serif) !important;
     font-style: italic;
     font-weight: 400;
-    font-size: 30px;
+    font-size: 28px;
     line-height: 1.05;
     letter-spacing: 0;
 
@@ -104,8 +104,8 @@
     padding: 6px;
     list-style: none;
     border-radius: 14px;
-    background: #161c2a;
-    border: 1px solid #252d3e;
+    background: #181e2d;
+    border: 1px solid #262d3d;
     box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.7);
 
     button {
@@ -115,7 +115,7 @@
       border: 0;
       border-radius: 10px;
       background: transparent;
-      color: #e6e9f0;
+      color: #f3f5fa;
       font-size: 15px;
       font-weight: 600;
       text-align: left;
@@ -128,7 +128,7 @@
 
 // ── Your ballot ─────────────────────────────────────────────
 .va-ballot {
-  border-radius: 20px;
+  border-radius: 22px;
   background: var(--va-card);
   border: 1px solid var(--va-edge);
 
@@ -179,9 +179,9 @@
   height: 56px;
   padding: 0 12px;
   border-radius: 14px;
-  border: 1px solid #1f2533;
-  background: #151a26;
-  color: #e6e9f0;
+  border: 1px solid #1b2130;
+  background: #111624;
+  color: #f3f5fa;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -251,7 +251,7 @@
 .va-pill {
   height: 36px;
   padding: 0 16px;
-  border-radius: 18px;
+  border-radius: 22px;
   border: 1px solid var(--va-edge-2);
   background: transparent;
   color: #c9d0de;
@@ -286,7 +286,7 @@
 
   &__title {
     margin: 4px 0 0;
-    font-size: 26px;
+    font-size: 28px;
     line-height: 1.05;
     font-weight: 800;
     letter-spacing: -0.02em;
@@ -310,7 +310,7 @@
 
   &__time {
     margin-top: 2px !important;
-    font-size: 20px !important;
+    font-size: 22px !important;
     font-weight: 700;
     color: var(--va-text) !important;
     font-variant-numeric: tabular-nums;
@@ -343,7 +343,7 @@
 .va-voted {
   margin-top: 18px;
   padding: 14px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: color-mix(in srgb, var(--va-tint), transparent 88%);
   display: flex;
   gap: 12px;
@@ -353,7 +353,7 @@
     margin: 0;
     font-size: 14px;
     line-height: 1.4;
-    color: #e6e9f0;
+    color: #f3f5fa;
   }
 
   &__check {
@@ -378,11 +378,11 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 14px;
   color: #ffffff;
   font-weight: 800;
   font-size: 15px;
-  background: #1a2030;
+  background: #1b2130;
 
   img {
     width: 100%;
@@ -401,7 +401,7 @@
   align-items: center;
   height: 22px;
   padding: 0 8px;
-  border-radius: 11px;
+  border-radius: 10px;
   background: var(--va-accent);
   color: var(--va-on-accent);
   font-size: 12px;
@@ -412,7 +412,7 @@
   &--mine {
     height: 30px;
     padding: 0 12px;
-    border-radius: 15px;
+    border-radius: 14px;
     font-weight: 700;
   }
 }
@@ -449,7 +449,7 @@
     border-radius: 50%;
     display: inline-flex;
 
-    .va-pic { font-size: 26px; }
+    .va-pic { font-size: 28px; }
   }
 
   &__text { min-width: 0; flex: 1; }
@@ -538,7 +538,7 @@
     width: 50px;
     height: 50px;
     border-radius: 25px;
-    border: 1px solid #2a3243;
+    border: 1px solid #262d3d;
     background: transparent;
     color: var(--va-text);
   }
@@ -559,7 +559,7 @@
     border-radius: 24px;
     border: 1px solid var(--va-edge-2);
     background: transparent;
-    color: #e6e9f0;
+    color: #f3f5fa;
     font-size: 14px;
     font-weight: 600;
   }
@@ -582,7 +582,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 12px 12px 10px;
-  border-radius: 18px;
+  border-radius: 22px;
   background: var(--va-row);
   border: 1px solid transparent;
 
@@ -620,7 +620,7 @@
 
   &__name {
     font-size: 15px;
-    font-weight: 650;
+    font-weight: 600;
     color: var(--va-text);
     white-space: nowrap;
     overflow: hidden;
@@ -629,7 +629,7 @@
 
   &__meta {
     margin-top: 2px;
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--va-muted);
     white-space: nowrap;
     overflow: hidden;
@@ -664,7 +664,7 @@
   text-align: center;
   font-size: 13px;
 
-  a { color: #c9d2e6; }
+  a { color: #c9d0de; }
   a:hover { color: #ffffff; }
 }
 
@@ -672,7 +672,7 @@
 .va-empty {
   margin-top: 18px;
   padding: 36px 24px;
-  border-radius: 20px;
+  border-radius: 22px;
   background: var(--va-row);
   display: flex;
   flex-direction: column;
@@ -699,8 +699,8 @@
   &__icon {
     width: 64px;
     height: 64px;
-    border-radius: 20px;
-    background: #121722;
+    border-radius: 22px;
+    background: #111624;
     color: var(--va-tint);
     display: flex;
     align-items: center;
@@ -725,7 +725,7 @@
   gap: 6px;
   padding: 11px 10px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   background: transparent;
   color: var(--va-text);
   text-align: left;
@@ -745,7 +745,7 @@
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: 12px;
 
   span { color: var(--va-muted); }
 
@@ -757,7 +757,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
 
-    &.is-open { color: #e6e9f0; }
+    &.is-open { color: #f3f5fa; }
   }
 }
 
@@ -773,11 +773,11 @@
   .va-title {
     padding: 0;
 
-    h1 { font-size: 44px; }
+    h1 { font-size: 40px; }
   }
 
   .va-title__place { display: inline; margin-top: 0; }
-  .va-place__btn { font-size: 44px; line-height: 1; }
+  .va-place__btn { font-size: 40px; line-height: 1; }
 
   .va-ballot--strip { display: none; }
 

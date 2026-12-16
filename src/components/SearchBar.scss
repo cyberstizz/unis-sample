@@ -9,7 +9,7 @@
   border-radius: 100px;
   max-width: 480px;
   min-width: 220px;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--unis-font-sans);
   z-index: 100;
 }
 
@@ -49,11 +49,11 @@
 
 .usb-magnifier {
   flex-shrink: 0;
-  color: #4a4a56;
+  color: #262d3d;
   transition: color 0.2s ease;
 
   .usb-container--focused & {
-    color: #7a7a88;
+    color: #8b93a6;
   }
 }
 
@@ -73,9 +73,9 @@ input.usb-field {
   outline: none !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
-  color: #e8e8ec;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 13.5px;
+  color: #f3f5fa;
+  font-family: var(--unis-font-sans);
+  font-size: 13px;
   font-weight: 400;
   letter-spacing: 0.15px;
   height: 100%;
@@ -85,7 +85,7 @@ input.usb-field {
   appearance: none;
 
   &::placeholder {
-    color: #4a4a56;
+    color: #262d3d;
     font-weight: 400;
   }
 
@@ -106,14 +106,14 @@ input.usb-field {
   width: 22px;
   height: 22px;
   cursor: pointer;
-  color: #7a7a88;
+  color: #8b93a6;
   padding: 0;
   flex-shrink: 0;
   transition: background 0.15s ease, color 0.15s ease;
 
   &:hover {
     background: rgba(255, 255, 255, 0.14);
-    color: #e8e8ec;
+    color: #f3f5fa;
   }
 }
 
@@ -138,9 +138,9 @@ input.usb-field {
   top: calc(100% + 8px);
   left: 0;
   right: 0;
-  background: #111118;
+  background: #0c1018;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
   max-height: 420px;
   overflow-y: auto;
@@ -192,7 +192,7 @@ input.usb-field {
   border: none;
   cursor: pointer;
   padding: 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--unis-font-sans);
 
   &:hover { color: var(--unis-primary); }
 }
@@ -209,7 +209,7 @@ input.usb-field {
   border: none;
   cursor: pointer;
   text-align: left;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--unis-font-sans);
   transition: background 0.15s ease;
 
   &:hover,
@@ -244,12 +244,12 @@ input.usb-field {
   &.usb-artwork--lg {
     width: 56px;
     height: 56px;
-    border-radius: 8px;
+    border-radius: 10px;
   }
 }
 
 .usb-artwork__placeholder {
-  color: #4a4a56;
+  color: #262d3d;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -266,9 +266,9 @@ input.usb-field {
 }
 
 .usb-row__name {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
-  color: #e8e8ec;
+  color: #f3f5fa;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -277,7 +277,7 @@ input.usb-field {
 .usb-row__subtitle {
   font-size: 12px;
   font-weight: 400;
-  color: #7a7a88;
+  color: #8b93a6;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -291,7 +291,7 @@ input.usb-field {
 // ── Type badges ─────────────────────────────────────────────────
 
 .usb-badge {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -328,7 +328,7 @@ input.usb-field {
   justify-content: center;
   background: none;
   border: none;
-  color: #4a4a56;
+  color: #262d3d;
   cursor: pointer;
   padding: 4px;
   border-radius: 4px;
@@ -339,7 +339,7 @@ input.usb-field {
   .usb-row:hover & { opacity: 1; }
 
   &:hover {
-    color: #e8e8ec;
+    color: #f3f5fa;
     background: rgba(255, 255, 255, 0.08);
   }
 }
@@ -357,7 +357,7 @@ input.usb-field {
   border: none;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   cursor: pointer;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--unis-font-sans);
   font-size: 13px;
   font-weight: 500;
   color: var(--unis-primary-hover);
@@ -375,7 +375,7 @@ input.usb-field {
   padding: 24px 16px;
   text-align: center;
   font-size: 13px;
-  color: #4a4a56;
+  color: #262d3d;
 }
 
 // ── Responsive ──────────────────────────────────────────────────

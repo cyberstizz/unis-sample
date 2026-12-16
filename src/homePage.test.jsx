@@ -140,7 +140,7 @@ describe('HomePage race card', () => {
   it('gives every card its own artwork colour, and shows no points', async () => {
     setup({ entries: [song(1), song(2), song(3)] });
     const { container } = renderHome();
-    await screen.findByText('Song 3');
+    await within(race()).findByText('Song 3');
     const washes = [...container.querySelectorAll('.hm-race .hm-entry__wash')].map((w) => w.style.backgroundImage);
     expect(washes).toEqual(['url("/art1.jpg")', 'url("/art2.jpg")', 'url("/art3.jpg")']);
     raceCards().forEach((li) => expect(li).toHaveClass('has-wash'));
@@ -159,7 +159,7 @@ describe('HomePage race card', () => {
   it('leaves a card without artwork uncoloured', async () => {
     setup({ entries: [song(1), song(2, { artwork: null }), song(3)] });
     renderHome();
-    await screen.findByText('Song 3');
+    await within(race()).findByText('Song 3');
     expect(raceCards()[1]).not.toHaveClass('has-wash');
     expect(raceCards()[1].querySelector('.hm-entry__wash')).toBeNull();
   });
@@ -180,19 +180,18 @@ describe('HomePage race card', () => {
     expect(bare).not.toHaveClass('has-wash');
   });
 
-  it('puts the Apollo behind the card', async () => {
+  it("washes the card in the #1 song's artwork, with no photo behind it", async () => {
     setup({ entries: [song(1), song(2), song(3)] });
     const { container } = renderHome();
-    await screen.findByText('Song 3');
-    const photo = container.querySelector('.hm-race__photo');
-    expect(photo).not.toBeNull();
-    expect(photo.style.backgroundImage).toMatch(/apollo-125th/);
+    await within(race()).findByText('Song 3');
+    expect(container.querySelector('.hm-race__photo')).toBeNull();
+    expect(container.querySelector('.hm-race__wash').style.backgroundImage).toBe('url("/art1.jpg")');
   });
 
   it('with three songs, shows them and loads nothing extra', async () => {
     setup({ entries: [song(1), song(2), song(3)] });
     renderHome();
-    await screen.findByText('Song 3');
+    await within(race()).findByText('Song 3');
     expect(raceCards()).toHaveLength(3);
     expect(screen.queryByText('Behind the #1')).toBeNull();
     const urls = mockApiCall.mock.calls.map(([c]) => c.url);

@@ -30,7 +30,7 @@ $sp-line: rgba(255, 255, 255, 0.08);
 $sp-panel: rgba(255, 255, 255, 0.05);
 $sp-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
 $sp-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
-$sp-deep: var(--sp-deep, #0d0f14);
+$sp-deep: var(--sp-deep, #0c1018);
 $sp-accent-red: #e24b4b;
 
 // Clear the fixed header exactly and let the art run edge to edge. On
@@ -46,7 +46,7 @@ $sp-accent-red: #e24b4b;
   position: relative;
   width: 100%;
   color: $sp-text;
-  font-family: $sp-sans;
+  font-family: var(--unis-font-sans);
   -webkit-font-smoothing: antialiased;
   background: $sp-deep;
 
@@ -145,7 +145,7 @@ $sp-accent-red: #e24b4b;
   align-items: center;
   gap: 8px;
   padding: 7px 12px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(7, 9, 15, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: #fff;
@@ -227,7 +227,7 @@ $sp-accent-red: #e24b4b;
   border: 0;
   background: none;
   color: #fff;
-  font-family: $sp-serif !important;
+  font-family: var(--unis-font-italic) !important;
   font-style: italic;
   font-weight: 400;
   font-size: 22px;
@@ -242,7 +242,7 @@ $sp-accent-red: #e24b4b;
   max-width: 760px;
   font-size: clamp(44px, 6.4vw, 84px);
   line-height: 0.98;
-  font-weight: 850;
+  font-weight: 800;
   letter-spacing: -0.035em;
   color: #fff;
   text-shadow: 0 2px 26px rgba(0, 0, 0, 0.3);
@@ -264,7 +264,7 @@ $sp-accent-red: #e24b4b;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.28);
   color: #fff;
-  font-family: $sp-sans;
+  font-family: var(--unis-font-sans);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0;
@@ -302,7 +302,7 @@ $sp-accent-red: #e24b4b;
   img { width: 100%; height: 100%; object-fit: cover; }
 }
 
-.sp-artist-name { font-size: 16px; font-weight: 700; }
+.sp-artist-name { font-size: 15px; font-weight: 700; }
 
 .sp-meta {
   display: flex;
@@ -324,7 +324,7 @@ $sp-accent-red: #e24b4b;
 .sp-genre-pill {
   height: 24px;
   padding: 0 10px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.14);
   display: inline-flex;
   align-items: center;
@@ -344,7 +344,7 @@ $sp-accent-red: #e24b4b;
   height: 32px;
   padding: 0 13px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
   font-size: 13px;
@@ -361,7 +361,7 @@ $sp-accent-red: #e24b4b;
   padding: 22px 40px 48px;
   box-sizing: border-box;
   color: $sp-text;
-  font-family: $sp-sans;
+  font-family: var(--unis-font-sans);
 }
 
 // Under the poster: full width, fading from the art's colour to the app
@@ -493,7 +493,7 @@ $sp-accent-red: #e24b4b;
   text-overflow: ellipsis;
 }
 
-.sp-votecard__sub { font-size: 12.5px; color: $sp-text-3; }
+.sp-votecard__sub { font-size: 12px; color: $sp-text-3; }
 
 @media (max-width: $sp-phone) {
   .sp-hide-phone { display: none !important; }
@@ -503,7 +503,7 @@ $sp-accent-red: #e24b4b;
 }
 
 [data-theme='yellow'] {
-  .sp-play { color: #1a1300; }
+  .sp-play { color: #111624; }
 }
 
 // ── ⋯ menu: Don't Play, Report ──
@@ -517,7 +517,7 @@ $sp-accent-red: #e24b4b;
   min-width: 250px;
   padding: 6px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 16px;
+  border-radius: 14px;
   background: color-mix(in srgb, var(--unis-bg, #07090f) 86%, var(--unis-primary, #163387));
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
   -webkit-backdrop-filter: blur(18px);
@@ -535,7 +535,7 @@ $sp-accent-red: #e24b4b;
     border-radius: 10px;
     background: transparent;
     color: rgba(255, 255, 255, 0.86);
-    font-size: 14.5px;
+    font-size: 14px;
     font-weight: 600;
     text-align: left;
     cursor: pointer;
@@ -560,7 +560,7 @@ $sp-accent-red: #e24b4b;
   width: 40px;
   height: 24px;
   flex: 0 0 40px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.18);
   transition: background 0.18s ease;
 
@@ -581,7 +581,7 @@ $sp-accent-red: #e24b4b;
   }
 }
 
-[data-theme='yellow'] .sp-switch.is-on i { background: #1a1300; }
+[data-theme='yellow'] .sp-switch.is-on i { background: #111624; }
 
 @keyframes spPop {
   from { opacity: 0; transform: translateY(-4px) scale(0.98); }
@@ -600,7 +600,7 @@ $sp-accent-red: #e24b4b;
   align-items: center;
   gap: 6px;
   padding: 0 12px;
-  border-radius: 15px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.08);
   font-size: 13px;
   font-weight: 600;
@@ -638,7 +638,7 @@ $sp-accent-red: #e24b4b;
 
 .sp-card-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -655,7 +655,7 @@ $sp-accent-red: #e24b4b;
 .sp-lyrics {
   border-radius: 14px;
   padding: 16px 18px 18px;
-  background: var(--sp-mid, #22242c);
+  background: var(--sp-mid, #1b2130);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
@@ -668,7 +668,7 @@ $sp-accent-red: #e24b4b;
 .sp-lyrics-label {
   flex: 1;
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
 }
 
@@ -679,7 +679,7 @@ $sp-accent-red: #e24b4b;
   gap: 6px;
   padding: 0 13px;
   border: 0;
-  border-radius: 15px;
+  border-radius: 14px;
   background: rgba(7, 9, 15, 0.28);
   color: #fff;
   font-size: 13px;
@@ -692,7 +692,7 @@ $sp-accent-red: #e24b4b;
 .sp-lyrics-body {
   margin-top: 12px;
   color: #fff;
-  font-size: 21px;
+  font-size: 22px;
   line-height: 1.38;
   font-weight: 800;
   letter-spacing: -0.01em;
@@ -765,14 +765,14 @@ $sp-accent-red: #e24b4b;
   flex-direction: column;
 
   strong { font-size: 15px; font-weight: 700; }
-  span { margin-top: 2px; font-size: 12.5px; color: $sp-text-3; }
+  span { margin-top: 2px; font-size: 12px; color: $sp-text-3; }
 }
 
 .sp-lyrics-add {
   height: 32px;
   padding: 0 14px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 14px;
   background: $sp-p;
   color: #fff;
   font-size: 13px;
@@ -780,7 +780,7 @@ $sp-accent-red: #e24b4b;
   cursor: pointer;
 }
 
-[data-theme='yellow'] .sp-lyrics-add { color: #1a1300; }
+[data-theme='yellow'] .sp-lyrics-add { color: #111624; }
 
 // ── Details ──
 .sp-details-grid {
@@ -849,7 +849,7 @@ $sp-accent-red: #e24b4b;
   z-index: 1;
   top: 14px;
   left: 16px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -869,7 +869,7 @@ $sp-accent-red: #e24b4b;
 .sp-artist-card-info { flex: 1; min-width: 0; }
 
 .sp-artist-card-name {
-  font-size: 23px;
+  font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -879,9 +879,9 @@ $sp-accent-red: #e24b4b;
 
 .sp-artist-card-jur {
   margin-top: 1px;
-  font-family: $sp-serif;
+  font-family: var(--unis-font-italic);
   font-style: italic;
-  font-size: 18px;
+  font-size: 17px;
   color: rgba(255, 255, 255, 0.86);
 }
 
@@ -892,11 +892,11 @@ $sp-accent-red: #e24b4b;
   gap: 6px;
   padding: 0 16px;
   border: 0;
-  border-radius: 17px;
+  border-radius: 14px;
   background: rgba(7, 9, 15, 0.28);
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.75);
   color: #fff;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
@@ -938,7 +938,7 @@ $sp-accent-red: #e24b4b;
 .sp-media-photo {
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.06);
   cursor: zoom-in;
@@ -981,7 +981,7 @@ $sp-accent-red: #e24b4b;
   align-items: center;
   justify-content: center;
   aspect-ratio: 16 / 9;
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.06);
 
@@ -1017,7 +1017,7 @@ $sp-accent-red: #e24b4b;
 .sp-video-title {
   display: block;
   margin-top: 7px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -1045,8 +1045,8 @@ $sp-accent-red: #e24b4b;
 .sp-loading, .sp-error {
   padding: 80px 20px;
   text-align: center;
-  font-family: $sp-sans;
-  font-size: 16px;
+  font-family: var(--unis-font-sans);
+  font-size: 15px;
 }
 .sp-error { color: $sp-accent-red; }
 
@@ -1101,16 +1101,16 @@ $sp-accent-red: #e24b4b;
   .sp-back { display: inline-flex; top: 84px; }
 
   .sp-kicker { font-size: 14px; }
-  .sp-kicker-place { font-size: 20px; }
+  .sp-kicker-place { font-size: 22px; }
   .sp-title {
     margin-top: 6px;
-    font-size: 36px;
+    font-size: 34px;
     line-height: 1.02;
     letter-spacing: -0.03em;
-    &.sp-title--long { font-size: 29px; line-height: 1.06; }
+    &.sp-title--long { font-size: 28px; line-height: 1.06; }
   }
   .sp-artist-row { margin-top: 12px; }
-  .sp-artist-name { font-size: 15.5px; }
+  .sp-artist-name { font-size: 15px; }
   .sp-meta { font-size: 13px; }
 
   .sp-shell .song-page-container { padding: 14px 18px 40px; }
@@ -1164,7 +1164,7 @@ $sp-accent-red: #e24b4b;
   width: 44px;
   height: 44px;
   flex: 0 0 auto;
-  border-radius: 7px;
+  border-radius: 6px;
   object-fit: cover;
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25);
 

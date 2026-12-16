@@ -48,7 +48,7 @@
 
 // Readable over a motion cover too, hence the soft shadow.
 .npl__now {
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 700;
   line-height: 26px;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
@@ -122,7 +122,7 @@
 .unp-more__switch {
   margin-top: 14px;
   padding: 14px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.06);
   display: flex;
   align-items: center;
@@ -144,7 +144,7 @@
   height: 32px;
   padding: 3px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.24);
   display: flex;
   justify-content: flex-start;
@@ -168,7 +168,7 @@
 }
 
 // Yellow theme: a dark knob on the yellow track (white on it is ~2.6:1).
-[data-theme='yellow'] .unp-switch[aria-checked='true']::after { background: #0b0d14; }
+[data-theme='yellow'] .unp-switch[aria-checked='true']::after { background: #0c1018; }
 
 @media (prefers-reduced-motion: reduce) {
   .unp-switch { transition: none; }

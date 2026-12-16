@@ -1,8 +1,8 @@
 // AdminTwoFactor — lives inside the Login card and inherits its form styles
 // (.login-form, .login-error, .forgot-password-btn). Only the extras here.
 
-$text:       #f4f6fb;
-$text-muted: #9aa3b2;
+$text:       #f3f5fa;
+$text-muted: #a3abbd;
 $border:     rgba(255, 255, 255, 0.10);
 $glass:      rgba(255, 255, 255, 0.045);
 $blue:       var(--unis-primary-2);
@@ -17,7 +17,7 @@ $blue:       var(--unis-primary-2);
 
 .tfa-title {
   margin: 0 0 0.4rem;
-  font-size: 1.25rem;
+  font-size: 22px;
   font-weight: 800;
   color: $text;
   text-align: center;
@@ -25,7 +25,7 @@ $blue:       var(--unis-primary-2);
 
 .tfa-text {
   margin: 0 0 1rem;
-  font-size: 0.9rem;
+  font-size: 14px;
   line-height: 1.5;
   color: $text-muted;
   text-align: center;
@@ -34,7 +34,7 @@ $blue:       var(--unis-primary-2);
 .tfa-steps {
   margin: 0.2rem 0 0.8rem;
   padding-left: 1.2rem;
-  font-size: 0.9rem;
+  font-size: 14px;
   line-height: 1.45;
   color: $text;
 }
@@ -52,7 +52,7 @@ $blue:       var(--unis-primary-2);
 
 .tfa-manual {
   margin: 0 0 1rem;
-  font-size: 0.85rem;
+  font-size: 14px;
   color: $text-muted;
 
   summary {
@@ -66,8 +66,8 @@ $blue:       var(--unis-primary-2);
   display: block;
   margin: 0.6rem 0 0.3rem;
   padding: 0.7rem 0.8rem;
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 0.95rem;
+  font-family: var(--unis-font-sans);
+  font-size: 15px;
   letter-spacing: 0.04em;
   word-break: break-all;
   color: $text;
@@ -79,7 +79,7 @@ $blue:       var(--unis-primary-2);
 
 .tfa-hint {
   display: block;
-  font-size: 0.8rem;
+  font-size: 13px;
   text-align: center;
 }
 
@@ -91,13 +91,13 @@ $blue:       var(--unis-primary-2);
   padding: 0.9rem 1rem 0.9rem 2rem;
   background: $glass;
   border: 1px solid $border;
-  border-radius: 12px;
+  border-radius: 14px;
   color: $text-muted;
-  font-size: 0.8rem;
+  font-size: 13px;
 
   code {
-    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-    font-size: 0.95rem;
+    font-family: var(--unis-font-sans);
+    font-size: 15px;
     color: $text;
     letter-spacing: 0.03em;
   }
@@ -113,7 +113,7 @@ $blue:       var(--unis-primary-2);
   flex: 1;
   height: 44px;
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 14px;
   font-weight: 600;
   color: $text;
   background: $glass;
@@ -129,7 +129,7 @@ $blue:       var(--unis-primary-2);
   align-items: center;
   gap: 0.6rem;
   margin-bottom: 0.3rem;
-  font-size: 0.9rem;
+  font-size: 14px;
   color: $text;
   cursor: pointer;
 

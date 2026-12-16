@@ -183,7 +183,7 @@ $plp-poster-phone: 412px;
   gap: 8px;
   color: rgba(255, 255, 255, 0.84);
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -197,10 +197,10 @@ $plp-poster-phone: 412px;
 }
 
 .plp-kicker-place {
-  font-family: $plp-serif;
+  font-family: var(--unis-font-italic);
   font-style: italic;
   font-weight: 400;
-  font-size: 20px;
+  font-size: 22px;
   letter-spacing: 0;
   text-transform: none;
   color: #fff;
@@ -213,7 +213,7 @@ $plp-poster-phone: 412px;
   background: rgba(7, 9, 15, 0.38);
   color: var(--unis-text);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
   display: inline-flex;
@@ -226,7 +226,7 @@ $plp-poster-phone: 412px;
   max-width: 760px;
   font-size: clamp(44px, 6.4vw, 84px);
   line-height: 0.98;
-  font-weight: 850;
+  font-weight: 800;
   letter-spacing: -0.035em;
   color: #fff;
   text-shadow: 0 2px 26px rgba(0, 0, 0, 0.3);
@@ -328,8 +328,8 @@ $plp-poster-phone: 412px;
   gap: 7px;
   padding: 0 14px;
   font: inherit;
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   &:disabled { opacity: 0.8; cursor: progress; }
 }
 
@@ -340,7 +340,7 @@ $plp-poster-phone: 412px;
   gap: 32px;
   padding: 18px 0 24px;
 }
-.plp-loading .plp-cover { width: 232px; height: 232px; flex-shrink: 0; border-radius: 12px; }
+.plp-loading .plp-cover { width: 232px; height: 232px; flex-shrink: 0; border-radius: 14px; }
 .plp-loading .plp-hero-info { min-width: 0; flex: 1; }
 
 // ── Action row: Save, Share, More · Shuffle, Play ────────────────────────────
@@ -416,7 +416,7 @@ $plp-poster-phone: 412px;
 }
 
 [data-theme="yellow"] .plp-play,
-[data-theme="yellow"] .plp-btn-pill { color: #1a1300; }
+[data-theme="yellow"] .plp-btn-pill { color: #111624; }
 
 // ── Menus ────────────────────────────────────────────────────────────────────
 .plp-menu-wrap { position: relative; }
@@ -429,7 +429,7 @@ $plp-poster-phone: 412px;
   min-width: 220px;
   padding: 6px;
   border: 1px solid var(--unis-border-hi);
-  border-radius: 16px;
+  border-radius: 14px;
   background: color-mix(in srgb, var(--unis-bg) 88%, var(--unis-primary));
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(18px);
@@ -449,7 +449,7 @@ $plp-poster-phone: 412px;
     color: var(--unis-text-2);
     font: inherit;
     font-size: 14px;
-    font-weight: 650;
+    font-weight: 600;
     text-align: left;
     cursor: pointer;
 
@@ -519,8 +519,8 @@ $plp-poster-phone: 412px;
   background: rgba(255, 255, 255, 0.1);
   color: var(--unis-text);
   font: inherit;
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition: background 0.14s ease, color 0.14s ease;
@@ -537,7 +537,7 @@ $plp-poster-phone: 412px;
   }
 }
 
-[data-theme="yellow"] .plp-pill.plp-pill-on { color: #1a1300; }
+[data-theme="yellow"] .plp-pill.plp-pill-on { color: #111624; }
 
 .plp-pill-count {
   min-width: 20px;
@@ -546,7 +546,7 @@ $plp-poster-phone: 412px;
   border-radius: 999px;
   background: $plp-pt;
   color: $plp-p3;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   display: inline-flex;
@@ -559,7 +559,7 @@ $plp-poster-phone: 412px;
   align-items: center;
   gap: 8px;
 
-  .plp-pill { border-radius: 8px; background: rgba(255, 255, 255, 0.08); }
+  .plp-pill { border-radius: 10px; background: rgba(255, 255, 255, 0.08); }
 }
 
 .plp-find {
@@ -571,7 +571,7 @@ $plp-poster-phone: 412px;
   gap: 8px;
   padding: 0 6px 0 12px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.08);
   color: var(--unis-text-3);
   cursor: text;
@@ -629,8 +629,8 @@ $plp-poster-phone: 412px;
   background: color-mix(in srgb, var(--unis-primary), #07090f 50%);
   color: var(--unis-text);
   font: inherit;
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
   animation: plpPop 0.2s ease both;
 
@@ -647,7 +647,7 @@ $plp-poster-phone: 412px;
 
 .plp-drag-note {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--unis-text-3);
 }
 
@@ -656,7 +656,7 @@ $plp-poster-phone: 412px;
   width: 40px;
   height: 40px;
   flex: 0 0 auto;
-  border-radius: 7px;
+  border-radius: 6px;
   object-fit: cover;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
 
@@ -685,7 +685,7 @@ $plp-poster-phone: 412px;
   text-overflow: ellipsis;
   cursor: pointer;
 
-  @media (max-width: $plp-phone) { font-size: 15.5px; }
+  @media (max-width: $plp-phone) { font-size: 15px; }
 }
 
 .plp-bar__jump {
@@ -719,7 +719,7 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   border-bottom: 1px solid var(--unis-border);
   color: var(--unis-text-3);
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 
@@ -830,7 +830,7 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   justify-content: center;
   color: var(--unis-text-3);
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -871,7 +871,7 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
 .plp-track-title {
   color: var(--unis-text);
   font-size: 15px;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
   overflow: hidden;
@@ -911,7 +911,7 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
 .plp-col-time {
   color: var(--unis-text-3);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -958,7 +958,7 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   .plp-confirm-q {
     color: var(--unis-text-2);
     font-size: 13px;
-    font-weight: 750;
+    font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -970,7 +970,7 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
     padding: 0 13px;
     border-radius: 999px;
     font: inherit;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 800;
     cursor: pointer;
   }
@@ -1034,7 +1034,7 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
 
@@ -1088,7 +1088,7 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   background: transparent;
   color: var(--unis-text-2);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -1110,7 +1110,7 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   border-radius: 999px;
   background: var(--unis-primary-soft);
   color: var(--unis-primary-2);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -1120,8 +1120,8 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   align-items: center;
   gap: 5px;
   color: var(--unis-text-3);
-  font-size: 12.5px;
-  font-weight: 750;
+  font-size: 12px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   svg:last-of-type { margin-left: 6px; }
 }
@@ -1133,11 +1133,11 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   padding: 10px 14px;
   border-radius: var(--unis-radius-sm);
   color: var(--unis-text-2);
-  font-size: 13.5px;
+  font-size: 13px;
 
   &:hover { background: var(--unis-panel); }
   strong { color: var(--unis-text); font-weight: 800; }
-  em { color: var(--unis-text); font-style: normal; font-weight: 650; }
+  em { color: var(--unis-text); font-style: normal; font-weight: 600; }
 }
 
 .plp-activity-avatar {
@@ -1162,7 +1162,7 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   flex-shrink: 0;
   color: var(--unis-text-4);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 // ── Empty / unavailable ──────────────────────────────────────────────────────
@@ -1175,8 +1175,8 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   text-align: center;
   color: var(--unis-text-4);
 
-  .plp-empty-title { margin: 6px 0 0; color: var(--unis-text-2); font-size: 16px; font-weight: 800; }
-  .plp-empty-hint { margin: 0; max-width: 360px; color: var(--unis-text-3); font-size: 13.5px; line-height: 1.5; }
+  .plp-empty-title { margin: 6px 0 0; color: var(--unis-text-2); font-size: 15px; font-weight: 800; }
+  .plp-empty-hint { margin: 0; max-width: 360px; color: var(--unis-text-3); font-size: 13px; line-height: 1.5; }
 }
 
 .plp-unavailable {
@@ -1188,8 +1188,8 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   text-align: center;
   gap: 10px;
 
-  h1 { margin: 10px 0 0; font-size: 26px; font-weight: 900; letter-spacing: -0.03em; }
-  p { margin: 0 0 12px; color: var(--unis-text-3); font-size: 14.5px; }
+  h1 { margin: 10px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+  p { margin: 0 0 12px; color: var(--unis-text-3); font-size: 14px; }
 }
 
 .plp-unavailable-icon {
@@ -1250,7 +1250,7 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6);
   animation: plpPop 0.18s ease both;
 
-  h2 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -0.03em; }
+  h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
   &.plp-dialog-small { width: min(420px, 100%); }
 }
 
@@ -1291,8 +1291,8 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   border-radius: var(--unis-radius-sm);
   background: rgba(239, 68, 68, 0.08);
   color: #ffb0b0;
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.45;
 }
 
@@ -1321,7 +1321,7 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
     order: 2;
     margin: 0;
     color: var(--unis-text-3);
-    font-size: 12.5px;
+    font-size: 12px;
     line-height: 1.45;
   }
 
@@ -1334,7 +1334,7 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
     background: var(--unis-panel-2);
     color: var(--unis-text);
     font: inherit;
-    font-size: 14.5px;
+    font-size: 14px;
     resize: vertical;
 
     &:focus { outline: none; border-color: var(--unis-primary-2); box-shadow: 0 0 0 3px var(--unis-primary-soft); }
@@ -1357,8 +1357,8 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
     background: transparent;
     color: var(--unis-text-2);
     font: inherit;
-    font-size: 12.5px;
-    font-weight: 750;
+    font-size: 12px;
+    font-weight: 700;
     cursor: pointer;
 
     &.plp-seg-on {
@@ -1392,9 +1392,9 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   padding: 11px 18px;
   border-radius: 999px;
   background: var(--unis-text);
-  color: #0b0d12;
-  font-size: 13.5px;
-  font-weight: 750;
+  color: #0c1018;
+  font-size: 13px;
+  font-weight: 700;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
   animation: plpToast 0.2s ease both;
   white-space: nowrap;
@@ -1478,17 +1478,17 @@ $cols-editable: 22px 40px minmax(0, 1fr) 150px 64px 40px;
   .plp-back { display: inline-flex; top: 84px; }
   .plp-cover-change { top: 84px; right: 12px; }
 
-  .plp-kicker { font-size: 11.5px; }
-  .plp-kicker-place { font-size: 19px; }
+  .plp-kicker { font-size: 11px; }
+  .plp-kicker-place { font-size: 17px; }
   .plp-title {
     margin-top: 6px;
-    font-size: 36px;
+    font-size: 34px;
     line-height: 1.02;
     letter-spacing: -0.03em;
-    &.plp-title--long { font-size: 29px; line-height: 1.06; }
+    &.plp-title--long { font-size: 28px; line-height: 1.06; }
   }
   .plp-description { margin-top: 12px; font-size: 14px; line-height: 1.42; color: rgba(255, 255, 255, 0.74); }
-  .plp-meta { margin-top: 12px; font-size: 13.5px; }
+  .plp-meta { margin-top: 12px; font-size: 13px; }
 
   .plp-actions { margin: 0 -8px; }
 

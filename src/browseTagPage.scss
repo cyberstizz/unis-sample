@@ -5,7 +5,7 @@
   margin: 0 auto;
   padding: 32px 40px 120px;
   font-family: var(--unis-font-sans);
-  color: var(--unis-text, #e8e6e1);
+  color: var(--unis-text, #f3f5fa);
   box-sizing: border-box;
 }
 
@@ -15,7 +15,7 @@
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--unis-text-3, #9a978f);
+  color: var(--unis-text-3, #8b93a6);
 }
 
 .btp__title {
@@ -29,19 +29,19 @@
 .btp__sub {
   margin: 10px 0 0;
   font-size: 15px;
-  color: var(--unis-text-2, #c9c6bf);
+  color: var(--unis-text-2, #c9d0de);
 }
 
 .btp__area {
   margin: 6px 0 0;
   font-size: 13px;
-  color: var(--unis-text-4, #7b7871);
+  color: var(--unis-text-4, #8b93a6);
 }
 
 .btp__status {
   margin-top: 40px;
   font-size: 14px;
-  color: var(--unis-text-3, #9a978f);
+  color: var(--unis-text-3, #8b93a6);
 
   &--error { color: #ff8a8d; }
 }

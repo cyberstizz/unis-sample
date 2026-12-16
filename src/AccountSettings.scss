@@ -29,7 +29,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.18em;
     text-transform: uppercase;
@@ -181,7 +181,7 @@
     -webkit-appearance: none;
     border: none;
     background: transparent;
-    font-size: 16px; // prevents iOS zoom on focus
+    font-size: 15px; // prevents iOS zoom on focus
   }
 
   // Style the dropdown options (limited browser support, but a nice touch

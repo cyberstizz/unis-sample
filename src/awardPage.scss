@@ -87,7 +87,7 @@
   gap: 6px;
   min-height: 36px;
   padding: 0 14px;
-  border-radius: 18px;
+  border-radius: 22px;
   border: 1px solid var(--unis-border-hi, rgba(255, 255, 255, 0.16));
   background: rgba(255, 255, 255, 0.05);
   color: var(--unis-text, #fff);
@@ -135,7 +135,7 @@
 }
 
 [data-theme='yellow'] .aw-shape button[aria-pressed='true'],
-[data-theme='yellow'] .aw-btn--primary { color: #111318; }
+[data-theme='yellow'] .aw-btn--primary { color: #111624; }
 
 // The winner, with a way to play it
 .aw-winner {
@@ -145,7 +145,7 @@
   flex-wrap: wrap;
   margin-top: 18px;
   padding: 16px;
-  border-radius: 20px;
+  border-radius: 22px;
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid var(--unis-border, rgba(255, 255, 255, 0.08));
 
@@ -164,7 +164,7 @@
       background: var(--unis-primary, #163387);
       color: #fff;
       font-family: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
-      font-size: 30px;
+      font-size: 28px;
     }
   }
 
@@ -187,7 +187,7 @@
     padding: 0 18px;
     border-radius: 22px;
     background: #fff;
-    color: #0a0c12;
+    color: #07090f;
     font-size: 14px;
     font-weight: 700;
     text-decoration: none;
@@ -196,7 +196,7 @@
   }
 }
 
-[data-theme='yellow'] .aw-winner__art--blank { color: #111318; }
+[data-theme='yellow'] .aw-winner__art--blank { color: #111624; }
 
 .aw-info {
   grid-area: info;
@@ -207,7 +207,7 @@
   &__note {
     margin: 0;
     color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
-    font-size: 16px;
+    font-size: 15px;
   }
 }
 

@@ -35,7 +35,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
   margin: 0 auto;
   padding: 0.5rem 40px 6rem;
   color: #fff;
-  font-family: $ds-sans;
+  font-family: var(--unis-font-sans);
   box-sizing: border-box;
 
   *, *::before, *::after { box-sizing: border-box; }
@@ -88,8 +88,8 @@ $ds-muted: rgba(255, 255, 255, 0.6);
     height: auto;
     padding: 0 18px;
     border: 0;
-    border-radius: 12px;
-    font-family: $ds-sans;
+    border-radius: 14px;
+    font-family: var(--unis-font-sans);
     font-size: 15px;
     font-weight: 700;
     letter-spacing: 0;
@@ -176,7 +176,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
         justify-content: center;
         background: linear-gradient(135deg, var(--unis-primary), rgba(0, 0, 0, 0.55));
         color: #fff;
-        font-size: 24px;
+        font-size: 22px;
         font-weight: 800;
 
         @media (min-width: 900px) { font-size: 34px; }
@@ -189,7 +189,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       h1 {
         margin: 4px 0 0;
         color: #fff;
-        font-size: 24px;
+        font-size: 22px;
         font-weight: 800;
         letter-spacing: -0.025em;
         line-height: 1.08;
@@ -239,10 +239,10 @@ $ds-muted: rgba(255, 255, 255, 0.6);
     height: 22px;
     padding: 0 9px;
     border: 0;
-    border-radius: 11px;
+    border-radius: 10px;
     background: rgba(255, 255, 255, 0.1);
     color: #fff;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     line-height: 1;
 
@@ -300,8 +300,8 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       border-radius: 0;
       background: none;
       color: rgba(255, 255, 255, 0.55);
-      font-family: $ds-sans;
-      font-size: 14.5px;
+      font-family: var(--unis-font-sans);
+      font-size: 14px;
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
@@ -350,7 +350,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
     min-width: 0;
     padding: 16px;
     border: 0;
-    border-radius: 16px;
+    border-radius: 14px;
     background: $ds-glass;
     box-shadow: inset 0 0 0 1px $ds-line;
     backdrop-filter: none;
@@ -374,11 +374,11 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       letter-spacing: -0.01em;
       line-height: 1.2;
 
-      @media (min-width: 900px) { font-size: 19px; }
+      @media (min-width: 900px) { font-size: 17px; }
 
       em {
         color: $ds-t2;
-        font-family: $ds-serif;
+        font-family: var(--unis-font-italic);
         font-style: italic;
         font-weight: 400;
         font-size: 1.12em;
@@ -396,11 +396,11 @@ $ds-muted: rgba(255, 255, 255, 0.6);
     font-weight: 800;
     letter-spacing: -0.01em;
 
-    @media (min-width: 900px) { font-size: 19px; }
+    @media (min-width: 900px) { font-size: 17px; }
 
     em {
       color: $ds-t2;
-      font-family: $ds-serif;
+      font-family: var(--unis-font-italic);
       font-style: italic;
       font-weight: 400;
       font-size: 1.12em;
@@ -424,8 +424,8 @@ $ds-muted: rgba(255, 255, 255, 0.6);
     border: 0;
     background: none;
     color: $ds-t2;
-    font-family: $ds-sans;
-    font-size: 13.5px;
+    font-family: var(--unis-font-sans);
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
     @extend %ds-focus;
@@ -458,7 +458,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
     gap: 2px;
     padding: 12px;
     border: 0;
-    border-radius: 12px;
+    border-radius: 14px;
     background: rgba(255, 255, 255, 0.06);
 
     @media (min-width: 900px) { padding: 14px; }
@@ -482,7 +482,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       display: block;
       margin: 0;
       color: #fff;
-      font-size: 21px;
+      font-size: 22px;
       font-weight: 800;
       letter-spacing: -0.02em;
     }
@@ -491,13 +491,13 @@ $ds-muted: rgba(255, 255, 255, 0.6);
   .ad-stat {
     &__top { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 
-    &__value { color: #fff; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+    &__value { color: #fff; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
 
     &__delta {
       padding: 0;
       border-radius: 0;
       background: none !important;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
 
       &.is-up { color: $ds-t2; }
@@ -506,7 +506,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
 
     &__label { color: $ds-muted; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 
-    &__total { color: rgba(255, 255, 255, 0.42); font-size: 11.5px; }
+    &__total { color: rgba(255, 255, 255, 0.42); font-size: 11px; }
   }
 
   // ── Layout helpers ─────────────────────────────────────────────────────────
@@ -531,7 +531,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
     text-align: center;
 
     svg { color: $ds-t2; margin-bottom: 8px; }
-    h3 { margin: 0; color: #fff; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+    h3 { margin: 0; color: #fff; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
     p { max-width: 420px; margin: 6px auto 14px; color: $ds-muted; font-size: 14px; line-height: 1.5; }
   }
 
@@ -543,7 +543,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
     margin: 0;
     padding: 16px;
     border: 0;
-    border-radius: 16px;
+    border-radius: 14px;
     background: $ds-glass;
     box-shadow: inset 0 0 0 1px $ds-line;
     text-align: left;
@@ -567,7 +567,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
     border-radius: 10px;
     background: rgba(251, 146, 60, 0.12);
     color: #fdba74;
-    font-size: 13.5px;
+    font-size: 13px;
 
     button {
       min-height: 34px;
@@ -575,8 +575,8 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       border: 0;
       border-radius: 10px;
       background: #fdba74;
-      color: #1a1006;
-      font-family: $ds-sans;
+      color: #0c1018;
+      font-family: var(--unis-font-sans);
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
@@ -609,7 +609,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       gap: 6px;
       padding: 4px 2px;
       color: $ds-muted;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       text-decoration: none;
 
@@ -631,8 +631,8 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       flex: 1;
       min-width: 0;
 
-      h2 { margin: 0; color: #fff; font-size: 15.5px; font-weight: 800; letter-spacing: 0; }
-      p { margin: 2px 0 0; color: rgba(255, 255, 255, 0.62); font-size: 12.5px; line-height: 1.4; }
+      h2 { margin: 0; color: #fff; font-size: 15px; font-weight: 800; letter-spacing: 0; }
+      p { margin: 2px 0 0; color: rgba(255, 255, 255, 0.62); font-size: 12px; line-height: 1.4; }
     }
 
     &__next { width: 100%; margin-top: 12px; }
@@ -646,7 +646,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       align-items: center;
       gap: 12px;
       padding: 10px 12px;
-      border-radius: 12px;
+      border-radius: 14px;
       background: rgba(255, 255, 255, 0.05);
 
       &.is-done {
@@ -677,8 +677,8 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       flex-direction: column;
       gap: 1px;
 
-      strong { color: #fff; font-size: 14px; font-weight: 650; }
-      span { color: $ds-muted; font-size: 12.5px; line-height: 1.35; }
+      strong { color: #fff; font-size: 14px; font-weight: 600; }
+      span { color: $ds-muted; font-size: 12px; line-height: 1.35; }
     }
 
     &__action {
@@ -689,7 +689,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       border-radius: 10px;
       background: rgba(255, 255, 255, 0.1);
       color: #fff;
-      font-family: $ds-sans;
+      font-family: var(--unis-font-sans);
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
@@ -718,7 +718,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       flex: 0 0 72px;
       width: 72px;
       height: 72px;
-      border-radius: 8px;
+      border-radius: 10px;
       object-fit: cover;
       background: rgba(255, 255, 255, 0.08);
       box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
@@ -730,7 +730,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
 
     strong { font-size: 17px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    &__meta { margin-top: 1px; font-size: 12.5px; color: rgba(255, 255, 255, 0.62); }
+    &__meta { margin-top: 1px; font-size: 12px; color: rgba(255, 255, 255, 0.62); }
 
     &__reach {
       display: flex;
@@ -740,7 +740,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       padding: 10px 12px;
       border-radius: 10px;
       background: color-mix(in srgb, var(--unis-primary) 30%, #07090f);
-      font-size: 12.5px;
+      font-size: 12px;
       line-height: 1.35;
       color: rgba(255, 255, 255, 0.85);
 
@@ -760,7 +760,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       border: 0;
       background: none;
       color: #fff;
-      font-family: $ds-sans;
+      font-family: var(--unis-font-sans);
       text-align: left;
       cursor: pointer;
       @extend %ds-focus;
@@ -772,7 +772,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       flex: none;
       color: $ds-t2;
       font-size: 40px;
-      font-weight: 900;
+      font-weight: 800;
       letter-spacing: -0.05em;
       line-height: 1;
     }
@@ -785,7 +785,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       gap: 2px;
 
       strong { font-size: 15px; font-weight: 800; }
-      span { font-size: 12.5px; color: $ds-muted; line-height: 1.35; }
+      span { font-size: 12px; color: $ds-muted; line-height: 1.35; }
     }
 
     &--hero {
@@ -798,7 +798,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -820,11 +820,11 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       flex-wrap: wrap;
       gap: 10px;
       margin: 6px 0 0;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
     }
 
-    &__where { font-size: 16px; font-weight: 700; color: #fff; }
+    &__where { font-size: 15px; font-weight: 700; color: #fff; }
     &__muted { font-size: 15px; font-weight: 600; color: $ds-muted; }
     &__detail { margin: 4px 0 0; font-size: 13px; color: rgba(255, 255, 255, 0.65); line-height: 1.4; }
   }
@@ -851,7 +851,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       justify-content: space-between;
       gap: 12px;
 
-      h2 { margin: 0; font-size: 13.5px; font-weight: 600; color: rgba(255, 255, 255, 0.65); letter-spacing: 0; }
+      h2 { margin: 0; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.65); letter-spacing: 0; }
     }
 
     &__amount { margin: 0; color: #fff; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
@@ -866,12 +866,12 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       span { display: block; height: 100%; border-radius: 3px; background: var(--unis-primary); transition: width 0.6s ease; }
     }
 
-    &__note { margin: 8px 0 0; font-size: 12.5px; color: rgba(255, 255, 255, 0.58); line-height: 1.4; }
+    &__note { margin: 8px 0 0; font-size: 12px; color: rgba(255, 255, 255, 0.58); line-height: 1.4; }
   }
 
   .ad-sup {
     &__line { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-    &__new { font-size: 12.5px; color: rgba(255, 255, 255, 0.62); }
+    &__new { font-size: 12px; color: rgba(255, 255, 255, 0.62); }
   }
 
   .ad-faces {
@@ -890,7 +890,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       overflow: hidden;
       border-radius: 50%;
       border: 0;
-      box-shadow: 0 0 0 2px #0f121b;
+      box-shadow: 0 0 0 2px #0c1018;
       background: var(--unis-primary);
       color: #fff;
       font-size: 13px;
@@ -913,8 +913,8 @@ $ds-muted: rgba(255, 255, 255, 0.6);
 
   // ── Profile tab ───────────────────────────────────────────────────────────
   .ad-page__avatar { width: 52px; height: 52px; border: 0; box-shadow: 0 0 0 2px $ds-ring; }
-  .ad-page__copy strong { font-size: 16px; }
-  .ad-page__bio { font-family: $ds-sans; font-style: normal; font-size: 13.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.72); }
+  .ad-page__copy strong { font-size: 15px; }
+  .ad-page__bio { font-family: var(--unis-font-sans); font-style: normal; font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, 0.72); }
 
   .ad-featured-line {
     display: flex;
@@ -948,7 +948,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       flex: 1;
       min-width: 0;
 
-      span { display: block; font-size: 11.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, 0.55); }
+      span { display: block; font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, 0.55); }
       strong { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     }
   }
@@ -968,7 +968,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
   .social-link-item label { color: $ds-muted; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
 
   .ad-agreement { display: flex; flex-direction: column; align-items: stretch; gap: 12px; @media (min-width: 900px) { flex-direction: row; align-items: center; justify-content: space-between; } }
-  .ad-agreement h2 { margin: 0 0 4px; font-size: 17px; font-weight: 800; em { color: $ds-t2; font-family: $ds-serif; font-style: italic; font-weight: 400; } }
+  .ad-agreement h2 { margin: 0 0 4px; font-size: 17px; font-weight: 800; em { color: $ds-t2; font-family: var(--unis-font-italic); font-style: italic; font-weight: 400; } }
   .ad-agreement p { margin: 0; color: $ds-muted; font-size: 13px; }
 }
 
@@ -976,7 +976,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
 // Listener page pieces
 // ═════════════════════════════════════════════════════════════════════════════
 .ds {
-  .lp-muted { margin: 0 0 12px; color: $ds-muted; font-size: 13.5px; line-height: 1.45; }
+  .lp-muted { margin: 0 0 12px; color: $ds-muted; font-size: 13px; line-height: 1.45; }
 
   .lp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); @media (min-width: 900px) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
@@ -984,7 +984,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
   .lp-support {
     position: relative;
     min-height: 200px;
-    border-radius: 16px;
+    border-radius: 14px;
     overflow: hidden;
     background: color-mix(in srgb, var(--unis-primary) 40%, #07090f);
     box-shadow: inset 0 0 0 1px $ds-line;
@@ -1017,7 +1017,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
 
     &__tag { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: $ds-t2; }
 
-    &__name { margin: 2px 0 0; color: #fff; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; @media (min-width: 900px) { font-size: 32px; } }
+    &__name { margin: 2px 0 0; color: #fff; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; @media (min-width: 900px) { font-size: 34px; } }
 
     &__sub { margin-top: 2px; font-size: 13px; color: rgba(255, 255, 255, 0.78); }
 
@@ -1031,9 +1031,9 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       height: 36px;
       padding: 0 14px;
       border: 0;
-      border-radius: 18px;
-      font-family: $ds-sans;
-      font-size: 13.5px;
+      border-radius: 22px;
+      font-family: var(--unis-font-sans);
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       @extend %ds-focus;
@@ -1051,18 +1051,18 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       padding: 8px 10px;
       border-radius: 10px;
       background: rgba(7, 9, 15, 0.6);
-      font-size: 12.5px;
+      font-size: 12px;
       color: rgba(255, 255, 255, 0.85);
 
       button {
         margin-left: auto;
         padding: 4px 10px;
         border: 0;
-        border-radius: 8px;
+        border-radius: 10px;
         background: rgba(255, 255, 255, 0.14);
         color: #fff;
-        font-family: $ds-sans;
-        font-size: 12.5px;
+        font-family: var(--unis-font-sans);
+        font-size: 12px;
         font-weight: 700;
         cursor: pointer;
       }
@@ -1087,7 +1087,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       padding: 6px 0;
       color: #fff;
       text-decoration: none;
-      border-radius: 8px;
+      border-radius: 10px;
       @extend %ds-focus;
 
       &:hover strong { text-decoration: underline; text-underline-offset: 2px; }
@@ -1137,7 +1137,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       justify-content: center;
     }
 
-    &__bio { margin: 0; font-size: 13.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.72); }
+    &__bio { margin: 0; font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, 0.72); }
   }
 }
 
@@ -1151,7 +1151,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
 [data-theme='yellow'] .ds {
   .artist-btn--primary,
   .ad-gear.is-active,
-  .ad-faces li { color: #111318; }
+  .ad-faces li { color: #111624; }
 }
 
 @media (prefers-reduced-motion: reduce) {

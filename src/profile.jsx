@@ -301,7 +301,8 @@ const Profile = () => {
 
   const photoUrl = buildUrl(profile.photoUrl);
   const userInitial = (profile.username || '?').charAt(0).toUpperCase();
-  const level = profile.level || 'Silver';
+  const rawLevel = String(profile.level || 'Silver');
+  const level = rawLevel.charAt(0).toUpperCase() + rawLevel.slice(1); // "gold" → "Gold"
   const place = profile.jurisdiction?.name || user.jurisdiction?.name || null;
 
   // The supported ARTIST's photo, falling back to their song's artwork.

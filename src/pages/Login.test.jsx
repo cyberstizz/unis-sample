@@ -1,33 +1,37 @@
 // src/pages/Login.test.jsx
 //
-// Tests for the login page. Before launch this form is only reachable at the
-// secret backstage path; signing in THERE is what grants the backstage pass.
+// Tests for the login page (Dec 2026 redesign, canvas "Unis login redesign").
+// Before launch this form is only reachable at the secret backstage path;
+// signing in THERE is what grants the backstage pass.
 //
 // Covers:
-//   • the form, its busy state, and what is sent to login()
-//   • success → home; a wrong password → the error
+//   • the form: labelled fields, autocomplete, Show/Hide, busy state, what is
+//     sent to login()
+//   • success → home; every failure says what to do next: wrong password
+//     (keeps the email, clears the password), too many tries, anything else
+//   • an unverified email: "Check your inbox" with Resend (this used to show
+//     nothing at all)
 //   • backstage pass: granted only when signing in on the backstage path
 //   • staff accounts: the two-factor step, completing and cancelling it
-//   • waitlisted accounts: the waitlist panel, progress, copy code, back
-//   • "Create an account" (and ?signup=1), "Forgot Password?", guest browsing
+//   • waitlisted and held accounts: the panel, progress, copy code, back
+//   • "Sign up free" (and ?signup=1), "Forgot password?", guest browsing
 //
-// useAuth, the wizards and the two-factor panel are stubbed.
+// useAuth, apiCall, the wizards and the two-factor panel are stubbed.
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('./Login.scss', () => ({}));
-vi.mock('../assets/unisLogoThree.svg', () => ({ default: 'logo.svg' }));
-vi.mock('../assets/space-bg.mp4', () => ({ default: 'space.mp4' }));
 
-const { auth, navigateSpy, feedback, backstage } = vi.hoisted(() => ({
+const { auth, navigateSpy, feedback, backstage, api } = vi.hoisted(() => ({
   auth: { login: vi.fn(), completeLogin: vi.fn() },
   navigateSpy: vi.fn(),
   feedback: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
   backstage: { isBackstagePath: vi.fn(() => false), grantBackstagePass: vi.fn() },
+  api: { apiCall: vi.fn() },
 }));
 
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }));
@@ -40,6 +44,7 @@ vi.mock('react-router-dom', async (importOriginal) => ({
   useNavigate: () => navigateSpy,
 }));
 vi.mock('../prelaunch/prelaunchConfig', () => backstage);
+vi.mock('../components/axiosInstance', () => api);
 
 vi.mock('../createAccountWizard', () => ({
   default: ({ show, onClose, onSuccess }) => (show ? (
@@ -81,9 +86,10 @@ function renderLogin(path = '/login') {
   return { user };
 }
 
-const emailBox = () => screen.getByPlaceholderText('Email');
-const passwordBox = () => screen.getByPlaceholderText('Password');
-const loginButton = () => screen.getByRole('button', { name: /^login$|logging in/i });
+const emailBox = () => screen.getByLabelText('Email');
+const passwordBox = () => screen.getByLabelText('Password');
+const loginButton = () => screen.getByRole('button', { name: /^log in$|logging in/i });
+const alertBox = () => screen.findByRole('alert');
 
 async function signIn(user, email = 'charles@example.com', password = 'hunter22') {
   await user.type(emailBox(), email);
@@ -96,28 +102,44 @@ beforeEach(() => {
   auth.login.mockResolvedValue({ success: true, userId: 'user-1' });
   auth.completeLogin.mockResolvedValue({ success: true });
   backstage.isBackstagePath.mockReturnValue(false);
+  api.apiCall.mockResolvedValue({ data: {} });
 });
 
 afterEach(() => {
   vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 // ===========================================================================
 describe('Login — the form', () => {
-  it('shows the email and password fields and the three other ways forward', () => {
+  it('has labelled email and password fields that browsers and password managers can fill', () => {
     renderLogin();
     expect(emailBox()).toBeRequired();
+    expect(emailBox()).toHaveAttribute('type', 'email');
+    expect(emailBox()).toHaveAttribute('autocomplete', 'email');
     expect(passwordBox()).toBeRequired();
     expect(passwordBox()).toHaveAttribute('type', 'password');
-    expect(screen.getByRole('button', { name: 'Forgot Password?' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create an account' })).toBeInTheDocument();
+    expect(passwordBox()).toHaveAttribute('autocomplete', 'current-password');
+  });
+
+  it('offers the other ways forward: Forgot password?, Sign up free, Browse as a guest', () => {
+    renderLogin();
+    expect(screen.getByRole('button', { name: 'Forgot password?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign up free' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Browse as a guest' })).toBeInTheDocument();
   });
 
-  it('sends the email and password to login()', async () => {
+  it('Show and Hide reveal the password', async () => {
     const { user } = renderLogin();
-    await signIn(user);
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(passwordBox()).toHaveAttribute('type', 'text');
+    expect(screen.getByRole('button', { name: 'Hide password' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(passwordBox()).toHaveAttribute('type', 'password');
+  });
+
+  it('sends the email (trimmed) and password to login()', async () => {
+    const { user } = renderLogin();
+    await signIn(user, '  charles@example.com ');
     expect(auth.login).toHaveBeenCalledWith({ email: 'charles@example.com', password: 'hunter22' });
   });
 
@@ -137,10 +159,18 @@ describe('Login — the form', () => {
     expect(loginButton()).toHaveTextContent('Logging in…');
     expect(loginButton()).toBeDisabled();
     expect(emailBox()).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Create an account' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sign up free' })).toBeDisabled();
 
-    await act(async () => { finish({ success: false, error: 'Invalid credentials' }); });
+    await act(async () => { finish({ success: false, error: 'Invalid email or password' }); });
     expect(loginButton()).toBeEnabled();
+  });
+
+  it('shows the Unis wordmark and the footer links', () => {
+    renderLogin();
+    expect(screen.getAllByRole('img', { name: 'Unis' }).length).toBeGreaterThan(0);
+    expect(screen.getByText('© 2026 Unis Music Corporation')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+    expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms');
   });
 });
 
@@ -152,47 +182,102 @@ describe('Login — success and failure', () => {
     await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith('/'));
   });
 
-  it('shows the reason for a failed sign-in and stays put', async () => {
+  it('a wrong password says so, keeps the email and clears the password', async () => {
     auth.login.mockResolvedValue({ success: false, error: 'Invalid email or password' });
     const { user } = renderLogin();
     await signIn(user);
-    expect(await screen.findByText('Invalid email or password')).toBeInTheDocument();
+    const alert = await alertBox();
+    expect(alert).toHaveTextContent('That email and password don’t match. Try again, or reset your password.');
+    expect(emailBox()).toHaveValue('charles@example.com');
+    expect(passwordBox()).toHaveValue('');
+    expect(passwordBox()).toHaveAttribute('aria-invalid', 'true');
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
-  it('falls back to "Login failed" when no reason is given', async () => {
-    auth.login.mockResolvedValue({ success: false });
+  it('"reset your password" in the message opens the reset wizard', async () => {
+    auth.login.mockResolvedValue({ success: false, error: 'Invalid email or password' });
     const { user } = renderLogin();
     await signIn(user);
-    expect(await screen.findByText('Login failed')).toBeInTheDocument();
+    await user.click(within(await alertBox()).getByRole('button', { name: 'reset your password' }));
+    expect(screen.getByTestId('forgot-wizard')).toBeInTheDocument();
+  });
+
+  it('too many tries: shows how long to wait, with the reset link', async () => {
+    auth.login.mockResolvedValue({ success: false, error: 'Too many attempts. Try again in 15 minutes.' });
+    const { user } = renderLogin();
+    await signIn(user);
+    const alert = await alertBox();
+    expect(alert).toHaveTextContent('Too many attempts. Try again in 15 minutes. You can also reset your password.');
+    expect(alert).toHaveClass('lg-alert--wait');
+  });
+
+  it('any other failure shows its reason, or a plain fallback', async () => {
+    auth.login.mockResolvedValueOnce({ success: false, error: 'Server is down' });
+    const { user } = renderLogin();
+    await signIn(user);
+    expect(await alertBox()).toHaveTextContent('Server is down');
+
+    auth.login.mockResolvedValueOnce({ success: false });
+    await user.type(passwordBox(), 'x');
+    await user.click(loginButton());
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.'));
   });
 
   it('a new attempt clears the old error', async () => {
     auth.login.mockResolvedValueOnce({ success: false, error: 'Invalid email or password' });
     const { user } = renderLogin();
     await signIn(user);
-    await screen.findByText('Invalid email or password');
+    await alertBox();
 
+    await user.type(passwordBox(), 'right-one');
     await user.click(loginButton());
     await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith('/'));
-    expect(screen.queryByText('Invalid email or password')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+// ===========================================================================
+describe('Login — email not verified', () => {
+  beforeEach(() => {
+    auth.login.mockResolvedValue({ success: false, error: 'x', data: { unverified: true, email: 'charles@example.com' } });
   });
 
-  // Known gap, left for a code fix. When login() answers
-  // { data: { unverified: true } }, Login.jsx stores the address in
-  // `unverifiedEmail` — but nothing ever renders it. The person presses Login,
-  // the button re-enables, and the page shows no message and no way to resend
-  // the email. `resendMsg` and `handleResendVerification` exist (they POST
-  // /auth/resend-verification) but are not wired to any element.
-  it.todo('[BUG] an unverified account should be told to verify, with a Resend button');
-
-  it('an unverified account at least does not get a misleading error or a redirect', async () => {
-    auth.login.mockResolvedValue({ success: false, error: 'x', data: { unverified: true, email: 'charles@example.com' } });
+  it('says to check the inbox, in place of the form, with no error and no redirect', async () => {
     const { user } = renderLogin();
     await signIn(user);
-    await waitFor(() => expect(loginButton()).toBeEnabled());
+    expect(await screen.findByRole('heading', { name: 'Check your inbox' })).toBeInTheDocument();
+    expect(screen.getByText('charles@example.com')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(navigateSpy).not.toHaveBeenCalled();
-    expect(document.querySelector('.login-error')).toBeNull();
+  });
+
+  it('Resend the email sends the link again and says so', async () => {
+    const { user } = renderLogin();
+    await signIn(user);
+    await user.click(await screen.findByRole('button', { name: 'Resend the email' }));
+    expect(api.apiCall).toHaveBeenCalledWith({
+      url: '/auth/resend-verification', method: 'post', data: { email: 'charles@example.com' },
+    });
+    expect(await screen.findByText('Sent. It can take a minute, so check spam too.')).toBeInTheDocument();
+    expect(feedback.success).toHaveBeenCalledWith('Verification email sent');
+  });
+
+  it('says so when the resend fails', async () => {
+    api.apiCall.mockRejectedValue(new Error('down'));
+    const { user } = renderLogin();
+    await signIn(user);
+    await user.click(await screen.findByRole('button', { name: 'Resend the email' }));
+    expect(await screen.findByText('Couldn’t resend right now. Try again shortly.')).toBeInTheDocument();
+    expect(feedback.error).toHaveBeenCalled();
+  });
+
+  it('"Use a different email" returns to the form with the password cleared', async () => {
+    const { user } = renderLogin();
+    await signIn(user);
+    await user.click(await screen.findByRole('button', { name: 'Use a different email' }));
+    expect(emailBox()).toHaveValue('charles@example.com');
+    expect(passwordBox()).toHaveValue('');
   });
 });
 
@@ -218,7 +303,7 @@ describe('Login — backstage pass', () => {
     auth.login.mockResolvedValue({ success: false, error: 'Invalid email or password' });
     const { user } = renderLogin();
     await signIn(user);
-    await screen.findByText('Invalid email or password');
+    await alertBox();
     expect(backstage.grantBackstagePass).not.toHaveBeenCalled();
   });
 });
@@ -234,7 +319,7 @@ describe('Login — staff two-factor', () => {
     await signIn(user);
     const panel = await screen.findByTestId('two-factor');
     expect(panel).toHaveAttribute('data-token', 'mfa-abc');
-    expect(screen.queryByPlaceholderText('Email')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
@@ -259,7 +344,7 @@ describe('Login — staff two-factor', () => {
     await signIn(user);
     await user.click(await screen.findByRole('button', { name: '2fa-complete' }));
 
-    expect(await screen.findByText('Code expired')).toBeInTheDocument();
+    expect(await alertBox()).toHaveTextContent('Code expired');
     expect(screen.queryByTestId('two-factor')).not.toBeInTheDocument();
     expect(emailBox()).toBeInTheDocument();
     expect(navigateSpy).not.toHaveBeenCalled();
@@ -285,20 +370,28 @@ describe('Login — waitlisted accounts', () => {
   it('shows the waitlist panel instead of an error', async () => {
     const { user } = renderLogin();
     await signIn(user);
-    expect(await screen.findByRole('heading', { name: "You're on the waitlist, maya!" })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'You’re on the waitlist, maya' })).toBeInTheDocument();
     expect(screen.getByText('Atlanta')).toBeInTheDocument();
     expect(screen.getByText('Georgia')).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText('Email')).not.toBeInTheDocument();
-    expect(document.querySelector('.login-error')).toBeNull();
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
+  it('a held visitor is told their spot is held', async () => {
+    auth.login.mockResolvedValue({ success: false, data: { ...WAITLIST, held: true } });
+    const { user } = renderLogin();
+    await signIn(user);
+    expect(await screen.findByRole('heading', { name: 'You’re on the list, Atlanta' })).toBeInTheDocument();
   });
 
   it('shows their referral code and how close the region is to opening', async () => {
     const { user } = renderLogin();
     await signIn(user);
     expect(await screen.findByText('MAYA-7Q2')).toBeInTheDocument();
-    expect(screen.getByText('30 of 120 signups')).toBeInTheDocument();
+    expect(screen.getByText('30 of 120 sign-ups')).toBeInTheDocument();
     expect(screen.getByText('25%')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Sign-ups in your area' })).toHaveAttribute('aria-valuenow', '25');
   });
 
   it('never shows more than 100%', async () => {
@@ -313,11 +406,12 @@ describe('Login — waitlisted accounts', () => {
     const { user } = renderLogin();
     await signIn(user);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    await user.click(await screen.findByRole('button', { name: 'Copy Referral Code' }));
+    await user.click(await screen.findByRole('button', { name: 'Copy your code' }));
 
     expect(writeText).toHaveBeenCalledWith('MAYA-7Q2');
-    expect(await screen.findByRole('button', { name: 'Copied!' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Copy Referral Code' })).toBeInTheDocument(), { timeout: 3000 });
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    expect(feedback.success).toHaveBeenCalledWith('Code copied');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Copy your code' })).toBeInTheDocument(), { timeout: 3000 });
   });
 
   it('shows the code to copy by hand when the clipboard refuses', async () => {
@@ -326,14 +420,14 @@ describe('Login — waitlisted accounts', () => {
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }, configurable: true,
     });
-    await user.click(await screen.findByRole('button', { name: 'Copy Referral Code' }));
+    await user.click(await screen.findByRole('button', { name: 'Copy your code' }));
     await waitFor(() => expect(feedback.info).toHaveBeenCalledWith('Copy your code: MAYA-7Q2'));
   });
 
-  it('Back to Login returns to the form', async () => {
+  it('Back to log in returns to the form', async () => {
     const { user } = renderLogin();
     await signIn(user);
-    await user.click(await screen.findByRole('button', { name: 'Back to Login' }));
+    await user.click(await screen.findByRole('button', { name: 'Back to log in' }));
     expect(emailBox()).toBeInTheDocument();
     expect(screen.queryByText('MAYA-7Q2')).not.toBeInTheDocument();
   });
@@ -341,10 +435,10 @@ describe('Login — waitlisted accounts', () => {
 
 // ===========================================================================
 describe('Login — other ways forward', () => {
-  it('Create an account opens the sign-up wizard', async () => {
+  it('Sign up free opens the sign-up wizard', async () => {
     const { user } = renderLogin();
     expect(screen.queryByTestId('signup-wizard')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Create an account' }));
+    await user.click(screen.getByRole('button', { name: 'Sign up free' }));
     expect(screen.getByTestId('signup-wizard')).toBeInTheDocument();
   });
 
@@ -367,9 +461,9 @@ describe('Login — other ways forward', () => {
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
-  it('Forgot Password? opens and closes the reset wizard', async () => {
+  it('Forgot password? opens and closes the reset wizard', async () => {
     const { user } = renderLogin();
-    await user.click(screen.getByRole('button', { name: 'Forgot Password?' }));
+    await user.click(screen.getByRole('button', { name: 'Forgot password?' }));
     expect(screen.getByTestId('forgot-wizard')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'forgot-close' }));
     expect(screen.queryByTestId('forgot-wizard')).not.toBeInTheDocument();

@@ -26,7 +26,7 @@
 
   &__eyebrow {
     margin: 0 0 10px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 1.8px;
     text-transform: uppercase;
@@ -63,7 +63,7 @@
   background: var(--hp-soft);
   color: var(--unis-text, #fff);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -133,7 +133,7 @@
   border: 1px solid var(--unis-border, rgba(255, 255, 255, 0.1));
   background: var(--unis-panel-2, rgba(255, 255, 255, 0.04));
   color: var(--unis-text, #fff);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
@@ -189,7 +189,7 @@
   margin-top: 24px;
   padding: 0 14px;
   height: 46px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--unis-panel-2, rgba(255, 255, 255, 0.045));
   border: 1px solid var(--unis-border, rgba(255, 255, 255, 0.07));
   transition: border-color 0.15s ease, background 0.15s ease;
@@ -216,7 +216,7 @@
     border: none;
     background: transparent;
     color: var(--unis-text, #fff);
-    font-size: 14.5px;
+    font-size: 14px;
     font-family: inherit;
     outline: none;
 
@@ -232,7 +232,7 @@
     border-radius: 50%;
     background: var(--unis-panel-hi, rgba(255, 255, 255, 0.07));
     color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1;
     cursor: pointer;
 
@@ -284,8 +284,8 @@
   }
 
   &__id {
-    font-size: 16px;
-    font-weight: 650;
+    font-size: 15px;
+    font-weight: 600;
     letter-spacing: -0.2px;
     white-space: nowrap;
   }
@@ -363,8 +363,8 @@
     color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
     text-align: left;
     font-family: inherit;
-    font-size: 14.5px;
-    font-weight: 550;
+    font-size: 14px;
+    font-weight: 500;
     line-height: 1.4;
     cursor: pointer;
     transition: color 0.15s ease;
@@ -383,7 +383,7 @@
     p { margin: 0 0 13px; }
     p:last-child { margin-bottom: 0; }
 
-    b { color: var(--unis-text, #fff); font-weight: 650; }
+    b { color: var(--unis-text, #fff); font-weight: 600; }
 
     ul {
       margin: 0 0 13px;
@@ -408,7 +408,7 @@
 // ─────────────────────────────────────────────────────────────
 .help-ladder {
   margin: 4px 0 15px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid var(--unis-border, rgba(255, 255, 255, 0.07));
   overflow: hidden;
 
@@ -429,7 +429,7 @@
 
   &__head {
     background: rgba(0, 0, 0, 0.22);
-    font-size: 9.5px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 1.1px;
     text-transform: uppercase;
@@ -442,12 +442,12 @@
 
   &__name {
     font-size: 13px;
-    font-weight: 650;
+    font-weight: 600;
     color: var(--unis-text, #fff);
   }
 
   &__cadence {
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--unis-text-3, rgba(255, 255, 255, 0.5));
     white-space: nowrap;
     overflow: hidden;
@@ -459,7 +459,7 @@
     display: flex;
     align-items: center;
     height: 20px;
-    border-radius: 5px;
+    border-radius: 6px;
     background: rgba(255, 255, 255, 0.05);
     overflow: hidden;
 
@@ -467,7 +467,7 @@
       position: relative;
       z-index: 1;
       margin-left: 7px;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--unis-text, #fff);
     }
@@ -476,7 +476,7 @@
   &__fill {
     position: absolute;
     inset: 0 auto 0 0;
-    border-radius: 5px;
+    border-radius: 6px;
     background: linear-gradient(
       90deg,
       color-mix(in srgb, var(--unis-primary), transparent 40%),
@@ -496,7 +496,7 @@
   }
 
   &__prize {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
     text-align: right;
     color: var(--hp-accent);
@@ -532,7 +532,7 @@
     border-radius: 50%;
     background: color-mix(in srgb, var(--unis-primary), transparent 74%);
     color: var(--hp-accent);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     line-height: 24px;
     text-align: center;
@@ -546,8 +546,8 @@
     min-width: 0;
 
     b {
-      font-size: 13.5px;
-      font-weight: 650;
+      font-size: 13px;
+      font-weight: 600;
       color: var(--unis-text, #fff);
     }
 
@@ -597,7 +597,7 @@
 
   &__tier {
     font-size: 13px;
-    font-weight: 650;
+    font-weight: 600;
     color: var(--unis-text, #fff);
   }
 
@@ -616,7 +616,7 @@
 
   p {
     margin: 0 0 16px;
-    font-size: 14.5px;
+    font-size: 14px;
     color: var(--unis-text-3, rgba(255, 255, 255, 0.5));
   }
 
@@ -720,8 +720,8 @@
     flex-direction: column;
     gap: 2px;
 
-    b { font-size: 13.5px; font-weight: 600; }
-    span { font-size: 12.5px; color: var(--unis-text-3); }
+    b { font-size: 13px; font-weight: 600; }
+    span { font-size: 12px; color: var(--unis-text-3); }
   }
 
   &__row--inbox &__where b    { color: var(--unis-primary-2); }

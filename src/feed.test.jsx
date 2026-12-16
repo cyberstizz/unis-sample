@@ -1,7 +1,17 @@
 // src/feed.test.jsx
+// ─────────────────────────────────────────────────────────────────────────────
+// The feed (Dec 2026 fresh layout, canvas "Unis feed, fresh draft"):
+//   "Today/Tonight in [place ▾]" · two tabs ([place] | Following)
+//   [place]:  today's race (0 scored: the call to vote · 1: that one's art ·
+//             2: the paint fight · 3+: the top three with their share),
+//             Moving today, New in [place], AdSlot, this week's winners,
+//             this week's chart (artists | songs), playlists rising, caught up
+//   Following: newest songs from followed artists by day (like, save, play)
+// The Player owns play counting, so the feed never POSTs /play.
+// ─────────────────────────────────────────────────────────────────────────────
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, waitFor, fireEvent, act, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from './test/mocks/server';
@@ -18,8 +28,8 @@ vi.mock('./LastWonNotification', () => ({
   default: () => <div data-testid="last-won-notification" />,
 }));
 
-vi.mock('./AuthGateSheet', () => {
-  const React = require('react');
+vi.mock('./AuthGateSheet', async () => {
+  const React = await vi.importActual('react');
   const AuthGateSheet = ({ isOpen, context }) =>
     isOpen ? (
       <div data-testid="auth-gate-sheet">
@@ -41,15 +51,6 @@ vi.mock('./AuthGateSheet', () => {
     getGateSongCount: vi.fn(() => 0),
   };
 });
-
-vi.mock('./artistCard', () => ({
-  default: ({ artist, onPress }) => (
-    <div data-testid={`artist-card-${artist.userId}`} onClick={onPress}>
-      <span data-testid="artist-card-name">{artist.username}</span>
-      <span data-testid="artist-card-score">{artist.score}</span>
-    </div>
-  ),
-}));
 
 vi.mock('./layout', () => ({
   default: ({ children }) => <div data-testid="layout">{children}</div>,
@@ -88,18 +89,28 @@ vi.mock('react-router-dom', async () => {
 });
 
 // Spy on PlayerContext's requestPlay — use vi.hoisted so the spy exists when vi.mock runs
-const { requestPlaySpy } = vi.hoisted(() => ({ requestPlaySpy: vi.fn() }));
+const { requestPlaySpy, requestPlayCollectionSpy } = vi.hoisted(() => ({
+  requestPlaySpy: vi.fn(),
+  requestPlayCollectionSpy: vi.fn(),
+}));
 vi.mock('./context/playercontext', async () => {
   const actual = await vi.importActual('./context/playercontext');
-  const React = require('react');
+  const React = await vi.importActual('react');
   return {
     ...actual,
-    PlayerContext: React.createContext({ requestPlay: requestPlaySpy }),
+    PlayerContext: React.createContext({ requestPlay: requestPlaySpy, requestPlayCollection: requestPlayCollectionSpy }),
   };
 });
 
+// "Jump back in" (Following tab) reads the library; not this page's concern.
+vi.mock('./LibraryLists', () => ({
+  JumpBackIn: () => <div data-testid="jump-back-in" />,
+}));
+
 // Import AFTER mocks
 import Feed from './feed';
+import { incrementGateSongCount } from './AuthGateSheet';
+import { toLocalISO } from './utils/periodBounds';
 
 // ---------------------------------------------------------------------------
 // TEST FIXTURES
@@ -147,12 +158,39 @@ const newReleaseSong = {
   explicit: true,
 };
 
-const popularArtist = {
-  userId: 'artist-pop-1',
-  username: 'popularartist',
-  photoUrl: '/cdn/photo1.jpg',
-  score: 600,
+const followedDrop = {
+  songId: 'song-follow-1',
+  title: 'Fresh Off Lenox',
+  artist: { userId: 'artist-4', username: 'followedartist', photoUrl: '/cdn/face4.jpg' },
+  artworkUrl: '/cdn/art4.jpg',
+  fileUrl: '/cdn/track4.mp3',
+  duration: 200000,
+  createdAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
 };
+
+const yesterdayISO = () => {
+  const d = new Date();
+  d.setDate(d.getDate() - 2);
+  return toLocalISO(d);
+};
+const songAward = {
+  awardId: 'award-song-1',
+  awardDate: yesterdayISO(),
+  totalPoints: 90,
+  song: { songId: 'win-song-1', title: 'Winning Song', artworkUrl: '/cdn/win.jpg', fileUrl: '/cdn/win.mp3', artist: { userId: 'artist-5', username: 'winnerartist' } },
+};
+const artistAward = {
+  awardId: 'award-artist-1',
+  awardDate: yesterdayISO(),
+  votesCount: 12,
+  user: { userId: 'artist-6', username: 'weekartist', photoUrl: '/cdn/face6.jpg' },
+};
+
+// A daily race board row (GET /v1/awards/standings).
+const raceRow = (n, extra = {}) => ({
+  targetId: `race-${n}`, targetType: 'song', rank: n, name: `Race Song ${n}`, artistName: `Racer ${n}`,
+  totalPoints: [0, 60, 30, 10, 5][n] ?? 1, votes: 1, artworkUrl: `/cdn/race${n}.jpg`, ...extra,
+});
 
 // Rankings on the feed (top five artists, the Charts lens, the daily race)
 // all read GET /v1/awards/standings. `standings` holds what that endpoint
@@ -171,11 +209,12 @@ const topArtistRows = [
 // apiCall logger — track which URLs get called
 // ---------------------------------------------------------------------------
 let apiCallLog = [];
+let apiCallSpy = null;
 
 function setupApiCallLog() {
   apiCallLog = [];
   const originalApiCall = axiosModule.apiCall;
-  vi.spyOn(axiosModule, 'apiCall').mockImplementation(async (config) => {
+  apiCallSpy = vi.spyOn(axiosModule, 'apiCall').mockImplementation(async (config) => {
     apiCallLog.push({ ...config });
     return originalApiCall(config);
   });
@@ -200,6 +239,8 @@ beforeEach(() => {
   cacheService.clearAll();
   navigateSpy.mockReset();
   requestPlaySpy.mockReset();
+  requestPlayCollectionSpy.mockReset();
+  incrementGateSongCount.mockClear();
 
   // Default MSW handlers for Feed's 6 parallel fetches
   server.use(
@@ -213,7 +254,17 @@ beforeEach(() => {
       if (type === 'artist') return HttpResponse.json([{ id: 'a2', name: 'Best Artist' }]);
       return HttpResponse.json([]);
     }),
-    http.get(`${API}/v1/users/artist/top`, () => HttpResponse.json([popularArtist])),
+    http.get(`${API}/v1/media/upcoming`, () => HttpResponse.json([])),
+    http.get(`${API}/v1/playlists/official`, () => HttpResponse.json([
+      { playlistId: 'pl-official', name: 'Harlem Heat', type: 'official', coverImageUrl: '/cdn/pl1.jpg' },
+    ])),
+    http.get(`${API}/v1/playlists/community/:jid`, () => HttpResponse.json([
+      { playlistId: 'pl-comm-1', name: 'Stoop Sessions', creatorName: 'tasha', followerCount: 40 },
+      { playlistId: 'pl-official', name: 'Harlem Heat', type: 'official', followerCount: 10 },
+    ])),
+    http.get(`${API}/v1/media/following/new`, () => HttpResponse.json([followedDrop])),
+    http.get(`${API}/v1/vote/history`, () => HttpResponse.json([])),
+    http.get(`${API}/v1/awards/past`, () => HttpResponse.json([])),
     http.get(`${API}/v1/awards/standings`, ({ request }) => {
       const params = new URL(request.url).searchParams;
       const type = params.get('type');
@@ -233,606 +284,413 @@ beforeEach(() => {
   setupApiCallLog();
 });
 
+// Only the apiCall spy is restored: vi.restoreAllMocks() would also wipe the
+// shared window.matchMedia stub from test/setup.js for every later test.
 afterEach(() => {
-  vi.restoreAllMocks();
+  apiCallSpy?.mockRestore();
 });
 
 // ===========================================================================
 // TESTS
 // ===========================================================================
 
-describe('Feed — initial render', () => {
-  it('shows loading state initially', () => {
+const loaded = () => waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
+const race = () => screen.getByRole('region', { name: /Today's (song|artist) race in/i });
+const section = (name) => screen.getByRole('region', { name });
+const renderFeed = async (as = 'guest') => {
+  const utils = renderWithProviders(<Feed />, { as });
+  await loaded();
+  return { ...utils, user: userEvent.setup() };
+};
+
+describe('Feed — first load', () => {
+  it('shows the loading state first', () => {
     renderWithProviders(<Feed />, { as: 'guest' });
     expect(screen.getByText(/Loading your feed/i)).toBeInTheDocument();
   });
 
-  it('replaces loading state with feed content once data loads (guest)', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => {
-      expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument();
-    });
-    expect(screen.getByRole('region', { name: /Spotlight/i })).toBeInTheDocument();
+  it('opens on the place tab: headline, the two tabs and the race (guest)', async () => {
+    await renderFeed('guest');
+    expect(screen.getByRole('heading', { level: 1, name: /(Today|Tonight) in\s*Harlem/ })).toBeInTheDocument();
+    const tabs = within(screen.getByRole('tablist', { name: 'Feed' })).getAllByRole('tab');
+    expect(tabs.map((t) => t.textContent)).toEqual(['Harlem', 'Following']);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    expect(race()).toBeInTheDocument();
   });
 
-  it('replaces loading state with feed content once data loads (listener)', async () => {
-    renderWithProviders(<Feed />, { as: 'listener' });
-    await waitFor(() => {
-      expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument();
-    });
-    expect(screen.getByRole('region', { name: /Spotlight/i })).toBeInTheDocument();
+  it('renders the same sections for a signed-in listener', async () => {
+    await renderFeed('listener');
+    expect(race()).toBeInTheDocument();
+    expect(section(/Moving today/)).toBeInTheDocument();
+    expect(section(/New in Harlem/)).toBeInTheDocument();
   });
 
-  it('renders all three section headers after load', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    expect(screen.getByText(/Trending Today in/i)).toBeInTheDocument();
-    expect(screen.getByText(/New Releases/i)).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: /Top 5 artists in/i })).toBeInTheDocument();
+  it('asks for the feed endpoints on mount, and none of the retired ones', async () => {
+    await renderFeed('guest');
+    expect(callsMatching(/\/v1\/media\/trending\/today\?jurisdictionId=.+&limit=10$/).length).toBeGreaterThan(0);
+    expect(callsMatching(/\/v1\/media\/new\?jurisdictionId=.+&limit=5$/).length).toBeGreaterThan(0);
+    expect(callsMatching(/\/v1\/awards\/past\?type=song/).length).toBeGreaterThan(0);
+    expect(callsMatching(/\/v1\/awards\/past\?type=artist/).length).toBeGreaterThan(0);
+    expect(callsMatching(/\/v1\/awards\/leaderboards/)).toHaveLength(0);
+    expect(callsMatching(/\/v1\/users\/artist\/top/)).toHaveLength(0);
+    expect(callsMatching(/\/v1\/media\/trending\?/)).toHaveLength(0);
+  });
+
+  it('every feed button is type="button" (never submits or reloads)', async () => {
+    await renderFeed('listener');
+    screen.getAllByRole('button').forEach((b) => expect(b).toHaveAttribute('type', 'button'));
   });
 });
 
-describe('Feed — spotlight (replaced the hero banner)', () => {
-  const spotlight = () => screen.getByRole('region', { name: /Spotlight/i });
-
-  it('renders the headline for the default jurisdiction', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    expect(within(spotlight()).getByRole('heading', { level: 1, name: /in Harlem/i })).toBeInTheDocument();
+describe('Feed — the place picker', () => {
+  it('defaults to Harlem and offers the three open neighborhoods', async () => {
+    await renderFeed('guest');
+    const picker = screen.getByRole('combobox', { name: 'Neighborhood' });
+    expect(picker).toHaveValue(HARLEM_ID);
+    expect(within(picker).getAllByRole('option').map((o) => o.textContent))
+      .toEqual(['Harlem', 'Uptown Harlem', 'Downtown Harlem']);
   });
 
-  it('falls back to the vote slide when nothing has scored yet', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    expect(within(spotlight()).getByText(/Who runs Harlem today\?/i)).toBeInTheDocument();
+  it('switching place reloads the feed for that place', async () => {
+    const { user } = await renderFeed('guest');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Neighborhood' }), UPTOWN_ID);
+    await waitFor(() => expect(callsMatching(new RegExp(`/v1/media/trending/today\\?jurisdictionId=${UPTOWN_ID}`)).length).toBeGreaterThan(0));
+    expect(await screen.findByRole('heading', { level: 1, name: /in\s*Uptown Harlem/ })).toBeInTheDocument();
   });
 
-  it("features today's race leader when the daily board has one", async () => {
-    server.use(
-      http.get(`${API}/v1/awards/standings`, () => HttpResponse.json({
-        type: 'song',
-        state: 'LIVE',
-        interval: 'Daily',
-        entries: [
-          { targetId: 'lead-1', targetType: 'song', rank: 1, name: 'Lenox Nights', artistName: 'Kai Monroe', totalPoints: 90, votes: 6 },
-          { targetId: 'two-2', targetType: 'song', rank: 2, name: 'Uptown Static', artistName: 'Jaylen', totalPoints: 40, votes: 4 },
-        ],
-      }))
-    );
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(within(spotlight()).getByText('Lenox Nights')).toBeInTheDocument());
-    expect(within(spotlight()).getByText(/Leading today's race/i)).toBeInTheDocument();
-    expect(within(spotlight()).getByText('60% share')).toBeInTheDocument();
+  it('"Try" at the end of the feed switches to another place', async () => {
+    const { user } = await renderFeed('guest');
+    await user.click(screen.getByRole('button', { name: 'Try Uptown Harlem' }));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Neighborhood' })).toHaveValue(UPTOWN_ID));
+  });
+});
+
+describe("Feed — today's race", () => {
+  it('nothing scored: the call to vote', async () => {
+    await renderFeed('guest');
+    expect(within(race()).getByText('Who runs Harlem today?')).toBeInTheDocument();
+    expect(within(race()).getByRole('button', { name: 'Vote for a song' })).toBeInTheDocument();
+    expect(within(race()).queryByRole('button', { name: 'Standings' })).toBeNull();
   });
 
-  it('triggers auth gate with "vote" context when a guest taps Vote', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-
-    const user = userEvent.setup();
-    await user.click(within(spotlight()).getByRole('button', { name: /^Vote$/ }));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('auth-gate-sheet')).toBeInTheDocument();
-      expect(screen.getByTestId('auth-gate-context')).toHaveTextContent('vote');
-    });
+  it('a guest tapping Vote gets the sign-up sheet (vote)', async () => {
+    const { user } = await renderFeed('guest');
+    await user.click(within(race()).getByRole('button', { name: 'Vote for a song' }));
+    expect(screen.getByTestId('auth-gate-sheet')).toBeInTheDocument();
+    expect(screen.getByTestId('auth-gate-context')).toHaveTextContent('vote');
+    expect(navigateSpy).not.toHaveBeenCalledWith('/voteawards');
   });
 
-  it('navigates to /voteawards when an authenticated listener taps Vote', async () => {
-    renderWithProviders(<Feed />, { as: 'listener' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-
-    const user = userEvent.setup();
-    await user.click(within(spotlight()).getByRole('button', { name: /^Vote$/ }));
-
+  it('a listener tapping Vote goes to the vote page', async () => {
+    const { user } = await renderFeed('listener');
+    await user.click(within(race()).getByRole('button', { name: 'Vote for a song' }));
     expect(navigateSpy).toHaveBeenCalledWith('/voteawards');
   });
-});
 
-describe('Feed — jurisdiction selector', () => {
-  it('renders with default jurisdiction "Harlem" for guests', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    const select = screen.getByRole('combobox');
-    expect(select).toHaveValue(HARLEM_ID);
+  it("one song scored: that song's art alone, no points", async () => {
+    standings['song:daily'] = { type: 'song', state: 'LIVE', entries: [raceRow(1)] };
+    await renderFeed('guest');
+    await within(race()).findByText('Race Song 1');
+    expect(within(race()).getByText('Leading today')).toBeInTheDocument();
+    expect(within(race()).queryByText(/pts|%/)).toBeNull();
   });
 
-  it('offers Harlem, Uptown Harlem, and Downtown Harlem options', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    const select = screen.getByRole('combobox');
-    const options = Array.from(select.options).map(o => o.text);
-    expect(options).toContain('Harlem');
-    expect(options).toContain('Uptown Harlem');
-    expect(options).toContain('Downtown Harlem');
+  it('two songs scored: the paint fight between them', async () => {
+    standings['song:daily'] = { type: 'song', state: 'LIVE', entries: [raceRow(1), raceRow(2)] };
+    await renderFeed('guest');
+    expect(await within(race()).findByRole('button', { name: /^Open Race Song 1, first with 60 points/ })).toBeInTheDocument();
+    expect(within(race()).getByRole('button', { name: /^Open Race Song 2, second with 30 points/ })).toBeInTheDocument();
   });
 
-  it('refetches feed data when jurisdiction changes', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-
-    const initialCalls = callsMatching(/\/trending\/today/).length;
-    expect(initialCalls).toBeGreaterThan(0);
-
-    const user = userEvent.setup();
-    await user.selectOptions(screen.getByRole('combobox'), UPTOWN_ID);
-
-    await waitFor(() => {
-      const newCalls = callsMatching(/\/trending\/today/).length;
-      expect(newCalls).toBeGreaterThan(initialCalls);
-    });
+  it('three or more scored: the top three with their share, and Standings', async () => {
+    standings['song:daily'] = { type: 'song', state: 'LIVE', entries: [raceRow(1), raceRow(2), raceRow(3), raceRow(4)] };
+    const { user } = await renderFeed('guest');
+    await within(race()).findByText('Race Song 3');
+    const rows = within(race()).getAllByRole('listitem');
+    expect(rows).toHaveLength(3);
+    // 60 / 30 / 10 of 105 points
+    expect(rows.map((r) => within(r).getByText(/%$/).textContent)).toEqual(['57%', '29%', '10%']);
+    expect(within(race()).queryByText('Race Song 4')).toBeNull();
+    await user.click(within(race()).getByRole('button', { name: 'Standings' }));
+    expect(navigateSpy).toHaveBeenCalledWith('/charts?type=song&period=daily&genre=all&place=harlem');
   });
 
-  it('includes the jurisdictionId in the trending query string', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-
-    await waitFor(() => {
-      const trendingCalls = callsMatching(/\/trending\/today/);
-      expect(trendingCalls.length).toBeGreaterThan(0);
-      expect(trendingCalls[0].url).toContain(`jurisdictionId=${HARLEM_ID}`);
-    });
-  });
-});
-
-describe('Feed — sections render with API data', () => {
-  it('renders the Trending Today song title', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('Trending Track')).toBeInTheDocument());
+  it('a race row opens that song', async () => {
+    standings['song:daily'] = { type: 'song', state: 'LIVE', entries: [raceRow(1), raceRow(2), raceRow(3)] };
+    const { user } = await renderFeed('guest');
+    await user.click(await within(race()).findByText('Race Song 2'));
+    expect(navigateSpy).toHaveBeenCalledWith('/song/race-2');
   });
 
-  it('renders the New Releases song title', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('New Release')).toBeInTheDocument());
+  it('Artists switches to the artist race', async () => {
+    standings['artist:daily'] = { type: 'artist', state: 'LIVE', entries: [{ ...raceRow(1), targetType: 'artist', name: 'Top Artist Today' }] };
+    const { user } = await renderFeed('guest');
+    await user.click(within(race()).getByRole('button', { name: 'Artists' }));
+    expect(await screen.findByRole('region', { name: "Today's artist race in Harlem" })).toBeInTheDocument();
+    expect(await screen.findByText('Top Artist Today')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Vote for an artist' })).toBeInTheDocument();
   });
 
-  it('renders artist usernames under song cards', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    await waitFor(() => {
-      // testartist appears on the trending card, thirdartist on new release
-      expect(screen.getAllByText(/testartist/i).length).toBeGreaterThan(0);
-      expect(screen.getAllByText(/thirdartist/i).length).toBeGreaterThan(0);
-    });
+  it("a guest is told to sign up to vote; a listener sees today's votes left", async () => {
+    await renderFeed('guest');
+    expect(within(race()).getByText(/Sign up to vote:/)).toBeInTheDocument();
   });
 
-  it('renders the explicit "E" badge on explicit tracks', async () => {
-    const { container } = renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    await waitFor(() => {
-      const explicitBadges = container.querySelectorAll('.card-explicit');
-      expect(explicitBadges.length).toBeGreaterThan(0);
-    });
-  });
-
-  it('renders duration formatted as M:SS on song cards', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    await waitFor(() => {
-      // 195000ms → 3:15 for trending track
-      expect(screen.getByText('3:15')).toBeInTheDocument();
-    });
-  });
-
-  it('renders "time ago" text on song cards with createdAt', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    await waitFor(() => {
-      // trending: 2 hours ago; new release: 30 minutes ago
-      expect(screen.getAllByText(/ago/i).length).toBeGreaterThan(0);
-    });
+  it('after a song vote today: "You voted for a song today" and 1 of 2 votes left', async () => {
+    server.use(http.get(`${API}/v1/vote/history`, () => HttpResponse.json([
+      { voteDate: toLocalISO(new Date()), interval: 'Daily', targetType: 'song', jurisdictionId: HARLEM_ID },
+    ])));
+    await renderFeed('listener');
+    expect(await within(race()).findByText('You voted for a song today')).toBeInTheDocument();
+    expect(within(race()).getByText('1 of 2 votes left today')).toBeInTheDocument();
+    expect(within(race()).queryByRole('button', { name: 'Vote for a song' })).toBeNull();
   });
 });
 
-describe('Feed — dummy content fallback', () => {
-  it('falls back to dummy content when all 6 fetches return empty', async () => {
-    // Override all 6 endpoints to return empty arrays
-    server.use(
-      http.get(`${API}/v1/media/trending/today`, () => HttpResponse.json([])),
-      http.get(`${API}/v1/media/trending`, () => HttpResponse.json([])),
-      http.get(`${API}/v1/media/new`, () => HttpResponse.json([])),
-      http.get(`${API}/v1/awards/leaderboards`, () => HttpResponse.json([])),
-      http.get(`${API}/v1/users/artist/top`, () => HttpResponse.json([]))
-    );
-
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-
-    // Dummy data: Tony Fadd - Paranoid
-    await waitFor(() => {
-      expect(screen.getByText(/Tony Fadd - Paranoid/i)).toBeInTheDocument();
-    });
+describe('Feed — Moving today', () => {
+  it('lists what is trending today, by title and artist', async () => {
+    await renderFeed('guest');
+    const moving = section(/Moving today/);
+    expect(within(moving).getByText('Trending Track')).toBeInTheDocument();
+    expect(within(moving).getByText('testartist')).toBeInTheDocument();
   });
 
-  it('shows demo content error banner when fetch errors out', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    // Make trending/today throw — Promise.all will reject and trigger catch
-    server.use(
-      http.get(`${API}/v1/media/trending/today`, () => new HttpResponse(null, { status: 500 }))
-    );
-
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => {
-      // The error state uses axios mock fallback, so might or might not surface.
-      // Either way, the feed should still render with dummy content.
-      expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument();
-    });
-  });
-});
-
-describe('Feed — play media (song card)', () => {
-  it('calls requestPlay when play button on song card is clicked', async () => {
-    const { container } = renderWithProviders(<Feed />, { as: 'listener' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('Trending Track')).toBeInTheDocument());
-
-    // Give auth time to settle
-    await new Promise(r => setTimeout(r, 200));
-
-    const playButtons = container.querySelectorAll('.card-play');
-    expect(playButtons.length).toBeGreaterThan(0);
-
-    const user = userEvent.setup();
-    await user.click(playButtons[0]);
-
-    await waitFor(() => expect(requestPlaySpy).toHaveBeenCalled());
+  it('Play hands the song to the player and never POSTs /play (the Player counts plays)', async () => {
+    const { user } = await renderFeed('listener');
+    await user.click(within(section(/Moving today/)).getByRole('button', { name: 'Play Trending Track' }));
+    expect(requestPlaySpy).toHaveBeenCalledWith(expect.objectContaining({ id: 'song-trend-1', type: 'song' }));
+    expect(callsMatching(/\/play$/, 'post')).toHaveLength(0);
   });
 
-  // ★ Feed no longer POSTs /play itself. Play counting moved into Player.jsx,
-  //   which fires it once the listener crosses the 15s / 25% threshold. Feed
-  //   only hands the media to requestPlay with a `source` tag. These two tests
-  //   asserted the OLD behaviour and have been failing since that change.
-  it('does NOT fire /play from the feed (Player owns play counting now)', async () => {
-    const { container } = renderWithProviders(<Feed />, { as: 'listener' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('Trending Track')).toBeInTheDocument());
-
-    await new Promise(r => setTimeout(r, 200));
-
-    const playButtons = container.querySelectorAll('.card-play');
-    const user = userEvent.setup();
-    await user.click(playButtons[0]);
-
-    await waitFor(() => expect(requestPlaySpy).toHaveBeenCalled());
-    expect(callsMatching(/\/media\/song\/.+\/play/, 'post').length).toBe(0);
-  });
-
-  it('hands the media to requestPlay for guests without any tracking POST', async () => {
-    const { container } = renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('Trending Track')).toBeInTheDocument());
-
-    const playButtons = container.querySelectorAll('.card-play');
-    const user = userEvent.setup();
-    await user.click(playButtons[0]);
-
-    await waitFor(() => expect(requestPlaySpy).toHaveBeenCalled());
-    expect(callsMatching(/\/media\/song\/.+\/play/, 'post').length).toBe(0);
-  });
-
-  it('calls incrementGateSongCount for guest plays', async () => {
-    const { incrementGateSongCount } = await import('./AuthGateSheet');
-    const { container } = renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('Trending Track')).toBeInTheDocument());
-
-    const playButtons = container.querySelectorAll('.card-play');
-    const user = userEvent.setup();
-    await user.click(playButtons[0]);
-
-    // incrementGateSongCount is our mocked vi.fn() from the mock at the top of this file
+  it('a guest play counts toward the sign-up nudge', async () => {
+    const { user } = await renderFeed('guest');
+    await user.click(within(section(/Moving today/)).getByRole('button', { name: 'Play Trending Track' }));
     expect(incrementGateSongCount).toHaveBeenCalled();
+    expect(requestPlaySpy).toHaveBeenCalled();
   });
 
-  it('swallows /play tracking errors silently (still calls requestPlay)', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    server.use(
-      http.post(`${API}/v1/media/song/:id/play`, () => new HttpResponse(null, { status: 500 }))
-    );
-
-    const { container } = renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('Trending Track')).toBeInTheDocument());
-
-    const playButtons = container.querySelectorAll('.card-play');
-    const user = userEvent.setup();
-    await user.click(playButtons[0]);
-
-    // requestPlay should still fire even though tracking 500'd
-    await waitFor(() => expect(requestPlaySpy).toHaveBeenCalled());
+  it('Play all plays the list as one collection', async () => {
+    const { user } = await renderFeed('guest');
+    await user.click(within(section(/Moving today/)).getByRole('button', { name: /Play all/ }));
+    expect(requestPlayCollectionSpy).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Moving today in Harlem',
+      tracks: [expect.objectContaining({ id: 'song-trend-1' })],
+    }));
   });
-});
 
-describe('Feed — navigation clicks', () => {
-  it('navigates to /song/:id when song card (non-play area) is clicked', async () => {
-    const { container } = renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('Trending Track')).toBeInTheDocument());
-
-    const songCard = container.querySelector('.song-card');
-    const user = userEvent.setup();
-    await user.click(songCard);
-
+  it('the title opens the song page', async () => {
+    const { user } = await renderFeed('guest');
+    await user.click(within(section(/Moving today/)).getByText('Trending Track'));
     expect(navigateSpy).toHaveBeenCalledWith('/song/song-trend-1');
   });
 
-  it('navigates to /artist/:id when artist name on song card is clicked', async () => {
-    const { container } = renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('Trending Track')).toBeInTheDocument());
-
-    // Click the first artist name (on a song card)
-    const artistElements = container.querySelectorAll('.card-artist');
-    const user = userEvent.setup();
-    await user.click(artistElements[0]);
-
-    expect(navigateSpy).toHaveBeenCalledWith('/artist/artist-1');
-  });
-
-  // ★ The "Show all" links were removed from the feed when the lens bar landed.
-  //   This asserted markup that no longer exists.
-  it('no longer renders "Show all" links (replaced by the lens bar)', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    expect(screen.queryByText(/Show all/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('tablist', { name: /feed views/i })).toBeInTheDocument();
+  it('⋮ opens the shared song menu', async () => {
+    const { user } = await renderFeed('listener');
+    const more = within(section(/Moving today/)).getByRole('button', { name: 'More options for Trending Track' });
+    await user.click(more);
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    expect(more).toHaveAttribute('aria-expanded', 'true');
   });
 });
 
-describe('Feed — top five artists', () => {
-  // Ranked by the backend with the same formula as awards — the feed no
-  // longer builds this list itself from the trending and new-release songs.
-  const topFive = async () => {
-    const heading = await screen.findByRole('heading', { name: /Top 5 artists in/i });
-    return heading.closest('section');
-  };
-
-  async function loadFeed() {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-  }
-
-  it('asks for this week\'s top five artists across all genres', async () => {
-    await loadFeed();
-    await topFive();
-    const call = callsMatching(/\/v1\/awards\/standings\?/)
-      .map((c) => Object.fromEntries(new URL(c.url, 'http://x.test').searchParams))
-      .find((p) => p.type === 'artist' && p.intervalId === WEEKLY_ID);
-    expect(call).toMatchObject({ limit: '5', offset: '0' });
-    expect(call.genreId).toBeUndefined();
+describe('Feed — New in [place]', () => {
+  it('shows this week’s releases; a tile opens the song', async () => {
+    const { user } = await renderFeed('guest');
+    const shelf = section(/New in Harlem/);
+    expect(within(shelf).getByText('New Release')).toBeInTheDocument();
+    await user.click(within(shelf).getByRole('button', { name: 'Open New Release' }));
+    expect(navigateSpy).toHaveBeenCalledWith('/song/song-new-1');
   });
 
-  it('lists artists in ranked order with their points', async () => {
-    await loadFeed();
-    const section = await topFive();
-    const rows = section.querySelectorAll('.chart-row');
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveClass('chart-row--first');
-    expect(within(rows[0]).getByText('testartist')).toBeInTheDocument();
-    expect(rows[0].querySelector('.chart-song-artist')).toHaveTextContent('320 pts · 2 votes');
-    expect(rows[1].querySelector('.chart-song-artist')).toHaveTextContent(/^210 pts$/);
-  });
-
-  it('leaves out artists with no points', async () => {
-    await loadFeed();
-    const section = await topFive();
-    expect(within(section).queryByText('noscoreartist')).not.toBeInTheDocument();
-  });
-
-  it('says whether the ranking is live', async () => {
-    await loadFeed();
-    const section = await topFive();
-    expect(section.querySelector('.chart-caption')).toHaveTextContent('Live this week');
-  });
-
-  it('navigates to the artist page when a row is clicked', async () => {
-    await loadFeed();
-    const section = await topFive();
-    const user = userEvent.setup();
-    await user.click(within(section).getByText('testartist'));
-    expect(navigateSpy).toHaveBeenCalledWith('/artist/artist-1');
-  });
-
-  it('is hidden when nobody has scored', async () => {
-    standings['artist:weekly'] = emptyBoard('artist');
-    await loadFeed();
-    await new Promise((r) => setTimeout(r, 50));
-    expect(screen.queryByRole('heading', { name: /Top 5 artists in/i })).not.toBeInTheDocument();
-  });
-
-  it('is hidden, and the rest of the feed still shows, when the ranking fails', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    standings['artist:weekly'] = 'error';
-    await loadFeed();
-    await new Promise((r) => setTimeout(r, 50));
-    expect(screen.queryByRole('heading', { name: /Top 5 artists in/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/Trending Today in/i)).toBeInTheDocument();
+  it('shows what drops next when the server has upcoming songs', async () => {
+    server.use(http.get(`${API}/v1/media/upcoming`, () => HttpResponse.json([
+      { songId: 'soon-1', title: 'Coming Friday', artist: { username: 'soonartist' }, scheduledReleaseAt: null },
+    ])));
+    await renderFeed('guest');
+    const shelf = section(/New in Harlem/);
+    expect(within(shelf).getByText('Coming Friday')).toBeInTheDocument();
+    expect(within(shelf).getByText('Soon')).toBeInTheDocument();
   });
 });
 
-describe('Feed — no ad-view tracking', () => {
-  // Earnings follow listening through the monthly Community Share; the page
-  // must never report ad views (Google's ad rules forbid paying for them).
-  it('never calls /v1/earnings/track-view, signed in or not', async () => {
-    renderWithProviders(<Feed />, { as: 'listener' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    await new Promise((r) => setTimeout(r, 300));
-    expect(callsMatching('/v1/earnings/track-view', 'post').length).toBe(0);
-  });
-});
-
-describe('Feed — LastWonNotification rendering', () => {
-  it('renders LastWonNotification for authenticated users', async () => {
-    renderWithProviders(<Feed />, { as: 'listener' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    expect(screen.getByTestId('last-won-notification')).toBeInTheDocument();
-  });
-
-  it('does NOT render LastWonNotification for guests', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-    expect(screen.queryByTestId('last-won-notification')).not.toBeInTheDocument();
-  });
-});
-
-describe('Feed — data fetch with correct params', () => {
-  it('calls the feed endpoints on mount (and not the unused leaderboards)', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-
-    await waitFor(() => {
-      expect(callsMatching(/\/trending\/today/).length).toBeGreaterThan(0);
-      expect(callsMatching(/\/v1\/media\/trending(?!\/today)/).length).toBeGreaterThan(0);
-      expect(callsMatching(/\/media\/new/).length).toBeGreaterThan(0);
-      expect(callsMatching(/\/v1\/awards\/standings\?/).length).toBeGreaterThan(0);
-    });
-    // The old popular-artists list is gone; rankings come from standings.
-    expect(callsMatching(/\/users\/artist\/top/).length).toBe(0);
-    // Nothing on the feed shows leaderboard data, and a slow answer used to
-    // knock the whole feed down to demo content.
-    expect(callsMatching(/\/awards\/leaderboards/).length).toBe(0);
-  });
-
-  it('limits trending today to 10 items', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-
-    await waitFor(() => {
-      const trendingCalls = callsMatching(/\/trending\/today/);
-      expect(trendingCalls[0].url).toContain('limit=10');
-    });
-  });
-
-  it('limits new releases to 5 items', async () => {
-    renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
-
-    await waitFor(() => {
-      const newCalls = callsMatching(/\/media\/new/);
-      expect(newCalls[0].url).toContain('limit=5');
-    });
-  });
-});
-// ===========================================================================
-// LENS SWITCHING — every lens must render without throwing.
-// (Added after a ReferenceError in the Charts lens crashed the page but the
-//  suite stayed green because no test ever left the default "All" lens.)
-// ===========================================================================
-describe('Feed — lens switching does not crash', () => {
-  async function loadFeed(as = 'guest') {
-    renderWithProviders(<Feed />, { as });
-    await waitFor(() =>
-      expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument()
-    );
-  }
-
-  it('renders the four lens tabs', async () => {
-    await loadFeed();
-    expect(screen.getByRole('tab', { name: /All/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Charts/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Playlists/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Fresh/i })).toBeInTheDocument();
-  });
-
-  it('switches to the Charts lens and shows this week\'s ranked songs', async () => {
-    standings['song:weekly'] = {
-      type: 'song', state: 'LIVE', interval: 'Weekly', total: 2,
-      entries: [
-        {
-          targetId: 'c1', targetType: 'song', rank: 1, movement: 2, name: 'Charted Song',
-          totalPoints: 1280, artworkUrl: '/cdn/c1.jpg', fileUrl: '/cdn/c1.mp3',
-          artistId: 'artist-1', artistName: 'testartist',
-        },
-        { targetId: 'c2', targetType: 'song', rank: 2, name: 'Unscored Song', totalPoints: 0, artistName: 'nobody' },
-      ],
-    };
-    await loadFeed();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('tab', { name: /Charts/i }));
-    // Real data path renders the entry; crucially, no render crash.
-    const heading = await screen.findByRole('heading', { name: /This Week.s Chart in/i });
-    const section = heading.closest('section');
-    await waitFor(() => expect(within(section).getByText('Charted Song')).toBeInTheDocument());
-    expect(section.querySelector('.chart-song-artist')).toHaveTextContent('testartist · 1,280 pts');
-    expect(section.querySelector('.chart-caption')).toHaveTextContent('Live this week.');
-    expect(within(section).getByLabelText('Up 2 places')).toBeInTheDocument();
-    // Entries with no points stay off the chart.
-    expect(within(section).queryByText('Unscored Song')).not.toBeInTheDocument();
-  });
-
-  it('asks for the weekly song chart only once, however often the lens is reopened', async () => {
-    await loadFeed();
-    const user = userEvent.setup();
-    const weeklySongCalls = () => callsMatching(/\/v1\/awards\/standings\?/)
-      .map((c) => Object.fromEntries(new URL(c.url, 'http://x.test').searchParams))
-      .filter((p) => p.type === 'song' && p.intervalId === WEEKLY_ID && p.limit === '10');
-
-    await user.click(screen.getByRole('tab', { name: /Charts/i }));
-    await screen.findByRole('heading', { name: /This Week.s Chart in/i });
-    await waitFor(() => expect(weeklySongCalls()).toHaveLength(1));
-
-    await user.click(screen.getByRole('tab', { name: /All/i }));
-    await user.click(screen.getByRole('tab', { name: /Charts/i }));
-    await new Promise((r) => setTimeout(r, 50));
-    expect(weeklySongCalls()).toHaveLength(1);
-  });
-
-  it('shows the honest empty state when the chart has no entries (no fake data)', async () => {
-    await loadFeed();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('tab', { name: /Charts/i }));
-    await waitFor(() =>
-      expect(screen.getByText(/Nothing has scored yet this week in/i)).toBeInTheDocument()
-    );
-    // Demo rows must NOT appear — Charts never shows fake data.
-    expect(screen.queryByText('124')).not.toBeInTheDocument();
-    expect(document.querySelector('.chart-list')).toBeNull();
-  });
-
-  it('shows the same empty state when the chart cannot be loaded', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    standings['song:weekly'] = 'error';
-    await loadFeed();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('tab', { name: /Charts/i }));
-    await waitFor(() =>
-      expect(screen.getByText(/Nothing has scored yet this week in/i)).toBeInTheDocument()
-    );
-  });
-
-  it('switches to the Playlists lens without throwing', async () => {
+describe('Feed — fallbacks', () => {
+  it('shows demo songs when every list comes back empty', async () => {
     server.use(
-      http.get(`${API}/v1/playlists/official`, () => HttpResponse.json([])),
-      http.get(`${API}/v1/playlists/discover`, () => HttpResponse.json([]))
+      http.get(`${API}/v1/media/trending/today`, () => HttpResponse.json([])),
+      http.get(`${API}/v1/media/new`, () => HttpResponse.json([])),
     );
-    await loadFeed();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('tab', { name: /Playlists/i }));
-    await waitFor(() =>
-      expect(screen.getByText(/Playlists Rising in/i)).toBeInTheDocument()
-    );
+    await renderFeed('guest');
+    expect(within(section(/Moving today/)).getByText('Tony Fadd - Paranoid')).toBeInTheDocument();
+    expect(within(section(/New in Harlem/)).getByText('The Outside')).toBeInTheDocument();
   });
 
-  it('switches to the Fresh lens without throwing', async () => {
-    await loadFeed();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('tab', { name: /Fresh/i }));
-    await waitFor(() =>
-      expect(screen.getByText(/Dropped Recently/i)).toBeInTheDocument()
-    );
+  it('says so when the feed fails to load', async () => {
+    server.use(http.get(`${API}/v1/media/trending/today`, () => new HttpResponse(null, { status: 500 })));
+    await renderFeed('guest');
+    expect(screen.getByText('Feed unavailable—showing demo content.')).toBeInTheDocument();
+  });
+});
+
+describe("Feed — this week's winners", () => {
+  beforeEach(() => {
+    server.use(http.get(`${API}/v1/awards/past`, ({ request }) => {
+      const type = new URL(request.url).searchParams.get('type');
+      return HttpResponse.json(type === 'song' ? [songAward] : [artistAward]);
+    }));
   });
 
-  it('every feed button is type="button" (never submits / reloads)', async () => {
-    const { container } = renderWithProviders(<Feed />, { as: 'guest' });
-    await waitFor(() =>
-      expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument()
-    );
-    const untyped = Array.from(container.querySelectorAll('button')).filter(
-      (b) => b.getAttribute('type') !== 'button'
-    );
-    expect(untyped).toHaveLength(0);
+  it('shows the song and the artist of the week', async () => {
+    await renderFeed('guest');
+    const winners = await screen.findByRole('region', { name: /This week.s winners/ });
+    expect(within(winners).getByText('Winning Song')).toBeInTheDocument();
+    expect(within(winners).getByText('weekartist')).toBeInTheDocument();
+    expect(within(winners).getByText('12 votes')).toBeInTheDocument();
+  });
+
+  it('Play plays the winning song; Award card and See all go to their pages', async () => {
+    const { user } = await renderFeed('guest');
+    const winners = await screen.findByRole('region', { name: /This week.s winners/ });
+    await user.click(within(winners).getByRole('button', { name: 'Play Winning Song' }));
+    await waitFor(() => expect(requestPlaySpy).toHaveBeenCalledWith(expect.objectContaining({ id: 'win-song-1' })));
+    await user.click(within(winners).getAllByRole('button', { name: 'Award card' })[0]);
+    expect(navigateSpy).toHaveBeenCalledWith('/award/award-song-1');
+    await user.click(within(winners).getByRole('button', { name: 'See all' }));
+    expect(navigateSpy).toHaveBeenCalledWith('/charts?tab=winners&type=song&period=weekly&genre=all&place=harlem');
+  });
+
+  it('is left out when nothing has won yet', async () => {
+    server.use(http.get(`${API}/v1/awards/past`, () => HttpResponse.json([])));
+    await renderFeed('guest');
+    expect(screen.queryByRole('region', { name: /This week.s winners/ })).toBeNull();
+  });
+});
+
+describe("Feed — this week's chart", () => {
+  const chart = () => screen.findByRole('region', { name: /This week.s chart/ });
+
+  it('asks for the weekly artist standings across all genres', async () => {
+    await renderFeed('guest');
+    await chart();
+    expect(callsMatching(new RegExp(`/v1/awards/standings\\?.*type=artist.*intervalId=${WEEKLY_ID}`)).length
+      + callsMatching(new RegExp(`/v1/awards/standings\\?.*intervalId=${WEEKLY_ID}.*type=artist`)).length).toBeGreaterThan(0);
+  });
+
+  it('lists artists in rank order with points, and leaves out anyone without points', async () => {
+    await renderFeed('guest');
+    const c = await chart();
+    const rows = within(c).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText('testartist')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('320 pts')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('secondartist')).toBeInTheDocument();
+    expect(within(c).queryByText('noscoreartist')).toBeNull();
+  });
+
+  it('a row opens the artist; Full chart opens the charts page', async () => {
+    const { user } = await renderFeed('guest');
+    const c = await chart();
+    await user.click(within(c).getByText('testartist'));
+    expect(navigateSpy).toHaveBeenCalledWith('/artist/artist-1');
+    await user.click(within(c).getByRole('button', { name: 'Full chart' }));
+    expect(navigateSpy).toHaveBeenCalledWith('/charts?type=artist&period=weekly&genre=all&place=harlem');
+  });
+
+  it('Songs loads the weekly song chart once, however often it is reopened', async () => {
+    standings['song:weekly'] = { type: 'song', state: 'LIVE', entries: [
+      { targetId: 'wk-1', targetType: 'song', rank: 1, name: 'Week One', artistName: 'someone', totalPoints: 44, votes: 1 },
+    ] };
+    const { user } = await renderFeed('guest');
+    const c = await chart();
+    await user.click(within(c).getByRole('button', { name: 'Songs' }));
+    expect(await within(c).findByText('Week One')).toBeInTheDocument();
+    await user.click(within(c).getByRole('button', { name: 'Artists' }));
+    await user.click(within(c).getByRole('button', { name: 'Songs' }));
+    const songChartCalls = apiCallLog.filter((x) => /\/v1\/awards\/standings/.test(x.url) && /type=song/.test(x.url) && x.url.includes(WEEKLY_ID));
+    expect(songChartCalls).toHaveLength(1);
+  });
+
+  it('is hidden when nobody has scored this week, and the rest of the feed still shows', async () => {
+    standings['artist:weekly'] = emptyBoard('artist');
+    await renderFeed('guest');
+    expect(screen.queryByRole('region', { name: /This week.s chart/ })).toBeNull();
+    expect(section(/Moving today/)).toBeInTheDocument();
+  });
+
+  it('is hidden when the standings fail', async () => {
+    standings['artist:weekly'] = 'error';
+    await renderFeed('guest');
+    await waitFor(() => expect(screen.queryByRole('region', { name: /This week.s chart/ })).toBeNull());
+    expect(section(/Moving today/)).toBeInTheDocument();
+  });
+});
+
+describe('Feed — playlists rising', () => {
+  it('shows the official playlist first and each playlist once; a tile opens it', async () => {
+    const { user } = await renderFeed('guest');
+    const shelf = await screen.findByRole('region', { name: 'Playlists rising' });
+    const names = within(shelf).getAllByRole('button').map((b) => b.querySelector('.fs-tile__title')?.textContent);
+    expect(names).toEqual(['Harlem Heat', 'Stoop Sessions']);
+    expect(within(shelf).getByText('by Unis')).toBeInTheDocument();
+    await user.click(within(shelf).getByText('Stoop Sessions'));
+    expect(navigateSpy).toHaveBeenCalledWith('/playlist/pl-comm-1');
+  });
+});
+
+describe('Feed — the Following tab', () => {
+  const openFollowing = async (user) => user.click(screen.getByRole('tab', { name: /Following/ }));
+
+  it('a guest is asked to sign up to follow artists', async () => {
+    const { user } = await renderFeed('guest');
+    await openFollowing(user);
+    expect(screen.getByText('Follow artists to see their new music here')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sign up free' }));
+    expect(screen.getByTestId('auth-gate-sheet')).toBeInTheDocument();
+    expect(callsMatching(/\/v1\/media\/following\/new/)).toHaveLength(0);
+  });
+
+  it('a listener sees new songs from followed artists, grouped by day, and the tab counts today’s', async () => {
+    const { user } = await renderFeed('listener');
+    expect(await screen.findByLabelText('1 new')).toBeInTheDocument();
+    await openFollowing(user);
+    const today = screen.getByRole('region', { name: 'Today' });
+    expect(within(today).getByText('Fresh Off Lenox')).toBeInTheDocument();
+    expect(within(today).getByText('followedartist')).toBeInTheDocument();
+    expect(screen.getByTestId('jump-back-in')).toBeInTheDocument();
+  });
+
+  it('Like saves the song to Liked Songs', async () => {
+    const { user } = await renderFeed('listener');
+    await openFollowing(user);
+    const like = await screen.findByRole('button', { name: 'Like Fresh Off Lenox' });
+    await user.click(like);
+    await waitFor(() => expect(callsMatching(/\/v1\/media\/song\/song-follow-1\/like/, 'post')).toHaveLength(1));
+    expect(screen.getByRole('button', { name: 'Unlike Fresh Off Lenox' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('Play hands the song to the player; the title opens it; the face opens the artist', async () => {
+    const { user } = await renderFeed('listener');
+    await openFollowing(user);
+    await user.click(await screen.findByRole('button', { name: 'Play Fresh Off Lenox' }));
+    expect(requestPlaySpy).toHaveBeenCalledWith(expect.objectContaining({ id: 'song-follow-1' }));
+    await user.click(screen.getByRole('button', { name: 'Fresh Off Lenox' }));
+    expect(navigateSpy).toHaveBeenCalledWith('/song/song-follow-1');
+    await user.click(screen.getByRole('button', { name: 'Open followedartist' }));
+    expect(navigateSpy).toHaveBeenCalledWith('/artist/artist-4');
+  });
+});
+
+describe('Feed — what it never does', () => {
+  it('never calls /v1/earnings/track-view, signed in or not', async () => {
+    await renderFeed('listener');
+    expect(callsMatching(/\/v1\/earnings\/track-view/)).toHaveLength(0);
+  });
+
+  it('shows the last-won notification to listeners only', async () => {
+    const { unmount } = await renderFeed('listener');
+    expect(screen.getByTestId('last-won-notification')).toBeInTheDocument();
+    unmount();
+    localStorage.clear();
+    await renderFeed('guest');
+    expect(screen.queryByTestId('last-won-notification')).toBeNull();
   });
 });

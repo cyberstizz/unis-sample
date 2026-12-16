@@ -22,8 +22,8 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   margin: 4px 20px 12px;
   padding: 12px 14px;
   border: 0;
-  border-radius: 20px;
-  background: linear-gradient(120deg, color-mix(in srgb, var(--unis-primary) 34%, #121216), #121216 78%);
+  border-radius: 22px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--unis-primary) 34%, #0c1018), #0c1018 78%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--unis-primary) 38%, transparent);
   color: #fff;
   font: inherit;
@@ -45,10 +45,10 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     img, span {
       width: 34px;
       height: 34px;
-      border-radius: 7px;
+      border-radius: 6px;
       object-fit: cover;
       background: rgba(255, 255, 255, 0.12);
-      box-shadow: 0 0 0 2px #15151b;
+      box-shadow: 0 0 0 2px #111624;
 
       & + img, & + span { margin-left: -14px; }
     }
@@ -56,15 +56,15 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
   // width: 0 keeps the long line from widening the whole Messages column.
   &__text { flex: 1 1 0; width: 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  &__title { font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; }
-  &__sub { font-size: 13.5px; color: rgba(255, 255, 255, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  &__title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  &__sub { font-size: 13px; color: rgba(255, 255, 255, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   &__badge {
     flex: none;
     min-width: 22px;
     height: 22px;
     padding: 0 6px;
-    border-radius: 11px;
+    border-radius: 10px;
     background: var(--unis-primary);
     color: #fff;
     font-size: 12px;
@@ -92,7 +92,7 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     background: none;
     color: $ra-t2;
     font: inherit;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
     @extend %ra-focus;
@@ -132,7 +132,7 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     gap: 12px;
     color: #fff;
     text-decoration: none;
-    border-radius: 8px;
+    border-radius: 10px;
     @extend %ra-focus;
 
     &:hover .ra-item__title { text-decoration: underline; text-underline-offset: 2px; }
@@ -142,17 +142,17 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     flex: 0 0 64px;
     width: 64px;
     height: 64px;
-    border-radius: 8px;
+    border-radius: 10px;
     object-fit: cover;
     background: rgba(255, 255, 255, 0.08);
     box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
   }
 
   &__text { flex: 1 1 0; width: 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
-  &__who { font-size: 12.5px; color: rgba(255, 255, 255, 0.72); line-height: 1.35; b { color: #fff; } }
-  &__title { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  &__who { font-size: 12px; color: rgba(255, 255, 255, 0.72); line-height: 1.35; b { color: #fff; } }
+  &__title { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   &__note {
-    font-size: 12.5px;
+    font-size: 12px;
     line-height: 1.4;
     font-style: italic;
     color: rgba(255, 255, 255, 0.7);
@@ -190,11 +190,11 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 .ra-none {
   margin: 24px 20px;
   padding: 22px 18px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.04);
   text-align: center;
 
-  h2 { margin: 0; font-size: 20px; font-weight: 800; em { font-family: $ra-serif; font-style: italic; font-weight: 400; color: $ra-t2; } }
+  h2 { margin: 0; font-size: 22px; font-weight: 800; em { font-family: var(--unis-font-italic); font-style: italic; font-weight: 400; color: $ra-t2; } }
   p { margin: 6px 0 14px; font-size: 14px; line-height: 1.45; color: rgba(255, 255, 255, 0.62); }
 
   &__go {
@@ -202,7 +202,7 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     align-items: center;
     height: 40px;
     padding: 0 16px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: rgba(255, 255, 255, 0.08);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
     color: #fff;
@@ -243,14 +243,14 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   box-sizing: border-box;
   padding: 8px 0 calc(16px + env(safe-area-inset-bottom, 0px));
   border-radius: 18px 18px 0 0;
-  background: #12151f;
+  background: #111624;
   color: #fff;
-  font-family: $ra-sans;
+  font-family: var(--unis-font-sans);
   box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
 
   button { font-family: inherit; }
 
-  @media (min-width: 768px) { border-radius: 18px; padding-bottom: 16px; }
+  @media (min-width: 768px) { border-radius: 22px; padding-bottom: 16px; }
 
   &--tall { max-width: 520px; }
 
@@ -260,7 +260,7 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
   &__title { margin: 14px 16px 2px; font-size: 17px; font-weight: 800; }
 
-  &__sub { margin: 0 16px 8px; font-size: 12.5px; line-height: 1.4; color: rgba(255, 255, 255, 0.58); }
+  &__sub { margin: 0 16px 8px; font-size: 12px; line-height: 1.4; color: rgba(255, 255, 255, 0.58); }
 
   &__done {
     margin-top: 12px;
@@ -309,7 +309,7 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
   &__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   &__text strong { font-size: 15px; font-weight: 700; }
-  &__text span { font-size: 12.5px; color: rgba(255, 255, 255, 0.58); }
+  &__text span { font-size: 12px; color: rgba(255, 255, 255, 0.58); }
   &__check { flex: none; color: $ra-t2; }
 }
 
@@ -321,14 +321,14 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   padding: 8px 0;
 
   > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  strong { font-size: 14.5px; font-weight: 700; color: #fff; }
-  span { font-size: 12.5px; line-height: 1.38; color: rgba(255, 255, 255, 0.58); }
+  strong { font-size: 14px; font-weight: 700; color: #fff; }
+  span { font-size: 12px; line-height: 1.38; color: rgba(255, 255, 255, 0.58); }
 
   // Upload wizard: the same row on its own card.
   &--card {
     margin: 16px 0 4px;
     padding: 12px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: rgba(255, 255, 255, 0.05);
     text-align: left;
   }
@@ -341,7 +341,7 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   height: 26px;
   padding: 0;
   border: 0;
-  border-radius: 13px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.2);
   cursor: pointer;
   transition: background 0.15s ease;
@@ -408,7 +408,7 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   justify-content: center;
 }
 
-.ra-per__name { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ra-per__name { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .ra-seg {
   flex: none;
@@ -422,10 +422,10 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     height: 30px;
     padding: 0 9px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 10px;
     background: transparent;
     color: rgba(255, 255, 255, 0.75);
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
     @extend %ra-focus;
@@ -448,7 +448,7 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
 .nr-optional { color: rgba(255, 255, 255, 0.45); font-weight: 500; }
 
-.nr-count { margin-top: 4px; font-size: 11.5px; color: rgba(255, 255, 255, 0.45); text-align: right; }
+.nr-count { margin-top: 4px; font-size: 11px; color: rgba(255, 255, 255, 0.45); text-align: right; }
 
 // ═══ Home: NEW on songs you haven't seen ══════════════════════════════════════
 .hm-card__art { position: relative; }
@@ -462,7 +462,7 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   border-radius: 10px;
   background: var(--unis-primary);
   color: #fff;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -477,7 +477,7 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   .ra-item__play,
   .ra-level.is-on .ra-level__icon,
   .ra-seg button.is-on,
-  .hm-card__new { color: #111318; }
+  .hm-card__new { color: #111624; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -203,7 +203,7 @@
   color: var(--unis-primary-2, #9bb4ff);
   background: var(--unis-primary-soft, rgba(90, 130, 255, 0.14));
   border: 1px solid color-mix(in srgb, var(--unis-primary, #5b7cfa), transparent 62%);
-  font-size: 0.68rem;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.105em;
   text-transform: uppercase;
@@ -215,7 +215,7 @@
   margin: 0;
   color: var(--unis-text, #fff);
   font-size: clamp(1.25rem, 4vw, 1.55rem);
-  font-weight: 850;
+  font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.045em;
   overflow-wrap: anywhere;
@@ -224,7 +224,7 @@
 .download-modal__artist {
   margin: 7px 0 0;
   color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
-  font-size: 0.92rem;
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -257,7 +257,7 @@
   min-height: 40px;
   padding: 9px 15px;
   border-radius: 999px;
-  font-size: 0.82rem;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: -0.01em;
   border: 1px solid var(--unis-border, rgba(255, 255, 255, 0.08));
@@ -294,7 +294,7 @@
   max-width: 315px;
   margin: 0;
   color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
-  font-size: 0.94rem;
+  font-size: 15px;
   font-weight: 500;
   line-height: 1.55;
   text-align: center;
@@ -306,11 +306,11 @@
   gap: 10px;
   width: 100%;
   padding: 12px 13px;
-  border-radius: 18px;
+  border-radius: 22px;
   color: var(--unis-text-3, rgba(255, 255, 255, 0.52));
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--unis-border, rgba(255, 255, 255, 0.08));
-  font-size: 0.75rem;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.45;
 
@@ -328,10 +328,10 @@
   align-items: center;
   justify-content: center;
   gap: 9px;
-  border-radius: 17px;
+  border-radius: 14px;
   font-family: inherit;
-  font-size: 0.95rem;
-  font-weight: 850;
+  font-size: 15px;
+  font-weight: 800;
   letter-spacing: -0.015em;
   cursor: pointer;
   transition:
@@ -390,8 +390,8 @@
   border-radius: 999px;
   color: var(--unis-text-3, rgba(255, 255, 255, 0.52));
   background: transparent;
-  font-size: 0.82rem;
-  font-weight: 750;
+  font-size: 13px;
+  font-weight: 700;
 
   &:hover {
     color: var(--unis-text, #fff);
@@ -421,8 +421,8 @@
 .download-modal__state-title {
   margin: 0;
   color: var(--unis-text, #fff);
-  font-size: 1rem;
-  font-weight: 850;
+  font-size: 15px;
+  font-weight: 800;
   letter-spacing: -0.025em;
 }
 
@@ -430,8 +430,8 @@
   max-width: 290px;
   margin: 5px auto 0;
   color: var(--unis-text-3, rgba(255, 255, 255, 0.52));
-  font-size: 0.86rem;
-  font-weight: 550;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1.45;
 }
 

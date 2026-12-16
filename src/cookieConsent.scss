@@ -22,14 +22,14 @@ $ck-phone: 640px;
 
 .ck-banner,
 .ck-sheet {
-  font-family: $ck-sans;
+  font-family: var(--unis-font-sans);
   color: #fff;
   -webkit-font-smoothing: antialiased;
   border-radius: 24px;
   background: linear-gradient(150deg,
-    color-mix(in srgb, var(--unis-primary, #163387) 30%, #12141c) 0%,
-    #101219 55%,
-    #0c0d13 100%);
+    color-mix(in srgb, var(--unis-primary, #163387) 30%, #111624) 0%,
+    #0c1018 55%,
+    #0c1018 100%);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.4);
 
@@ -97,26 +97,26 @@ body:has(.player) .ck-banner {
 
 .ck-title {
   margin: 2px 0 0;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.01em;
   line-height: 1.2;
   color: #fff;
 
   em {
-    font-family: $ck-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
     font-weight: 400;
     font-size: 1.17em;
     color: $ck-p3;
   }
 
-  &--lg { margin: 0; font-size: 24px; }
+  &--lg { margin: 0; font-size: 22px; }
 }
 
 .ck-text {
   margin: 6px 0 0;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.72);
 }
@@ -137,7 +137,7 @@ body:has(.player) .ck-banner {
   background: $ck-p;
   color: #fff;
   box-shadow: 0 10px 24px -12px $ck-pg, inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   transition: filter 0.16s ease, transform 0.16s ease;
 
@@ -164,14 +164,14 @@ body:has(.player) .ck-banner {
 }
 
 // Yellow is too light for white text.
-[data-theme="yellow"] .ck-btn { color: #1a1300; }
+[data-theme="yellow"] .ck-btn { color: #111624; }
 
 .ck-textbtn {
   border: 0;
   background: none;
   min-height: 36px;
   padding: 0 2px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   color: $ck-p3;
   text-decoration: underline;
@@ -294,7 +294,7 @@ body:has(.player) .ck-banner {
 
   &__name {
     display: block;
-    font-size: 15.5px;
+    font-size: 15px;
     font-weight: 700;
   }
 

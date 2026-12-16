@@ -223,8 +223,17 @@ beforeEach(() => {
   });
 });
 
+// restoreAllMocks also empties setup.js's window.matchMedia stub (a vi.fn),
+// and the paint-fight race reads matchMedia, so put a plain working one back.
+const stillMatchMedia = (query) => ({
+  matches: false, media: query, onchange: null,
+  addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {},
+  dispatchEvent() { return false; },
+});
+
 afterEach(() => {
   vi.restoreAllMocks();
+  window.matchMedia = stillMatchMedia;
 });
 
 // ═══════════════════════════════════════════════════════════════════════════

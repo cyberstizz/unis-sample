@@ -26,17 +26,36 @@
 //   All modern browsers. Let me know if you need older-browser fallbacks.
 // =============================================================================
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&display=swap');
+// ★ Dec 2026 — Unis style (canvas "Unis style: one look for every page").
+//   This file is now the one source of the app's look: two typefaces, ten
+//   type sizes, eighteen colours, five corner shapes, a 4-point space grid,
+//   eight layers, three motion speeds. Every stylesheet was swept onto these
+//   values; new styles should use the variables below rather than raw values.
+//   The two faces (Inter, Instrument Serif) load once, from index.html.
 
 // -----------------------------------------------------------------------------
 // THEME-AGNOSTIC TOKENS — applied to :root, available everywhere
 // -----------------------------------------------------------------------------
 :root {
-  // Text
-  --unis-text:        #ffffff;
-  --unis-text-2:      rgba(255, 255, 255, 0.72);
-  --unis-text-3:      rgba(255, 255, 255, 0.5);
-  --unis-text-4:      rgba(255, 255, 255, 0.32);
+  // Text — four inks; every one passes 4.5:1 on every surface below.
+  --unis-text:        #f3f5fa;   // titles
+  --unis-text-2:      #c9d0de;   // body
+  --unis-text-3:      #a3abbd;   // meta
+  --unis-text-4:      #8b93a6;   // hints, placeholders
+
+  // Ground, surfaces and lines (solid, so they read the same on every theme)
+  --unis-surface-1:   #0c1018;   // rows, wells
+  --unis-surface-2:   #111624;   // cards
+  --unis-surface-3:   #181e2d;   // raised: menus, mini player, toasts
+  --unis-line:        #1b2130;
+  --unis-line-strong: #262d3d;
+
+  // Signals (fixed in every theme: they carry meaning)
+  --unis-live:        #59d38c;
+  --unis-gold:        #f0cd5c;
+  --unis-up:          #34d399;
+  --unis-down:        #f87171;
+  --unis-danger:      #ff6b6b;
 
   // Surfaces
   --unis-panel:       rgba(255, 255, 255, 0.025);
@@ -45,14 +64,46 @@
   --unis-border:      rgba(255, 255, 255, 0.07);
   --unis-border-hi:   rgba(255, 255, 255, 0.14);
 
-  // Geometry
-  --unis-radius:      14px;
-  --unis-radius-lg:   20px;
-  --unis-radius-sm:   10px;
+  // Shape — five corners
+  --unis-radius-xs:   6px;      // badges
+  --unis-radius-sm:   10px;     // small art, inputs
+  --unis-radius:      14px;     // rows, art, menus
+  --unis-radius-lg:   22px;     // cards, sheets
+  --unis-radius-pill: 999px;    // buttons, chips
 
-  // Typography
+  // Space — 4-point grid
+  --unis-space-1: 4px;  --unis-space-2: 8px;  --unis-space-3: 12px;
+  --unis-space-4: 16px; --unis-space-5: 20px; --unis-space-6: 24px;
+  --unis-space-8: 32px; --unis-space-10: 40px; --unis-space-14: 56px;
+  --unis-gutter:  16px;          // page edge (28 tablet, 32 desktop, set below)
+
+  // Typography — Inter for reading, Instrument Serif italic for place names
   --unis-font-sans:   'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --unis-font-italic: 'Instrument Serif', Georgia, serif;
+  --unis-fs-display: 40px;  --unis-lh-display: 44px;   // page titles (48 / 56 wider)
+  --unis-fs-title-1: 28px;  --unis-lh-title-1: 32px;
+  --unis-fs-title-2: 22px;  --unis-lh-title-2: 28px;
+  --unis-fs-title-3: 17px;  --unis-lh-title-3: 22px;   // section headings
+  --unis-fs-body:    15px;  --unis-lh-body:    22px;
+  --unis-fs-callout: 14px;  --unis-lh-callout: 20px;   // buttons, chips
+  --unis-fs-sub:     13px;  --unis-lh-sub:     18px;
+  --unis-fs-caption: 12px;  --unis-lh-caption: 16px;
+  --unis-fs-micro:   11px;  --unis-lh-micro:   14px;   // badges only
+
+  // Layers — eight, in this order
+  --unis-z-page: 1;  --unis-z-sticky: 100;  --unis-z-header: 900;
+  --unis-z-bottombar: 950;  --unis-z-player: 1000;  --unis-z-notice: 1400;
+  --unis-z-sheet: 1500;  --unis-z-dialog: 2000;
+
+  // Depth and motion
+  --unis-shadow-raised: 0 16px 36px -16px rgba(0, 0, 0, 0.8);
+  --unis-glass: rgba(9, 12, 19, 0.88);   // header and bars only — 88% solid
+  --unis-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --unis-dur-press: 150ms;  --unis-dur-sheet: 220ms;  --unis-dur-page: 320ms;
+
+  // Notices (toasts, new-song and winner notices) share one lane, 8px above
+  // the mini player, which sits above the bottom bar on phones.
+  --unis-notice-bottom: calc(var(--unis-bottombar-h, 64px) + var(--unis-player-h, 64px) + 16px + env(safe-area-inset-bottom, 0px));
 
   // Tier color (purely cosmetic for the "Silver" stat label)
   --unis-tier-color:  #c8d1de;
@@ -90,7 +141,26 @@
   --unis-primary-glow: color-mix(in srgb, var(--unis-primary), transparent 65%);
   --unis-glow-1:       color-mix(in srgb, var(--unis-primary), transparent 88%);
   --unis-glow-2:       color-mix(in srgb, var(--unis-primary), transparent 93%);
+  // Tint: the theme colour lifted for text and thin lines on the dark ground.
+  --unis-tint:         color-mix(in srgb, var(--unis-primary), white 48%);
+  --unis-on-primary:   #ffffff;
 }
+
+// Yellow is light enough that text on it must be dark.
+[data-theme="yellow"] { --unis-on-primary: #111111; }
+
+@media (min-width: 720px)  { :root { --unis-gutter: 28px; --unis-fs-display: 48px; --unis-lh-display: 52px; } }
+@media (min-width: 1100px) { :root { --unis-gutter: 32px; --unis-fs-display: 56px; --unis-lh-display: 60px; } }
+
+// Counts line up in every list and stat.
+.tn, time, [data-numeric] { font-variant-numeric: tabular-nums; }
+
+// Inter is drawn for text sizes; big headings read better a touch tighter.
+h1, h2 { letter-spacing: -0.02em; }
+
+// Selection and scrollbars follow the dark ground and the theme.
+::selection { background: color-mix(in srgb, var(--unis-primary), transparent 45%); color: #fff; }
+html { scrollbar-color: var(--unis-line-strong, #262d3d) transparent; }
 
 // -----------------------------------------------------------------------------
 // GLOBAL BODY + ATMOSPHERIC GRADIENT

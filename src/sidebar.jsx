@@ -50,6 +50,7 @@ import { useTeam } from './context/TeamContext';
 import useUnreadMessages from './hooks/useUnreadMessages';
 import { Heart as HeartIcon, History as HistoryIcon, BarChart3 as StatsIcon } from 'lucide-react';
 import { wordmarkUrl } from './utils/wordmarkArt';
+import { openCookieSettings } from './utils/consent';
 
 const DESKTOP_MIN = 1025;          // matches sidebar.scss and player.scss
 const PANEL_W = 268;               // the content column and the dock start here
@@ -239,6 +240,20 @@ const formatMoney = (amount) => {
   if (n >= 1000) return `$${Math.round(n).toLocaleString()}`;
   return `$${n.toFixed(2)}`;
 };
+
+// Legal links: the website footer left the app pages (Dec 2026, Unis style),
+// so Privacy, Terms, Cookies, Cookie settings and Report infringement live at
+// the foot of the menu instead, on every page and for guests too.
+const LegalLinks = ({ go }) => (
+  <nav className="sb-legal" aria-label="Legal">
+    <button type="button" onClick={() => go('/privacy')}>Privacy</button>
+    <button type="button" onClick={() => go('/terms')}>Terms</button>
+    <button type="button" onClick={() => go('/cookie')}>Cookies</button>
+    <button type="button" onClick={openCookieSettings}>Cookie settings</button>
+    <button type="button" onClick={() => go('/report')}>Report infringement</button>
+    <span className="sb-legal__copy">© {new Date().getFullYear()} Unis</span>
+  </nav>
+);
 
 const Sidebar = () => {
   const [isOpen, setIsOpen] = useState(false);          // the phone/tablet drawer
@@ -614,6 +629,7 @@ const Sidebar = () => {
                 <span className="sb-link__label">Create account</span>
               </button>
             )}
+            <LegalLinks go={handleNav} />
           </div>
         </nav>
 
@@ -788,6 +804,7 @@ const Sidebar = () => {
               <button type="button" className="sb-icon-btn" onClick={() => handleNav('/help')} aria-label="Help" title="Help">{ICONS.help}</button>
             </div>
           )}
+          <LegalLinks go={handleNav} />
         </div>
       </nav>
       <AuthGateSheet {...gateProps} />

@@ -2,9 +2,9 @@
 
 $red-500: #ef4444;
 $red-600: #dc2626;
-$red-100: #fee2e2;
-$gray-600: #4b5563;
-$gray-700: #374151;
+$red-100: #f3f5fa;
+$gray-600: #262d3d;
+$gray-700: #262d3d;
 
 $unis-blue: var(--unis-primary);
 
@@ -19,13 +19,13 @@ $unis-blue: var(--unis-primary);
   align-items: center;
   justify-content: center;
   z-index: 1100;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--unis-font-sans);
   animation: fadeIn 0.2s ease;
 }
 
 .delete-modal {
   background: #ffffff;
-  border-radius: 16px;
+  border-radius: 14px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
   width: 90%;
   max-width: 420px;
@@ -40,13 +40,13 @@ $unis-blue: var(--unis-primary);
     right: 12px;
     background: none;
     border: none;
-    color: #999;
+    color: #8b93a6;
     cursor: pointer;
     transition: color 0.2s;
     padding: 4px;
 
     &:hover:not(:disabled) {
-      color: #333;
+      color: #262d3d;
     }
 
     &:disabled {
@@ -68,30 +68,30 @@ $unis-blue: var(--unis-primary);
   }
 
   h2 {
-    font-size: 1.5rem;
+    font-size: 22px;
     font-weight: 700;
-    color: #1a1a1a;
+    color: #111624;
     margin-bottom: 1rem;
   }
 
   .modal-message {
-    font-size: 1rem;
+    font-size: 15px;
     color: $gray-600;
     margin-bottom: 0.75rem;
     line-height: 1.5;
 
     strong {
-      color: #1a1a1a;
+      color: #111624;
     }
   }
 
   .modal-warning {
-    font-size: 0.875rem;
+    font-size: 14px;
     color: $red-500;
     margin-bottom: 1.5rem;
     padding: 0.75rem;
     background: $red-100;
-    border-radius: 8px;
+    border-radius: 10px;
   }
 
   .modal-actions {
@@ -103,8 +103,8 @@ $unis-blue: var(--unis-primary);
       flex: 1;
       padding: 0.85rem 1.5rem;
       border: none;
-      border-radius: 8px;
-      font-size: 1rem;
+      border-radius: 10px;
+      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -120,11 +120,11 @@ $unis-blue: var(--unis-primary);
     }
 
     .cancel-button {
-      background: #f3f4f6;
+      background: #f3f5fa;
       color: $gray-700;
 
       &:hover:not(:disabled) {
-        background: #e5e7eb;
+        background: #f3f5fa;
       }
     }
 

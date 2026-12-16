@@ -6,9 +6,9 @@
   gap: 14px;
   margin: 0 0 18px;
   padding: 18px 20px;
-  border-radius: 16px;
+  border-radius: 14px;
   color: #fff;
-  background: linear-gradient(150deg, var(--unis-primary, #163387), #0b0f1c 80%);
+  background: linear-gradient(150deg, var(--unis-primary, #163387), #0c1018 80%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
@@ -16,13 +16,13 @@
 
 .rwb__title {
   display: block;
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: var(--unis-font-italic);
   font-style: italic;
-  font-size: 30px;
+  font-size: 28px;
   line-height: 1;
 }
 
-.rwb__sub { display: block; margin-top: 4px; font-size: 13.5px; color: rgba(255, 255, 255, 0.82); }
+.rwb__sub { display: block; margin-top: 4px; font-size: 13px; color: rgba(255, 255, 255, 0.82); }
 
 .rwb__btn {
   flex: 0 0 auto;
@@ -32,7 +32,7 @@
   padding: 0 18px;
   border-radius: 22px;
   background: #fff;
-  color: #0b0d14;
+  color: #0c1018;
   font-size: 14px;
   font-weight: 800;
   text-decoration: none;

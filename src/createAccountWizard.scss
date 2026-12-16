@@ -16,8 +16,8 @@ $ok: #7ee2a8;
 $bad: #ff8a7a;
 $warn: #f4c35a;
 $ease: cubic-bezier(0.2, 0.9, 0.25, 1);
-$font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-$serif: 'Instrument Serif', Georgia, serif;
+$font: var(--unis-font-sans);
+$serif: var(--unis-font-italic);
 
 // The primary lifted so the darker themes (blue, purple, dianna) still read on black.
 $p-light: color-mix(in srgb, var(--unis-primary), #fff 58%);
@@ -45,7 +45,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   overflow: hidden;
   background: $ink;
   color: #fff;
-  font-family: $font;
+  font-family: var(--unis-font-sans);
   outline: none;
   -webkit-font-smoothing: antialiased;
 
@@ -61,7 +61,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
     box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
   }
 
-  button, input, select, textarea { font-family: $font; }
+  button, input, select, textarea { font-family: var(--unis-font-sans); }
   a { color: #fff; text-underline-offset: 3px; }
   :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   // Text boxes light up their whole field instead (.caw-field:focus-within,
@@ -176,7 +176,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   border: 0;
   background: #fff;
   color: $ink;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
@@ -235,7 +235,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   line-height: 1.05;
   font-weight: 800;
   letter-spacing: -1.2px;
-  em { font-family: $serif; font-weight: 400; font-style: italic; color: $p-light; }
+  em { font-family: var(--unis-font-italic); font-weight: 400; font-style: italic; color: $p-light; }
 }
 .caw-aside__help {
   margin-top: auto;
@@ -257,8 +257,8 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   gap: 12px;
   height: 44px;
   padding: 0 12px;
-  border-radius: 12px;
-  font-size: 14.5px;
+  border-radius: 14px;
+  font-size: 14px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.6);
 
@@ -300,25 +300,25 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   letter-spacing: -1px;
 
   em {
-    font-family: $serif;
+    font-family: var(--unis-font-italic);
     font-weight: 400;
     font-style: italic;
     letter-spacing: -0.2px;
     color: $p-light;
   }
-  &--center { text-align: center; font-size: 38px; }
+  &--center { text-align: center; font-size: 40px; }
 }
 .caw-why {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.76);
 }
-.caw-note { font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.66); }
+.caw-note { font-size: 12px; line-height: 1.45; color: rgba(255, 255, 255, 0.66); }
 .caw-under { display: block; margin-top: 7px; }
 .caw-center { text-align: center; }
 .caw-label-sm {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.1px;
   text-transform: uppercase;
@@ -350,7 +350,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   font-size: 12px;
   font-weight: 600;
 
-  &--lg { height: 34px; padding: 0 14px; font-size: 13.5px; margin: 14px auto 0; }
+  &--lg { height: 34px; padding: 0 14px; font-size: 13px; margin: 14px auto 0; }
 }
 
 .caw-pill {
@@ -368,7 +368,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 
 // ═══ Cards, messages ═══
 .caw-card {
-  border-radius: 20px;
+  border-radius: 22px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
   padding: 16px;
@@ -402,11 +402,11 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   background: rgba(255, 138, 122, 0.1);
   border: 1px solid rgba(255, 138, 122, 0.35);
   color: #ffd2cb;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.45;
 
   svg { flex: none; margin-top: 1px; color: $bad; }
-  &--sm { margin: 10px 0 0; font-size: 12.5px; }
+  &--sm { margin: 10px 0 0; font-size: 12px; }
 }
 
 .caw-ok-dot {
@@ -447,7 +447,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 
   > span {
     display: block;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.62);
   }
@@ -458,7 +458,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
     border: 0;
     background: none;
     color: #fff;
-    font-size: 16px;   // 16px keeps iOS from zooming in
+    font-size: 15px;   // 16px keeps iOS from zooming in
     font-weight: 600;
     padding: 2px 0 0;
     outline: none;
@@ -467,14 +467,14 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 
     &::placeholder { color: rgba(255, 255, 255, 0.32); font-weight: 500; }
   }
-  select { cursor: pointer; option { color: #111; } }
+  select { cursor: pointer; option { color: #0c1018; } }
 
   &:focus-within { border-color: rgba(255, 255, 255, 0.55); box-shadow: 0 0 0 3px $p-tint; }
   &.is-ok { border-color: rgba(126, 226, 168, 0.55); }
   &.is-bad { border-color: $bad; box-shadow: 0 0 0 3px rgba(255, 138, 122, 0.15); }
 }
 .caw-field__row { display: flex; align-items: center; gap: 8px; }
-.caw-at { font-size: 16px; color: rgba(255, 255, 255, 0.5); margin-right: -7px; }
+.caw-at { font-size: 15px; color: rgba(255, 255, 255, 0.5); margin-right: -7px; }
 .caw-yours {
   flex: none;
   display: inline-flex;
@@ -526,7 +526,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   legend {
     padding: 0;
     margin-bottom: 6px;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.8);
   }
@@ -541,7 +541,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   width: 100%;
   min-height: 118px;
   resize: none;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.13);
   background: rgba(255, 255, 255, 0.05);
   color: #fff;
@@ -575,12 +575,12 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 800;
   background: linear-gradient(140deg, $p-light, var(--unis-primary));
   box-shadow: 0 0 0 3px $ink, 0 0 0 5px var(--unis-primary);
 }
-.caw-invite__name { font-size: 18px; font-weight: 700; }
+.caw-invite__name { font-size: 17px; font-weight: 700; }
 .caw-invite__code {
   display: flex;
   align-items: center;
@@ -591,7 +591,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
-.caw-invite__value { margin-top: 2px; font-size: 16px; font-weight: 700; letter-spacing: 1.5px; word-break: break-all; }
+.caw-invite__value { margin-top: 2px; font-size: 15px; font-weight: 700; letter-spacing: 1.5px; word-break: break-all; }
 
 .caw-visitor {
   width: 100%;
@@ -607,7 +607,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 
   > svg:first-child { flex: none; opacity: 0.8; }
   > svg:last-child { flex: none; opacity: 0.6; }
-  span { flex: 1; font-size: 13.5px; line-height: 1.4; color: rgba(255, 255, 255, 0.8); }
+  span { flex: 1; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.8); }
   b { color: #fff; }
   &:hover { background: rgba(255, 255, 255, 0.08); }
 }
@@ -632,10 +632,10 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 
 .caw-map {
   margin-top: 16px;
-  border-radius: 20px;
+  border-radius: 22px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--unis-primary) 40%, #0b0f1c), #0b0e17 70%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--unis-primary) 40%, #0c1018), #0c1018 70%);
   animation: caw-rise 0.4s $ease both;
 
   svg { display: block; width: 100%; height: auto; }
@@ -643,26 +643,26 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   path.is-on { fill: var(--unis-primary); fill-opacity: 0.85; stroke: rgba(255, 255, 255, 0.7); stroke-width: 1.5; }
 }
 .caw-map__line { stroke: rgba(255, 255, 255, 0.5); stroke-dasharray: 4 5; }
-.caw-map__street { fill: rgba(255, 255, 255, 0.6); font-size: 10px; font-family: $font; }
-.caw-map__label { fill: rgba(255, 255, 255, 0.5); font-size: 11px; font-weight: 700; font-family: $font; &.is-on { fill: #fff; } }
+.caw-map__street { fill: rgba(255, 255, 255, 0.6); font-size: 11px; font-family: var(--unis-font-sans); }
+.caw-map__label { fill: rgba(255, 255, 255, 0.5); font-size: 11px; font-weight: 700; font-family: var(--unis-font-sans); &.is-on { fill: #fff; } }
 .caw-map__halo { fill: rgba(255, 255, 255, 0.22); }
 .caw-map__pin { fill: #fff; }
 .caw-map__found { display: flex; align-items: center; gap: 12px; padding: 12px 16px 14px; }
-.caw-map__name { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+.caw-map__name { font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
 
 .caw-outside {
   margin-top: 16px;
   padding: 18px;
-  border-radius: 18px;
-  background: linear-gradient(150deg, color-mix(in srgb, var(--unis-primary) 40%, #0b0f1c), #0b0e17 75%);
+  border-radius: 22px;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--unis-primary) 40%, #0c1018), #0c1018 75%);
   border: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   flex-direction: column;
   gap: 10px;
 
-  p { margin: 0; font-size: 13.5px; }
+  p { margin: 0; font-size: 13px; }
 }
-.caw-outside__title { font-size: 18px; font-weight: 800; }
+.caw-outside__title { font-size: 17px; font-weight: 800; }
 
 .caw-tiles {
   display: grid;
@@ -673,7 +673,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 .caw-tile {
   min-height: 72px;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
   color: #fff;
@@ -686,7 +686,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   small { display: block; margin-top: 3px; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.62); }
   &:hover { background: rgba(255, 255, 255, 0.08); }
   &.is-on { border-color: transparent; box-shadow: inset 0 0 0 2px #fff; background: color-mix(in srgb, var(--unis-primary) 38%, transparent); }
-  &--center { min-height: 64px; text-align: center; font-size: 16px; font-weight: 700; }
+  &--center { min-height: 64px; text-align: center; font-size: 15px; font-weight: 700; }
 }
 
 // ═══ Role + color ═══
@@ -696,7 +696,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   gap: 14px;
   width: 100%;
   padding: 16px;
-  border-radius: 20px;
+  border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
   color: #fff;
@@ -788,7 +788,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   &:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
 }
 .caw-me__text { min-width: 0; }
-.caw-me__name { margin-bottom: 6px; font-size: 18px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.caw-me__name { margin-bottom: 6px; font-size: 17px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
 
 // ═══ Artist profile ═══
 .caw-banner {
@@ -797,13 +797,13 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   border-radius: 22px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: radial-gradient(70% 90% at 30% 40%, color-mix(in srgb, var(--unis-primary) 70%, #b0566e), #20102a 60%, #12091a);
+  background: radial-gradient(70% 90% at 30% 40%, color-mix(in srgb, var(--unis-primary) 70%, #b0566e), #111624 60%, #0c1018);
 
   > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 }
 .caw-banner__shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(7, 9, 15, 0.85)); }
 .caw-banner__who { position: absolute; left: 16px; bottom: 14px; right: 150px; }
-.caw-banner__name { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caw-banner__name { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .caw-banner__btn {
   position: absolute;
   right: 12px;
@@ -827,7 +827,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 // ═══ Debut track ═══
 .caw-preview {
   padding: 10px;
-  border-radius: 18px;
+  border-radius: 22px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--unis-primary) 55%, #8a2f74), rgba(36, 14, 48, 0.95));
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
@@ -839,7 +839,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   flex: none;
   width: 52px;
   height: 52px;
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -868,7 +868,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 .caw-drop {
   position: relative;
   min-height: 112px;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1.5px dashed rgba(255, 255, 255, 0.22);
   background: rgba(255, 255, 255, 0.03);
   color: #fff;
@@ -880,7 +880,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   padding: 10px;
   overflow: hidden;
   text-align: center;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s ease, border-color 0.2s ease;
@@ -922,7 +922,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
     border: 1px solid rgba(255, 255, 255, 0.13);
     background: rgba(255, 255, 255, 0.05);
     color: #fff;
-    font-size: 16px;
+    font-size: 15px;
     color-scheme: dark;
   }
   .sdf__mood { border-radius: 999px; }
@@ -935,7 +935,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   .rights-confirm {
     margin: 0;
     padding: 14px;
-    border-radius: 16px;
+    border-radius: 14px;
     border: 1px solid rgba(255, 255, 255, 0.1);
     background: rgba(255, 255, 255, 0.045);
   }
@@ -948,7 +948,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 }
 
 // ═══ Your artist ═══
-.caw-how { display: flex; flex-direction: column; gap: 9px; padding: 12px 14px; border-radius: 18px; }
+.caw-how { display: flex; flex-direction: column; gap: 9px; padding: 12px 14px; border-radius: 22px; }
 .caw-how__row {
   display: flex;
   gap: 10px;
@@ -960,7 +960,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
     flex: none;
     width: 24px;
     height: 24px;
-    border-radius: 8px;
+    border-radius: 10px;
     background: $p-soft;
     display: grid;
     place-items: center;
@@ -1003,7 +1003,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   align-items: center;
   gap: 12px;
   padding: 8px;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1px solid transparent;
   transition: background 0.2s ease, border-color 0.2s ease;
 
@@ -1015,7 +1015,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   flex: none;
   width: 54px;
   height: 54px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 0;
   padding: 0;
   overflow: hidden;
@@ -1059,7 +1059,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   flex: 1;
   min-width: 0;
   b { display: block; font-size: 15px; }
-  span { display: block; font-size: 12.5px; color: rgba(255, 255, 255, 0.66); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  span { display: block; font-size: 12px; color: rgba(255, 255, 255, 0.66); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 .caw-artist__tick {
   flex: none;
@@ -1105,7 +1105,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   gap: 10px;
   padding: 8px 8px 10px;
   border-radius: 14px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--unis-primary) 70%, #1a0f2a), #120c1f);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--unis-primary) 70%, #111624), #0c1018);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
   animation: caw-rise 0.3s $ease both;
@@ -1114,7 +1114,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   flex: none;
   width: 42px;
   height: 42px;
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
   background: $p-soft;
   img { width: 100%; height: 100%; object-fit: cover; }
@@ -1122,7 +1122,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 .caw-now__text {
   flex: 1;
   min-width: 0;
-  b { display: block; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 .caw-now__pp {
   flex: none;
@@ -1163,7 +1163,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 .caw-passport {
   padding: 16px;
   border-radius: 22px;
-  background: linear-gradient(150deg, color-mix(in srgb, var(--unis-primary) 75%, #2a1033), #0e0b18 75%);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--unis-primary) 75%, #2a1033), #0c1018 75%);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 20px 44px color-mix(in srgb, var(--unis-primary) 35%, transparent);
 }
@@ -1176,21 +1176,21 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   overflow: hidden;
   display: grid;
   place-items: center;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 800;
   background: rgba(255, 255, 255, 0.12);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9);
   img { width: 100%; height: 100%; object-fit: cover; }
 }
-.caw-passport__name { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; overflow: hidden; text-overflow: ellipsis; }
-.caw-passport__bio { margin: 12px 0 0; font-size: 13.5px; line-height: 1.5; color: rgba(255, 255, 255, 0.86); }
+.caw-passport__name { font-size: 22px; font-weight: 800; letter-spacing: -0.3px; overflow: hidden; text-overflow: ellipsis; }
+.caw-passport__bio { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: rgba(255, 255, 255, 0.86); }
 .caw-passport__support {
   margin-top: 12px;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(0, 0, 0, 0.28);
-  font-size: 13.5px;
-  .caw-label-sm { display: block; font-size: 10px; }
+  font-size: 13px;
+  .caw-label-sm { display: block; font-size: 11px; }
 }
 
 .caw-rows { margin-top: 12px; }
@@ -1234,10 +1234,10 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   align-items: flex-start;
   margin-top: 10px;
   padding: 14px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.45;
   cursor: pointer;
 
@@ -1246,7 +1246,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 }
 .caw-agreement {
   margin-top: 12px;
-  ol { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, 0.78); }
+  ol { margin: 8px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.5; color: rgba(255, 255, 255, 0.78); }
 }
 
 // ═══ Creating… ═══
@@ -1303,7 +1303,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   border-radius: 36px;
   display: grid;
   place-items: center;
-  background: linear-gradient(150deg, #fff, #dfe4f4);
+  background: linear-gradient(150deg, #fff, #f3f5fa);
   color: var(--unis-primary);
   box-shadow: 0 24px 60px color-mix(in srgb, var(--unis-primary) 60%, transparent);
   animation: caw-pop 0.5s $ease both;
@@ -1333,7 +1333,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
   gap: 12px;
   text-align: left;
 
-  li { display: flex; gap: 12px; align-items: center; font-size: 14.5px; }
+  li { display: flex; gap: 12px; align-items: center; font-size: 14px; }
   b { flex: none; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); display: grid; place-items: center; font-size: 13px; }
 }
 
@@ -1350,7 +1350,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 
 // ═══ Yellow theme: dark text on the theme color ═══
 .caw[data-theme='yellow'] {
-  .caw-find__btn, .caw-preview__play, .caw-steps__item.is-now b, .caw-artist.is-on .caw-artist__tick { color: #111318; }
+  .caw-find__btn, .caw-preview__play, .caw-steps__item.is-now b, .caw-artist.is-on .caw-artist__tick { color: #111624; }
 }
 
 // ═══ Motion ═══

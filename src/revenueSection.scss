@@ -69,7 +69,7 @@
     margin: 0;
     color: var(--unis-text);
     font-size: clamp(25px, 3vw, 38px);
-    font-weight: 820;
+    font-weight: 800;
     letter-spacing: -0.035em;
     line-height: 1.08;
 
@@ -93,8 +93,8 @@
   color: #fbbf24;
   background: rgba(251, 191, 36, 0.09);
   border: 1px solid rgba(251, 191, 36, 0.24);
-  font-size: 10px;
-  font-weight: 850;
+  font-size: 11px;
+  font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 
@@ -108,7 +108,7 @@
 .rev-intro {
   margin: -6px 0 0;
   color: var(--unis-text-2);
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -179,7 +179,7 @@
     place-items: center;
     width: 40px;
     height: 40px;
-    border-radius: 12px;
+    border-radius: 14px;
     color: var(--unis-primary-2);
     background: var(--unis-primary-soft);
     border: 1px solid var(--unis-border-hi);
@@ -194,8 +194,8 @@
   &__label {
     margin-top: 8px;
     color: var(--unis-text-3);
-    font-size: 10px;
-    font-weight: 850;
+    font-size: 11px;
+    font-weight: 800;
     letter-spacing: 0.16em;
     text-transform: uppercase;
   }
@@ -203,7 +203,7 @@
   &__amount {
     color: var(--unis-text);
     font-size: clamp(26px, 3.4vw, 34px);
-    font-weight: 900;
+    font-weight: 800;
     letter-spacing: -0.05em;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -211,14 +211,14 @@
 
   &__sub {
     color: var(--unis-text-2);
-    font-size: 12.5px;
+    font-size: 12px;
   }
 
   &__skeleton {
     display: inline-block;
     width: 96px;
     height: 26px;
-    border-radius: 7px;
+    border-radius: 6px;
     background: linear-gradient(
       90deg,
       rgba(255, 255, 255, 0.05),
@@ -266,8 +266,8 @@
 
     strong {
       color: var(--unis-text);
-      font-size: 16px;
-      font-weight: 850;
+      font-size: 15px;
+      font-weight: 800;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
@@ -282,13 +282,13 @@
 
     span {
       color: var(--unis-text);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
     }
 
     small {
       color: var(--unis-text-3);
-      font-size: 11.5px;
+      font-size: 11px;
     }
   }
 
@@ -298,7 +298,7 @@
     gap: 8px;
     margin: 4px 2px 0;
     color: var(--unis-text-3);
-    font-size: 12.5px;
+    font-size: 12px;
     line-height: 1.45;
 
     svg { flex: none; color: var(--unis-primary-2); }

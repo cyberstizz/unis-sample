@@ -52,7 +52,7 @@ function stripeAppearance() {
       colorText: "#ffffff",
       colorTextSecondary: "rgba(255,255,255,0.6)",
       colorDanger: "#e54b4a",
-      fontFamily: "Inter, system-ui, sans-serif",
+      fontFamily: 'var(--unis-font-sans)',
       borderRadius: "12px",
       spacingUnit: "4px",
     },

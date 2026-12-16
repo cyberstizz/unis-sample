@@ -1,13 +1,13 @@
 
 // Unis theme variables
 $bg-black: #000000;
-$text-silver: #C0C0C0;
-$text-gray: #A9A9A9;
+$text-silver: #c9d0de;
+$text-gray: #a3abbd;
 $accent-white: #FFFFFF;
-$border-silver: #C0C0C0;
-$button-hover: #D3D3D3;
+$border-silver: #c9d0de;
+$button-hover: #c9d0de;
 $unis-blue: var(--unis-primary);
-$unis-silver: #918f8f;
+$unis-silver: #8b93a6;
 
 
 
@@ -43,7 +43,7 @@ $unis-silver: #918f8f;
   margin-bottom: 10px;
 
   h3 {
-    font-size: 20px;
+    font-size: 22px;
     color: white;
   }
 }
@@ -62,7 +62,7 @@ $unis-silver: #918f8f;
 
 .pw-item {
   padding: 14px;
-  border-radius: 12px;
+  border-radius: 14px;
   margin-bottom: 12px;
   background: $unis-blue;
   cursor: pointer;
@@ -73,12 +73,12 @@ $unis-silver: #918f8f;
   }
 
   .pw-name {
-    font-size: 18px;
+    font-size: 17px;
     color: white;
   }
   .pw-count {
     font-size: 14px;
-    color: #cfcfcf;
+    color: #c9d0de;
   }
 }
 
@@ -86,7 +86,7 @@ $unis-silver: #918f8f;
   margin-top: 10px;
   padding: 14px;
   width: 100%;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255,255,255,0.12);
   border: none;
   color: white;
@@ -130,8 +130,8 @@ $unis-silver: #918f8f;
 }
 
 .pw-container {
-  background: #1a1a1a;
-  border-radius: 12px;
+  background: #111624;
+  border-radius: 14px;
   width: 90%;
   max-width: 500px;
   max-height: 80vh;
@@ -145,18 +145,18 @@ $unis-silver: #918f8f;
   justify-content: space-between;
   align-items: center;
   padding: 20px;
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid #262d3d;
 
   h3 {
     margin: 0;
-    font-size: 20px;
+    font-size: 22px;
   }
 }
 
 .pw-close {
   background: none;
   border: none;
-  color: #aaa;
+  color: #a3abbd;
   cursor: pointer;
   padding: 4px;
   display: flex;
@@ -181,7 +181,7 @@ $unis-silver: #918f8f;
   display: flex;
   gap: 12px;
   padding: 16px 20px;
-  background: #252525;
+  background: #1b2130;
   align-items: center;
 }
 
@@ -198,7 +198,7 @@ $unis-silver: #918f8f;
 }
 
 .pw-track-artist {
-  color: #aaa;
+  color: #a3abbd;
   font-size: 13px;
   margin-top: 2px;
 }
@@ -211,7 +211,7 @@ $unis-silver: #918f8f;
 
 .pw-loading {
   text-align: center;
-  color: #aaa;
+  color: #a3abbd;
   padding: 40px 20px;
 }
 
@@ -219,8 +219,8 @@ $unis-silver: #918f8f;
   width: 100%;
   padding: 14px;
   background: $unis-blue;
-  border: 2px dashed #555;
-  border-radius: 8px;
+  border: 2px dashed #262d3d;
+  border-radius: 10px;
   color: white;
   font-size: 15px;
   font-weight: 500;
@@ -233,8 +233,8 @@ $unis-silver: #918f8f;
   transition: all 0.2s;
 
   &:hover {
-    background: #3a3a3a;
-    border-color: #777;
+    background: #262d3d;
+    border-color: #8b93a6;
   }
 }
 
@@ -246,15 +246,15 @@ $unis-silver: #918f8f;
   input {
     flex: 1;
     padding: 10px 12px;
-    background: #252525;
-    border: 1px solid #444;
+    background: #1b2130;
+    border: 1px solid #262d3d;
     border-radius: 6px;
     color: white;
     font-size: 14px;
 
     &:focus {
       outline: none;
-      border-color: #666;
+      border-color: #8b93a6;
     }
   }
 
@@ -277,11 +277,11 @@ $unis-silver: #918f8f;
     }
 
     &:last-of-type {
-      background: #444;
+      background: #262d3d;
       color: white;
 
       &:hover {
-        background: #555;
+        background: #262d3d;
       }
     }
   }
@@ -295,7 +295,7 @@ $unis-silver: #918f8f;
 
 .pw-empty {
   text-align: center;
-  color: #aaa;
+  color: #a3abbd;
   padding: 40px 20px;
   font-size: 14px;
 }
@@ -303,9 +303,9 @@ $unis-silver: #918f8f;
 .pw-playlist-item {
   width: 100%;
   padding: 14px 16px;
-  background: #252525;
-  border: 1px solid #333;
-  border-radius: 8px;
+  background: #1b2130;
+  border: 1px solid #262d3d;
+  border-radius: 10px;
   color: white;
   cursor: pointer;
   transition: all 0.2s;
@@ -314,8 +314,8 @@ $unis-silver: #918f8f;
   align-items: center;
 
   &:hover:not(:disabled) {
-    background: #2a2a2a;
-    border-color: #444;
+    background: #262d3d;
+    border-color: #262d3d;
   }
 
   &:disabled {
@@ -330,14 +330,14 @@ $unis-silver: #918f8f;
 }
 
 .pw-pl-count {
-  color: #aaa;
+  color: #a3abbd;
   font-size: 13px;
   margin-top: 2px;
 }
 
 .pw-spinner {
   color: var(--unis-primary-2);
-  font-size: 20px;
+  font-size: 22px;
   animation: spin 1s linear infinite;
 }
 
@@ -384,7 +384,7 @@ $unis-silver: #918f8f;
   padding: 10px 12px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
+  border-radius: 10px;
   color: #fff;
   cursor: pointer;
   text-align: left;
@@ -461,9 +461,9 @@ $unis-silver: #918f8f;
  
   input[type="text"] {
     padding: 10px 12px;
-    background: #0a0a0c;
+    background: #07090f;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 8px;
+    border-radius: 10px;
     color: #fff;
     font-size: 14px;
     outline: none;
@@ -487,9 +487,9 @@ $unis-silver: #918f8f;
   justify-content: center;
   gap: 8px;
   padding: 12px;
-  background: #0a0a0c;
+  background: #07090f;
   border: 1px dashed rgba(255, 255, 255, 0.18);
-  border-radius: 8px;
+  border-radius: 10px;
   color: rgba(255, 255, 255, 0.5);
   font-size: 12px;
   cursor: pointer;
@@ -520,7 +520,7 @@ $unis-silver: #918f8f;
   justify-content: center;
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 8px;
+  border-radius: 10px;
   color: #ef4444;
   cursor: pointer;
   flex-shrink: 0;
@@ -541,9 +541,9 @@ $unis-silver: #918f8f;
   justify-content: center;
   gap: 5px;
   padding: 8px 6px;
-  background: #0a0a0c;
+  background: #07090f;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
+  border-radius: 10px;
   color: rgba(255, 255, 255, 0.5);
   font-size: 12px;
   font-weight: 600;
@@ -569,7 +569,7 @@ $unis-silver: #918f8f;
  
   button {
     padding: 8px 18px;
-    border-radius: 8px;
+    border-radius: 10px;
     border: none;
     font-size: 13px;
     font-weight: 600;

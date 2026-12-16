@@ -23,7 +23,7 @@
 
 .sdf__intro {
   margin: 0 0 14px;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--unis-text-3);
 }
@@ -46,7 +46,7 @@
 .sdf__req,
 .sdf__opt {
   margin-left: 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: none;
@@ -91,7 +91,7 @@
 }
 
 .sdf__hint {
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.5;
   color: var(--unis-text-4);
 }
@@ -118,7 +118,7 @@
   background: rgba(255, 255, 255, 0.03);
   color: var(--unis-text-2);
   font-family: var(--unis-font-sans);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -141,7 +141,7 @@
   border-radius: 50%;
   background: var(--unis-primary);
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
 }
 

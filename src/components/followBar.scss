@@ -20,7 +20,7 @@ $fb-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   z-index: 900; // below the app header (1000), above the page
   height: 68px;
   overflow: hidden;
-  font-family: $fb-sans;
+  font-family: var(--unis-font-sans);
   color: #fff;
   // Solid base under the backdrop, so the bar never turns see-through
   // while the artwork loads or if it fails.
@@ -105,7 +105,7 @@ $fb-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   align-items: center;
   gap: 6px;
   margin-top: 3px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.74);
   white-space: nowrap;
@@ -113,7 +113,7 @@ $fb-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
   span { overflow: hidden; text-overflow: ellipsis; }
 
-  @media (max-width: $fb-phone) { margin-top: 2px; font-size: 11.5px; }
+  @media (max-width: $fb-phone) { margin-top: 2px; font-size: 11px; }
 }
 
 .fb-eq {
@@ -144,7 +144,7 @@ $fb-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.32);
   background: rgba(255, 255, 255, 0.08);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -157,7 +157,7 @@ $fb-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   @media (max-width: $fb-phone) {
     height: 32px;
     padding: 0 14px;
-    font-size: 12.5px;
+    font-size: 12px;
   }
 }
 
@@ -218,7 +218,7 @@ $fb-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 }
 
 // Yellow theme: dark icon on yellow.
-[data-theme="yellow"] .fb-dock { color: #1a1300; }
+[data-theme="yellow"] .fb-dock { color: #111624; }
 
 @keyframes fb-eq {
   0%, 100% { height: 3px; }

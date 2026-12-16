@@ -103,7 +103,7 @@
 .lc-sep {
   font-size: var(--lc-digit);
   line-height: var(--lc-line);
-  font-weight: 300;
+  font-weight: 400;
   color: var(--unis-text-4, rgba(255, 255, 255, 0.28));
   transform: translateY(-0.04em);
 }
@@ -229,7 +229,7 @@
     width: 100%;
     margin-top: clamp(12px, 2svh, 24px);
     padding: 12px 16px;
-    border-radius: 20px;
+    border-radius: 22px;
   }
 
   .lc-eyebrow {
@@ -239,7 +239,7 @@
 
   .lc-clock { justify-content: space-between; }
   .lc-unit { gap: 4px; }
-  .lc-label { font-size: 10px; letter-spacing: 0.16em; }
+  .lc-label { font-size: 11px; letter-spacing: 0.16em; }
   .lc-scrubber { margin-top: clamp(6px, 1.2svh, 12px); }
   .lc-wave { height: clamp(18px, 3svh, 30px); gap: 2px; }
 

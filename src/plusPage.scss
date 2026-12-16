@@ -13,7 +13,7 @@
   font-family: var(--unis-font-sans, inherit);
 
   h1 { font-size: clamp(26px, 4.5vw, 38px); line-height: 1.15; margin: 6px 0 12px; }
-  h2 { font-size: 20px; margin: 0 0 10px; }
+  h2 { font-size: 22px; margin: 0 0 10px; }
   p { line-height: 1.55; }
 }
 
@@ -88,7 +88,7 @@
     }
   }
 
-  p { color: var(--unis-text-2, rgba(255, 255, 255, 0.72)); font-size: 16px; margin: 0; }
+  p { color: var(--unis-text-2, rgba(255, 255, 255, 0.72)); font-size: 15px; margin: 0; }
 
   // ── With a supported artist: a card with their photo worked into it ──────
   // Same gradient as the jurisdiction hero, built only from --unis-primary so
@@ -111,7 +111,7 @@
 
     @media (max-width: 560px) {
       padding: 22px 18px 20px;
-      border-radius: 20px;
+      border-radius: 22px;
     }
   }
 
@@ -200,7 +200,7 @@
   &__initial { font-size: 15px; font-weight: 800; color: var(--unis-primary-2, #9cc0ff); }
 
   &--empty {
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 700;
     color: var(--unis-primary-2, #9cc0ff);
     box-shadow: 0 0 0 2px var(--unis-border-hi, rgba(255, 255, 255, 0.14));
@@ -215,7 +215,7 @@
     width: 20px;
     height: 20px;
     box-shadow: 0 0 0 1.5px var(--unis-primary, #3b82f6);
-    .plus-av__initial { font-size: 9px; }
+    .plus-av__initial { font-size: 11px; }
   }
 }
 
@@ -308,7 +308,7 @@
     border: 0;
     background: none;
     color: inherit;
-    font-size: 18px;
+    font-size: 17px;
     cursor: pointer;
   }
 }
@@ -345,7 +345,7 @@
   border: 1px solid var(--unis-primary-glow, rgba(86, 140, 255, 0.35));
   background: var(--unis-primary-soft, rgba(86, 140, 255, 0.14));
 
-  &__n { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  &__n { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   &__l { min-width: 0; font-size: 13px; color: var(--unis-text-2, rgba(255, 255, 255, 0.72)); }
 }
 
@@ -361,7 +361,7 @@
     position: relative;
     margin: 0 0 16px;
     padding-left: 38px;
-    font-size: 14.5px;
+    font-size: 14px;
     line-height: 1.55;
     color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
 

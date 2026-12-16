@@ -13,7 +13,7 @@ $spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ufb-text: var(--unis-text, #ffffff);
   --ufb-body: rgba(255, 255, 255, 0.86);
   --ufb-line: var(--unis-border-hi, rgba(255, 255, 255, 0.14));
-  --ufb-surface: color-mix(in srgb, var(--unis-primary, #163387) 9%, #14151b);
+  --ufb-surface: color-mix(in srgb, var(--unis-primary, #163387) 9%, #111624);
   --ufb-glow-a: color-mix(in srgb, var(--unis-primary, #163387), white 34%);
   --ufb-glow-b: var(--unis-primary, #163387);
   --ufb-danger: #ff6b6b;
@@ -55,7 +55,7 @@ body > .ufb-layer {
   max-width: min(460px, 100%);
   min-height: 46px;
   padding: 8px 10px 8px 9px;
-  border-radius: 16px;
+  border-radius: 14px;
   color: var(--ufb-text);
   background: var(--ufb-surface);
   border: 1px solid var(--ufb-line);
@@ -174,7 +174,7 @@ body > .ufb-layer {
 .ufb-confirm__card {
   width: min(100%, 380px);
   padding: 22px 20px 14px 22px;
-  border-radius: 20px;
+  border-radius: 22px;
   background: var(--ufb-surface);
   border: 1px solid var(--ufb-line);
   box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
@@ -211,7 +211,7 @@ body > .ufb-layer {
   border-radius: 999px;
   font: inherit;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   transition: background 0.16s ease, transform 0.12s ease, filter 0.16s ease;
 

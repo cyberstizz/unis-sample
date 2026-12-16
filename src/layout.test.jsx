@@ -2,8 +2,9 @@
 // =============================================================================
 //
 // Unit tests for the Layout shell component.
-// Layout is presentational: it renders Header, Footer, and children inside
-// the main content area.
+// Layout is presentational: it renders the Header and children inside the
+// main content area. Since the Dec 2026 style pass it renders no footer: the
+// footer's links (Privacy, Terms, Cookies…) live at the foot of the menu.
 //
 // NOTE:
 // backgroundImage is accepted by Layout for backwards compatibility with its
@@ -42,14 +43,15 @@ describe('Layout', () => {
     expect(screen.getByTestId('Header')).toBeInTheDocument();
   });
 
-  it('renders Footer', () => {
+  it('renders no footer (its links moved to the menu)', () => {
     render(
       <Layout>
         <p>content</p>
       </Layout>
     );
 
-    expect(screen.getByTestId('Footer')).toBeInTheDocument();
+    expect(screen.queryByTestId('Footer')).not.toBeInTheDocument();
+    expect(document.querySelector('footer')).toBeNull();
   });
 
   it('renders children inside the main content area', () => {

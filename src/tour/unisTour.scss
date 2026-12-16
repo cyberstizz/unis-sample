@@ -309,9 +309,9 @@
 
 .ut-title {
   margin: 0;
-  font-size: 21px;
+  font-size: 22px;
   line-height: 1.22;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--ut-text);
 
@@ -334,13 +334,13 @@
     text-align: center;
     text-wrap: balance;
 
-    @media (max-width: 640px) { font-size: 24px; }
+    @media (max-width: 640px) { font-size: 22px; }
   }
 }
 
 .ut-body {
   margin: 8px 0 0;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.55;
   color: var(--ut-text-2);
   text-wrap: pretty;

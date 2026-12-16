@@ -26,15 +26,15 @@
 @mixin idp-tokens {
   --dp-primary:  var(--unis-primary, #163387);
 
-  --dp-surface:  color-mix(in srgb, var(--unis-primary, #163387) 26%, #08090e);
-  --dp-raised:   color-mix(in srgb, var(--unis-primary, #163387) 34%, #0b0c12);
-  --dp-field:    color-mix(in srgb, var(--unis-primary, #163387) 18%, #08090e);
+  --dp-surface:  color-mix(in srgb, var(--unis-primary, #163387) 26%, #07090f);
+  --dp-raised:   color-mix(in srgb, var(--unis-primary, #163387) 34%, #07090f);
+  --dp-field:    color-mix(in srgb, var(--unis-primary, #163387) 18%, #07090f);
 
   --dp-edge:     color-mix(in srgb, var(--unis-primary, #163387) 46%, transparent);
   --dp-edge-dim: color-mix(in srgb, var(--unis-primary, #163387) 24%, transparent);
   --dp-wash:     color-mix(in srgb, var(--unis-primary, #163387) 42%, transparent);
 
-  --dp-ink:   #f6f7f9;
+  --dp-ink:   #f3f5fa;
   --dp-ink-2: rgba(246, 247, 249, 0.66);
   --dp-ink-3: rgba(246, 247, 249, 0.30);
 }
@@ -48,7 +48,7 @@
   position: relative;
   display: inline-flex;
   max-width: 100%;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--unis-font-sans);
 
   *, *::before, *::after { box-sizing: border-box; }
 
@@ -67,7 +67,7 @@
     background: var(--dp-field);
     color: var(--dp-ink);
     font-family: inherit;
-    font-size: 0.8rem;
+    font-size: 13px;
     font-weight: 500;
     text-align: left;
     cursor: pointer;
@@ -126,7 +126,7 @@
   position: fixed;
   inset: 0;
   z-index: 4000;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--unis-font-sans);
 
   *, *::before, *::after { box-sizing: border-box; }
 
@@ -191,7 +191,7 @@
 
 .idp-panel-title {
   margin: 0;
-  font-size: 0.86rem;
+  font-size: 14px;
   font-weight: 600;
   color: var(--dp-ink);
 }
@@ -206,10 +206,10 @@
   padding: 0;
   background: transparent;
   border: 1px solid var(--dp-edge-dim);
-  border-radius: 8px;
+  border-radius: 10px;
   color: var(--dp-ink-2);
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 13px;
   line-height: 1;
   cursor: pointer;
 
@@ -232,7 +232,7 @@
   flex: 1;
   min-width: 0;
   text-align: center;
-  font-size: 0.86rem;
+  font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--dp-ink);
@@ -249,10 +249,10 @@
   padding: 0;
   background: transparent;
   border: 1px solid var(--dp-edge-dim);
-  border-radius: 8px;
+  border-radius: 10px;
   color: var(--dp-ink-2);
   font-family: inherit;
-  font-size: 0.92rem;
+  font-size: 15px;
   line-height: 1;
   cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease;
@@ -280,7 +280,7 @@
 
 .weekday-header {
   text-align: center;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -297,10 +297,10 @@
   min-height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: var(--dp-ink-2);
   cursor: pointer;
@@ -340,7 +340,7 @@
 
 .week-hint {
   margin: 10px 0 0;
-  font-size: 0.68rem;
+  font-size: 11px;
   text-align: center;
   color: var(--dp-ink-3);
 }
@@ -366,11 +366,11 @@
   min-height: 42px;
   padding: 10px 6px;
   border: 1px solid var(--dp-edge-dim);
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--dp-raised);
   color: var(--dp-ink-2);
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 13px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -404,8 +404,8 @@
   }
 }
 
-.option-label { font-size: 0.86rem; font-weight: 600; }
-.option-sub   { font-size: 0.64rem; color: var(--dp-ink-3); }
+.option-label { font-size: 14px; font-weight: 600; }
+.option-sub   { font-size: 11px; color: var(--dp-ink-3); }
 
 .option-btn.is-active .option-sub { color: rgba(255, 255, 255, 0.72); }
 
@@ -419,28 +419,28 @@
 // PHONE — 44px targets, nothing narrower than the viewport
 // ═══════════════════════════════════════════════════════════════════════════
 @media (max-width: 680px) {
-  .idp-panel-title { font-size: 0.92rem; }
+  .idp-panel-title { font-size: 15px; }
 
   .picker-header { margin-bottom: 14px; gap: 5px; }
-  .picker-nav-btn { width: 40px; height: 40px; font-size: 1rem; }
-  .picker-nav-title { font-size: 0.92rem; }
+  .picker-nav-btn { width: 40px; height: 40px; font-size: 15px; }
+  .picker-nav-title { font-size: 15px; }
 
   .weekday-headers,
   .calendar-grid { gap: 3px; }
 
-  .weekday-header { font-size: 10px; }
+  .weekday-header { font-size: 11px; }
 
   // The fix for the untappable grid. 44px is Apple's minimum target and the
   // panel is now wide enough to give every column that much.
   .calendar-day {
     min-height: 44px;
-    font-size: 0.92rem;
+    font-size: 15px;
     border-radius: 10px;
   }
 
-  .option-btn { min-height: 52px; font-size: 0.88rem; }
-  .option-label { font-size: 0.95rem; }
-  .option-sub { font-size: 0.7rem; }
+  .option-btn { min-height: 52px; font-size: 14px; }
+  .option-label { font-size: 15px; }
+  .option-sub { font-size: 11px; }
 
   .option-grid { gap: 8px; }
 

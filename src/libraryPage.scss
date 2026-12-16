@@ -37,7 +37,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   }
 
   em {
-    font-family: $lib-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
     font-weight: 400;
     color: $lib-p3;
@@ -86,22 +86,22 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 
 .lib-title {
   margin: 0;
-  font-size: 44px;
+  font-size: 40px;
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.05;
 
   em { font-size: 1.18em; }
 
-  @media (max-width: $lib-phone) { font-size: 30px; }
+  @media (max-width: $lib-phone) { font-size: 28px; }
 }
 
 .lib-sub {
   margin: 6px 0 0;
-  font-size: 14.5px;
+  font-size: 14px;
   color: var(--unis-text-3, rgba(255, 255, 255, 0.6));
 
-  @media (max-width: $lib-phone) { font-size: 13.5px; }
+  @media (max-width: $lib-phone) { font-size: 13px; }
 }
 
 .lib-round {
@@ -136,7 +136,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   background: $lib-p;
   color: #fff;
   box-shadow: 0 10px 24px -10px $lib-pg, inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -152,7 +152,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 }
 
 [data-theme="yellow"] .lib-btn,
-[data-theme="yellow"] .lib-round--solid { color: #1a1300; }
+[data-theme="yellow"] .lib-round--solid { color: #111624; }
 
 // ── Controls: chips · search · sort · view ──────────────────────────────────
 .lib-controls {
@@ -181,8 +181,8 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   border-radius: 999px;
   background: transparent;
   color: rgba(255, 255, 255, 0.8);
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   transition: background 0.14s ease, color 0.14s ease;
 
   &:hover { border-color: rgba(255, 255, 255, 0.3); }
@@ -255,8 +255,8 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.05);
   color: rgba(255, 255, 255, 0.86);
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -276,7 +276,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   min-width: 190px;
   padding: 6px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 16px;
+  border-radius: 14px;
   background: color-mix(in srgb, var(--unis-bg, #07090f) 88%, var(--unis-primary, #163387));
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
   animation: lib-pop 0.14s ease both;
@@ -292,7 +292,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     background: transparent;
     color: rgba(255, 255, 255, 0.82);
     font-size: 14px;
-    font-weight: 650;
+    font-weight: 600;
     text-align: left;
 
     &:hover, &:focus-visible { background: rgba(255, 255, 255, 0.08); color: #fff; }
@@ -332,7 +332,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     background: radial-gradient(120% 120% at 25% 15%, $lib-pt, transparent 70%);
   }
 
-  &--row { width: 58px; height: 58px; flex: none; border-radius: 8px; }
+  &--row { width: 58px; height: 58px; flex: none; border-radius: 10px; }
 
   &--start {
     display: flex;
@@ -360,7 +360,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   gap: 14px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   background: none;
   text-align: left;
   transition: background 0.14s ease;
@@ -372,7 +372,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 
   &__name {
     display: block;
-    font-size: 15.5px;
+    font-size: 15px;
     font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
@@ -423,7 +423,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     align-items: center;
     gap: 6px;
     margin-top: 10px;
-    font-size: 14.5px;
+    font-size: 14px;
     font-weight: 700;
     min-width: 0;
 
@@ -432,7 +432,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 
   &__sub {
     margin-top: 3px;
-    font-size: 12.5px;
+    font-size: 12px;
     color: rgba(255, 255, 255, 0.58);
     white-space: nowrap;
     overflow: hidden;
@@ -486,7 +486,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 
   em { font-size: 1.15em; }
 
-  @media (max-width: $lib-phone) { font-size: 19px; padding: 0 20px; margin-bottom: 12px; }
+  @media (max-width: $lib-phone) { font-size: 17px; padding: 0 20px; margin-bottom: 12px; }
 }
 
 // ── Notes, empty and signed-out states ──────────────────────────────────────
@@ -503,7 +503,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   margin-top: 22px;
   padding: 28px 24px;
   border-radius: 22px;
-  background: linear-gradient(150deg, color-mix(in srgb, var(--unis-primary, #163387) 26%, #101219), #0d0e14 70%);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--unis-primary, #163387) 26%, #0c1018), #0c1018 70%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   text-align: left;
 
@@ -536,7 +536,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 .lib-guest__sub {
   margin: 8px 0 18px;
   max-width: 480px;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.68);
 }
@@ -584,7 +584,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   }
 
   em {
-    font-family: $lib-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
     font-weight: 400;
     color: $lib-p3;
@@ -607,7 +607,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   overflow-y: auto;
   padding: 22px 24px;
   border-radius: 24px;
-  background: linear-gradient(150deg, color-mix(in srgb, var(--unis-primary, #163387) 30%, #12141c) 0%, #101219 55%, #0c0d13 100%);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--unis-primary, #163387) 30%, #111624) 0%, #0c1018 55%, #0c1018 100%);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.7);
   animation: lib-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
@@ -634,7 +634,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 
   &__title {
     margin: 0;
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 800;
     em { font-size: 1.15em; }
   }
@@ -647,7 +647,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     flex: none;
     padding: 0;
     overflow: hidden;
-    border-radius: 12px;
+    border-radius: 14px;
     border: 1.5px dashed rgba(255, 255, 255, 0.3);
     background: rgba(255, 255, 255, 0.04);
     display: inline-flex;
@@ -667,8 +667,8 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   flex-direction: column;
   gap: 8px;
   margin-top: 16px;
-  font-size: 12.5px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   color: rgba(255, 255, 255, 0.68);
 
   .lib-sheet__top & { margin-top: 0; }
@@ -677,7 +677,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     height: 46px;
     padding: 0 14px;
     border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 12px;
+    border-radius: 14px;
     background: rgba(255, 255, 255, 0.05);
     color: #fff;
     font: 600 16px var(--unis-font-sans);
@@ -701,7 +701,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     background: transparent;
     color: rgba(255, 255, 255, 0.8);
     font-size: 13px;
-    font-weight: 650;
+    font-weight: 600;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -713,7 +713,7 @@ $lib-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
 
 .lib-hint {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.45;
   color: rgba(255, 255, 255, 0.58);

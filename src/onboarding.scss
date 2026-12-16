@@ -2,12 +2,12 @@
 
 // Variables for color scheme (based on logo: black bg, silver text)
 $bg-black: #000000;
-$text-silver: #C0C0C0;
-$text-gray: #A9A9A9;
+$text-silver: #c9d0de;
+$text-gray: #a3abbd;
 $accent-white: #FFFFFF;
-$border-silver: #C0C0C0;
+$border-silver: #c9d0de;
 $error-red: #FF0000;
-$button-hover: #D3D3D3;
+$button-hover: #c9d0de;
 $unis-blue: var(--unis-primary);
 
 // Global reset for consistent sizing
@@ -23,9 +23,9 @@ $unis-blue: var(--unis-primary);
   justify-content: center;
   height: 100vh;
   width: 100vw; // Ensure full width to prevent left shift
-  background: linear-gradient(to bottom, $bg-black, #1A1A1A);
+  background: linear-gradient(to bottom, $bg-black, #111624);
   color: $text-gray;
-  font-family: 'Arial', sans-serif; // Replace with your font
+  font-family: var(--unis-font-sans); // Replace with your font
   position: relative;
   overflow: hidden;
   padding: 0; // Remove any side padding that could cause offset
@@ -78,12 +78,12 @@ $unis-blue: var(--unis-primary);
 
     h2 {
       color: $text-silver;
-      font-size: 32px;
+      font-size: 34px;
       margin-bottom: 10px;
     }
 
     p {
-      font-size: 16px;
+      font-size: 15px;
       margin-bottom: 20px;
     }
 
@@ -98,12 +98,12 @@ $unis-blue: var(--unis-primary);
       margin-bottom: 15px;
       background: $bg-black;
       border: 1px solid $border-silver;
-      border-radius: 8px;
+      border-radius: 10px;
       color: $accent-white;
-      font-size: 16px;
+      font-size: 15px;
 
       &::placeholder {
-        color: #808080;
+        color: #8b93a6;
       }
     }
 
@@ -115,7 +115,7 @@ $unis-blue: var(--unis-primary);
       .role-card {
         padding: 10px 20px;
         border: 1px solid $border-silver;
-        border-radius: 8px;
+        border-radius: 10px;
         cursor: pointer;
 
         input {
@@ -139,8 +139,8 @@ $unis-blue: var(--unis-primary);
 
     button {
       padding: 10px 20px;
-      border-radius: 8px;
-      font-weight: bold;
+      border-radius: 10px;
+      font-weight: 700;
       cursor: pointer;
       transition: background 0.3s;
 
@@ -170,7 +170,7 @@ $unis-blue: var(--unis-primary);
     position: absolute;
     bottom: 10px;
     font-size: 12px;
-    color: #808080;
+    color: #8b93a6;
     width: 100%;
     text-align: center; // Center footer text
   }

@@ -38,7 +38,7 @@
 
   &__line {
     color: var(--tm-muted);
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1.5;
   }
 }
@@ -49,7 +49,7 @@
   padding-left: 22px;
   display: grid;
   gap: 10px;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.55;
   color: var(--tm-muted);
 }
@@ -82,7 +82,7 @@
 }
 
 .tm-subtitle {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
   margin-bottom: 12px !important;
 }
@@ -96,7 +96,7 @@
 
 .tm-muted {
   color: var(--tm-muted);
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -134,12 +134,12 @@
   input {
     min-height: 48px;
     padding: 0 14px;
-    border-radius: 12px;
+    border-radius: 14px;
     border: 1px solid var(--tm-line);
     background: var(--unis-bg, #07090f);
     color: var(--unis-text, #fff);
     font: inherit;
-    font-size: 16px;
+    font-size: 15px;
   }
 
   small { color: var(--tm-muted); font-size: 13px; }
@@ -183,7 +183,7 @@
   padding: 0 16px;
   border-radius: 999px;
   border: 1px solid var(--tm-line);
-  font-size: 14.5px;
+  font-size: 14px;
   cursor: pointer;
 
   input { position: absolute; opacity: 0; pointer-events: none; }
@@ -222,10 +222,10 @@
 .tm-pending {
   margin-top: 16px;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1px solid var(--unis-primary, #163387);
   background: var(--unis-primary-soft, rgba(22, 51, 135, 0.18));
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -268,7 +268,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1px solid var(--tm-line);
 
   &__main { display: grid; gap: 4px; min-width: 0; }
@@ -287,7 +287,7 @@
   background: transparent;
   color: var(--unis-text, #fff);
   font: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 

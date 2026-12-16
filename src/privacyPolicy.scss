@@ -1,11 +1,11 @@
 // privacyPolicy.scss
 
 $bg-black: #000000;
-$text-silver: #C0C0C0;
-$text-gray: #A9A9A9;
+$text-silver: #c9d0de;
+$text-gray: #a3abbd;
 $accent-white: #FFFFFF;
 $unis-blue: var(--unis-primary);
-$unis-silver: #918f8f;
+$unis-silver: #8b93a6;
 
 .privacy-policy-container {
   min-height: 100vh;
@@ -25,8 +25,8 @@ $unis-silver: #918f8f;
 .privacy-policy-content {
   max-width: 900px;
   width: 100%;
-  background: rgba(#1a1a1a, 0.85);
-  border-radius: 16px;
+  background: rgba(#111624, 0.85);
+  border-radius: 14px;
   padding: 50px 60px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(10px);
@@ -34,7 +34,7 @@ $unis-silver: #918f8f;
 
   @media (max-width: 800px) {
     padding: 30px 25px;
-    border-radius: 12px;
+    border-radius: 14px;
   }
 }
 
@@ -45,15 +45,15 @@ $unis-silver: #918f8f;
   border-bottom: 2px solid rgba($unis-blue, 0.3);
 
   h1 {
-    font-size: 42px;
+    font-size: 40px;
     font-weight: 700;
     color: $accent-white;
     margin: 0 0 20px 0;
-    font-family: "Bitcount Grid Double", system-ui;
+    font-family: var(--unis-font-sans);
     letter-spacing: 1px;
 
     @media (max-width: 800px) {
-      font-size: 32px;
+      font-size: 34px;
     }
   }
 
@@ -85,10 +85,10 @@ $unis-silver: #918f8f;
   padding: 25px;
   background: rgba($unis-blue, 0.08);
   border-left: 4px solid $unis-blue;
-  border-radius: 8px;
+  border-radius: 10px;
 
   p {
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1.8;
     margin: 0 0 15px 0;
     color: $text-silver;
@@ -130,27 +130,27 @@ $unis-silver: #918f8f;
     margin: 0 0 20px 0;
     padding-bottom: 12px;
     border-bottom: 2px solid rgba($unis-blue, 0.2);
-    font-family: "Bitcount Grid Double", system-ui;
+    font-family: var(--unis-font-sans);
 
     @media (max-width: 800px) {
-      font-size: 24px;
+      font-size: 22px;
     }
   }
 
   h3 {
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 600;
     color: $unis-blue;
     margin: 25px 0 15px 0;
 
     @media (max-width: 800px) {
-      font-size: 18px;
+      font-size: 17px;
       margin: 20px 0 12px 0;
     }
   }
 
   p {
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1.8;
     margin: 0 0 15px 0;
     color: $text-silver;
@@ -181,7 +181,7 @@ $unis-silver: #918f8f;
     }
 
     li {
-      font-size: 16px;
+      font-size: 15px;
       line-height: 1.8;
       margin-bottom: 12px;
       color: $text-silver;
@@ -244,7 +244,7 @@ html {
   .privacy-policy-content {
     background: white;
     box-shadow: none;
-    border: 1px solid #ccc;
+    border: 1px solid #c9d0de;
     color: black;
 
     h1, h2, h3, p, li {

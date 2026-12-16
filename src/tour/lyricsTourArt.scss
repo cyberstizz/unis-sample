@@ -9,7 +9,7 @@
   max-width: 300px;
   height: 118px;
   margin: 0 auto 14px;
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -28,7 +28,7 @@
 }
 
 [data-theme='yellow'] .lta-karaoke {
-  --lta-now: #111318;
+  --lta-now: #111624;
   --lta-dim: rgba(17, 19, 24, 0.45);
 }
 
@@ -68,7 +68,7 @@
 .lta-sheet__n {
   width: 12px;
   font-style: normal;
-  font-size: 9px;
+  font-size: 11px;
   color: rgba(255, 255, 255, 0.4);
   text-align: right;
 }
@@ -112,7 +112,7 @@
   animation: lta-press 1.5s infinite;
 }
 
-[data-theme='yellow'] .lta-tap__pad { color: #111318; }
+[data-theme='yellow'] .lta-tap__pad { color: #111624; }
 
 .lta-tap__ring {
   position: absolute;
@@ -189,7 +189,7 @@
   gap: 10px;
   height: 26px;
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: 10px;
   border-left: 3px solid transparent;
   animation: lta-row 6s calc(var(--i) * 2s) infinite;
 

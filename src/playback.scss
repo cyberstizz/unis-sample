@@ -25,7 +25,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 [data-theme='yellow'] {
-  #{$mx-roots} { --mx-on: #111318; }
+  #{$mx-roots} { --mx-on: #111624; }
 }
 
 // Shared pieces ---------------------------------------------------------------
@@ -60,7 +60,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   flex: 0 0 44px;
   width: 44px;
   height: 26px;
-  border-radius: 13px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.22);
   transition: background 0.2s ease;
   @include mx-focus;
@@ -216,7 +216,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     position: absolute;
     left: 4px;
     top: -1px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.6px;
     color: rgba(255, 255, 255, 0.7);
@@ -245,7 +245,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     position: absolute;
     top: 0;
     transform: translateX(-50%);
-    font-size: 9.5px;
+    font-size: 11px;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.5);
     font-variant-numeric: tabular-nums;
@@ -283,7 +283,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   flex: none;
   margin: 12px -8px 0;
   padding: 12px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(10, 12, 20, 0.55);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
   -webkit-backdrop-filter: blur(16px);
@@ -319,7 +319,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 .npmix__sub {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.72);
   @include mx-ellipsis;
 }
@@ -330,10 +330,10 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   align-items: center;
   height: 22px;
   padding: 0 9px;
-  border-radius: 11px;
+  border-radius: 10px;
   background: var(--mx-soft);
   box-shadow: inset 0 0 0 1px var(--mx-ring);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -353,7 +353,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   flex: 0 0 auto;
   height: 34px;
   padding: 0 14px;
-  border-radius: 17px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
   font-size: 13px;
@@ -403,9 +403,9 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
   flex-direction: column;
 
-  > span:first-child { font-size: 13.5px; font-weight: 700; }
+  > span:first-child { font-size: 13px; font-weight: 700; }
   > span:last-child {
-    font-size: 11.5px;
+    font-size: 11px;
     color: rgba(255, 255, 255, 0.62);
     @include mx-ellipsis;
   }
@@ -417,7 +417,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   flex: 0 0 44px;
   width: 44px;
   height: 26px;
-  border-radius: 13px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.22);
   transition: background 0.2s ease;
 
@@ -444,7 +444,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   flex: none;
   height: 32px;
   padding: 0 12px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.1);
   font-size: 12px;
   font-weight: 700;
@@ -461,7 +461,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   gap: 6px;
   height: 16px;
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--mx-t2);
 
@@ -490,7 +490,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 .unp-tray__grid--four {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 
-  .unp-tile__hint { font-size: 10.5px; }
+  .unp-tile__hint { font-size: 11px; }
 }
 
 .slp {
@@ -556,7 +556,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
   p {
     margin: 2px 0 0;
-    font-size: 12.5px;
+    font-size: 12px;
     color: rgba(255, 255, 255, 0.6);
   }
 }
@@ -567,7 +567,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 20px;
+  border-radius: 22px;
   background: var(--mx-soft);
   box-shadow: inset 0 0 0 1px var(--mx-ring);
   color: var(--mx-t2);
@@ -580,7 +580,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 18px;
+  border-radius: 22px;
   background: rgba(255, 255, 255, 0.08);
   @include mx-focus;
   &:hover { background: rgba(255, 255, 255, 0.14); }
@@ -599,7 +599,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: 18px;
+  border-radius: 22px;
   background: rgba(255, 255, 255, 0.08);
   transition: background 0.2s ease, transform 0.18s ease;
   @include mx-focus;
@@ -612,7 +612,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   span {
-    font-size: 11.5px;
+    font-size: 11px;
     color: rgba(255, 255, 255, 0.6);
   }
 
@@ -636,7 +636,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.08);
   font-size: 14px;
   font-weight: 700;
@@ -668,11 +668,11 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   gap: 8px;
   height: 32px;
   padding: 0 4px 0 12px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--mx-soft);
   box-shadow: inset 0 0 0 1px var(--mx-ring);
   color: #fff;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -683,9 +683,9 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     @include mx-reset-btn;
     height: 24px;
     padding: 0 10px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: rgba(255, 255, 255, 0.14);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     @include mx-focus;
     &:hover { background: rgba(255, 255, 255, 0.22); }
@@ -720,7 +720,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  border-radius: 16px;
+  border-radius: 14px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--unis-primary), #07090f 62%), rgba(255, 255, 255, 0.04));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   color: #fff;
@@ -728,7 +728,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
   strong {
     margin-top: 10px;
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 800;
     letter-spacing: -0.2px;
   }
@@ -755,7 +755,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   width: 100%;
   height: 46px;
   margin-top: 14px;
-  border-radius: 12px;
+  border-radius: 14px;
   font-size: 15px;
 }
 
@@ -764,8 +764,8 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   width: 100%;
   height: 40px;
   margin-top: 8px;
-  border-radius: 12px;
-  font-size: 13.5px;
+  border-radius: 14px;
+  font-size: 13px;
 }
 
 .qp-autoplay {
@@ -774,7 +774,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   gap: 12px;
   margin: 16px 4px 4px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.05);
   color: #fff;
 }
@@ -806,7 +806,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   align-items: center;
   gap: 12px;
   padding: 7px 10px;
-  border-radius: 12px;
+  border-radius: 14px;
   opacity: 0.62;
   transition: opacity 0.16s ease, background 0.16s ease;
 
@@ -861,7 +861,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
   h1 {
     margin: 0;
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 800;
     letter-spacing: -0.4px;
   }
@@ -884,18 +884,18 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 .pbs-warn {
   margin: 12px 0 0;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 180, 0, 0.1);
   box-shadow: inset 0 0 0 1px rgba(255, 180, 0, 0.25);
   color: #ffd58a;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
 .pbs-card {
   margin-top: 12px;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.05);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
 
@@ -907,10 +907,10 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   em {
-    font-family: $serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
     font-weight: 400;
-    font-size: 19px;
+    font-size: 17px;
     letter-spacing: 0;
     color: var(--mx-t2);
   }
@@ -918,7 +918,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
 .pbs-lead {
   margin: -4px 0 10px;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.65);
 }
@@ -927,14 +927,14 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
   gap: 3px;
   padding: 3px;
-  border-radius: 11px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.07);
 
   button {
     @include mx-reset-btn;
     flex: 1;
     height: 32px;
-    border-radius: 8px;
+    border-radius: 10px;
     color: rgba(255, 255, 255, 0.85);
     font-size: 13px;
     font-weight: 700;
@@ -976,14 +976,14 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   box-sizing: border-box;
   width: 22px;
   height: 22px;
-  border-radius: 11px;
+  border-radius: 10px;
   border: 2px solid rgba(255, 255, 255, 0.35);
   transition: border-color 0.15s ease;
 
   > span {
     width: 10px;
     height: 10px;
-    border-radius: 5px;
+    border-radius: 6px;
     background: transparent;
     transform: scale(0.4);
     transition: transform 0.2s $ease, background 0.15s ease;
@@ -999,11 +999,11 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   flex: 1;
   min-width: 0;
 
-  strong { display: block; font-size: 14.5px; font-weight: 700; }
+  strong { display: block; font-size: 14px; font-weight: 700; }
   span {
     display: block;
     margin-top: 2px;
-    font-size: 12.3px;
+    font-size: 12px;
     line-height: 1.35;
     color: rgba(255, 255, 255, 0.58);
   }
@@ -1022,7 +1022,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
   b {
     min-width: 34px;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
     color: #fff;
     text-align: right;
@@ -1080,11 +1080,11 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     flex: 1;
     min-width: 0;
 
-    strong { display: block; font-size: 14.5px; font-weight: 700; }
+    strong { display: block; font-size: 14px; font-weight: 700; }
     span {
       display: block;
       margin-top: 2px;
-      font-size: 12.3px;
+      font-size: 12px;
       line-height: 1.35;
       color: rgba(255, 255, 255, 0.58);
     }
@@ -1097,7 +1097,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
 .pbs-foot {
   margin: 10px 4px 0;
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.45;
   color: rgba(255, 255, 255, 0.45);
 }
@@ -1108,7 +1108,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.05);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
   color: #fff;
@@ -1189,7 +1189,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 20px;
+  border-radius: 22px;
   background: rgba(255, 255, 255, 0.08);
   @include mx-focus;
   &:hover { background: rgba(255, 255, 255, 0.14); }
@@ -1208,10 +1208,10 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     @include mx-ellipsis;
 
     em {
-      font-family: $serif;
+      font-family: var(--unis-font-italic);
       font-style: italic;
       font-weight: 400;
-      font-size: 31px;
+      font-size: 28px;
       letter-spacing: 0;
       color: var(--mx-t2);
     }
@@ -1219,7 +1219,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .mxe-kicker {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.2px;
   color: rgba(255, 255, 255, 0.6);
@@ -1230,8 +1230,8 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   @include mx-ghost-btn;
   height: 40px;
   padding: 0 14px;
-  border-radius: 12px;
-  font-size: 13.5px;
+  border-radius: 14px;
+  font-size: 13px;
 
   &--full { flex: 1; }
 }
@@ -1257,7 +1257,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     flex: 0 0 56px;
     width: 56px;
     height: 56px;
-    border-radius: 8px;
+    border-radius: 10px;
     object-fit: cover;
   }
 
@@ -1290,9 +1290,9 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     align-items: center;
     height: 24px;
     padding: 0 8px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: rgba(255, 255, 255, 0.08);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     white-space: nowrap;
   }
@@ -1314,7 +1314,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
   > span:last-child {
     margin-top: 3px;
-    font-size: 11.5px;
+    font-size: 11px;
     line-height: 1.35;
     color: rgba(255, 255, 255, 0.6);
   }
@@ -1326,7 +1326,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 18px;
+  border-radius: 22px;
   background: var(--mx-soft);
   box-shadow: inset 0 0 0 1px var(--mx-ring);
   color: var(--mx-t2);
@@ -1335,7 +1335,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 .mxe-panel {
   margin-top: 16px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.045);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 
@@ -1357,7 +1357,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   strong { font-size: 15px; font-weight: 800; }
   span {
     margin-left: auto;
-    font-size: 12.5px;
+    font-size: 12px;
     color: rgba(255, 255, 255, 0.62);
     font-variant-numeric: tabular-nums;
   }
@@ -1378,12 +1378,12 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 .mxe--sheet {
   .mxs__label {
     height: 15px;
-    font-size: 10.5px;
+    font-size: 11px;
 
     img, .mxs__label-dot { flex-basis: 13px; width: 13px; height: 13px; }
   }
 
-  .mxs__ticks span { font-size: 9px; }
+  .mxs__ticks span { font-size: 11px; }
 }
 
 .mxe-legend {
@@ -1412,10 +1412,10 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
 .mxe-none {
   padding: 18px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.04);
   color: rgba(255, 255, 255, 0.72);
-  font-size: 13.5px;
+  font-size: 13px;
   text-align: center;
 }
 
@@ -1445,10 +1445,10 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   @include mx-reset-btn;
   height: 36px;
   padding: 0 15px;
-  border-radius: 18px;
+  border-radius: 22px;
   background: rgba(255, 255, 255, 0.08);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   transition: background 0.15s ease, transform 0.15s ease;
@@ -1463,7 +1463,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 .mxe-auto {
   min-height: 17px;
   margin-top: 10px;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--mx-t2);
 }
 
@@ -1472,16 +1472,16 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   gap: 4px;
   width: max-content;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.07);
 
   button {
     @include mx-reset-btn;
     width: 52px;
     height: 32px;
-    border-radius: 9px;
+    border-radius: 10px;
     color: rgba(255, 255, 255, 0.85);
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 700;
     transition: background 0.15s ease, color 0.15s ease;
     @include mx-focus;
@@ -1540,7 +1540,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 .mxe-preview {
   @include mx-theme-btn;
   height: 46px;
-  border-radius: 12px;
+  border-radius: 14px;
   font-size: 15px;
 }
 
@@ -1554,10 +1554,10 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.92);
   color: #07090f;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
   transition: background 0.15s ease, transform 0.15s ease;
   @include mx-focus;
@@ -1569,7 +1569,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
 .mxe-readonly {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: rgba(255, 255, 255, 0.6);
 }
@@ -1584,7 +1584,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     display: flex;
     gap: 10px;
     padding: 12px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: rgba(255, 255, 255, 0.04);
   }
 
@@ -1616,7 +1616,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
 @media (max-width: 640px) {
   .mxe-top { flex-wrap: wrap; }
-  .mxe-top-text h1 { font-size: 22px; white-space: normal; em { font-size: 25px; } }
+  .mxe-top-text h1 { font-size: 22px; white-space: normal; em { font-size: 22px; } }
   .mxe-controls { grid-template-columns: 1fr; }
   .mxe-what { grid-template-columns: 1fr; }
   .mxe-legend > .mxe-legend-r { margin-left: 0; }
@@ -1652,7 +1652,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   box-sizing: border-box;
   padding: 0 16px calc(18px + #{$safe-bottom});
   border-radius: 18px 18px 0 0;
-  background: #12151f;
+  background: #111624;
   box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
   animation: mx-sheet-up 0.35s $ease both;
 
@@ -1672,7 +1672,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   .mxe-chip {
     height: 32px;
     padding: 0 13px;
-    border-radius: 16px;
+    border-radius: 14px;
     font-size: 13px;
     box-shadow: none;
   }
@@ -1685,22 +1685,22 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     padding: 3px;
     border-radius: 10px;
 
-    button { flex: 1; width: auto; height: 30px; border-radius: 8px; font-size: 13px; }
+    button { flex: 1; width: auto; height: 30px; border-radius: 10px; font-size: 13px; }
   }
 
   .mxe-preview {
     @include mx-ghost-btn;
     height: 46px;
     padding: 0 18px;
-    border-radius: 12px;
-    font-size: 13.5px;
+    border-radius: 14px;
+    font-size: 13px;
   }
 
   .mxe-save {
     @include mx-theme-btn;
     flex: 1;
     height: 46px;
-    border-radius: 12px;
+    border-radius: 14px;
     font-size: 15px;
   }
 }
@@ -1739,7 +1739,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 18px;
+  border-radius: 22px;
   background: rgba(255, 255, 255, 0.08);
   @include mx-focus;
   &:hover { background: rgba(255, 255, 255, 0.14); }
@@ -1773,11 +1773,11 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   gap: 6px;
   height: 36px;
   padding: 0 13px;
-  border-radius: 18px;
+  border-radius: 22px;
   background: rgba(255, 255, 255, 0.08);
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.14);
   color: #fff;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
   white-space: nowrap;
   transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
@@ -1800,7 +1800,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   height: 36px;
   padding: 0 6px;
   color: var(--mx-t2);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   @include mx-focus;
@@ -1814,10 +1814,10 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   height: 22px;
   margin-left: auto;
   padding: 0 8px;
-  border-radius: 11px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.08);
   color: rgba(255, 255, 255, 0.75);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -1855,7 +1855,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   gap: 5px;
   height: 26px;
   padding: 0 10px;
-  border-radius: 13px;
+  border-radius: 14px;
   background: var(--mx-soft);
   box-shadow: inset 0 0 0 1px var(--mx-ring);
   color: #fff;
@@ -1879,7 +1879,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
 .plm-gap-sub {
   min-width: 0;
-  font-size: 11.5px;
+  font-size: 11px;
   color: rgba(255, 255, 255, 0.5);
   @include mx-ellipsis;
 }
@@ -1892,7 +1892,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 .sck-card {
   margin-top: 12px;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.05);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
 
@@ -1903,10 +1903,10 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     letter-spacing: -0.2px;
 
     em {
-      font-family: $serif;
+      font-family: var(--unis-font-italic);
       font-style: italic;
       font-weight: 400;
-      font-size: 19px;
+      font-size: 17px;
       letter-spacing: 0;
       color: var(--mx-t2);
     }
@@ -1952,7 +1952,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
   justify-content: space-between;
   margin-top: 6px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: rgba(255, 255, 255, 0.55);
 }
 
@@ -1964,13 +1964,13 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
   > div {
     padding: 12px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: rgba(255, 255, 255, 0.06);
   }
 
   strong {
     display: block;
-    font-size: 21px;
+    font-size: 22px;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
@@ -1988,7 +1988,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   padding: 10px 12px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--unis-primary), #07090f 72%);
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.45;
 
   b { font-weight: 800; }
@@ -2098,8 +2098,8 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   @include mx-ghost-btn;
   height: 40px;
   padding: 0 16px;
-  border-radius: 20px;
-  font-size: 13.5px;
+  border-radius: 22px;
+  font-size: 13px;
 }
 
 .lsx-tools {
@@ -2145,7 +2145,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     place-items: center;
     width: 24px;
     height: 24px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: rgba(255, 255, 255, 0.1);
     color: #fff;
   }
@@ -2176,7 +2176,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
   font-size: 13px;
@@ -2206,8 +2206,8 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   flex-direction: column;
   min-width: 210px;
   padding: 6px;
-  border-radius: 12px;
-  background: #1a1d28;
+  border-radius: 14px;
+  background: #181e2d;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   animation: mx-fade 0.15s ease both;
 
@@ -2218,8 +2218,8 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     gap: 8px;
     height: 38px;
     padding: 0 10px;
-    border-radius: 8px;
-    font-size: 13.5px;
+    border-radius: 10px;
+    font-size: 13px;
     font-weight: 600;
     text-align: left;
     white-space: nowrap;
@@ -2242,7 +2242,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
 .lsx-filter-note {
   margin: 10px 0 0;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--mx-t2);
 }
@@ -2271,7 +2271,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     flex: 0 0 44px;
     width: 44px;
     height: 44px;
-    border-radius: 5px;
+    border-radius: 6px;
     object-fit: cover;
   }
 }
@@ -2282,7 +2282,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
   strong {
     display: block;
-    font-size: 14.5px;
+    font-size: 14px;
     font-weight: 700;
     @include mx-ellipsis;
   }
@@ -2290,7 +2290,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   span {
     display: block;
     margin-top: 1px;
-    font-size: 12.5px;
+    font-size: 12px;
     color: rgba(255, 255, 255, 0.6);
     @include mx-ellipsis;
   }
@@ -2298,7 +2298,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
 .lsx-row-time {
   flex: none;
-  font-size: 12.5px;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.5);
   font-variant-numeric: tabular-nums;
 }
@@ -2323,7 +2323,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 20px;
+  border-radius: 22px;
   color: rgba(255, 255, 255, 0.7);
   @include mx-focus;
   &:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
@@ -2343,7 +2343,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
   h2 {
     margin: 0 0 2px;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 800;
     letter-spacing: -0.2px;
   }
@@ -2357,7 +2357,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   align-items: center;
   margin-top: 32px;
   padding: 32px 20px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.04);
   text-align: center;
 
@@ -2365,7 +2365,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
 
   p {
     margin: 4px 0 16px;
-    font-size: 13.5px;
+    font-size: 13px;
     color: rgba(255, 255, 255, 0.65);
   }
 }
@@ -2432,7 +2432,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 7px;
+  border-radius: 6px;
 
   &--liked {
     background: linear-gradient(135deg, var(--unis-primary), color-mix(in srgb, var(--unis-primary), white 55%));
@@ -2523,7 +2523,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   height: 56px;
   overflow: hidden;
   border-radius: 6px;
-  background: #10131d;
+  background: #111624;
   color: #fff;
   text-align: left;
   text-decoration: none;
@@ -2546,7 +2546,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
   strong {
     align-self: end;
     padding-right: 8px;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 700;
     @include mx-ellipsis;
   }
@@ -2555,7 +2555,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     align-self: start;
     margin-top: 1px;
     padding-right: 8px;
-    font-size: 11.5px;
+    font-size: 11px;
     color: rgba(255, 255, 255, 0.6);
     @include mx-ellipsis;
   }
@@ -2564,7 +2564,7 @@ $safe-bottom: env(safe-area-inset-bottom, 0px);
     grid-template-columns: 64px minmax(0, 1fr);
     column-gap: 12px;
     height: 64px;
-    strong { font-size: 14.5px; }
+    strong { font-size: 14px; }
   }
 }
 

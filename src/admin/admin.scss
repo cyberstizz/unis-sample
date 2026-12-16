@@ -34,7 +34,7 @@
   @media (max-width: 640px) {
     padding: 16px 12px 48px;
 
-    h1 { font-size: 24px !important; line-height: 1.2; }
+    h1 { font-size: 22px !important; line-height: 1.2; }
 
     // Inline flex rows (a name on the left, badges or a date on the right)
     // wrap instead of running off the screen. The part that's meant to
@@ -57,12 +57,12 @@
   border: 0;
   padding: 0;
   margin: 0 0 16px;
-  color: #898781;
+  color: #8b93a6;
   font: inherit;
   font-size: 14px;
   cursor: pointer;
 
-  &:hover { color: #f0efec; }
+  &:hover { color: #f3f5fa; }
 
   &:focus-visible {
     outline: 2px solid var(--unis-primary, #163387);

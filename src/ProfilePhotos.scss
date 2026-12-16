@@ -65,7 +65,7 @@
   background: var(--unis-panel-2);
   color: var(--unis-text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: border-color .15s, background .15s;
@@ -83,7 +83,7 @@
   gap: 7px;
   margin: 0 0 12px;
   padding: 0 16px;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--unis-text-3);
   text-align: center;
@@ -96,7 +96,7 @@
   background: rgba(220, 38, 38, .1);
   border: 1px solid rgba(248, 113, 113, .32);
   color: #fca5a5;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
 /* ---- grid ---- */
@@ -202,9 +202,9 @@
   margin-bottom: 14px;
 }
 .pph-empty--quiet .pph-empty__icon { width: 52px; height: 52px; margin-bottom: 10px; }
-.pph-empty__title { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.01em; color: var(--unis-text); }
+.pph-empty__title { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--unis-text); }
 .pph-empty--quiet .pph-empty__title { font-size: 15px; font-weight: 700; color: var(--unis-text-2); }
-.pph-empty__sub { margin: 6px 0 0; max-width: 34ch; font-size: 13.5px; line-height: 1.5; color: var(--unis-text-3); }
+.pph-empty__sub { margin: 6px 0 0; max-width: 34ch; font-size: 13px; line-height: 1.5; color: var(--unis-text-3); }
 
 .pph-btn {
   margin-top: 16px;
@@ -214,7 +214,7 @@
   background: var(--unis-panel-2);
   color: var(--unis-text);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }

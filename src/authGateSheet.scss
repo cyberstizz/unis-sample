@@ -1,15 +1,13 @@
 // authGateSheet.scss — Bottom sheet auth gate with Nocturne aesthetic
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
-
 // ═══════════════════════════════════════
 //  TOKENS
 // ═══════════════════════════════════════
-$text-primary: #f0f0f2;
+$text-primary: #f3f5fa;
 $text-secondary: rgba(255, 255, 255, 0.6);
 $text-tertiary: rgba(255, 255, 255, 0.35);
 $unis-blue: var(--unis-primary, #163387);
-$surface: #0e0e12;
-$surface-raised: #16161c;
+$surface: #0c1018;
+$surface-raised: #111624;
 
 // ═══════════════════════════════════════
 //  BACKDROP
@@ -82,12 +80,12 @@ $surface-raised: #16161c;
 .ags-context-icon {
   width: 56px;
   height: 56px;
-  border-radius: 16px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 20px;
-  font-size: 26px;
+  font-size: 28px;
   background: color-mix(in srgb, var(--unis-primary-2) 10%, transparent);
   border: 1px solid color-mix(in srgb, var(--unis-primary-2) 15%, transparent);
 
@@ -107,9 +105,9 @@ $surface-raised: #16161c;
 //  HEADLINE — handwritten accent + bold title
 // ═══════════════════════════════════════
 .ags-headline-accent {
-  font-family: 'Caveat', cursive;
+  font-family: var(--unis-font-italic);
   font-weight: 700;
-  font-size: 20px;
+  font-size: 22px;
   color: var(--unis-primary-2);
   margin: 0 0 4px;
   letter-spacing: 0.02em;
@@ -126,8 +124,8 @@ $surface-raised: #16161c;
 }
 
 .ags-headline {
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 26px;
+  font-family: var(--unis-font-sans);
+  font-size: 28px;
   font-weight: 800;
   color: $text-primary;
   margin: 0 0 10px;
@@ -146,7 +144,7 @@ $surface-raised: #16161c;
 }
 
 .ags-subtext {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--unis-font-sans);
   font-size: 14px;
   font-weight: 400;
   color: $text-secondary;
@@ -201,13 +199,13 @@ $surface-raised: #16161c;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 17px;
   flex-shrink: 0;
   background: color-mix(in srgb, var(--unis-primary-2) 8%, transparent);
 }
 
 .ags-perk-text {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--unis-font-sans);
   font-size: 13px;
   font-weight: 600;
   color: $text-primary;
@@ -230,11 +228,11 @@ $surface-raised: #16161c;
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: color-mix(in srgb, var(--unis-primary-2) 6%, transparent);
   border: 1px solid color-mix(in srgb, var(--unis-primary-2) 10%, transparent);
   margin-bottom: 24px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--unis-font-sans);
   font-size: 13px;
   font-weight: 500;
   color: var(--unis-primary-2);
@@ -280,7 +278,7 @@ $surface-raised: #16161c;
   border: none;
   background: $unis-blue;
   color: white;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--unis-font-sans);
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
@@ -306,7 +304,7 @@ $surface-raised: #16161c;
   border: none;
   background: transparent;
   color: $text-secondary;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--unis-font-sans);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -324,7 +322,7 @@ $surface-raised: #16161c;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.04);
   color: rgba(255, 255, 255, 0.75);
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--unis-font-sans);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;

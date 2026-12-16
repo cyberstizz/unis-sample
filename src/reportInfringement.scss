@@ -1,8 +1,8 @@
 // reportInfringement.scss
 
 $bg-black: #000000;
-$text-silver: #C0C0C0;
-$text-gray: #A9A9A9;
+$text-silver: #c9d0de;
+$text-gray: #a3abbd;
 $accent-white: #FFFFFF;
 $unis-blue: var(--unis-primary);
 $warning-red: #dc3545;
@@ -27,8 +27,8 @@ $success-green: #22c55e;
 .report-content {
   max-width: 900px;
   width: 100%;
-  background: rgba(#1a1a1a, 0.85);
-  border-radius: 16px;
+  background: rgba(#111624, 0.85);
+  border-radius: 14px;
   padding: 50px 60px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(10px);
@@ -36,7 +36,7 @@ $success-green: #22c55e;
 
   @media (max-width: 800px) {
     padding: 30px 25px;
-    border-radius: 12px;
+    border-radius: 14px;
   }
 }
 
@@ -47,26 +47,26 @@ $success-green: #22c55e;
   border-bottom: 2px solid rgba($unis-blue, 0.3);
 
   h1 {
-    font-size: 42px;
+    font-size: 40px;
     font-weight: 700;
     color: $accent-white;
     margin: 0 0 10px 0;
-    font-family: "Bitcount Grid Double", system-ui;
+    font-family: var(--unis-font-sans);
     letter-spacing: 1px;
 
     @media (max-width: 800px) {
-      font-size: 32px;
+      font-size: 34px;
     }
   }
 
   .subtitle {
-    font-size: 18px;
+    font-size: 17px;
     color: $unis-blue;
     font-weight: 600;
     margin: 0;
 
     @media (max-width: 800px) {
-      font-size: 16px;
+      font-size: 15px;
     }
   }
 }
@@ -76,10 +76,10 @@ $success-green: #22c55e;
   padding: 25px;
   background: rgba($unis-blue, 0.08);
   border-left: 4px solid $unis-blue;
-  border-radius: 8px;
+  border-radius: 10px;
 
   p {
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1.8;
     margin: 0 0 15px 0;
     color: $text-silver;
@@ -98,7 +98,7 @@ $success-green: #22c55e;
     padding: 15px;
     background: rgba($warning-red, 0.1);
     border: 1px solid rgba($warning-red, 0.3);
-    border-radius: 8px;
+    border-radius: 10px;
     margin-top: 20px;
 
     strong {
@@ -111,22 +111,22 @@ $success-green: #22c55e;
   margin-bottom: 40px;
   padding: 25px;
   background: rgba(255, 255, 255, 0.03);
-  border-radius: 8px;
+  border-radius: 10px;
 
   h2 {
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 700;
     color: $accent-white;
     margin: 0 0 15px 0;
-    font-family: "Bitcount Grid Double", system-ui;
+    font-family: var(--unis-font-sans);
 
     @media (max-width: 800px) {
-      font-size: 20px;
+      font-size: 22px;
     }
   }
 
   p {
-    font-size: 16px;
+    font-size: 15px;
     margin: 0 0 10px 0;
     color: $text-silver;
   }
@@ -151,7 +151,7 @@ $success-green: #22c55e;
     margin-bottom: 40px;
     padding: 25px;
     background: rgba(255, 255, 255, 0.02);
-    border-radius: 8px;
+    border-radius: 10px;
     border: 1px solid rgba(255, 255, 255, 0.05);
 
     @media (max-width: 800px) {
@@ -166,7 +166,7 @@ $success-green: #22c55e;
       margin: 0 0 20px 0;
 
       @media (max-width: 800px) {
-        font-size: 19px;
+        font-size: 17px;
       }
     }
   }
@@ -193,7 +193,7 @@ $success-green: #22c55e;
       padding: 12px 15px;
       background: rgba(0, 0, 0, 0.4);
       border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 8px;
+      border-radius: 10px;
       color: $accent-white;
       font-size: 15px;
       transition: border-color 0.2s ease, background 0.2s ease;
@@ -268,8 +268,8 @@ $success-green: #22c55e;
       background: $unis-blue;
       color: $accent-white;
       border: none;
-      border-radius: 8px;
-      font-size: 18px;
+      border-radius: 10px;
+      font-size: 17px;
       font-weight: 700;
       cursor: pointer;
       transition: background 0.2s ease, transform 0.2s ease;
@@ -282,7 +282,7 @@ $success-green: #22c55e;
       @media (max-width: 800px) {
         width: 100%;
         padding: 12px 30px;
-        font-size: 16px;
+        font-size: 15px;
       }
     }
 
@@ -303,7 +303,7 @@ $success-green: #22c55e;
   margin-bottom: 30px;
   padding: 20px;
   background: rgba(255, 255, 255, 0.02);
-  border-radius: 8px;
+  border-radius: 10px;
 
   h2 {
     font-size: 22px;
@@ -312,7 +312,7 @@ $success-green: #22c55e;
     margin: 0 0 15px 0;
 
     @media (max-width: 800px) {
-      font-size: 19px;
+      font-size: 17px;
     }
   }
 
@@ -341,10 +341,10 @@ $success-green: #22c55e;
   padding: 60px 30px;
 
   h1 {
-    font-size: 36px;
+    font-size: 34px;
     color: $success-green;
     margin: 0 0 25px 0;
-    font-family: "Bitcount Grid Double", system-ui;
+    font-family: var(--unis-font-sans);
 
     @media (max-width: 800px) {
       font-size: 28px;
@@ -352,7 +352,7 @@ $success-green: #22c55e;
   }
 
   p {
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1.8;
     color: $text-silver;
     margin: 0 0 20px 0;
@@ -376,7 +376,7 @@ $success-green: #22c55e;
     margin-top: 30px;
     padding: 15px;
     background: rgba(255, 255, 255, 0.02);
-    border-radius: 8px;
+    border-radius: 10px;
   }
 
   .btn-primary {
@@ -385,8 +385,8 @@ $success-green: #22c55e;
     background: $unis-blue;
     color: $accent-white;
     border: none;
-    border-radius: 8px;
-    font-size: 16px;
+    border-radius: 10px;
+    font-size: 15px;
     font-weight: 600;
     cursor: pointer;
     transition: background 0.2s ease;
@@ -412,7 +412,7 @@ html {
   .report-content {
     background: white;
     box-shadow: none;
-    border: 1px solid #ccc;
+    border: 1px solid #c9d0de;
     color: black;
 
     h1, h2, h3, p, li, label, span {

@@ -25,7 +25,7 @@ $vl-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   &__share {
     min-height: 36px;
     padding: 0 14px;
-    border-radius: 18px;
+    border-radius: 22px;
     border: 1px solid var(--unis-primary-2, #4a6bd0);
     background: transparent;
     color: var(--unis-primary-2, #4a6bd0);
@@ -67,7 +67,7 @@ $vl-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   flex-direction: column;
   gap: 12px;
   padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
-  background: #0d111a;
+  background: #0c1018;
   border: 1px solid var(--unis-border-hi, rgba(255, 255, 255, 0.14));
   border-bottom: none;
   border-radius: 24px 24px 0 0;
@@ -135,12 +135,12 @@ $vl-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   &__title {
     margin: 0;
     padding-right: 36px;
-    font-size: 27px;
+    font-size: 28px;
     line-height: 1.15;
     font-weight: 700;
     letter-spacing: -0.02em;
 
-    em { font-family: $vl-serif; font-style: italic; font-weight: 400; }
+    em { font-family: var(--unis-font-italic); font-style: italic; font-weight: 400; }
   }
 
   &__body {
@@ -258,7 +258,7 @@ $vl-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   &:focus-visible { outline: 2px solid var(--unis-primary-2, #4a6bd0); outline-offset: 2px; }
 }
 
-[data-theme="yellow"] .vl-btn--primary:not(:disabled) { color: #1a1300; }
+[data-theme="yellow"] .vl-btn--primary:not(:disabled) { color: #111624; }
 
 .vl-meter {
   display: flex;
@@ -266,7 +266,7 @@ $vl-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   gap: 8px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: #0a0d14;
+  background: #0c1018;
   border: 1px solid var(--unis-border, rgba(255, 255, 255, 0.08));
 
   &__top {
@@ -303,9 +303,9 @@ $vl-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   gap: 12px;
   min-height: 48px;
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid var(--unis-border-hi, rgba(255, 255, 255, 0.14));
-  background: #121826;
+  background: #111624;
   font-size: 15px;
   cursor: pointer;
 
@@ -323,9 +323,9 @@ $vl-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   flex-direction: column;
   gap: 8px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1px solid var(--unis-border, rgba(255, 255, 255, 0.1));
-  background: #0a0d14;
+  background: #0c1018;
 
   b { font-size: 15px; }
   p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--unis-text-2, rgba(255, 255, 255, 0.72)); }

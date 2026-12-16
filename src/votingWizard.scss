@@ -45,7 +45,7 @@
   z-index: 1500;
 }
 
-[data-theme='yellow'] .vw-overlay { --vw-on-accent: #111111; }
+[data-theme='yellow'] .vw-overlay { --vw-on-accent: #0c1018; }
 
 // ── The sheet ───────────────────────────────────────────────
 .vw-sheet {
@@ -57,8 +57,8 @@
   box-sizing: border-box;
   padding: 10px 20px calc(26px + env(safe-area-inset-bottom, 0px));
   border-radius: 28px 28px 0 0;
-  background: #10141f;
-  border-top: 1px solid #222a3a;
+  background: #111624;
+  border-top: 1px solid #262d3d;
   box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5);
 }
 
@@ -68,7 +68,7 @@
   .vw-sheet {
     max-width: 440px;
     border-radius: 28px;
-    border: 1px solid #222a3a;
+    border: 1px solid #262d3d;
     padding-bottom: 26px;
   }
 }
@@ -79,7 +79,7 @@
   height: 5px;
   margin: 0 auto 18px;
   border-radius: 3px;
-  background: #2f3748;
+  background: #262d3d;
 }
 
 @media (min-width: 768px) {
@@ -101,7 +101,7 @@
   display: inline-block;
   overflow: hidden;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--vw-tint), white 20%), var(--vw-accent) 60%, #0b0e16);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--vw-tint), white 20%), var(--vw-accent) 60%, #0c1018);
 
   img {
     width: 100%;
@@ -131,7 +131,7 @@
 
   &__name {
     margin: 3px 0 0;
-    font-size: 24px;
+    font-size: 22px;
     line-height: 1.1;
     font-weight: 800;
     letter-spacing: -0.01em;
@@ -162,7 +162,7 @@
   flex: 0 0 auto;
   height: 36px;
   padding: 0 14px;
-  border-radius: 18px;
+  border-radius: 22px;
   border: 1px solid #262d3d;
   background: transparent;
   color: #c9d0de;
@@ -192,14 +192,14 @@
   flex-wrap: wrap;
   min-height: 32px;
 
-  &__arrow { color: #7c859a; flex-shrink: 0; }
+  &__arrow { color: #8b93a6; flex-shrink: 0; }
 }
 
 .vw-chip {
   height: 32px;
   padding: 0 12px;
-  border-radius: 16px;
-  background: #1a2030;
+  border-radius: 14px;
+  background: #1b2130;
   display: inline-flex;
   align-items: center;
   font-size: 13px;
@@ -227,8 +227,8 @@
 
 .vw-fact {
   padding: 12px 14px;
-  border-radius: 16px;
-  background: #0b0f18;
+  border-radius: 14px;
+  background: #0c1018;
   border: 1px solid #1b2130;
   min-width: 0;
 
@@ -266,9 +266,9 @@
   margin-top: 18px;
   border-radius: 29px;
   border: 1px solid var(--vw-accent);
-  background: #161c2a;
+  background: #181e2d;
   color: var(--vw-text);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   touch-action: none;
   user-select: none;
@@ -362,8 +362,8 @@
 .vw-icon {
   width: 52px;
   height: 52px;
-  border-radius: 16px;
-  background: #1a2030;
+  border-radius: 14px;
+  background: #1b2130;
   color: var(--vw-tint);
   display: flex;
   align-items: center;
@@ -399,7 +399,7 @@
   border-radius: 0;
   box-shadow: none;
   background:
-    radial-gradient(120% 70% at 50% 18%, rgba(var(--vw-art, 147, 171, 242), 0.55), #0a0712 55%, #07090f);
+    radial-gradient(120% 70% at 50% 18%, rgba(var(--vw-art, 147, 171, 242), 0.55), #07090f 55%, #07090f);
 }
 
 @media (min-width: 768px) {
@@ -409,7 +409,7 @@
     max-width: 440px;
     height: min(780px, calc(100dvh - 48px));
     border-radius: 28px;
-    border: 1px solid #222a3a;
+    border: 1px solid #262d3d;
   }
 }
 
@@ -459,7 +459,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 0 4px #0a0712;
+    box-shadow: 0 0 0 4px #07090f;
     animation: vw-pop 0.45s 0.15s cubic-bezier(0.2, 1.4, 0.4, 1) both;
   }
 
@@ -474,7 +474,7 @@
 
   &__head {
     margin: 8px 0 0;
-    font-size: 38px;
+    font-size: 40px;
     line-height: 1.02;
     font-weight: 800;
     letter-spacing: -0.025em;
@@ -508,7 +508,7 @@
 
 @media (max-height: 640px) {
   .vw-done__pic { top: 8%; .vw-pic { width: 128px !important; height: 128px !important; } }
-  .vw-done__head { font-size: 32px; }
+  .vw-done__head { font-size: 34px; }
 }
 
 @keyframes vw-pop {

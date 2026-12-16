@@ -3,9 +3,11 @@ $unis-blue: var(--unis-primary);
 
 .winners-notification {
   position: fixed;
-  bottom: 100px; // Above player
+  // The notice lane (Dec 2026): sits on the mini player's top edge like the
+  // song notice, instead of a fixed 100px that landed on the player on phones.
+  bottom: calc(var(--unp-stack, 100px) + env(safe-area-inset-bottom, 0px));
   right: 20px; // Position on right side
-  z-index: 101;
+  z-index: var(--unis-z-notice, 1400);
   animation: slideInRight 0.5s ease-out forwards, slideOutRight 0.5s 4.5s ease-in forwards;
 
   .winners-card {
@@ -14,7 +16,7 @@ $unis-blue: var(--unis-primary);
     position: relative;
     background: linear-gradient(135deg, rgba(139, 0, 139, 0.95), $unis-blue); 
     backdrop-filter: blur(10px);
-    border-radius: 16px;
+    border-radius: 14px;
     padding: 16px;
     box-shadow: 
       0 8px 32px rgba(0, 0, 0, 0.4),
@@ -41,14 +43,14 @@ $unis-blue: var(--unis-primary);
         rgba(255, 255, 255, 0.12),
         transparent 50%
       );
-      border-radius: 16px;
+      border-radius: 14px;
       pointer-events: none;
     }
 
     .notification-artwork {
       width: 70px;
       height: 70px;
-      border-radius: 12px;
+      border-radius: 14px;
       object-fit: cover;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
       position: relative;

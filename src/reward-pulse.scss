@@ -46,7 +46,7 @@
     linear-gradient(
       135deg,
       var(--unis-primary, #163387),
-      color-mix(in srgb, var(--unis-primary, #163387) 74%, #05070d)
+      color-mix(in srgb, var(--unis-primary, #163387) 74%, #07090f)
     );
 
   border: 1px solid color-mix(
@@ -90,7 +90,7 @@
 }
 
 .reward-pulse__points {
-  font-size: 1.06rem;
+  font-size: 17px;
   font-weight: 800;
   letter-spacing: 0.01em;
   line-height: 1;
@@ -99,7 +99,7 @@
 
 .reward-pulse__unit {
   margin-left: 3px;
-  font-size: 0.62rem;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -109,14 +109,14 @@
 .reward-pulse__label {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 0.77rem;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   color: rgba(255, 255, 255, 0.86);
 }
 
 .reward-pulse__score {
-  font-size: 0.7rem;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.015em;
@@ -126,7 +126,7 @@
 
 .reward-pulse__score strong {
   color: #ffffff;
-  font-weight: 850;
+  font-weight: 800;
 }
 
 // Type is no longer a color switch (the tag always wears the theme color) —
@@ -168,15 +168,15 @@
   }
 
   .reward-pulse__points {
-    font-size: 1rem;
+    font-size: 15px;
   }
 
   .reward-pulse__label {
-    font-size: 0.74rem;
+    font-size: 12px;
   }
 
   .reward-pulse__score {
-    font-size: 0.66rem;
+    font-size: 11px;
   }
 }
 

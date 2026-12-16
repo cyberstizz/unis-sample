@@ -20,10 +20,10 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   gap: 8px;
   height: 46px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--unis-primary);
   color: #fff;
-  font-family: $tr-sans;
+  font-family: var(--unis-font-sans);
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
@@ -37,7 +37,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 }
 
 [data-theme='yellow'] {
-  .nr-go, .tm-go, .ad-newrel, .nr-seg button.is-on, .tm-pill--owner, .ti-accept { color: #111318; }
+  .nr-go, .tm-go, .ad-newrel, .nr-seg button.is-on, .tm-pill--owner, .ti-accept { color: #111624; }
 }
 
 // ═══ Releases list (dashboard → Music) ══════════════════════════════════════
@@ -79,11 +79,11 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   text-overflow: ellipsis;
   &:hover { text-decoration: underline; text-underline-offset: 2px; }
 }
-.adr-sub { display: block; margin-top: 2px; font-size: 12.5px; color: rgba(255, 255, 255, 0.6); }
-.adr-live { font-size: 11.5px; font-weight: 700; color: $tr-t2; }
+.adr-sub { display: block; margin-top: 2px; font-size: 12px; color: rgba(255, 255, 255, 0.6); }
+.adr-live { font-size: 11px; font-weight: 700; color: $tr-t2; }
 
 .adr-menu-wrap { position: relative; }
-.adr-empty { margin: 0 0 4px; font-size: 13.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.62); }
+.adr-empty { margin: 0 0 4px; font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, 0.62); }
 .adr-tag {
   display: inline-flex;
   align-items: center;
@@ -93,7 +93,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.1);
   color: rgba(255, 255, 255, 0.8);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
   vertical-align: middle;
@@ -122,10 +122,10 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   max-height: min(860px, 94vh);
   display: flex;
   flex-direction: column;
-  border-radius: 20px;
-  background: #0f121b;
+  border-radius: 22px;
+  background: #0c1018;
   color: #fff;
-  font-family: $tr-sans;
+  font-family: var(--unis-font-sans);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 
   button { font-family: inherit; }
@@ -191,7 +191,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   height: 46px;
   padding: 0 18px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
   font-size: 15px;
@@ -206,7 +206,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   gap: 14px;
   margin-top: 16px;
 
-  p { margin: 0; font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.6); }
+  p { margin: 0; font-size: 12px; line-height: 1.45; color: rgba(255, 255, 255, 0.6); }
 }
 
 .nr-cover__pick {
@@ -247,7 +247,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
     color: #fff;
     font-family: inherit;
-    font-size: 16px;
+    font-size: 15px;
     resize: vertical;
 
     &:focus { outline: none; box-shadow: inset 0 0 0 1.5px $tr-ring; }
@@ -269,17 +269,17 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   gap: 4px;
   margin-top: 6px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.07);
 
   button {
     flex: 1;
     height: 40px;
     border: 0;
-    border-radius: 9px;
+    border-radius: 10px;
     background: transparent;
     color: rgba(255, 255, 255, 0.8);
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
     @extend %tr-focus;
@@ -304,14 +304,14 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
 .nr-song__num { width: 20px; font-size: 13px; color: rgba(255, 255, 255, 0.55); font-variant-numeric: tabular-nums; }
 .nr-song__title { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nr-song__time { font-size: 12.5px; color: rgba(255, 255, 255, 0.5); }
+.nr-song__time { font-size: 12px; color: rgba(255, 255, 255, 0.5); }
 
 .nr-song__x,
 .nr-song__grip {
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -325,7 +325,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
 .nr-song__grip { cursor: grab; touch-action: none; }
 
-.nr-empty { margin: 16px 0 0; font-size: 13.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.65); }
+.nr-empty { margin: 16px 0 0; font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, 0.65); }
 
 .nr-adders { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
@@ -336,10 +336,10 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   height: 38px;
   padding: 0 14px;
   border: 0;
-  border-radius: 19px;
+  border-radius: 22px;
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   @extend %tr-focus;
@@ -351,7 +351,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   list-style: none;
   margin: 10px 0 0;
   padding: 6px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.04);
   max-height: 260px;
   overflow-y: auto;
@@ -363,7 +363,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     gap: 10px;
     padding: 6px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 10px;
     background: none;
     color: #fff;
     text-align: left;
@@ -373,9 +373,9 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     &:hover { background: rgba(255, 255, 255, 0.07); }
   }
 
-  img { width: 40px; height: 40px; border-radius: 5px; object-fit: cover; }
-  span { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  em { font-style: normal; font-size: 12.5px; color: rgba(255, 255, 255, 0.5); }
+  img { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; }
+  span { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  em { font-style: normal; font-size: 12px; color: rgba(255, 255, 255, 0.5); }
 }
 
 .nr-pick__none { padding: 10px; font-size: 13px; color: rgba(255, 255, 255, 0.6); }
@@ -398,11 +398,11 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   gap: 14px;
   margin-top: 16px;
 
-  img { width: 96px; height: 96px; border-radius: 8px; object-fit: cover; flex: 0 0 96px; }
+  img { width: 96px; height: 96px; border-radius: 10px; object-fit: cover; flex: 0 0 96px; }
 }
 
 .nr-review__type { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); }
-.nr-review__title { font-size: 20px; font-weight: 800; }
+.nr-review__title { font-size: 22px; font-weight: 800; }
 .nr-review__meta { margin-top: 2px; font-size: 13px; color: rgba(255, 255, 255, 0.6); }
 
 .nr-toggle {
@@ -412,8 +412,8 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   margin-top: 14px;
 
   > div { flex: 1; display: flex; flex-direction: column; }
-  b { font-size: 14.5px; }
-  span { font-size: 12.5px; line-height: 1.35; color: rgba(255, 255, 255, 0.58); }
+  b { font-size: 14px; }
+  span { font-size: 12px; line-height: 1.35; color: rgba(255, 255, 255, 0.58); }
 
   &.is-disabled { opacity: 0.6; }
 }
@@ -423,7 +423,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   width: 44px;
   height: 26px;
   flex: 0 0 44px;
-  border-radius: 13px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.2);
 
   span { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 10px; background: #fff; }
@@ -443,18 +443,18 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 // ═══ Team (Settings → Team) ══════════════════════════════════════════════════
 .tm {
   color: #fff;
-  button { font-family: $tr-sans; }
+  button { font-family: var(--unis-font-sans); }
 }
 
 .tm-title {
   margin: 0;
   font-size: clamp(20px, 2.2vw, 26px);
-  font-weight: 820;
-  em { font-family: $tr-serif; font-style: italic; font-weight: 400; color: var(--unis-text-2, #fff); }
+  font-weight: 800;
+  em { font-family: var(--unis-font-italic); font-style: italic; font-weight: 400; color: var(--unis-text-2, #fff); }
 }
 
-.tm-lede { margin: 0 0 8px; font-size: 13.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.62); }
-.tm-empty { margin: 8px 0 0; font-size: 13.5px; color: rgba(255, 255, 255, 0.62); }
+.tm-lede { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, 0.62); }
+.tm-empty { margin: 8px 0 0; font-size: 13px; color: rgba(255, 255, 255, 0.62); }
 .tm-fine { margin: 12px 0 0; font-size: 12px; line-height: 1.4; color: rgba(255, 255, 255, 0.5); }
 .tm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -491,17 +491,17 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   flex-direction: column;
 
   b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  span { margin-top: 2px; font-size: 12.5px; color: rgba(255, 255, 255, 0.58); }
+  span { margin-top: 2px; font-size: 12px; color: rgba(255, 255, 255, 0.58); }
 }
 
 .tm-pill {
   height: 24px;
   padding: 0 10px;
-  border-radius: 12px;
+  border-radius: 14px;
   display: inline-flex;
   align-items: center;
   background: rgba(255, 255, 255, 0.1);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
 
   &--owner { background: var(--unis-primary); color: #fff; }
@@ -514,7 +514,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -533,8 +533,8 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   z-index: 20;
   min-width: 190px;
   padding: 6px;
-  border-radius: 12px;
-  background: #1a1e2b;
+  border-radius: 14px;
+  background: #181e2d;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 
   button {
@@ -542,7 +542,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     height: 40px;
     padding: 0 12px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 10px;
     background: none;
     color: #fff;
     font-size: 14px;
@@ -565,13 +565,13 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   margin-top: 12px;
   padding: 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   background: rgba(255, 255, 255, 0.06);
   color: #fff;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   @extend %tr-focus;
@@ -627,14 +627,14 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   box-sizing: border-box;
   padding: 8px 16px calc(20px + env(safe-area-inset-bottom, 0px));
   border-radius: 18px 18px 0 0;
-  background: #12151f;
+  background: #111624;
   color: #fff;
-  font-family: $tr-sans;
+  font-family: var(--unis-font-sans);
   box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
 
   button { font-family: inherit; }
 
-  @media (min-width: 768px) { border-radius: 18px; padding-bottom: 20px; }
+  @media (min-width: 768px) { border-radius: 22px; padding-bottom: 20px; }
 
   &--short { padding-left: 0; padding-right: 0; }
 }
@@ -647,7 +647,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   justify-content: space-between;
   margin-top: 10px;
 
-  h3 { margin: 0; font-size: 18px; font-weight: 800; }
+  h3 { margin: 0; font-size: 17px; font-weight: 800; }
 }
 
 .tm-sheet__title { margin: 14px 16px 8px; font-size: 17px; font-weight: 800; }
@@ -670,7 +670,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     background: none;
     color: #fff;
     font-family: inherit;
-    font-size: 16px;
+    font-size: 15px;
     &:focus { outline: none; }
   }
 }
@@ -680,7 +680,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   margin-top: 10px;
   padding: 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -698,9 +698,9 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   }
 }
 
-.tm-role__name { display: flex; align-items: center; gap: 8px; font-size: 15.5px; font-weight: 800; }
-.tm-role__can { font-size: 12.8px; line-height: 1.5; color: rgba(255, 255, 255, 0.78); }
-.tm-role__cant { font-size: 12.3px; line-height: 1.45; color: rgba(255, 255, 255, 0.5); }
+.tm-role__name { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; }
+.tm-role__can { font-size: 13px; line-height: 1.5; color: rgba(255, 255, 255, 0.78); }
+.tm-role__cant { font-size: 12px; line-height: 1.45; color: rgba(255, 255, 255, 0.5); }
 
 .tm-radio {
   width: 20px;
@@ -713,7 +713,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
   .is-on & {
     box-shadow: inset 0 0 0 2px $tr-t2;
-    &::after { content: ''; width: 10px; height: 10px; border-radius: 5px; background: $tr-t2; }
+    &::after { content: ''; width: 10px; height: 10px; border-radius: 6px; background: $tr-t2; }
   }
 }
 
@@ -737,7 +737,7 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
   > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   b { font-size: 15px; }
-  em { font-style: normal; font-size: 12.5px; color: rgba(255, 255, 255, 0.58); }
+  em { font-style: normal; font-size: 12px; color: rgba(255, 255, 255, 0.58); }
 
   &.is-on { background: rgba(255, 255, 255, 0.06); }
   &:hover { background: rgba(255, 255, 255, 0.08); }
@@ -752,15 +752,15 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   margin: 0 0 14px;
   padding: 0 12px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   gap: 10px;
   background: rgba(255, 255, 255, 0.05);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   color: #fff;
-  font-family: $tr-sans;
-  font-size: 13.5px;
+  font-family: var(--unis-font-sans);
+  font-size: 13px;
   text-align: left;
   cursor: pointer;
   @extend %tr-focus;
@@ -789,15 +789,15 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   color: #fff;
 
-  b { display: block; font-size: 14.5px; }
-  span { display: block; margin-top: 3px; font-size: 12.8px; line-height: 1.45; color: rgba(255, 255, 255, 0.62); }
+  b { display: block; font-size: 14px; }
+  span { display: block; margin-top: 3px; font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, 0.62); }
 }
 
 .ad-lock__icon {
   width: 36px;
   height: 36px;
   flex: 0 0 36px;
-  border-radius: 18px;
+  border-radius: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -811,8 +811,8 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   color: #fff;
 
   .ad-earn-card__label { font-size: 12px; letter-spacing: 0.4px; color: rgba(255, 255, 255, 0.55); }
-  .ad-earn-card__amount { margin-top: 4px; font-size: 30px; font-weight: 800; }
-  .ad-earn-card__sub { font-size: 12.5px; color: rgba(255, 255, 255, 0.58); }
+  .ad-earn-card__amount { margin-top: 4px; font-size: 28px; font-weight: 800; }
+  .ad-earn-card__sub { font-size: 12px; color: rgba(255, 255, 255, 0.58); }
 }
 
 // ═══ Team invites in Messages ════════════════════════════════════════════════
@@ -823,12 +823,12 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   background: linear-gradient(120deg, color-mix(in srgb, var(--unis-primary), #07090f 45%), rgba(255, 255, 255, 0.04));
   box-shadow: inset 0 0 0 1px $tr-ring;
   color: #fff;
-  font-family: $tr-sans;
+  font-family: var(--unis-font-sans);
 }
 
 .ti-head { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 1.4; }
 .ti-head .tm-avatar { width: 44px; height: 44px; }
-.ti-text { margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.7); }
+.ti-text { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: rgba(255, 255, 255, 0.7); }
 
 .ti-actions {
   display: flex;
@@ -839,9 +839,9 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     flex: 1;
     height: 42px;
     border: 0;
-    border-radius: 12px;
+    border-radius: 14px;
     font-family: inherit;
-    font-size: 14.5px;
+    font-size: 14px;
     font-weight: 700;
     cursor: pointer;
     @extend %tr-focus;

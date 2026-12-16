@@ -57,14 +57,14 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1.5px dashed rgba(255, 255, 255, 0.26);
 }
 
 .mcp__drop-icon {
   width: 48px;
   height: 48px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.07);
   display: flex;
   align-items: center;
@@ -115,7 +115,7 @@
   color: #fff;
 }
 
-[data-theme='yellow'] .mcp__btn--primary { color: #1a1300; }
+[data-theme='yellow'] .mcp__btn--primary { color: #111624; }
 
 .mcp__btn--small { min-height: 36px; font-size: 12px; padding: 0 12px; align-self: center; }
 
@@ -197,7 +197,7 @@
   border-radius: 24px;
   overflow: hidden;
   background: #07090f;
-  box-shadow: 0 0 0 5px #1d2130, 0 18px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 5px #1b2130, 0 18px 40px rgba(0, 0, 0, 0.45);
 }
 
 .mcp-phone__loop {
@@ -242,7 +242,7 @@
   gap: 1px;
 
   strong { font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  span { font-size: 10px; opacity: 0.72; }
+  span { font-size: 11px; opacity: 0.72; }
 }
 
 .mcp-phone__bar {
@@ -273,7 +273,7 @@
   display: flex;
   justify-content: center;
   box-sizing: border-box;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   color: #fff;
   text-align: center;
@@ -302,7 +302,7 @@
   bottom: 40%;
   align-items: center;
   padding: 0 10px;
-  font-size: 10px;
+  font-size: 11px;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 
@@ -310,7 +310,7 @@
 .mcp-progress {
   margin-top: 14px;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--unis-border-hi, rgba(255, 255, 255, 0.14));
 

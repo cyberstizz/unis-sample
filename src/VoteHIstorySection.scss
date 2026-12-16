@@ -34,7 +34,7 @@
   gap: 0.5rem;
 
   &__num {
-    font-size: 2rem;
+    font-size: 34px;
     font-weight: 800;
     letter-spacing: -0.03em;
     color: var(--unis-text);
@@ -45,7 +45,7 @@
     -webkit-text-fill-color: transparent;
   }
   &__label {
-    font-size: 0.8rem;
+    font-size: 13px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -96,7 +96,7 @@
 
   &__info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
   &__name {
-    font-size: 0.92rem;
+    font-size: 15px;
     font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--unis-text);
@@ -106,7 +106,7 @@
   }
   &__type {
     margin-top: 2px;
-    font-size: 0.68rem;
+    font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -114,7 +114,7 @@
   }
   &__date {
     flex-shrink: 0;
-    font-size: 0.8rem;
+    font-size: 13px;
     font-weight: 600;
     color: var(--unis-text-2);
     font-variant-numeric: tabular-nums;
@@ -128,7 +128,7 @@
   gap: 0.4rem;
   padding: 0.5rem 0.9rem;
   font-family: var(--unis-font-sans);
-  font-size: 0.82rem;
+  font-size: 13px;
   font-weight: 700;
   color: var(--unis-primary-2);
   background: var(--unis-primary-soft);
@@ -156,15 +156,15 @@
 
   svg { opacity: 0.55; color: var(--unis-primary-2); margin-bottom: 0.4rem;
         filter: drop-shadow(0 0 14px var(--unis-primary-glow)); }
-  &__title { margin: 0; font-size: 1rem; font-weight: 700; color: var(--unis-text-2); }
-  &__sub { font-size: 0.82rem; }
+  &__title { margin: 0; font-size: 15px; font-weight: 700; color: var(--unis-text-2); }
+  &__sub { font-size: 13px; }
 }
 
 .vhs-retry {
   margin-top: 0.5rem;
   padding: 0.45rem 1rem;
   font-family: var(--unis-font-sans);
-  font-size: 0.82rem;
+  font-size: 13px;
   font-weight: 700;
   color: var(--unis-primary-2);
   background: var(--unis-primary-soft);

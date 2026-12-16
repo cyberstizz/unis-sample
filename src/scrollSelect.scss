@@ -22,7 +22,7 @@
   border: 1px solid var(--unis-border-hi);
   color: var(--unis-text);
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
   backdrop-filter: blur(6px);
   transition: border-color 0.16s ease, background 0.16s ease;
@@ -134,7 +134,7 @@
 }
 
 .scrollselect__option-label {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;

@@ -41,7 +41,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   border-radius: 0;
   background:
     radial-gradient(120% 32% at 50% 0%, color-mix(in srgb, var(--unis-primary), transparent 90%), transparent 70%),
-    #0c0e14;
+    #0c1018;
   color: var(--unis-text, #fff);
   font-family: var(--unis-font-sans, 'Inter', sans-serif);
 
@@ -99,7 +99,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   &--sm {
     width: 28px;
     height: 28px;
-    border-radius: 8px;
+    border-radius: 10px;
     margin-left: auto;
 
     svg { width: 17px; height: 17px; }
@@ -132,7 +132,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   &__eyebrow {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 1.6px;
     text-transform: uppercase;
@@ -145,7 +145,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     margin-top: 6px;
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: 10px;
     background: none;
     color: inherit;
     text-align: left;
@@ -162,7 +162,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     font-family: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     font-style: italic;
     font-weight: 400;
-    font-size: 30px;
+    font-size: 28px;
     line-height: 1.05;
     color: var(--sb-tint);
     text-wrap: balance;
@@ -175,7 +175,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     gap: 6px;
     min-width: 0;
     margin-top: 8px;
-    font-size: 12.5px;
+    font-size: 12px;
     color: rgba(255, 255, 255, 0.6);
   }
 
@@ -191,7 +191,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.07);
     color: rgba(255, 255, 255, 0.78);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
     cursor: pointer;
     transition: background 0.15s ease, color 0.15s ease;
@@ -207,7 +207,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     margin: 6px -6px 0;
     padding: 5px 6px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 10px;
     background: none;
     text-align: left;
     cursor: pointer;
@@ -373,7 +373,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 // White on gold is hard to read; dark text on the yellow theme.
-[data-theme='yellow'] .sidebar:not(.sidebar--guest) .sb-badge { color: #1a1300; }
+[data-theme='yellow'] .sidebar:not(.sidebar--guest) .sb-badge { color: #111624; }
 
 .sb-divider {
   flex-shrink: 0;
@@ -406,7 +406,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   padding: 0 4px 6px 10px;
 
   &__title {
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.85);
   }
@@ -521,9 +521,9 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   flex-shrink: 0;
   width: 40px;
   height: 40px;
-  border-radius: 7px;
+  border-radius: 6px;
   overflow: hidden;
-  background: #1b1d24;
+  background: #181e2d;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 
   img {
@@ -586,7 +586,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
     &--light {
       background: #fff;
-      color: #0b0d14;
+      color: #0c1018;
     }
   }
 }
@@ -640,7 +640,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   &__name {
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
     color: #fff;
     white-space: nowrap;
@@ -649,7 +649,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   &__sub {
-    font-size: 11.5px;
+    font-size: 11px;
     color: rgba(255, 255, 255, 0.5);
     white-space: nowrap;
     overflow: hidden;
@@ -668,7 +668,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     border-radius: 10px;
     background: transparent;
     color: #fff;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
     text-align: left;
     cursor: pointer;
@@ -733,8 +733,8 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   display: flex;
   flex-direction: column;
   border-radius: 14px;
-  background: #161c2a;
-  border: 1px solid #252d3e;
+  background: #181e2d;
+  border: 1px solid #262d3d;
   box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.7);
   animation: sb-menu-in 0.16s ease-out;
 
@@ -744,7 +744,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     border: 0;
     border-radius: 10px;
     background: transparent;
-    color: #e6e9f0;
+    color: #f3f5fa;
     font-size: 14px;
     font-weight: 600;
     text-align: left;
@@ -774,13 +774,13 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
     &__top { min-height: 24px; }
     &__open { margin-top: 2px; }
-    &__name { font-size: 24px; -webkit-line-clamp: 1; }
+    &__name { font-size: 22px; -webkit-line-clamp: 1; }
     &__line { margin-top: 5px; }
     &__leader { margin-top: 3px; padding-top: 3px; padding-bottom: 3px; }
   }
 
   .sb-links { margin-top: 8px !important; gap: 1px; }
-  .sb-link { height: 34px; font-size: 13.5px; }
+  .sb-link { height: 34px; font-size: 13px; }
   .sb-link__icon svg { width: 19px; height: 19px; }
   .sb-divider { margin: 8px 6px 8px; }
   .sb-pl { padding-top: 4px; padding-bottom: 4px; }
@@ -808,7 +808,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   align-items: center;
   gap: 9px;
   padding: 0 13px 0 11px;
-  border-radius: 20px;
+  border-radius: 22px;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: #f3f5fa;
@@ -834,14 +834,14 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   margin-top: 6px;
   padding: 12px;
   border: 0;
-  border-radius: 16px;
-  background: #141a27;
+  border-radius: 14px;
+  background: #111624;
   color: #f3f5fa;
   text-align: left;
   cursor: pointer;
   transition: background 0.15s ease;
 
-  &:hover { background: #182031; }
+  &:hover { background: #1b2130; }
 
   &__id {
     flex: 1;
@@ -859,7 +859,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   &__sub {
-    font-size: 12.5px;
+    font-size: 12px;
     color: #a3abbd;
     white-space: nowrap;
     overflow: hidden;
@@ -931,7 +931,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   // Bigger touch targets in the drawer
   .sb-link {
     height: 46px;
-    font-size: 15.5px;
+    font-size: 15px;
     gap: 14px;
 
     .sb-link__icon svg { width: 22px; height: 22px; }
@@ -947,11 +947,11 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   .sb-cover {
     width: 44px;
     height: 44px;
-    border-radius: 8px;
+    border-radius: 10px;
   }
 
   .sb-pl__name { font-size: 15px; }
-  .sb-pl__meta { font-size: 12.5px; }
+  .sb-pl__meta { font-size: 12px; }
 }
 
 // Shorter phones (and phones with the browser's bars showing): Messages
@@ -964,7 +964,7 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
     &__top { min-height: 24px; }
     &__open { margin-top: 2px; }
-    &__name { font-size: 26px; -webkit-line-clamp: 1; }
+    &__name { font-size: 28px; -webkit-line-clamp: 1; }
     &__line { margin-top: 5px; }
     &__leader { margin-top: 3px; padding-top: 3px; padding-bottom: 3px; }
   }
@@ -975,9 +975,9 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @media (max-width: 1024px) and (max-height: 640px) {
-  .sb-link { height: 38px; font-size: 14.5px; }
+  .sb-link { height: 38px; font-size: 14px; }
   .sb-link .sb-link__icon svg { width: 20px; height: 20px; }
-  .sb-turf__name { font-size: 23px; }
+  .sb-turf__name { font-size: 22px; }
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1005,3 +1005,31 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
 // Kept from the previous sidebar file: it is global and other pages rely on it.
 .banner { z-index: 5; }
+
+// Legal links at the very foot (Dec 2026: replaces the website footer).
+.sb-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 8px 10px 4px;
+
+  button {
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--unis-text-4, #8b93a6);
+    font: inherit;
+    font-size: 11px;
+    line-height: 14px;
+    cursor: pointer;
+
+    &:hover { color: var(--unis-text-2, #c9d0de); }
+  }
+
+  &__copy {
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--unis-text-4, #8b93a6);
+  }
+}

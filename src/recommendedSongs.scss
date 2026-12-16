@@ -13,7 +13,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #9a978f;
+  color: #8b93a6;
 }
 
 .rec__row {
@@ -76,9 +76,9 @@
   place-items: center;
   width: 100%;
   height: 100%;
-  font-size: 36px;
+  font-size: 34px;
   font-weight: 700;
-  color: #5f5d58;
+  color: #262d3d;
 }
 
 .rec__play {
@@ -108,7 +108,7 @@
   border: 0;
   background: none;
   text-align: left;
-  color: #e8e6e1;
+  color: #f3f5fa;
   font-family: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -121,8 +121,8 @@
 }
 
 .rec__artist {
-  font-size: 12.5px;
-  color: #9a978f;
+  font-size: 12px;
+  color: #8b93a6;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -134,8 +134,8 @@
   padding: 1px 7px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 10.5px;
-  color: #9a978f;
+  font-size: 11px;
+  color: #8b93a6;
   white-space: nowrap;
   max-width: 100%;
   overflow: hidden;

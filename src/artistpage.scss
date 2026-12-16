@@ -14,12 +14,12 @@
 //   • New: SupporterSheet confirm dialog (switch-supported-artist mechanism).
 
 // ─── Tokens (scoped, no globals) ───────────────────────────────
-$ap2-base: #111114;
+$ap2-base: #0c1018;
 $ap2-surface: rgba(20, 20, 24, 0.75);
-$ap2-surface-solid: #18181c;
-$ap2-text-1: #f2f2f4;
-$ap2-text-2: #a8a8b3;
-$ap2-text-3: #6a6a78;
+$ap2-surface-solid: #111624;
+$ap2-text-1: #f3f5fa;
+$ap2-text-2: #a3abbd;
+$ap2-text-3: #8b93a6;
 $ap2-blue: var(--unis-primary, #163387);
 $ap2-blue-raw: var(--unis-primary);
 $ap2-border: rgba(255, 255, 255, 0.08);
@@ -69,7 +69,7 @@ $ap2-header-h: var(--unis-header-h); // set in header.scss
   text-align: center;
   padding: 80px 20px;
   font-family: var(--unis-font-sans, 'Inter', sans-serif);
-  font-size: 16px;
+  font-size: 15px;
 }
 .ap2-loading { color: $ap2-text-2; }
 .ap2-error { color: #e04040; }
@@ -121,7 +121,7 @@ $ap3-phone: 767px;
 $ap3-wide: 1200px;
 
 .ap3 {
-  font-family: $ap3-sans;
+  font-family: var(--unis-font-sans);
   color: $ap3-text;
   background: $ap3-bg;
   padding-bottom: 48px;
@@ -171,17 +171,17 @@ $ap3-wide: 1200px;
   color: $ap3-text;
 
   em {
-    font-family: $ap3-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
     font-weight: 400;
     font-size: 1.14em;
     color: $ap3-p3;
   }
 
-  &--sm { font-size: 18px; }
+  &--sm { font-size: 17px; }
 
   @media (max-width: $ap3-phone) {
-    font-size: 20px;
+    font-size: 22px;
     &--sm { font-size: 17px; }
   }
 }
@@ -198,7 +198,7 @@ $ap3-wide: 1200px;
   background: none;
   border: 0;
   padding: 6px 0;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   color: $ap3-text-3;
   cursor: pointer;
@@ -210,7 +210,7 @@ $ap3-wide: 1200px;
 .ap3-card {
   background: $ap3-panel;
   border: 1px solid $ap3-line;
-  border-radius: 18px;
+  border-radius: 22px;
 }
 
 .ap3-circ {
@@ -267,7 +267,7 @@ $ap3-wide: 1200px;
   background: transparent;
   color: $ap3-text;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
@@ -289,7 +289,7 @@ $ap3-wide: 1200px;
   @media (max-width: $ap3-phone) {
     height: 36px;
     padding: 0 16px;
-    font-size: 13.5px;
+    font-size: 13px;
   }
 }
 
@@ -331,7 +331,7 @@ $ap3-wide: 1200px;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: $ap3-text;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 
@@ -372,12 +372,12 @@ $ap3-wide: 1200px;
 
   b {
     color: $ap3-text;
-    font-weight: 650;
+    font-weight: 600;
   }
 
   @media (max-width: $ap3-phone) {
     margin: 4px 0 0;
-    font-size: 13.5px;
+    font-size: 13px;
   }
 }
 
@@ -386,7 +386,7 @@ $ap3-wide: 1200px;
   position: relative;
   height: 440px;
   overflow: hidden;
-  background: #0d0f16;
+  background: #0c1018;
 
   @media (max-width: $ap3-phone) { height: clamp(340px, 52vh, 420px); }
 
@@ -466,7 +466,7 @@ $ap3-wide: 1200px;
 
   &__name {
     margin: 0;
-    font-family: $ap3-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
     font-weight: 400;
     font-size: clamp(64px, 8vw, 112px);
@@ -502,7 +502,7 @@ $ap3-wide: 1200px;
 
   &__text {
     margin: 0;
-    font-size: 13.5px;
+    font-size: 13px;
     line-height: 1.5;
     color: $ap3-text-2;
     display: -webkit-box;
@@ -564,7 +564,7 @@ $ap3-wide: 1200px;
     gap: 1px;
   }
 
-  &__title { font-size: 14.5px; font-weight: 700; }
+  &__title { font-size: 14px; font-weight: 700; }
   &__sub { font-size: 12px; color: $ap3-text-3; }
 }
 
@@ -604,7 +604,7 @@ $ap3-wide: 1200px;
   }
 
   &__count {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     color: $ap3-text-3;
   }
@@ -685,7 +685,7 @@ $ap3-wide: 1200px;
     width: 96px;
     height: 96px;
     flex: 0 0 auto;
-    border-radius: 12px;
+    border-radius: 14px;
     object-fit: cover;
     box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.7);
 
@@ -706,8 +706,8 @@ $ap3-wide: 1200px;
     padding: 0 9px;
     border-radius: 999px;
     background: #fff;
-    color: #111;
-    font-size: 10.5px;
+    color: #0c1018;
+    font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -716,13 +716,13 @@ $ap3-wide: 1200px;
   &__title {
     margin-top: 8px;
     max-width: 100%;
-    font-size: 19px;
+    font-size: 17px;
     font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 
-    @media (max-width: $ap3-phone) { font-size: 16px; margin-top: 7px; }
+    @media (max-width: $ap3-phone) { font-size: 15px; margin-top: 7px; }
   }
 
   &__meta {
@@ -765,7 +765,7 @@ $ap3-wide: 1200px;
   align-items: center;
   gap: 4px;
   padding-right: 6px;
-  border-radius: 12px;
+  border-radius: 14px;
   background-color: rgba(255, 255, 255, 0.025);
   transition: filter 0.15s ease;
 
@@ -780,7 +780,7 @@ $ap3-wide: 1200px;
     gap: 14px;
     padding: 8px 6px 8px 14px;
     border: 0;
-    border-radius: 12px;
+    border-radius: 14px;
     background: none;
     color: inherit;
     text-align: left;
@@ -807,7 +807,7 @@ $ap3-wide: 1200px;
     width: 48px;
     height: 48px;
     flex: 0 0 auto;
-    border-radius: 8px;
+    border-radius: 10px;
     object-fit: cover;
 
     @media (max-width: $ap3-phone) { width: 46px; height: 46px; }
@@ -827,12 +827,12 @@ $ap3-wide: 1200px;
     overflow: hidden;
     text-overflow: ellipsis;
 
-    @media (max-width: $ap3-phone) { font-size: 14.5px; }
+    @media (max-width: $ap3-phone) { font-size: 14px; }
   }
 
   &__plays {
     margin-top: 2px;
-    font-size: 12.5px;
+    font-size: 12px;
     color: $ap3-text-3;
 
     // On wide screens plays sit in their own column on the right.
@@ -920,9 +920,9 @@ $ap3-wide: 1200px;
   }
 
   &__num {
-    font-family: $ap3-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
-    font-size: 54px;
+    font-size: 56px;
     line-height: 1;
     color: $ap3-p3;
   }
@@ -934,7 +934,7 @@ $ap3-wide: 1200px;
 
   &__move {
     margin: 6px 0 14px;
-    font-size: 12.5px;
+    font-size: 12px;
     color: $ap3-text-3;
   }
 
@@ -952,7 +952,7 @@ $ap3-wide: 1200px;
     align-items: center;
     gap: 12px;
     padding: 11px 14px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: rgba(255, 255, 255, 0.04);
 
     &.is-home { background: color-mix(in srgb, var(--unis-primary, #163387), transparent 55%); }
@@ -971,12 +971,12 @@ $ap3-wide: 1200px;
   }
 
   &__genre {
-    font-size: 11.5px;
+    font-size: 11px;
     color: $ap3-text-3;
   }
 
   &__rank {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
   }
 }
@@ -993,8 +993,8 @@ $ap3-wide: 1200px;
     background: none;
     padding: 6px 16px;
     border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 650;
+    font-size: 12px;
+    font-weight: 600;
     color: $ap3-text-3;
     cursor: pointer;
 
@@ -1029,7 +1029,7 @@ $ap3-wide: 1200px;
 
   &__title {
     margin: 0;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
   }
 
@@ -1055,7 +1055,7 @@ $ap3-wide: 1200px;
 
   &__frame {
     margin-top: 12px;
-    border-radius: 12px;
+    border-radius: 14px;
     overflow: hidden;
     background: #000;
   }
@@ -1141,7 +1141,7 @@ $ap3-wide: 1200px;
   border: 0;
   border-radius: 14px;
   overflow: hidden;
-  background: #151821;
+  background: #111624;
   aspect-ratio: 4 / 5;
   cursor: pointer;
 
@@ -1169,7 +1169,7 @@ $ap3-wide: 1200px;
 
   &__hint {
     margin: 0 auto 12px;
-    font-size: 13.5px;
+    font-size: 13px;
     color: $ap3-text-3;
   }
 
@@ -1195,7 +1195,7 @@ $ap3-wide: 1200px;
     aspect-ratio: 1 / 1;
     overflow: hidden;
     border-radius: 6px;
-    background: #151821;
+    background: #111624;
     cursor: pointer;
 
     @media (max-width: $ap3-phone) { border-radius: 0; }
@@ -1237,7 +1237,7 @@ $ap3-wide: 1200px;
       flex-basis: 100%;
       max-width: none;
       aspect-ratio: 7 / 6;
-      border-radius: 20px;
+      border-radius: 22px;
     }
   }
 
@@ -1253,17 +1253,17 @@ $ap3-wide: 1200px;
   &__title {
     margin: 0;
     font-size: 34px;
-    font-weight: 750;
+    font-weight: 700;
     letter-spacing: -0.01em;
 
     em {
-      font-family: $ap3-serif;
+      font-family: var(--unis-font-italic);
       font-style: italic;
       font-weight: 400;
       color: $ap3-p3;
     }
 
-    @media (max-width: $ap3-phone) { font-size: 26px; }
+    @media (max-width: $ap3-phone) { font-size: 28px; }
   }
 
   &__stats {
@@ -1292,7 +1292,7 @@ $ap3-wide: 1200px;
     p { margin: 0 0 16px; white-space: pre-line; }
     p:last-child { margin-bottom: 0; }
 
-    @media (max-width: $ap3-phone) { font-size: 15.5px; }
+    @media (max-width: $ap3-phone) { font-size: 15px; }
   }
 
   &__empty {
@@ -1310,7 +1310,7 @@ $ap3-wide: 1200px;
 
   &__label {
     font-size: 12px;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: $ap3-text-3;
@@ -1326,7 +1326,7 @@ $ap3-wide: 1200px;
     background: rgba(255, 255, 255, 0.04);
     color: $ap3-text;
     font: inherit;
-    font-size: 15.5px;
+    font-size: 15px;
     line-height: 1.6;
     resize: vertical;
 
@@ -1361,7 +1361,7 @@ $ap3-wide: 1200px;
     font-weight: 700;
     color: $ap3-text;
 
-    @media (max-width: $ap3-phone) { font-size: 20px; }
+    @media (max-width: $ap3-phone) { font-size: 22px; }
   }
 
   span {
@@ -1539,7 +1539,7 @@ $ap3-wide: 1200px;
   position: relative;
   width: 100%;
   max-width: 380px;
-  border-radius: 20px;
+  border-radius: 22px;
   padding: 28px 24px 24px;
   background: color-mix(in srgb, var(--unis-primary, #{$ap2-blue-raw}) 8%, $ap2-surface-solid);
   border: 1px solid color-mix(in srgb, var(--unis-primary, #{$ap2-blue-raw}) 30%, $ap2-border);
@@ -1582,7 +1582,7 @@ $ap3-wide: 1200px;
 .ap2-supsheet__title {
   font-family: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   font-style: italic;
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 700;
   color: $ap2-text-1;
   margin: 0 0 10px;
@@ -1591,7 +1591,7 @@ $ap3-wide: 1200px;
 
 .ap2-supsheet__copy {
   font-family: var(--unis-font-sans, 'Inter', sans-serif);
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.6;
   color: $ap2-text-2;
   margin: 0 0 18px;
@@ -1599,7 +1599,7 @@ $ap3-wide: 1200px;
 
 .ap2-supsheet__error {
   font-family: var(--unis-font-sans, 'Inter', sans-serif);
-  font-size: 12.5px;
+  font-size: 12px;
   color: #f08c8c;
   margin: 0 0 12px;
 }
@@ -1680,7 +1680,7 @@ $ap3-wide: 1200px;
 .ap2-supsheet__statetitle {
   font-family: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   font-style: italic;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   color: $ap2-text-1;
   margin: 0;
@@ -1736,7 +1736,7 @@ $ap3-wide: 1200px;
   gap: 12px;
   width: 100%;
   padding: 9px 10px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid $ap2-border;
   cursor: pointer;
@@ -1758,7 +1758,7 @@ $ap3-wide: 1200px;
 .ap2-shopsheet__art {
   width: 42px;
   height: 42px;
-  border-radius: 8px;
+  border-radius: 10px;
   object-fit: cover;
   flex-shrink: 0;
   background: rgba(255, 255, 255, 0.06);
@@ -1784,14 +1784,14 @@ $ap3-wide: 1200px;
 
 .ap2-shopsheet__meta {
   font-family: var(--unis-font-sans, 'Inter', sans-serif);
-  font-size: 11.5px;
+  font-size: 11px;
   color: $ap2-text-3;
 }
 
 .ap2-shopsheet__price {
   flex-shrink: 0;
   padding: 4px 11px;
-  border-radius: 20px;
+  border-radius: 22px;
   font-family: var(--unis-font-sans, 'Inter', sans-serif);
   font-size: 12px;
   font-weight: 800;
@@ -1826,7 +1826,7 @@ $ap3-wide: 1200px;
   z-index: 900; // below the app header (1000), above the page
   height: 68px;
   overflow: hidden;
-  font-family: $ap3-sans;
+  font-family: var(--unis-font-sans);
   color: $ap3-text;
   opacity: var(--ap3-hand);
   pointer-events: none;
@@ -1912,16 +1912,16 @@ $ap3-wide: 1200px;
 
   &__name {
     display: block;
-    font-family: $ap3-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
     font-weight: 400;
-    font-size: 26px;
+    font-size: 28px;
     line-height: 1.02;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 
-    @media (max-width: $ap3-phone) { font-size: 21px; }
+    @media (max-width: $ap3-phone) { font-size: 22px; }
   }
 
   &__line {
@@ -1936,7 +1936,7 @@ $ap3-wide: 1200px;
     overflow: hidden;
     text-overflow: ellipsis;
 
-    @media (max-width: $ap3-phone) { font-size: 11.5px; }
+    @media (max-width: $ap3-phone) { font-size: 11px; }
   }
 
   &__eq {
@@ -1967,7 +1967,7 @@ $ap3-wide: 1200px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.32);
     background: rgba(255, 255, 255, 0.07);
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
     display: inline-flex;
     align-items: center;

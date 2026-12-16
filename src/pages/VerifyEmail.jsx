@@ -10,7 +10,7 @@ const unisLogo = themeLogo('blue');
 
 const wrap = {
   position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-  background: '#06070b', padding: 24, fontFamily: "'Plus Jakarta Sans','Inter',-apple-system,sans-serif",
+  background: '#06070b', padding: 24, fontFamily: 'var(--unis-font-sans)',
 };
 const card = {
   width: '90%', maxWidth: 420, padding: '40px 32px', textAlign: 'center', borderRadius: 22,

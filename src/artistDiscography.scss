@@ -14,7 +14,7 @@
 
 .ap-disco__h {
   margin: 22px 0 12px;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.015em;
 }
@@ -41,7 +41,7 @@
   width: 92px;
   height: 92px;
   flex: 0 0 92px;
-  border-radius: 8px;
+  border-radius: 10px;
   object-fit: cover;
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
 }
@@ -67,14 +67,14 @@
   align-items: center;
   background: var(--unis-primary);
   color: #fff;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
 }
 
 .ap-disco__latest-title {
   margin-top: 4px;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
@@ -113,7 +113,7 @@
   height: 32px;
   padding: 0 13px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
   font-size: 13px;
@@ -141,7 +141,7 @@
   display: block;
   width: 148px;
   height: 148px;
-  border-radius: 8px;
+  border-radius: 10px;
   object-fit: cover;
   background: rgba(255, 255, 255, 0.06);
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
@@ -164,7 +164,7 @@
 }
 
 .ap-disco__title { margin-top: 8px; font-size: 14px; font-weight: 700; }
-.ap-disco__sub { margin-top: 1px; font-size: 12.5px; color: rgba(255, 255, 255, 0.6); }
+.ap-disco__sub { margin-top: 1px; font-size: 12px; color: rgba(255, 255, 255, 0.6); }
 
 .ap-disco__all {
   display: inline-flex;
@@ -175,7 +175,7 @@
   border: 0;
   background: none;
   color: rgba(255, 255, 255, 0.8);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 
@@ -184,7 +184,7 @@
 
 // Dark text on the yellow theme
 [data-theme='yellow'] {
-  .ap-disco__new, .ap-disco__chip.is-on, .ap-disco__play { color: #111318; }
+  .ap-disco__new, .ap-disco__chip.is-on, .ap-disco__play { color: #111624; }
 }
 
 // Phones: the Music tab is one ordered column (artistpage.scss) — releases

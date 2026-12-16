@@ -19,7 +19,7 @@ $lwn-ease: cubic-bezier(0.16, 1, 0.3, 1);
   justify-content: center;
   padding: 24px;
   pointer-events: none;
-  font-family: $lwn-sans;
+  font-family: var(--unis-font-sans);
   -webkit-font-smoothing: antialiased;
 
   &.lwn-visible .lwn-card {
@@ -45,7 +45,7 @@ $lwn-ease: cubic-bezier(0.16, 1, 0.3, 1);
   border-radius: 22px;
   overflow: hidden;
   color: #fff;
-  background: #10131e;
+  background: #111624;
   box-shadow:
     0 30px 80px rgba(0, 0, 0, 0.55),
     inset 0 0 0 1px rgba(255, 255, 255, 0.1);
@@ -60,7 +60,7 @@ $lwn-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   @media (max-width: 1024px) {
     width: 560px;
-    border-radius: 20px;
+    border-radius: 22px;
     transform: translateY(110%);
   }
 }
@@ -143,7 +143,7 @@ $lwn-ease: cubic-bezier(0.16, 1, 0.3, 1);
   margin: 0 auto;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.06);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
@@ -241,16 +241,16 @@ $lwn-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .lwn-date-label {
-  font-family: $lwn-serif;
+  font-family: var(--unis-font-italic);
   font-style: italic;
-  font-size: 26px;
+  font-size: 28px;
   line-height: 1.1;
   color: #fff;
   text-transform: lowercase;
 
   &::first-letter { text-transform: uppercase; }
 
-  @media (max-width: 1024px) { font-size: 20px; }
+  @media (max-width: 1024px) { font-size: 22px; }
 }
 
 .lwn-date {
@@ -284,7 +284,7 @@ $lwn-ease: cubic-bezier(0.16, 1, 0.3, 1);
   -webkit-box-orient: vertical;
 
   @media (max-width: 1024px) {
-    font-size: 18px;
+    font-size: 17px;
     -webkit-line-clamp: 1;
     display: block;
     white-space: nowrap;
@@ -301,7 +301,7 @@ $lwn-ease: cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
   text-overflow: ellipsis;
 
-  @media (max-width: 1024px) { margin-top: 1px; font-size: 13.5px; }
+  @media (max-width: 1024px) { margin-top: 1px; font-size: 13px; }
 }
 
 .lwn-jurisdiction {
@@ -313,7 +313,7 @@ $lwn-ease: cubic-bezier(0.16, 1, 0.3, 1);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
   color: rgba(255, 255, 255, 0.85);
@@ -357,7 +357,7 @@ $lwn-ease: cubic-bezier(0.16, 1, 0.3, 1);
   justify-content: center;
   gap: 8px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
@@ -365,7 +365,7 @@ $lwn-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   &:active { transform: scale(0.98); }
 
-  @media (max-width: 1024px) { height: 44px; font-size: 14.5px; }
+  @media (max-width: 1024px) { height: 44px; font-size: 14px; }
 }
 
 .lwn-btn-primary {
@@ -385,7 +385,7 @@ $lwn-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 // Dark text on the yellow theme
-[data-theme='yellow'] .lwn-btn-primary { color: #111318; }
+[data-theme='yellow'] .lwn-btn-primary { color: #111624; }
 
 // ── Reduced motion: no staging, just appear ──
 @media (prefers-reduced-motion: reduce) {

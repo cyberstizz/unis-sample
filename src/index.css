@@ -1,10 +1,17 @@
+/* ─── Base ───────────────────────────────────────────────────────────────
+   Dec 2026 (Unis style): this file began as Vite's starter template, and its
+   leftovers were still live — a system/Arial font stack, a grey #242424
+   page, purple #646cff links and button hover borders, 3.2em headings, and a
+   light-mode block that turned unstyled buttons near-white on phones set to
+   light mode. Unis is dark in every mode; colours and type come from
+   unis-design-tokens.scss. */
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: var(--unis-font-sans);
   line-height: 1.5;
   font-weight: 400;
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+  color-scheme: dark;
+  color: var(--unis-text, #f3f5fa);
+  background-color: var(--unis-bg, #07090f);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -13,12 +20,8 @@
 }
 
 a {
-  font-weight: 500;
-  color: #646cff;
+  color: inherit;
   text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
 }
 
 body {
@@ -27,18 +30,11 @@ body {
   min-height: 100vh;
 }
 
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
-}
-
 button {
   font-family: inherit;
   cursor: pointer;
 }
-button:hover {
-  border-color: #646cff;
-}
+
 /* ─── Click / tap outlines: removed app-wide ────────────────────────────
    Why the white rings kept coming back: this file started as Vite's starter
    template, which shipped `button:focus { outline: 4px auto ... }`. That rule
@@ -76,18 +72,4 @@ select:focus,
 .app-wrapper {
   min-height: 100vh;
   width: 100%;
-}
-
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
 }

@@ -7,9 +7,9 @@
 
 $ftp-serif: var(--unis-font-italic, 'Instrument Serif'), Georgia, serif;
 $ftp-ground: #07090f;
-$ftp-card: #10131b;
-$ftp-line: #242a3a;
-$ftp-line-2: #1b2030;
+$ftp-card: #111624;
+$ftp-line: #262d3d;
+$ftp-line-2: #1b2130;
 
 // The colours, shared by the page and its chapter bar (which sits outside the
 // page, in #root). --ftp-ink is the light version for text, per theme.
@@ -41,7 +41,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   *, *::before, *::after { box-sizing: border-box; }
 
   em {
-    font-family: $ftp-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
     font-weight: 400;
     letter-spacing: -0.01em;
@@ -53,12 +53,12 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
 }
 
 // Gold is light: dark text on anything filled with the theme colour.
-[data-theme='yellow'] .ftp, [data-theme='yellow'] .ftp-bar { --ftp-on: #1a1300; }
+[data-theme='yellow'] .ftp, [data-theme='yellow'] .ftp-bar { --ftp-on: #111624; }
 
 .ftp-ink { color: var(--ftp-ink); }
 
 .ftp-kicker {
-  font-family: $ftp-serif;
+  font-family: var(--unis-font-italic);
   font-style: italic;
   font-size: 22px;
   color: var(--ftp-ink);
@@ -72,7 +72,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
 }
 
 .ftp-h2 {
-  font-size: 32px;
+  font-size: 34px;
   line-height: 1.1;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -100,7 +100,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   &--small {
     padding: 0;
     background: none;
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 
@@ -129,7 +129,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   background: var(--ftp-accent);
   color: var(--ftp-on);
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -139,7 +139,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
 
   &--ghost {
     background: transparent;
-    border-color: #3a4157;
+    border-color: #262d3d;
     color: var(--unis-text, #fff);
 
     &:hover { color: var(--unis-text, #fff); border-color: var(--ftp-ink); filter: none; }
@@ -163,14 +163,14 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
 
   &__sub {
     max-width: 540px;
-    font-size: 18px;
+    font-size: 17px;
     line-height: 1.55;
     color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
   }
 
   &__stats {
     font-size: 14px;
-    color: #9ba1b2;
+    color: #a3abbd;
 
     b { color: var(--unis-text, #fff); }
   }
@@ -186,7 +186,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   &__phone {
     overflow: hidden;
     aspect-ratio: 720 / 1456;
-    border: 6px solid #12141b;
+    border: 6px solid #111624;
     border-radius: 26px;
     background: $ftp-card;
 
@@ -222,7 +222,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
 
   &__title {
     margin-bottom: 16px;
-    font-size: 30px;
+    font-size: 28px;
     font-weight: 800;
     letter-spacing: -0.02em;
   }
@@ -297,7 +297,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
     display: flex;
     align-items: baseline;
     gap: 12px;
-    font-family: $ftp-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
     font-size: 22px;
     color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
@@ -313,7 +313,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   }
 
   &__blurb {
-    font-size: 18px;
+    font-size: 17px;
     line-height: 1.5;
     color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
   }
@@ -329,7 +329,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   border-top: 1px solid $ftp-line;
 
   h3 {
-    font-size: 19px;
+    font-size: 17px;
     font-weight: 700;
     letter-spacing: -0.01em;
   }
@@ -337,7 +337,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   p {
     font-size: 15px;
     line-height: 1.55;
-    color: #9ba1b2;
+    color: #a3abbd;
   }
 
   .ftp-thumb { order: 2; width: 60px; }
@@ -364,8 +364,8 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   aspect-ratio: 720 / 1456;
   object-fit: cover;
   object-position: 50% 40%;
-  border: 3px solid #12141b;
-  border-radius: 9px;
+  border: 3px solid #111624;
+  border-radius: 10px;
 }
 
 // Phones beside the big three.
@@ -392,7 +392,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   &__frame {
     overflow: hidden;
     aspect-ratio: 720 / 1456;
-    border: 6px solid #12141b;
+    border: 6px solid #111624;
     border-radius: 28px;
     background: $ftp-card;
     box-shadow: 0 30px 60px rgba(0, 0, 0, 0.55);
@@ -410,7 +410,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
     font-size: 13px;
     font-weight: 600;
     text-align: center;
-    color: #9ba1b2;
+    color: #a3abbd;
   }
 }
 
@@ -432,12 +432,12 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
     align-items: flex-start;
     gap: 14px;
 
-    h3 { font-size: 16px; font-weight: 700; }
+    h3 { font-size: 15px; font-weight: 700; }
 
     p {
       font-size: 14px;
       line-height: 1.5;
-      color: #9ba1b2;
+      color: #a3abbd;
     }
   }
 }
@@ -451,7 +451,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
 
 .ftp-pill {
   padding: 8px 14px;
-  border: 1px solid #2a3042;
+  border: 1px solid #262d3d;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 700;
@@ -476,7 +476,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
     gap: 12px;
     font-size: 12px;
     font-weight: 700;
-    color: #9ba1b2;
+    color: #a3abbd;
   }
 
   &__waves {
@@ -527,9 +527,9 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   }
 
   &__dim {
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
-    color: #4a5168;
+    color: #262d3d;
   }
 
   &__now {
@@ -542,10 +542,10 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   }
 
   &__tr {
-    font-family: $ftp-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
-    font-size: 18px;
-    color: #7d8396;
+    font-size: 17px;
+    color: #8b93a6;
   }
 }
 
@@ -562,7 +562,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
     gap: 6px;
     font-size: 11px;
     font-weight: 700;
-    color: #7d8396;
+    color: #8b93a6;
   }
 
   &__track {
@@ -577,7 +577,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
       left: -5px;
       width: 16px;
       height: 16px;
-      border: 2px solid #f4f5f8;
+      border: 2px solid #f3f5fa;
       border-radius: 999px;
       background: var(--ftp-accent);
     }
@@ -598,7 +598,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   }
 
   &__big {
-    font-size: 44px;
+    font-size: 40px;
     line-height: 1.08;
     font-weight: 800;
     letter-spacing: -0.03em;
@@ -635,7 +635,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
     justify-content: center;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: var(--ftp-tint);
     color: var(--ftp-ink);
   }
@@ -648,9 +648,9 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   padding: 28px;
 
   &__lead {
-    font-family: $ftp-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
-    font-size: 26px;
+    font-size: 28px;
     color: var(--ftp-ink);
   }
 
@@ -662,7 +662,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
 
   &__note {
     font-size: 13px;
-    color: #7d8396;
+    color: #8b93a6;
   }
 }
 
@@ -701,7 +701,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
 
   &.is-on { color: var(--unis-text, #fff); }
   &.is-on &__dot { box-shadow: 0 0 0 3px $ftp-ground, 0 0 0 5px var(--ftp-ink); }
-  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 12px; }
+  &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 14px; }
 }
 
 .ftp-spec {
@@ -720,13 +720,13 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
 
   dt {
     flex: none;
-    font-family: ui-monospace, Menlo, monospace;
+    font-family: var(--unis-font-sans);
     color: var(--ftp-ink);
   }
 
   dd {
     text-align: right;
-    color: #d5d8e0;
+    color: #c9d0de;
   }
 }
 
@@ -745,8 +745,8 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
     gap: 8px 12px;
   }
 
-  &__title { font-size: 20px; font-weight: 800; }
-  &__sub { font-size: 14px; color: #9ba1b2; }
+  &__title { font-size: 22px; font-weight: 800; }
+  &__sub { font-size: 14px; color: #a3abbd; }
 
   &__steps {
     display: grid;
@@ -792,7 +792,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   text-align: center;
 
   &__kicker {
-    font-family: $ftp-serif;
+    font-family: var(--unis-font-italic);
     font-style: italic;
     font-size: 28px;
     color: var(--ftp-ink);
@@ -807,7 +807,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
 
   &__mail {
     font-size: 14px;
-    color: #7d8396;
+    color: #8b93a6;
 
     a { color: var(--ftp-ink); }
   }
@@ -826,8 +826,8 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   z-index: 40;
   width: min(560px, calc(100% - 24px));
   overflow: hidden;
-  border: 1px solid #2a3042;
-  border-radius: 20px;
+  border: 1px solid #262d3d;
+  border-radius: 22px;
   background: rgba(16, 19, 27, 0.94);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(16px);
@@ -862,7 +862,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
     width: 44px;
     height: 44px;
     margin-right: 4px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: var(--ftp-accent);
     color: var(--ftp-on);
     font-size: 15px;
@@ -881,7 +881,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
   &__of {
     font-size: 11px;
     font-weight: 700;
-    color: #7d8396;
+    color: #8b93a6;
   }
 
   &__title {
@@ -905,7 +905,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
     color: var(--unis-text, #fff);
     cursor: pointer;
 
-    &--next { background: #f4f5f8; color: $ftp-ground; }
+    &--next { background: #f3f5fa; color: $ftp-ground; }
     &:disabled { opacity: 0.35; cursor: default; }
     &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   }
@@ -926,7 +926,7 @@ $ftp-inks: (blue: #8fa8ff, orange: #ffab7a, red: #ff9096, green: #6fe0a0, purple
 // ── Wider pages ────────────────────────────────────────────────────
 @container ftp (min-width: 900px) {
   .ftp-h1 { font-size: 68px; line-height: 1.03; }
-  .ftp-h2 { font-size: 46px; line-height: 1.09; }
+  .ftp-h2 { font-size: 48px; line-height: 1.09; }
 
   .ftp-hero {
     grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);

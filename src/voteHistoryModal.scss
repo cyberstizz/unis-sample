@@ -115,7 +115,7 @@
   h2 {
     margin: 0 0 0.45rem;
     font-family: var(--unis-font-sans);
-    font-size: 1.35rem;
+    font-size: 22px;
     font-weight: 800;
     letter-spacing: -0.025em;
     color: var(--unis-text);
@@ -133,14 +133,14 @@
 
   .modal-subtitle {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: 14px;
     color: var(--unis-text-3);
     line-height: 1.4;
 
     .modal-subtitle__count {
       margin-right: 0.4rem;
       vertical-align: -2px;
-      font-size: 1.55rem;
+      font-size: 22px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.025em;
@@ -151,7 +151,7 @@
     }
 
     .modal-subtitle__label {
-      font-size: 0.72rem;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.06em;
       text-transform: uppercase;
@@ -268,7 +268,7 @@
   }
 
   .nominee-name {
-    font-size: 0.95rem;
+    font-size: 15px;
     font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--unis-text);
@@ -279,7 +279,7 @@
 
   .nominee-type {
     margin-top: 2px;
-    font-size: 0.7rem;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -294,7 +294,7 @@
   }
 
   .vote-date {
-    font-size: 0.82rem;
+    font-size: 13px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--unis-text-2);
@@ -306,7 +306,7 @@
     border: 1px solid var(--vhm-line);
     background: var(--unis-primary-soft);
     color: var(--unis-primary-2);
-    font-size: 0.62rem;
+    font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -333,13 +333,13 @@
 
     p {
       margin: 0 0 0.4rem;
-      font-size: 1rem;
+      font-size: 15px;
       font-weight: 700;
       color: var(--unis-text-2);
     }
 
     span {
-      font-size: 0.82rem;
+      font-size: 13px;
       color: var(--unis-text-3);
     }
   }
@@ -421,8 +421,8 @@
       padding-top: calc(0.9rem + env(safe-area-inset-top, 0px));
     }
 
-    h2 { font-size: 1.2rem; }
-    .modal-subtitle__count { font-size: 1.4rem; }
+    h2 { font-size: 17px; }
+    .modal-subtitle__count { font-size: 22px; }
 
     .votes-container { padding: 0.75rem 1rem 1rem; }
 

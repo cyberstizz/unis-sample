@@ -62,7 +62,7 @@ $lv-dock-clearance: 110px; // dock height + its 16px offset + breathing room
 .lv__art {
   width: 44px;
   height: 44px;
-  border-radius: 8px;
+  border-radius: 10px;
   object-fit: cover;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
 }
@@ -84,7 +84,7 @@ $lv-dock-clearance: 110px; // dock height + its 16px offset + breathing room
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 20px;
+  border-radius: 22px;
   border: 0;
   background: var(--ll-pill-bg);
   color: var(--ll-pill-fg);
@@ -126,7 +126,7 @@ $lv-dock-clearance: 110px; // dock height + its 16px offset + breathing room
 
 .lv__empty-title {
   margin: 0;
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: var(--unis-font-italic);
   font-style: italic;
   font-size: 34px;
   line-height: 1.1;

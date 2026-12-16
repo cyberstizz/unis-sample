@@ -7,7 +7,7 @@
   --wlj-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   --wlj-sans: var(--unis-font-sans, 'Inter', system-ui, sans-serif);
   --wlj-tint: var(--unis-primary-2, #4a6bd0);
-  --wlj-field: #0e121b;
+  --wlj-field: #0c1018;
   --wlj-line: rgba(255, 255, 255, 0.14);
   --wlj-ok: #7fd6a4;
   --wlj-bad: #f4a3a3;
@@ -88,7 +88,7 @@
   color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
   max-width: 520px;
 
-  @media (min-width: 960px) { font-size: 18px; }
+  @media (min-width: 960px) { font-size: 17px; }
 }
 
 .wlj-only-wide { display: none !important; }
@@ -123,7 +123,7 @@
   @media (min-width: 960px) { gap: 24px; position: sticky; top: 24px; }
 
   &__title {
-    font-size: 36px;
+    font-size: 34px;
     line-height: 1.08;
     font-weight: 700;
     letter-spacing: -0.02em;
@@ -139,12 +139,12 @@
   gap: 10px;
   max-width: 520px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--unis-primary-soft, rgba(22, 51, 135, 0.15));
   border: 1px solid var(--unis-primary-glow, rgba(22, 51, 135, 0.45));
 
   &--empty {
-    background: #0d111a;
+    background: #0c1018;
     border-color: rgba(255, 255, 255, 0.08);
 
     p { font-size: 14px; color: var(--unis-text-2, rgba(255, 255, 255, 0.72)); }
@@ -157,7 +157,7 @@
     gap: 12px;
     font-size: 14px;
 
-    b { font-size: 16px; }
+    b { font-size: 15px; }
     span { color: var(--unis-text-2, rgba(255, 255, 255, 0.72)); }
   }
 
@@ -188,8 +188,8 @@
 
   &__col {
     padding: 14px;
-    border-radius: 16px;
-    background: #0d111a;
+    border-radius: 14px;
+    background: #0c1018;
     border: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
     flex-direction: column;
@@ -231,7 +231,7 @@
   @media (min-width: 960px) {
     padding: 28px;
     border-radius: 24px;
-    background: #0d111a;
+    background: #0c1018;
     border: 1px solid rgba(255, 255, 255, 0.08);
   }
 
@@ -246,7 +246,7 @@
 
 .wlj-error {
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(240, 138, 138, 0.1);
   border: 1px solid rgba(240, 138, 138, 0.45);
   color: var(--wlj-bad);
@@ -294,7 +294,7 @@
   legend {
     padding: 0;
     margin-bottom: 14px;
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 600;
   }
 }
@@ -311,7 +311,7 @@
   gap: 8px;
   min-width: 0;
 
-  label { font-size: 13px; color: var(--unis-text-2, #c3c9d4); }
+  label { font-size: 13px; color: var(--unis-text-2, #c9d0de); }
 
   input,
   select {
@@ -319,7 +319,7 @@
     width: 100%;
     box-sizing: border-box;
     padding: 0 14px;
-    border-radius: 12px;
+    border-radius: 14px;
     border: 1px solid var(--wlj-line);
     background: var(--wlj-field);
     color: var(--unis-text, #fff);
@@ -398,11 +398,11 @@
 
   &--small { min-height: 44px; padding: 0 12px; font-size: 13px; }
   &--block { width: 100%; }
-  &--big { min-height: 54px; border-radius: 27px; font-size: 16px; }
+  &--big { min-height: 54px; border-radius: 27px; font-size: 15px; }
 }
 
 [data-theme='yellow'] .wlj-btn--primary,
-[data-theme='yellow'] .wlj-seg button.is-on { color: #1a1300; }
+[data-theme='yellow'] .wlj-seg button.is-on { color: #111624; }
 
 // ── Done ─────────────────────────────────────────────────────────────────────
 .wlj-done {
@@ -413,12 +413,12 @@
   gap: 18px;
 
   &__title {
-    font-size: 38px;
+    font-size: 40px;
     line-height: 1.05;
     font-weight: 700;
     letter-spacing: -0.02em;
 
-    @media (min-width: 960px) { font-size: 52px; }
+    @media (min-width: 960px) { font-size: 48px; }
   }
 }
 
@@ -427,15 +427,15 @@
   align-items: center;
   gap: 12px;
   padding: 14px;
-  border-radius: 16px;
-  background: #0d111a;
+  border-radius: 14px;
+  background: #0c1018;
   border: 1px solid rgba(255, 255, 255, 0.08);
 
   &__icon {
     flex: none;
     width: 40px;
     height: 40px;
-    border-radius: 20px;
+    border-radius: 22px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -466,8 +466,8 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-radius: 16px;
-  background: #0d111a;
+  border-radius: 14px;
+  background: #0c1018;
   border: 1px solid var(--unis-primary-glow, rgba(22, 51, 135, 0.6));
 
   &__label {

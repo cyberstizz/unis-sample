@@ -140,19 +140,19 @@
   gap: 4px;
   background-color: rgba(0, 0, 0, 0.7);
   border: 1px solid color-mix(in srgb, var(--unis-primary), transparent 50%);
-  border-radius: 20px;
+  border-radius: 22px;
   padding: 3px 8px;
   box-shadow: 0 0 8px color-mix(in srgb, var(--unis-primary), transparent 50%);
 }
 
 .ac-score__star {
   color: color-mix(in srgb, var(--unis-primary), white 25%);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .ac-score__value {
-  color: #c0c0c0;
-  font-size: 10px;
+  color: #c9d0de;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.5px;
 }
@@ -192,7 +192,7 @@
 
 .ac-location__label {
   color: color-mix(in srgb, var(--unis-primary), white 25%);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 2px;
@@ -226,7 +226,7 @@
   cursor: pointer;
   flex-shrink: 0;
   border: 1px solid color-mix(in srgb, var(--unis-primary), transparent 50%);
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 0 8px color-mix(in srgb, var(--unis-primary), transparent 70%);
 }
@@ -245,7 +245,7 @@
 }
 
 .ac-view-btn__label {
-  color: #c0c0c0;
+  color: #c9d0de;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 2px;
@@ -254,5 +254,5 @@
 .ac-view-btn__arrow {
   color: color-mix(in srgb, var(--unis-primary), white 25%);
   font-size: 14px;
-  font-weight: 300;
+  font-weight: 400;
 }

@@ -522,7 +522,8 @@ const ArtistDashboard = () => {
   const hasOwnPhoto = Boolean(userProfile.photoUrl);
   const displayBio = userProfile.bio || 'No bio yet. Add one from Edit profile.';
   const artistInitial = displayName.charAt(0).toUpperCase();
-  const levelLabel = userProfile.level || 'Silver';
+  const rawLevel = String(userProfile.level || 'Silver');
+  const levelLabel = rawLevel.charAt(0).toUpperCase() + rawLevel.slice(1); // "gold" → "Gold"
   const isArtistRole = userProfile?.role === 'artist';
 
   const artistJurisdiction = userProfile.jurisdiction?.name || userProfile.jurisdictionName || null;

@@ -70,8 +70,8 @@ $danger: #ff7a7a;
   --udm-accent-light: color-mix(in srgb, var(--unis-primary) 45%, white);
   --udm-accent-fill: linear-gradient(180deg, color-mix(in srgb, var(--unis-primary) 78%, white), var(--unis-primary));
   --udm-accent-glow: color-mix(in srgb, var(--unis-primary) 55%, transparent);
-  --udm-accent-soft: color-mix(in srgb, var(--unis-primary) 30%, #0b0b0e);
-  --udm-mono: linear-gradient(140deg, color-mix(in srgb, var(--unis-primary) 75%, #000), #121216);
+  --udm-accent-soft: color-mix(in srgb, var(--unis-primary) 30%, #07090f);
+  --udm-mono: linear-gradient(140deg, color-mix(in srgb, var(--unis-primary) 75%, #000), #0c1018);
   --udm-muted: rgba(255, 255, 255, 0.58);
   --udm-glass: rgba(28, 28, 34, 0.82);
   --udm-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -176,7 +176,7 @@ $danger: #ff7a7a;
   background: var(--udm-mono);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   color: #fff;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -225,7 +225,7 @@ $danger: #ff7a7a;
   border-radius: 999px;
   background: var(--udm-accent-fill);
   color: #fff;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   display: inline-flex;
@@ -239,7 +239,7 @@ $danger: #ff7a7a;
   height: 48px;
   padding: 0 20px 0 18px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--udm-accent-fill);
   box-shadow: 0 10px 30px var(--udm-accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   color: #fff;
@@ -257,7 +257,7 @@ $danger: #ff7a7a;
     height: 44px;
     padding: 0 18px 0 15px;
     font-size: 15px;
-    border-radius: 15px;
+    border-radius: 14px;
   }
 }
 
@@ -265,7 +265,7 @@ $danger: #ff7a7a;
   height: 44px;
   padding: 0 18px 0 15px;
   border: 0;
-  border-radius: 15px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.07);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   color: #fff;
@@ -282,7 +282,7 @@ $danger: #ff7a7a;
 // ── Skeletons ─────────────────────────────────────────────────
 .udm-skel {
   display: block;
-  border-radius: 8px;
+  border-radius: 10px;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.12) 40%, rgba(255, 255, 255, 0.055) 80%);
   background-size: 240% 100%;
   animation: udm-shimmer 1.3s ease-in-out infinite;
@@ -290,9 +290,9 @@ $danger: #ff7a7a;
   &--line { height: 11px; border-radius: 6px; }
   &--faint { opacity: 0.55; }
   &--circle { width: 56px; height: 56px; border-radius: 50%; flex: none; }
-  &--square { width: 48px; height: 48px; border-radius: 12px; flex: none; }
-  &--bubble { height: 40px; border-radius: 20px; }
-  &--block { height: 64px; border-radius: 16px; margin-top: 10px; }
+  &--square { width: 48px; height: 48px; border-radius: 14px; flex: none; }
+  &--bubble { height: 40px; border-radius: 22px; }
+  &--block { height: 64px; border-radius: 14px; margin-top: 10px; }
 }
 
 .udm-skel-row {
@@ -357,7 +357,7 @@ $danger: #ff7a7a;
 
   &__title {
     margin: 0;
-    font-size: 36px;
+    font-size: 34px;
     line-height: 1;
     font-weight: 800;
     letter-spacing: -0.04em;
@@ -454,12 +454,12 @@ $danger: #ff7a7a;
     font: inherit;
     cursor: pointer;
     @include press(0.9);
-    &:focus-visible { outline: 2px solid var(--udm-accent-light); outline-offset: 4px; border-radius: 12px; }
+    &:focus-visible { outline: 2px solid var(--udm-accent-light); outline-offset: 4px; border-radius: 14px; }
   }
 
   &__name {
     max-width: 100%;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 500;
     color: rgba(255, 255, 255, 0.86);
     white-space: nowrap;
@@ -482,7 +482,7 @@ $danger: #ff7a7a;
   gap: 12px;
   padding-bottom: 4px;
 }
-.udm-list__title--sub { font-size: 26px; }
+.udm-list__title--sub { font-size: 28px; }
 .udm-list__sub b { color: var(--udm-accent-light); font-weight: 700; }
 .udm-list__actions { display: flex; gap: 8px; flex: none; }
 
@@ -553,8 +553,8 @@ $danger: #ff7a7a;
   margin: 4px 20px 14px;
   padding: 12px 14px;
   border: 0;
-  border-radius: 20px;
-  background: linear-gradient(120deg, color-mix(in srgb, var(--unis-primary) 34%, #121216), #121216 78%);
+  border-radius: 22px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--unis-primary) 34%, #0c1018), #0c1018 78%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--unis-primary) 38%, transparent);
   color: #fff;
   font: inherit;
@@ -569,9 +569,9 @@ $danger: #ff7a7a;
   &:focus-visible { outline: 2px solid var(--udm-accent-light); outline-offset: 2px; }
 
   &__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  &__title { font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; }
+  &__title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
   &__sub {
-    font-size: 13.5px;
+    font-size: 13px;
     color: rgba(255, 255, 255, 0.7);
     white-space: nowrap;
     overflow: hidden;
@@ -621,7 +621,7 @@ $danger: #ff7a7a;
     border-radius: 999px;
     background: var(--udm-accent-fill);
     color: #fff;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     display: inline-grid;
@@ -670,7 +670,7 @@ $danger: #ff7a7a;
 
   &__title {
     margin: 0;
-    font-size: 27px;
+    font-size: 28px;
     line-height: 1.12;
     font-weight: 800;
     letter-spacing: -0.035em;
@@ -686,7 +686,7 @@ $danger: #ff7a7a;
 
   &__sub {
     margin: 10px 0 18px;
-    font-size: 14.5px;
+    font-size: 14px;
     line-height: 1.55;
     color: var(--udm-muted);
   }
@@ -697,7 +697,7 @@ $danger: #ff7a7a;
 .udm-suggest {
   border-radius: 22px;
   padding: 14px 6px 6px;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--unis-primary) 22%, #101014), #0d0d10 70%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--unis-primary) 22%, #0c1018), #0c1018 70%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
 
   &__label {
@@ -714,7 +714,7 @@ $danger: #ff7a7a;
     align-items: center;
     gap: 12px;
     padding: 8px 10px;
-    border-radius: 16px;
+    border-radius: 14px;
   }
 
   &__rank {
@@ -733,7 +733,7 @@ $danger: #ff7a7a;
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 15.5px;
+    font-size: 15px;
     font-weight: 600;
   }
 
@@ -792,7 +792,7 @@ $danger: #ff7a7a;
     align-items: center;
     gap: 5px;
     min-width: 0;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
     letter-spacing: -0.01em;
   }
@@ -809,7 +809,7 @@ $danger: #ff7a7a;
     flex: none;
     max-width: 42%;
     margin-left: 2px;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 500;
     color: rgba(255, 255, 255, 0.42);
     white-space: nowrap;
@@ -824,7 +824,7 @@ $danger: #ff7a7a;
     align-items: center;
     gap: 6px;
     min-width: 0;
-    font-size: 14.5px;
+    font-size: 14px;
     color: var(--udm-muted);
     white-space: nowrap;
     overflow: hidden;
@@ -885,7 +885,7 @@ $danger: #ff7a7a;
   min-height: 48px;
   padding: 0 14px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.04);
   color: rgba(255, 255, 255, 0.82);
   font: 600 14.5px var(--unis-font-sans);
@@ -948,7 +948,7 @@ $danger: #ff7a7a;
 
   &__title {
     margin: 0;
-    font-size: 25px;
+    font-size: 22px;
     font-weight: 800;
     letter-spacing: -0.03em;
     color: #fff;
@@ -998,7 +998,7 @@ $danger: #ff7a7a;
   width: 220px;
   padding: 6px;
   box-sizing: border-box;
-  border-radius: 18px;
+  border-radius: 22px;
   @include glass(0.9);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
@@ -1023,7 +1023,7 @@ $danger: #ff7a7a;
     min-height: 44px;
     padding: 0 12px;
     border: 0;
-    border-radius: 12px;
+    border-radius: 14px;
     background: transparent;
     color: #fff;
     font: 600 15px var(--unis-font-sans);
@@ -1046,7 +1046,7 @@ $danger: #ff7a7a;
 //  THREAD
 // ═════════════════════════════════════════════════════════════
 .udm-main {
-  --udm-thread-bg: #070709;
+  --udm-thread-bg: #07090f;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1070,7 +1070,7 @@ $danger: #ff7a7a;
 .udm-main__title {
   margin: 6px 0 0;
   max-width: 520px;
-  font-size: 30px;
+  font-size: 28px;
   line-height: 1.12;
   font-weight: 800;
   letter-spacing: -0.035em;
@@ -1099,7 +1099,7 @@ $danger: #ff7a7a;
   min-width: 0;
   padding: 20px 12px 16px;
   border-radius: 22px;
-  background: linear-gradient(170deg, color-mix(in srgb, var(--unis-primary) 22%, #111115), #0c0c0f 75%);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--unis-primary) 22%, #0c1018), #07090f 75%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
   display: flex;
   flex-direction: column;
@@ -1128,7 +1128,7 @@ $danger: #ff7a7a;
   }
 
   &__meta {
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--udm-muted);
     font-variant-numeric: tabular-nums;
     margin-bottom: 6px;
@@ -1181,7 +1181,7 @@ $danger: #ff7a7a;
     font: inherit;
     text-align: left;
     cursor: pointer;
-    border-radius: 16px;
+    border-radius: 14px;
     @include press(0.97);
     &:focus-visible { outline: 2px solid var(--udm-accent-light); outline-offset: 3px; }
   }
@@ -1199,7 +1199,7 @@ $danger: #ff7a7a;
     align-items: center;
     gap: 5px;
     max-width: 100%;
-    font-size: 16.5px;
+    font-size: 17px;
     font-weight: 700;
     letter-spacing: -0.01em;
   }
@@ -1219,7 +1219,7 @@ $danger: #ff7a7a;
   }
 
   &__active {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 600;
     color: $money;
   }
@@ -1266,7 +1266,7 @@ $danger: #ff7a7a;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.07);
   color: rgba(255, 255, 255, 0.78);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -1357,7 +1357,7 @@ $danger: #ff7a7a;
     z-index: 8;
     width: 230px;
     padding: 6px;
-    border-radius: 18px;
+    border-radius: 22px;
     @include glass(0.86);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 18px 40px rgba(0, 0, 0, 0.55);
     transform-origin: top right;
@@ -1371,7 +1371,7 @@ $danger: #ff7a7a;
     min-height: 44px;
     padding: 0 12px;
     border: 0;
-    border-radius: 12px;
+    border-radius: 14px;
     background: transparent;
     color: #fff;
     font: 600 14.5px var(--unis-font-sans);
@@ -1385,7 +1385,7 @@ $danger: #ff7a7a;
 
   &__confirm {
     padding: 10px;
-    p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.85); }
+    p { margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, 0.85); }
     div { display: flex; gap: 8px; justify-content: flex-end; }
   }
 
@@ -1432,13 +1432,13 @@ $danger: #ff7a7a;
     align-items: center;
     gap: 6px;
     margin-top: 8px;
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 800;
     letter-spacing: -0.02em;
   }
 
   &__sub {
-    font-size: 13.5px;
+    font-size: 13px;
     color: var(--udm-muted);
   }
 
@@ -1459,7 +1459,7 @@ $danger: #ff7a7a;
   &__hint {
     margin: 12px 0 0;
     max-width: 300px;
-    font-size: 13.5px;
+    font-size: 13px;
     line-height: 1.5;
     color: var(--udm-muted);
   }
@@ -1503,7 +1503,7 @@ $danger: #ff7a7a;
     right: -74px; // fully past the thread's 14px side padding until swiped
     width: 54px;
     translate: 0 -50%;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 500;
     color: var(--udm-muted);
     font-variant-numeric: tabular-nums;
@@ -1564,7 +1564,7 @@ $danger: #ff7a7a;
   &.mine &__tools { flex-direction: row-reverse; }
 
   &__stamp {
-    font-size: 11.5px;
+    font-size: 11px;
     color: var(--udm-muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -1576,7 +1576,7 @@ $danger: #ff7a7a;
 .udm-bubble {
   position: relative;
   padding: 10px 15px;
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 1.38;
   border-radius: 22px;
   word-break: break-word;
@@ -1586,7 +1586,7 @@ $danger: #ff7a7a;
   transition: transform 0.46s var(--udm-spring), box-shadow 0.25s ease, background-color 0.2s ease;
 
   .theirs & {
-    background: #1b1b21;
+    background: #181e2d;
     &:not(.is-first) { border-top-left-radius: 7px; }
     &:not(.is-last) { border-bottom-left-radius: 7px; }
   }
@@ -1606,7 +1606,7 @@ $danger: #ff7a7a;
 
   &.is-failed {
     .mine & {
-      background: #26161a;
+      background: #181e2d;
       box-shadow: inset 0 0 0 1.5px rgba(255, 110, 110, 0.55);
       color: rgba(255, 255, 255, 0.86);
     }
@@ -1717,12 +1717,12 @@ $danger: #ff7a7a;
     align-items: center;
     gap: 6px;
     color: $money;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
   }
 
   &__amount {
-    font-size: 38px;
+    font-size: 40px;
     font-weight: 800;
     letter-spacing: -0.04em;
     line-height: 1.1;
@@ -1733,7 +1733,7 @@ $danger: #ff7a7a;
   &__note {
     font-family: var(--unis-font-italic);
     font-style: italic;
-    font-size: 19px;
+    font-size: 17px;
     line-height: 1.2;
     color: rgba(255, 255, 255, 0.88);
     word-break: break-word;
@@ -1747,7 +1747,7 @@ $danger: #ff7a7a;
   box-sizing: border-box;
   padding: 12px;
   border-radius: 22px;
-  background: #111115;
+  background: #0c1018;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
   display: flex;
   align-items: center;
@@ -1795,7 +1795,7 @@ $danger: #ff7a7a;
   }
 
   &__title {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     letter-spacing: -0.01em;
     white-space: nowrap;
@@ -1824,7 +1824,7 @@ $danger: #ff7a7a;
     border-radius: 999px;
     background: var(--udm-accent-soft);
     color: var(--udm-accent-light);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     display: inline-flex;
@@ -1873,9 +1873,9 @@ $danger: #ff7a7a;
 .udm-react {
   height: 24px;
   padding: 0 7px;
-  border: 2px solid var(--udm-thread-bg, #070709);
+  border: 2px solid var(--udm-thread-bg, #07090f);
   border-radius: 999px;
-  background: #1f1f25;
+  background: #1b2130;
   color: #fff;
   font: 700 11.5px var(--unis-font-sans);
   display: inline-flex;
@@ -1942,7 +1942,7 @@ $danger: #ff7a7a;
     border: 0;
     border-radius: 50%;
     background: transparent;
-    font-size: 24px;
+    font-size: 22px;
     line-height: 1;
     cursor: pointer;
     animation: udm-emoji-in 0.42s var(--udm-spring) backwards;
@@ -1994,7 +1994,7 @@ $danger: #ff7a7a;
   height: 40px;
   padding: 0 16px;
   border-radius: 22px 22px 22px 8px;
-  background: #1b1b21;
+  background: #181e2d;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -2057,7 +2057,7 @@ $danger: #ff7a7a;
   max-width: calc(100% - 40px);
   box-sizing: border-box;
   padding: 11px 16px;
-  border-radius: 16px;
+  border-radius: 14px;
   @include glass(0.94);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 14px 36px rgba(0, 0, 0, 0.5);
   font-size: 14px;
@@ -2082,7 +2082,7 @@ $danger: #ff7a7a;
   bottom: 0;
   z-index: 3;
   padding: 36px 12px max(16px, env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, transparent, var(--udm-thread-bg, #070709) 45%);
+  background: linear-gradient(180deg, transparent, var(--udm-thread-bg, #07090f) 45%);
   pointer-events: none;
 
   &__bar {
@@ -2174,7 +2174,7 @@ $danger: #ff7a7a;
     border-radius: 22px;
     @include glass(0.82);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-    font-size: 13.5px;
+    font-size: 13px;
     line-height: 1.45;
     color: rgba(255, 255, 255, 0.78);
     text-align: center;
@@ -2251,7 +2251,7 @@ $danger: #ff7a7a;
     display: flex;
     flex-direction: column;
     border-radius: 28px 28px 0 0;
-    background: #0d0d10;
+    background: #0c1018;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 -20px 50px rgba(0, 0, 0, 0.5);
     padding: 8px 0 max(18px, env(safe-area-inset-bottom));
     outline: none;
@@ -2367,7 +2367,7 @@ $danger: #ff7a7a;
   &__art {
     width: 48px;
     height: 48px;
-    border-radius: 12px;
+    border-radius: 14px;
     object-fit: cover;
     flex: none;
   }
@@ -2380,7 +2380,7 @@ $danger: #ff7a7a;
   }
 
   &__name {
-    font-size: 15.5px;
+    font-size: 15px;
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -2476,7 +2476,7 @@ $danger: #ff7a7a;
     border-radius: 14px;
     background: rgba(229, 75, 74, 0.16);
     color: #f6b2b1;
-    font-size: 13.5px;
+    font-size: 13px;
   }
 }
 
@@ -2486,7 +2486,7 @@ $danger: #ff7a7a;
   align-items: flex-start;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.04);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;

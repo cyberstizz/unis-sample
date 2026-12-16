@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 // ─── HEADER (Dec 2026 redesign: Scout, Sketch, Ship) ─────────────
 // Phones and tablets: 56px of glass. The logo sits in a pill with a menu
 //   mark and opens the menu; Messages (or Sign in) on the right.
@@ -14,7 +12,7 @@
 @media (min-width: 1025px) { :root { --unis-header-h: 64px; } }
 
 $hd-text: #f3f5fa;
-$hd-glass: rgba(7, 9, 15, 0.72);
+$hd-glass: var(--unis-glass, rgba(9, 12, 19, 0.88)); // Dec 2026: 88% solid so the logo and buttons stay readable over cover art
 $hd-chip: rgba(255, 255, 255, 0.06);
 $hd-chip-edge: rgba(255, 255, 255, 0.09);
 
@@ -27,7 +25,7 @@ $hd-chip-edge: rgba(255, 255, 255, 0.09);
   z-index: 1000;
   background: transparent;
   color: $hd-text;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--unis-font-sans);
 
   // The glass lives on ::after: a backdrop-filter on .app-header itself
   // would trap any fixed child (and the search results) inside its box.
@@ -44,16 +42,16 @@ $hd-chip-edge: rgba(255, 255, 255, 0.09);
 
 @media (min-width: 1025px) {
   .app-header::after {
-    background: #0a0d15;
+    background: #0c1018;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    border-bottom: 1px solid #161b27;
+    border-bottom: 1px solid #181e2d;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .app-header::after {
-    background: #0a0d15;
+    background: #0c1018;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -131,7 +129,7 @@ $hd-chip-edge: rgba(255, 255, 255, 0.09);
   &:focus-visible {
     outline: 2px solid rgba(255, 255, 255, 0.28);
     outline-offset: 4px;
-    border-radius: 8px;
+    border-radius: 10px;
   }
 
   // Press-in on tap. Scales the BUTTON, so it stacks with the beat pops and
@@ -200,7 +198,7 @@ $hd-chip-edge: rgba(255, 255, 255, 0.09);
   height: 40px;
   gap: 9px;
   padding: 0 13px 0 11px;
-  border-radius: 20px;
+  border-radius: 22px;
   background: $hd-chip;
   border: 1px solid $hd-chip-edge;
   color: $hd-text;
@@ -214,7 +212,7 @@ $hd-chip-edge: rgba(255, 255, 255, 0.09);
   &:focus-visible {
     outline: 2px solid rgba(255, 255, 255, 0.4);
     outline-offset: 2px;
-    border-radius: 20px;
+    border-radius: 22px;
   }
 }
 
@@ -261,7 +259,7 @@ $hd-chip-edge: rgba(255, 255, 255, 0.09);
   align-items: center;
   justify-content: center;
   padding: 0;
-  border-radius: 20px;
+  border-radius: 22px;
   background: $hd-chip;
   border: 1px solid $hd-chip-edge;
   color: $hd-text;
@@ -282,7 +280,7 @@ $hd-chip-edge: rgba(255, 255, 255, 0.09);
 
 @media (min-width: 1025px) {
   .header-round {
-    background: #141925;
+    background: #111624;
     border-color: transparent;
   }
 }
@@ -295,7 +293,7 @@ $hd-chip-edge: rgba(255, 255, 255, 0.09);
   height: 18px;
   padding: 0 5px;
   box-sizing: border-box;
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--unis-primary);
   color: #fff;
   font-size: 11px;
@@ -308,14 +306,14 @@ $hd-chip-edge: rgba(255, 255, 255, 0.09);
 }
 
 // White on gold is hard to read: dark text on the yellow theme.
-[data-theme='yellow'] .app-header:not(.app-header--guest) .header-count { color: #111; }
+[data-theme='yellow'] .app-header:not(.app-header--guest) .header-count { color: #0c1018; }
 
 // ─── SIGN IN (signed out) ───────────────────────────────────────
 .header-signin-btn {
   height: 40px;
   padding: 0 18px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 22px;
   background: #fff;
   color: #07090f;
   font-family: inherit;
@@ -350,7 +348,7 @@ $hd-chip-edge: rgba(255, 255, 255, 0.09);
   .header-round {
     width: 36px;
     height: 36px;
-    border-radius: 18px;
+    border-radius: 22px;
   }
 }
 
@@ -369,11 +367,11 @@ $hd-chip-edge: rgba(255, 255, 255, 0.09);
     height: 44px;
     padding: 0 16px;
     gap: 10px;
-    background: #141925;
-    border: 1px solid #1f2533;
+    background: #111624;
+    border: 1px solid #1b2130;
   }
 
-  .usb-container:hover .usb-input-wrap { border-color: #2a3243; }
+  .usb-container:hover .usb-input-wrap { border-color: #262d3d; }
 
   .usb-container--focused .usb-input-wrap {
     border-color: color-mix(in srgb, var(--unis-primary), white 22%);
@@ -405,11 +403,20 @@ $hd-chip-edge: rgba(255, 255, 255, 0.09);
       position: absolute;
       inset: 0;
       z-index: -1;
-      background: rgba(7, 9, 15, 0.38);
+      // Dec 2026 (Unis style): a dark fade, not a thin wash, so the logo and
+      // Messages stay readable over bright covers. The art still shows below.
+      background: linear-gradient(180deg, rgba(7, 9, 15, 0.82), rgba(7, 9, 15, 0.5));
       -webkit-backdrop-filter: blur(18px) saturate(160%);
       backdrop-filter: blur(18px) saturate(160%);
       transition: background 0.35s ease;
     }
+  }
+
+  // The logo pill and the Messages button get a solid backing over art.
+  body.unis-art-page .header-logo--pill,
+  body.unis-art-page .header-round--msg {
+    background: rgba(7, 9, 15, 0.62);
+    border-color: rgba(255, 255, 255, 0.12);
   }
 
   body.unis-art-page.unis-art-scrolled .app-header::after {

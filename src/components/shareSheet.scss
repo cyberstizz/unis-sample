@@ -14,7 +14,7 @@ $shs-p-light: color-mix(in srgb, var(--unis-primary, #163387), white 60%);
   align-items: center;
   justify-content: center;
   background: rgba(0, 0, 0, 0.6);
-  font-family: Inter, -apple-system, sans-serif;
+  font-family: var(--unis-font-sans);
   color: #fff;
   animation: shs-fade 160ms ease both;
 
@@ -31,7 +31,7 @@ $shs-p-light: color-mix(in srgb, var(--unis-primary, #163387), white 60%);
   box-sizing: border-box;
   padding: 24px 26px 26px;
   border-radius: 24px;
-  background: #121522;
+  background: #111624;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   animation: shs-up 200ms ease both;
 
@@ -61,7 +61,7 @@ $shs-p-light: color-mix(in srgb, var(--unis-primary, #163387), white 60%);
   align-items: center;
   gap: 10px;
 
-  h2 { flex: 1 1 auto; margin: 0; font-size: 21px; font-weight: 800; }
+  h2 { flex: 1 1 auto; margin: 0; font-size: 22px; font-weight: 800; }
 
   @media (max-width: $shs-phone) { h2 { font-size: 17px; } }
 }
@@ -121,7 +121,7 @@ $shs-p-light: color-mix(in srgb, var(--unis-primary, #163387), white 60%);
 .shs-code {
   margin: 16px;
   padding: 14px 14px 12px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: #ffffff;
   display: flex;
   flex-direction: column;
@@ -130,14 +130,14 @@ $shs-p-light: color-mix(in srgb, var(--unis-primary, #163387), white 60%);
   svg { width: 100%; max-width: 210px; height: auto; aspect-ratio: 1; display: block; }
 }
 
-.shs-code__wait { width: 100%; max-width: 210px; aspect-ratio: 1; border-radius: 8px; background: #eef0f6; }
+.shs-code__wait { width: 100%; max-width: 210px; aspect-ratio: 1; border-radius: 10px; background: #f3f5fa; }
 
 .shs-code__addr {
   margin-top: 8px;
   max-width: 100%;
   font-size: 12px;
   font-weight: 700;
-  color: #3a3f55;
+  color: #262d3d;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -146,7 +146,7 @@ $shs-p-light: color-mix(in srgb, var(--unis-primary, #163387), white 60%);
 .shs-blocked {
   margin: 16px;
   padding: 18px 16px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(0, 0, 0, 0.28);
   font-size: 14px;
   line-height: 1.5;
@@ -158,11 +158,11 @@ $shs-p-light: color-mix(in srgb, var(--unis-primary, #163387), white 60%);
 
 .shs-note {
   margin: 0 0 14px;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.72);
 
-  @media (max-width: $shs-phone) { margin: 0 0 4px; text-align: center; font-size: 12.5px; }
+  @media (max-width: $shs-phone) { margin: 0 0 4px; text-align: center; font-size: 12px; }
 }
 
 .shs-actions {
@@ -223,8 +223,8 @@ $shs-p-light: color-mix(in srgb, var(--unis-primary, #163387), white 60%);
 .shs-act--poster .shs-act__ic { background: $shs-p; color: #fff; }
 
 .shs-act__text { min-width: 0; }
-.shs-act__t { display: block; font-size: 14.5px; font-weight: 700; }
-.shs-act__s { display: block; margin-top: 2px; font-size: 12.5px; color: rgba(255, 255, 255, 0.66); }
+.shs-act__t { display: block; font-size: 14px; font-weight: 700; }
+.shs-act__s { display: block; margin-top: 2px; font-size: 12px; color: rgba(255, 255, 255, 0.66); }
 
 @media (max-width: $shs-phone) {
   .shs-act__t { font-size: 12px; font-weight: 600; }
@@ -233,7 +233,7 @@ $shs-p-light: color-mix(in srgb, var(--unis-primary, #163387), white 60%);
 
 [data-theme='yellow'] {
   .shs-act--main .shs-act__ic,
-  .shs-act--poster .shs-act__ic { color: #1a1300; }
+  .shs-act--poster .shs-act__ic { color: #111624; }
 }
 
 @media (prefers-reduced-motion: reduce) {

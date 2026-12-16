@@ -2,22 +2,19 @@
 // YouTube-mobile watch layout in the Unis design system: sticky 16:9 player,
 // tight metadata panel, action chips, expandable description, comments below.
 // DM Sans throughout, same token conventions as songPage.scss.
-
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700&display=swap');
-
-$bg-primary: #0d0f14;
-$bg-secondary: #141720;
-$bg-tertiary: #1a1d28;
+$bg-primary: #0c1018;
+$bg-secondary: #111624;
+$bg-tertiary: #181e2d;
 $bg-surface: rgba(255, 255, 255, 0.03);
-$text-primary: #e8e6e1;
-$text-secondary: #9a978f;
-$text-tertiary: #5f5d58;
+$text-primary: #f3f5fa;
+$text-secondary: #8b93a6;
+$text-tertiary: #262d3d;
 $unis-blue: var(--unis-primary);
 $accent-blue-dim: color-mix(in srgb, var(--unis-primary-2) 15%, transparent);
 $accent-red: #e24b4b;
 $border-default: rgba(255, 255, 255, 0.06);
 $border-hover: rgba(255, 255, 255, 0.12);
-$font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+$font-body: var(--unis-font-sans);
 $radius-sm: 6px;
 $radius-md: 8px;
 $radius-lg: 12px;
@@ -39,7 +36,7 @@ $transition-fast: 0.15s ease;
   min-height: 100vh;
   background: transparent;
   color: $text-primary;
-  font-family: $font-body;
+  font-family: var(--unis-font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -114,7 +111,7 @@ $transition-fast: 0.15s ease;
 }
 
 .vp-diagnostic-title {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   color: $accent-red;
   margin-bottom: 4px;
@@ -122,7 +119,7 @@ $transition-fast: 0.15s ease;
 
 .vp-diagnostic-hint {
   margin: 0 0 10px;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: $text-secondary;
 }
@@ -155,8 +152,8 @@ $transition-fast: 0.15s ease;
 }
 
 .vp-mono {
-  font-family: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11.5px;
+  font-family: var(--unis-font-sans);
+  font-size: 11px;
 }
 
 @media (max-width: 480px) {
@@ -192,7 +189,7 @@ $transition-fast: 0.15s ease;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 12px;
   color: $text-secondary;
   margin-bottom: 12px;
 }
@@ -287,7 +284,7 @@ $transition-fast: 0.15s ease;
 }
 
 .vp-artist-jur {
-  font-size: 11.5px;
+  font-size: 11px;
   color: $text-tertiary;
   white-space: nowrap;
   overflow: hidden;
@@ -302,7 +299,7 @@ $transition-fast: 0.15s ease;
   border: none;
   background: $unis-blue;
   color: #fff;
-  font-family: $font-body;
+  font-family: var(--unis-font-sans);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -346,8 +343,8 @@ $transition-fast: 0.15s ease;
   border: 1px solid $border-default;
   background: $bg-surface;
   color: $text-primary;
-  font-family: $font-body;
-  font-size: 12.5px;
+  font-family: var(--unis-font-sans);
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   transition: background $transition-fast, border-color $transition-fast;
@@ -424,8 +421,8 @@ $transition-fast: 0.15s ease;
   border: none;
   background: none;
   color: $text-primary;
-  font-family: $font-body;
-  font-size: 12.5px;
+  font-family: var(--unis-font-sans);
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 
@@ -459,7 +456,7 @@ $transition-fast: 0.15s ease;
   }
 
   .vp-title {
-    font-size: 20px;
+    font-size: 22px;
   }
 }
 
