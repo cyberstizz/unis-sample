@@ -16,7 +16,7 @@ const CookiePolicy = () => {
             <h1>Cookie Policy</h1>
             <div className="policy-meta">
               <p><strong>Effective Date:</strong> November 30, 2025</p>
-              <p><strong>Last Updated:</strong> November 20, 2026</p>
+              <p><strong>Last Updated:</strong> December 15, 2026</p>
             </div>
           </header>
 
@@ -98,7 +98,7 @@ const CookiePolicy = () => {
             </div>
 
             <div className="cookie-category">
-              <h4>Advertising Cookies (Google AdSense)</h4>
+              <h4>Advertising Cookies (Google AdSense and Google Ads)</h4>
               <ul>
                 <li>
                   <strong>Google AdSense:</strong> Pages with an ad space may show ads from Google. Third-party vendors, 
@@ -106,6 +106,13 @@ const CookiePolicy = () => {
                   Google&rsquo;s use of advertising cookies enables it and its partners to serve ads based on your 
                   visits to Unis and/or other sites on the Internet. These cookies only run if you allow advertising
                   cookies; if you don&rsquo;t, any Google ads you see are not personalised.
+                </li>
+                <li>
+                  <strong>Google Ads (remarketing):</strong> Unis advertises itself on YouTube and other sites. If you 
+                  allow advertising cookies, the Google Ads tag notes your visit so Unis ads can reach you again for up 
+                  to 30 days. It sends Google the page address without anything after the question mark. It never 
+                  loads without your yes or while your browser sends a Global Privacy Control signal, and if you 
+                  switch advertising cookies off later, the tag stops using them right away.
                 </li>
                 <li>
                   <strong>Local sponsorships</strong> (labeled &ldquo;Sponsored &middot; Local&rdquo;) are shown by 
@@ -237,6 +244,7 @@ const CookiePolicy = () => {
             <ul>
               <li><strong>Authentication Tokens:</strong> Valid until you log out or they expire (typically 7-30 days)</li>
               <li><strong>Analytics Cookies:</strong> Retained per Google Analytics defaults (up to 26 months, anonymized)</li>
+              <li><strong>Google Ads visitor list:</strong> A visit stays on Unis&rsquo;s remarketing list for 30 days; Google&rsquo;s own advertising cookies follow Google&rsquo;s retention settings</li>
               <li><strong>Session Storage:</strong> Cleared when you close your browser</li>
             </ul>
           </section>

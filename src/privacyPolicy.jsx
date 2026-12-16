@@ -15,7 +15,7 @@ const PrivacyPolicy = () => {
             <h1>Unis Privacy Policy</h1>
             <div className="policy-meta">
               <p><strong>Effective Date:</strong> October 19, 2026</p>
-              <p><strong>Last Updated:</strong> October 19, 2026</p>
+              <p><strong>Last Updated:</strong> December 15, 2026</p>
             </div>
           </header>
 
@@ -147,8 +147,9 @@ const PrivacyPolicy = () => {
                 to legal requests and DMCA claims.
               </li>
               <li>
-                <strong>Marketing:</strong> Email newsletters (opt-in only); no targeted ads at launch (future: 
-                anonymized for partners).
+                <strong>Marketing:</strong> Email newsletters (opt-in only). Unis also advertises itself on YouTube 
+                and other sites through Google Ads, including to people who visited Unis and allowed advertising 
+                cookies (see Section 4).
               </li>
             </ul>
             <p className="note">No automated decisions with legal impact (e.g., no credit scoring).</p>
@@ -168,7 +169,8 @@ const PrivacyPolicy = () => {
               </li>
               <li>
                 <strong>Affiliates/Partners:</strong> For features (e.g., OAuth); Google AdSense, which shows ads on 
-                pages with an ad space (see Section 4).
+                pages with an ad space; and Google Ads, which Unis uses to show its own ads to past visitors who 
+                allowed advertising cookies (see Section 4).
               </li>
               <li>
                 <strong>Legal:</strong> Subpoenas, court orders; to protect rights (e.g., IP infringement reports, 
@@ -217,6 +219,15 @@ const PrivacyPolicy = () => {
                 <a href="https://www.aboutads.info/choices" target="_blank" rel="noopener noreferrer">aboutads.info</a>. 
                 Local sponsorships (&ldquo;Sponsored &middot; Local&rdquo;) are shown by Unis itself without 
                 advertising cookies. Unis Plus members see no ads, and no one is paid for viewing ads.
+              </li>
+              <li>
+                <strong>Remarketing (Google Ads):</strong> Unis uses remarketing with Google Ads to advertise Unis 
+                itself online. If you allow advertising cookies, the Google Ads tag notes your visit, and Google may 
+                then show you Unis ads on YouTube and other sites for up to 30 days. The tag only loads after you allow 
+                advertising cookies, never while your browser sends a Global Privacy Control signal, and it sends 
+                Google the page address without anything after the question mark. You can turn it off at any time by 
+                switching off advertising cookies in Cookie settings, or opt out of personalized ads with the Ads 
+                Settings and aboutads.info links above.
               </li>
               <li>
                 <strong>Do Not Track:</strong> We honor Do Not Track browser signals where possible.

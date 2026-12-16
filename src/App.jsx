@@ -27,6 +27,8 @@ import { resolveGate } from './prelaunch/prelaunchConfig';
 import { SplashHold, markAppReady } from './boot/bootSplash';
 import UnisLoader from './components/UnisLoader';
 import TourLauncher from './tour/TourLauncher';
+// ★ Google Ads tag for remarketing (Dec 2026): loads only after a yes to advertising cookies.
+import { startGoogleTag } from './utils/googleTag';
 
 // Theme
 import './theme.scss';
@@ -305,6 +307,10 @@ const App = () => {
   // The launch splash (index.html) leaves once React is up and nothing is
   // holding it (see src/boot/bootSplash.js).
   useEffect(() => { markAppReady(); }, []);
+  // Google Ads tag (src/utils/googleTag.js). Waits for a yes to advertising
+  // cookies and does nothing until VITE_GOOGLE_ADS_ID is set in Netlify.
+  // Covers the Coming Soon page too, since App wraps every page.
+  useEffect(() => startGoogleTag(), []);
 
   return (
   <RewardProvider>
