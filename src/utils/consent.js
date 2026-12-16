@@ -16,11 +16,14 @@
 //
 // The choice is kept for a year. Bump CONSENT_VERSION when Unis adds a new
 // kind of cookie: everyone is asked once more, and only then.
+//   2 (Dec 2026): advertising now also covers Unis's own ads on YouTube and
+//   other sites for people who visited (the Google Ads tag, googleTag.js), so
+//   anyone who said yes under the old wording is asked again.
 
 import { useMemo, useSyncExternalStore } from 'react';
 
 const KEY = 'unis-consent';
-export const CONSENT_VERSION = 1;
+export const CONSENT_VERSION = 2;
 const KEEP_MS = 365 * 24 * 60 * 60 * 1000;
 export const OPEN_COOKIE_SETTINGS = 'unis:cookie-settings';
 const CHANGE = 'unis:consent-change';

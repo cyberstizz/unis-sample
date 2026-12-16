@@ -1,38 +1,25 @@
 import React, { useState, useContext, useEffect, useCallback } from 'react';
-import { PlayerContext } from './context/playercontext'; 
+import { PlayerContext } from './context/playercontext';
 import { useNavigate } from 'react-router-dom';
 import { apiCall } from './components/axiosInstance';
 import { useAuth } from './context/AuthContext';
 import { buildUrl } from './utils/buildUrl';
 import Layout from './layout';
 import { JumpBackIn } from './LibraryLists';
-import UnisLoader from './components/UnisLoader';
 import AdSlot from './components/AdSlot';
 import AuthGateSheet, { useAuthGate, incrementGateSongCount } from './AuthGateSheet';
-import randomRapper from './assets/randomrapper.jpeg';
-import song1 from './assets/tonyfadd_paranoidbuy1get1free.mp3';
-import song2 from './assets/sdboomin_waitedallnight.mp3';
-import video1 from './assets/badVideo.mp4';
-import songArtOne from './assets/songartworkONe.jpeg';
-import songArtTwo from './assets/songartworktwo.jpeg';
-import songArtThree from './assets/songartworkthree.jpeg';
-import songArtFour from './assets/songartworkfour.jpeg';
-import songArtFive from './assets/songartfive.jpg';
-import songArtSix from './assets/songarteight.png';
-import songArtNine from './assets/albumartnine.jpg';
-import songArtTen from './assets/albumartten.jpeg';
-import songArtEleven from './assets/rapperphotoOne.jpg';
 import { JURISDICTION_NAMES, INTERVAL_IDS } from './utils/idMappings';
 import LastWonNotification from './LastWonNotification';
-import RankMove from './components/RankMove';
 import { fetchStandings, playEntry } from './utils/standings';
 import { toLocalISO } from './utils/periodBounds';
 import { useReward } from './context/RewardContext';
 import { useFeedback } from './context/FeedbackContext';
 // ★ Dec 2026: the fresh feed (canvas "Unis feed, fresh draft"): two tabs, one race card,
-// no lenses. The sections live in feedSections.jsx.
+// no lenses. Dec 16 2026: Master Craftsmanship pass (tinted cards, one tap rule,
+// the playing song marked, skeletons, no demo content). The sections live in
+// feedSections.jsx.
 import {
-  FeedHeadline, FeedTabs, RaceCard, MovingToday, NewShelf, WinnerTiles,
+  FeedHeadline, FeedTabs, FeedSkeleton, RaceCard, MovingToday, NewShelf, Winners,
   WeekChart, PlaylistShelf, FollowingStream, CaughtUp,
 } from './feedSections';
 import { SplashHold } from './boot/bootSplash';
@@ -41,7 +28,7 @@ import './feed.scss';
 import { nameOf } from './utils/displayName';
 
 // ═══════════════════════════════════════════════════════════════════
-//  MODULE-SCOPE HELPERS & COMPONENTS
+//  MODULE-SCOPE HELPERS
 //
 //  IMPORTANT: everything below MUST stay at module scope. Components
 //  defined inside the Feed function get a new identity on every
@@ -97,6 +84,23 @@ const toApiDate = (date) => {
 const todayInEst = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
 
+/** A standings entry (race, chart, yesterday's plays) as a playable song item. */
+const entryToItem = (e) => ({
+  id: e.id,
+  songId: e.id,
+  type: 'song',
+  title: e.name,
+  artist: e.artistName,
+  artistId: e.artistId,
+  artistData: { userId: e.artistId, username: e.artistName },
+  artworkUrl: e.artwork,
+  artwork: e.artwork,
+  url: e.fileUrl || null,
+  mediaUrl: e.fileUrl || null,
+  fileUrl: e.fileUrl || null,
+  source: 'feed',
+});
+
 // ─── Active jurisdictions (matches backend hardcoded list) ───
 const ACTIVE_JURISDICTIONS = [
   { id: '1cf6ceb1-aae6-4113-98c0-d9fe8ad8b5e3', name: 'Harlem' },
@@ -107,31 +111,14 @@ const ACTIVE_JURISDICTIONS = [
 // Default jurisdiction for guests (Harlem — launch market)
 const DEFAULT_JURISDICTION_ID = '1cf6ceb1-aae6-4113-98c0-d9fe8ad8b5e3';
 
-// ─── Dummies (module scope — fallback content) ───
-const getDummyTrending = () => [
-  { id: 'dummy1', title: 'Tony Fadd - Paranoid', artistData: { userId: '1', username: 'Tony Fadd' }, artworkUrl: songArtOne, mediaUrl: song1, type: 'song', score: 100, createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), duration: 180000, explicit: false, playsToday: 45 },
-  { id: 'dummy2', title: 'SD Boomin - Waited All Night', artistData: { userId: '2', username: 'SD Boomin' }, artworkUrl: songArtTwo, mediaUrl: song2, type: 'song', score: 80, createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(), duration: 210000, explicit: true, playsToday: 32 },
-  { id: 'dummy3', title: 'Bad Video', artistData: { userId: '3', username: 'some guy' }, artworkUrl: songArtThree, mediaUrl: video1, type: 'video', score: 60, createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(), duration: 120000, explicit: false, playsToday: 18 },
-  { id: 'dummy4', title: 'Song 4', artistData: { userId: '4', username: 'Artist 4' }, artworkUrl: songArtFour, mediaUrl: song1, type: 'song', score: 50, createdAt: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(), duration: 195000, explicit: true, playsToday: 12 },
-  { id: 'dummy5', title: 'Song 5', artistData: { userId: '5', username: 'Artist 5' }, artworkUrl: songArtFive, mediaUrl: song2, type: 'song', score: 40, createdAt: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString(), duration: 240000, explicit: false, playsToday: 8 }
-].slice(0, 10);
-
-const getDummyNew = () => [
-  { id: 'dummy6', title: 'The Outside', artistData: { userId: '6', username: 'Artist Six' }, artworkUrl: songArtSix, mediaUrl: song1, type: 'song', score: 30, createdAt: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(), duration: 155000, explicit: false },
-  { id: 'dummy7', title: 'Original Man', artistData: { userId: '7', username: 'Artist Seven' }, artworkUrl: songArtNine, mediaUrl: song2, type: 'song', score: 25, createdAt: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(), duration: 205000, explicit: true },
-  { id: 'dummy8', title: 'flavorfall', artistData: { userId: '8', username: 'Artist Eight' }, artworkUrl: songArtTen, mediaUrl: song1, type: 'song', score: 20, createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), duration: 175000, explicit: false },
-  { id: 'dummy9', title: 'Golden Son', artistData: { userId: '9', username: 'Artist Nine' }, artworkUrl: songArtEleven, mediaUrl: song2, type: 'song', score: 15, createdAt: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(), duration: 188000, explicit: false },
-  { id: 'dummy10', title: 'New Track', artistData: { userId: '10', username: 'Artist Ten' }, artworkUrl: songArtOne, mediaUrl: song1, type: 'song', score: 10, createdAt: new Date().toISOString(), duration: 220000, explicit: true }
-].slice(0, 5);
-
-
-
 // ═══════════════════════════════════════════════════════════════════
 //  FEED
 // ═══════════════════════════════════════════════════════════════════
 
 const Feed = () => {
-  const { requestPlay, requestPlayCollection } = useContext(PlayerContext);
+  const {
+    requestPlay, requestPlayCollection, currentMedia, isPlaying, togglePlayPause, loadPlaylistDetails,
+  } = useContext(PlayerContext);
   const { user, isGuest } = useAuth();
   const navigate = useNavigate();
   const { triggerGate, gateProps } = useAuthGate();
@@ -139,37 +126,32 @@ const Feed = () => {
   const [trendingToday, setTrendingToday] = useState([]);
   const [newMedia, setNewMedia] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // ─── ★ Tabs: the place, or the artists you follow ───
   const [tab, setTab] = useState('place');
-  // ─── ★ This week's chart: artists first, songs one tap away ───
-  const [chartType, setChartType] = useState('artist');
+  // ─── ★ This week's chart: songs first, the same order as the race ───
+  const [chartType, setChartType] = useState('song');
 
-  // ─── Awards-derived: timeline + artist of the week ───
+  // ─── Awards-derived: the latest Song and Artist of the Week ───
   const [weeklyWinners, setWeeklyWinners] = useState([]); // up to 4 distinct weeks, newest first
   const [artistOfWeek, setArtistOfWeek] = useState(null);
   const lastWinner = weeklyWinners.length ? weeklyWinners[0] : null;
 
-  // ─── Charts lens ───
-  // A standings board (utils/standings.js): this week's songs, ranked by the
-  // same formula that decides awards. Replaces the old plays-only chart.
-  const [chart, setChart] = useState(null);
+  // ─── This week's chart: both boards, so the card only hides when BOTH are empty ───
+  const [weekSongs, setWeekSongs] = useState(null);
+  const [weekArtists, setWeekArtists] = useState(null);
 
-  // ─── Top 5 artists this week (All lens) ───
-  const [topFive, setTopFive] = useState(null);
-  // ★ feed #7: playlist opened as an overlay (no /playlist/:id route exists)
-  const [chartLoading, setChartLoading] = useState(false);
-
-  // ─── Playlists lens ───
+  // ─── Playlists ───
   const [featuredPlaylist, setFeaturedPlaylist] = useState(null);
   const [communityPlaylists, setCommunityPlaylists] = useState([]);
+  const [playlistBusy, setPlaylistBusy] = useState(null); // playlistId while its songs load
 
-  // ─── Fresh lens: upcoming (hidden until scheduling exists on backend) ───
+  // ─── Upcoming releases (hidden until scheduling exists on backend) ───
   const [upcoming, setUpcoming] = useState([]);
 
-  // ─── FOMO-style cards (spotlight + race + tiles + movers + drops) ───
-  // Daily boards use the same standings formula as everything else.
+  // ─── Today's races (same standings formula as everything else) ───
   const [dailySongBoard, setDailySongBoard] = useState(null);
   const [dailyArtistBoard, setDailyArtistBoard] = useState(null);
   const [raceCategory, setRaceCategory] = useState('song');
@@ -184,6 +166,9 @@ const Feed = () => {
 
   const userId = user?.userId;
   const userJurisdictionId = user?.jurisdiction?.jurisdictionId || DEFAULT_JURISDICTION_ID;
+
+  // The song the player has right now: marked in every list on the page.
+  const nowId = currentMedia?.id ?? currentMedia?.songId ?? null;
 
   // ─── Jurisdiction selector state ───
   const [selectedJurisdictionId, setSelectedJurisdictionId] = useState(userJurisdictionId);
@@ -222,8 +207,7 @@ const Feed = () => {
     playCount: item.playCount || 0
   })), []);
 
-  // ─── Fetch last 3 Song of the Week winners (timeline + hero) ───
-  // ─── plus Artist of the Week — fires on jurisdiction change ───
+  // ─── The latest Song of the Week + Artist of the Week — fires on jurisdiction change ───
   useEffect(() => {
     if (!selectedJurisdictionId) return;
 
@@ -245,7 +229,6 @@ const Feed = () => {
           apiCall({ method: 'get', url: `/v1/awards/past?type=artist&${baseParams}` }),
         ]);
 
-        // ── Songs of the week timeline (up to 4 distinct weeks, newest first) ──
         const songAwards = bestPerAwardDate(
           (songAwardsRes.data || [])
             .filter((a) => !a?.awardDate || a.awardDate <= cutoff)
@@ -265,7 +248,6 @@ const Feed = () => {
           }))
         );
 
-        // ── Artist of the week (most recent week's leading artist) ──
         // Same genre-fan-out problem: without the collapse, [0] was whichever
         // genre's winner happened to sort first for the latest date.
         const artistAwards = bestPerAwardDate(
@@ -288,8 +270,7 @@ const Feed = () => {
           setArtistOfWeek(null);
         }
       } catch (err) {
-        // Hero falls back to particles, timeline/artist sections hide
-        console.error('[Feed] awards fetch failed (timeline + artist of week hidden):', err);
+        console.error('[Feed] awards fetch failed (winners hidden):', err);
         setWeeklyWinners([]);
         setArtistOfWeek(null);
       }
@@ -298,22 +279,22 @@ const Feed = () => {
     fetchAwardsData();
   }, [selectedJurisdictionId]);
 
-  // ─── Fetch main feed data — fires on mount AND when jurisdiction changes ───
-  // No longer requires userId — guests get feed with default jurisdiction
+  // ─── Main feed data — fires on mount, on jurisdiction change, and on "Try again" ───
+  // No longer requires userId — guests get feed with default jurisdiction.
+  // A failure shows an honest notice with a retry. It never fills in demo songs.
   useEffect(() => {
     if (!selectedJurisdictionId) return;
 
     const fetchMediaData = async () => {
       setLoading(true);
-      setError('');
+      setLoadFailed(false);
       try {
         const jId = selectedJurisdictionId;
 
         // The two /v1/awards/leaderboards calls that used to be in this list
         // were removed: nothing on the feed shows their result, and when the
         // backend was slow to answer them (over axios's 10s limit) this whole
-        // Promise.all failed and the feed dropped to demo content. Winners on
-        // the feed come from /v1/awards/past above.
+        // Promise.all failed. Winners on the feed come from /v1/awards/past above.
         const [trendingTodayRes, newRes] = await Promise.all([
           apiCall({ method: 'get', url: `/v1/media/trending/today?jurisdictionId=${jId}&limit=10` }),
           apiCall({ method: 'get', url: `/v1/media/new?jurisdictionId=${jId}&limit=5` }),
@@ -321,68 +302,44 @@ const Feed = () => {
 
         setTrendingToday(normalizeMedia(trendingTodayRes.data || []));
         setNewMedia(normalizeMedia(newRes.data || []));
-
       } catch (err) {
-        console.error('Media load error:', err);
-        setError('Feed unavailable—showing demo content.');
+        console.error('[Feed] media load failed (notice + retry shown):', err?.message || err);
+        setTrendingToday([]);
+        setNewMedia([]);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchMediaData();
-  }, [selectedJurisdictionId, normalizeMedia]);
+  }, [selectedJurisdictionId, normalizeMedia, reloadKey]);
 
-  // ─── This week's song chart — lazy, when the chart flips to Songs ───
-  // chartFetchedFor caches per jurisdiction so flipping back and forth
-  // never refires the request.
-  const chartFetchedFor = React.useRef(null);
-  useEffect(() => {
-    if (chartType !== 'song' || !selectedJurisdictionId) return;
-    if (chartFetchedFor.current === selectedJurisdictionId) return;
-
-    const fetchChart = async () => {
-      setChartLoading(true);
-      try {
-        const board = await fetchStandings({
-          type: 'song',
-          jurisdictionId: selectedJurisdictionId,
-          genre: 'all',
-          period: 'weekly',
-          limit: 10,
-        });
-        setChart(board);
-        chartFetchedFor.current = selectedJurisdictionId;
-        console.info(`[Feed] chart loaded: ${board.entries.length} entries, state=${board.state}`);
-      } catch (err) {
-        console.error('[Feed] chart fetch failed (empty state shown):', err);
-        setChart(null);
-        chartFetchedFor.current = selectedJurisdictionId; // don't hammer a failing endpoint
-      } finally {
-        setChartLoading(false);
-      }
-    };
-
-    fetchChart();
-  }, [chartType, selectedJurisdictionId]);
-
-  // ─── Top 5 artists this week — kept out of the main Promise.all so a slow
-  //     ranking query can never drop the whole feed to demo content.
+  // ─── This week's chart: songs and artists. Kept out of the main load so a
+  //     slow ranking query can never hold up the rest of the feed.
   useEffect(() => {
     if (!selectedJurisdictionId) return undefined;
     let cancelled = false;
-    fetchStandings({ type: 'artist', jurisdictionId: selectedJurisdictionId, genre: 'all', period: 'weekly', limit: 5 })
-      .then((board) => { if (!cancelled) setTopFive(board); })
+    setWeekSongs(null);
+    setWeekArtists(null);
+    const load = (type, set) => fetchStandings({ type, jurisdictionId: selectedJurisdictionId, genre: 'all', period: 'weekly', limit: 5 })
+      .then((board) => {
+        if (cancelled) return;
+        set(board);
+        console.info(`[Feed] weekly ${type} chart loaded: ${board.entries.length} entries, state=${board.state}`);
+      })
       .catch((err) => {
-        console.error('[Feed] top five fetch failed (section hidden):', err?.message || err);
-        if (!cancelled) setTopFive(null);
+        console.error(`[Feed] weekly ${type} chart fetch failed (shown empty):`, err?.message || err);
+        if (!cancelled) set({ state: 'LIVE', entries: [] });
       });
+    load('song', setWeekSongs);
+    load('artist', setWeekArtists);
     return () => { cancelled = true; };
   }, [selectedJurisdictionId]);
 
-  // ─── Today's song race — feeds the spotlight leader, the race bubbles,
-  //     the countdown tile and the "Today" movers. Its own effect so a slow
-  //     ranking query never holds up the rest of the feed.
+  // ─── Today's song race — feeds the race card and, before today's first
+  //     play, "Yesterday's most played". Its own effect so a slow ranking
+  //     query never holds up the rest of the feed.
   useEffect(() => {
     if (!selectedJurisdictionId) return undefined;
     let cancelled = false;
@@ -414,7 +371,7 @@ const Feed = () => {
     return () => { cancelled = true; };
   }, [raceCategory, selectedJurisdictionId]);
 
-  // ─── Your votes — marks "Your vote" in the race and fills the votes tile ───
+  // ─── Your votes — "Your vote" in the race card and the votes-left line ───
   useEffect(() => {
     if (!userId) { setVoteHistory([]); return undefined; }
     let cancelled = false;
@@ -471,7 +428,7 @@ const Feed = () => {
         playlistsFetchedFor.current = selectedJurisdictionId;
         console.info(`[Feed] playlists loaded: ${official.length} official, ${community.length} community`);
       } catch (err) {
-        console.error('[Feed] playlists fetch failed (empty state shown):', err);
+        console.error('[Feed] playlists fetch failed (shelf hidden):', err);
         setFeaturedPlaylist(null);
         setCommunityPlaylists([]);
         playlistsFetchedFor.current = selectedJurisdictionId;
@@ -520,55 +477,93 @@ const Feed = () => {
 
   const handleSongNav = useCallback((mediaId, type = 'song') => navigate(`/${type}/${mediaId}`), [navigate]);
   const handleArtistNav = useCallback((artistId) => navigate(`/artist/${artistId}`), [navigate]);
-  // Playlists open their own page. (Feed #7's blank screen came from this
-  // route not existing yet — /playlist/:playlistId is now a real page.)
   const handlePlaylistNav = useCallback((playlistId) => navigate(`/playlist/${playlistId}`), [navigate]);
 
-  const handlePlayMedia = useCallback(async (e, media) => {
-    e.stopPropagation();
+  // ─── Playing. Plays are counted by the Player after real listening, never here.
+  //     ▶ on the song that's already playing pauses or resumes it.
+  const playSong = useCallback(async (item) => {
+    if (!item?.id) return;
+    if (nowId && item.id === nowId) { togglePlayPause(); return; }
 
     // Track guest listening for the AuthGateSheet nudge.
-    // Real logged-in play tracking now happens inside Player.jsx after
-    // the listener reaches the playback threshold.
-    if (isGuest) {
-      incrementGateSongCount();
-    }
+    if (isGuest) incrementGateSongCount();
 
-    let playMediaObj = media;
-
-    if (media.type === 'artist') {
+    let media = item;
+    if (!media.url && !media.mediaUrl && !media.fileUrl) {
       try {
-        const defaultRes = await apiCall({
-          method: 'get',
-          url: `/v1/users/${media.artistData.userId}/default-song`,
-        });
-
-        playMediaObj = {
-          type: 'song',
-          id: defaultRes.data.songId,
-          songId: defaultRes.data.songId,
-          url: buildUrl(defaultRes.data.fileUrl) || song1,
-          fileUrl: buildUrl(defaultRes.data.fileUrl) || song1,
-          title: defaultRes.data.title || 'Default Track',
-          artist: nameOf(media.artistData) || media.artist,
-          artistId: media.artistData?.userId,
-          artwork: buildUrl(defaultRes.data.artworkUrl) || media.artworkUrl,
-          artworkUrl: buildUrl(defaultRes.data.artworkUrl) || media.artworkUrl,
-        };
+        const res = await apiCall({ method: 'get', url: `/v1/media/song/${item.id}` });
+        const url = buildUrl(res.data?.fileUrl);
+        if (!url) throw new Error('song has no file');
+        media = { ...item, url, mediaUrl: url, fileUrl: url };
       } catch (err) {
-        console.error('Default song fetch error:', err);
-        // Nothing to play: say so rather than starting the placeholder track,
-        // which sounded like a bug ("why is this not their song?").
-        feedback.info(`${nameOf(media.artistData) || media.artist || 'This artist'} hasn\u2019t picked a song to feature yet`);
+        console.error('[Feed] song load failed:', err?.message || err);
+        feedback.info(`${item.title || 'This song'} is unavailable right now`);
         return;
       }
     }
+    requestPlay(media);
+  }, [nowId, togglePlayPause, isGuest, requestPlay, feedback]);
 
-    requestPlay(playMediaObj);
-  }, [isGuest, requestPlay, feedback]);
+  const handlePlayMedia = useCallback((e, media) => {
+    e?.stopPropagation?.();
+    playSong(media);
+  }, [playSong]);
 
-  // Play a board entry (song, or an artist's default song). Plays are counted
-  // by the Player after real listening, never here.
+  // A race or chart entry: songs play directly, an artist plays their default song.
+  const handlePlayEntry = useCallback(async (e, entry) => {
+    e?.stopPropagation?.();
+    if (entry?.type === 'artist') {
+      if (isGuest) incrementGateSongCount();
+      const played = await playEntry(entry, requestPlay, 'feed');
+      if (!played) feedback.info(`${entry?.name || 'This artist'} hasn’t picked a song to feature yet`);
+      return;
+    }
+    playSong(entryToItem(entry));
+  }, [isGuest, requestPlay, feedback, playSong]);
+
+  // ★ This week's winners: play the Song of the Week.
+  const handlePlayWinner = useCallback((w) => {
+    playSong({
+      id: w.songId, songId: w.songId, type: 'song', title: w.title, artist: w.artistName, artistId: w.artistId,
+      artistData: { userId: w.artistId, username: w.artistName },
+      artworkUrl: w.artworkUrl, artwork: w.artworkUrl,
+      url: w.fileUrl || null, mediaUrl: w.fileUrl || null, fileUrl: w.fileUrl || null, source: 'feed',
+    });
+  }, [playSong]);
+
+  // ★ ▶ on a playlist: load its songs and play them (the queue picks up after).
+  const handlePlayPlaylist = useCallback(async (p) => {
+    if (!p?.playlistId || playlistBusy) return;
+    setPlaylistBusy(p.playlistId);
+    try {
+      const data = await loadPlaylistDetails?.(p.playlistId);
+      if (!data) {
+        feedback.error('Couldn’t load that playlist. Try again.');
+        return;
+      }
+      const tracks = (data.tracks || []).filter((t) => (t.status || 'active') === 'active' && (t.url || t.fileUrl));
+      if (!tracks.length) {
+        feedback.info(`${p.name || 'This playlist'} has no songs to play yet`);
+        return;
+      }
+      if (isGuest) incrementGateSongCount();
+      const first = (p.firstFourArtworks || []).find(Boolean);
+      requestPlayCollection({
+        tracks,
+        playlist: {
+          playlistId: p.playlistId,
+          name: p.name,
+          coverUrl: p.coverImageUrl ? buildUrl(p.coverImageUrl) : (first ? buildUrl(first) : null),
+        },
+      });
+    } catch (err) {
+      console.error('[Feed] playlist play failed:', err?.message || err);
+      feedback.error('Couldn’t load that playlist. Try again.');
+    } finally {
+      setPlaylistBusy(null);
+    }
+  }, [playlistBusy, loadPlaylistDetails, feedback, isGuest, requestPlayCollection]);
+
   // ★ ⋮ on a card: opens its menu; pressing the same ⋮ again closes it.
   const openSongMenu = useCallback((song, anchor) => {
     setSongMenu((current) => (
@@ -590,40 +585,10 @@ const Feed = () => {
   const requireAccount = useCallback(() => triggerGate('generic'), [triggerGate]);
   const menuSongId = songMenu?.song?.id;
 
-  const handlePlayChartEntry = useCallback(async (e, entry) => {
-    e.stopPropagation();
-    if (isGuest) {
-      incrementGateSongCount();
-    }
-    const played = await playEntry(entry, requestPlay, 'feed');
-    if (!played) {
-      feedback.info(`${entry?.name || 'This artist'} hasn\u2019t picked a song to feature yet`);
-    }
-  }, [isGuest, requestPlay, feedback]);
-
-  // ★ The place picker in the headline (FeedSpotlight) changes the whole feed.
+  // ★ The place picker in the headline changes the whole feed.
   const handlePlaceChange = useCallback((id) => {
     if (id) setSelectedJurisdictionId(id);
   }, []);
-
-  // ★ This week's winners: play the Song of the Week.
-  const handlePlayWinner = useCallback(async (w) => {
-    if (isGuest) incrementGateSongCount();
-    let fileUrl = w.fileUrl;
-    if (!fileUrl) {
-      try {
-        const res = await apiCall({ method: 'get', url: `/v1/media/song/${w.songId}` });
-        fileUrl = buildUrl(res.data?.fileUrl);
-      } catch (err) {
-        console.error('[Feed] winner song load failed:', err?.message || err);
-      }
-    }
-    const played = await playEntry({
-      type: 'song', id: w.songId, name: w.title, artistName: w.artistName, artistId: w.artistId,
-      artwork: w.artworkUrl, fileUrl,
-    }, requestPlay, 'feed');
-    if (!played) feedback.info(`${w.title} is unavailable right now`);
-  }, [isGuest, requestPlay, feedback]);
 
   // Vote CTA — gates for guests
   const handleVoteClick = useCallback((e) => {
@@ -662,28 +627,43 @@ const Feed = () => {
     } catch (err) {
       flip(was);
       console.error('[Feed] like failed:', err?.message || err);
-      feedback.error('Couldn\u2019t update your likes. Try again.');
+      feedback.error('Couldn’t update your likes. Try again.');
     }
   }, [isGuest, userId, likedIds, triggerGate, feedback]);
 
-  const trendingTodayList = trendingToday.length ? trendingToday.slice(0, 10) : getDummyTrending();
-  const newMediaList = newMedia.length ? newMedia.slice(0, 5) : getDummyNew();
-  // ★ Moving today: trending (plays) with each song's move in today's race.
-  const movingList = trendingTodayList.slice(0, 5);
-  const movementFor = (id) => {
-    const hit = (dailySongBoard?.entries || []).find((e) => e.id === id);
-    return hit && (hit.movement || hit.isNew) ? { movement: hit.movement, isNew: hit.isNew } : null;
-  };
+  // ─── Moving today: only songs actually played since midnight. Before the
+  //     day's first play, yesterday's most played (from yesterday's final
+  //     standings, shown until today's race has activity). Else hidden.
+  const todayMovers = trendingToday.filter((i) => i.type === 'song' && i.playsToday > 0).slice(0, 5);
+  const yesterdayMovers = (!todayMovers.length && dailySongBoard && dailySongBoard.state !== 'LIVE')
+    ? dailySongBoard.entries.filter((e) => e.plays > 0).slice().sort((a, b) => b.plays - a.plays).slice(0, 5).map(entryToItem)
+    : [];
+  const movingMode = todayMovers.length ? 'today' : 'yesterday';
+  const movingList = todayMovers.length ? todayMovers : yesterdayMovers;
   const playAllMoving = () => {
-    const tracks = movingList.filter((i) => i.type === 'song' && i.url);
+    const tracks = movingList.filter((i) => i.url);
     if (!tracks.length) { feedback.info('Nothing to play yet'); return; }
     if (isGuest) incrementGateSongCount();
-    requestPlayCollection?.({ tracks, title: `Moving today in ${selectedJurisdictionName}` });
+    requestPlayCollection?.({
+      tracks,
+      title: movingMode === 'today'
+        ? `Moving today in ${selectedJurisdictionName}`
+        : `Yesterday’s most played in ${selectedJurisdictionName}`,
+    });
   };
-  // Charts NEVER fall back to demo content — an honest empty state
-  // builds more trust at launch than fake rankings. Only entries that scored.
-  const chartEntries = chart ? chart.entries.filter((e) => e.points > 0).slice(0, 5) : [];
-  const topFiveEntries = topFive ? topFive.entries.filter((e) => e.points > 0).slice(0, 5) : [];
+
+  const newMediaList = newMedia.slice(0, 5);
+
+  // Charts NEVER fall back to demo content — an honest empty state builds
+  // more trust at launch than fake rankings. Only entries that scored.
+  const scoredOf = (board) => (board ? board.entries.filter((e) => e.points > 0).slice(0, 5) : []);
+  const weekSongEntries = scoredOf(weekSongs);
+  const weekArtistEntries = scoredOf(weekArtists);
+  const chartBoard = chartType === 'artist' ? weekArtists : weekSongs;
+  const chartLoaded = weekSongs !== null && weekArtists !== null;
+  const showChart = !chartLoaded || weekSongEntries.length > 0 || weekArtistEntries.length > 0;
+  const showWinners = !!(lastWinner || artistOfWeek);
+
   const playlistList = [featuredPlaylist, ...communityPlaylists]
     .filter((p, i, all) => p && all.findIndex((q) => q?.playlistId === p.playlistId) === i)
     .slice(0, 6);
@@ -702,28 +682,23 @@ const Feed = () => {
   const isVoteType = (v, type) => String(v?.targetType || '').toLowerCase() === type;
   const votedSongToday = todaysVotes.some((v) => isVoteType(v, 'song'));
   const votedArtistToday = todaysVotes.some((v) => isVoteType(v, 'artist'));
+  // Who you voted for in the race on screen (vote history carries the name and picture).
+  const myVoteRow = todaysVotes.find((v) => isVoteType(v, raceCategory));
+  const myVote = myVoteRow ? {
+    name: myVoteRow.nomineeName && myVoteRow.nomineeName !== 'Unknown' ? myVoteRow.nomineeName : null,
+    image: myVoteRow.nomineeImage ? buildUrl(myVoteRow.nomineeImage) : null,
+  } : null;
   const openRaceEntry = (entry) => (
     raceCategory === 'artist' ? handleArtistNav(entry.id) : handleSongNav(entry.id, 'song')
   );
   const openStandings = () => navigate(`/charts?type=${raceCategory}&period=daily&genre=all&place=${placeKey}`);
 
-  if (loading) return (
-    <Layout backgroundImage={randomRapper}>
-      <div className="feed-loading">
-        {/* On a cold start the launch splash covers this and stays until the
-            feed has its data, so the splash hands over to a full feed. */}
-        <SplashHold />
-        <UnisLoader label="Loading your feed..." />
-      </div>
-    </Layout>
-  );
-
   return (
-    <Layout backgroundImage={randomRapper}>
+    <Layout>
       <div className="feed-content-wrapper">
-        {error && <div className="feed-error">{error}</div>}
         <main className="feed fs-page">
           <FeedHeadline
+            mode={tab}
             placeName={selectedJurisdictionName}
             places={ACTIVE_JURISDICTIONS}
             placeId={selectedJurisdictionId}
@@ -733,10 +708,26 @@ const Feed = () => {
           </FeedHeadline>
 
           <div id="fs-panel" role="tabpanel" aria-labelledby={tab === 'place' ? 'fs-tab-place' : 'fs-tab-following'}>
-            {tab === 'place' ? (
+            {tab === 'place' && loading && (
               <>
+                {/* On a cold start the launch splash covers this and stays until the
+                    feed has its data, so the splash hands over to a full feed. */}
+                <SplashHold />
+                <FeedSkeleton />
+              </>
+            )}
+
+            {tab === 'place' && !loading && (
+              <div className="fs-stack">
+                {loadFailed && (
+                  <div className="feed-error" role="alert">
+                    <span>Couldn&rsquo;t load what&rsquo;s new and moving in {selectedJurisdictionName}.</span>
+                    <button type="button" onClick={() => setReloadKey((k) => k + 1)}>Try again</button>
+                  </div>
+                )}
+
                 {/* Today's race (songs and artists, plus your day) beside what's moving */}
-                <div className="fs-pair">
+                <div className="fs-pair fs-pair--lead">
                   <RaceCard
                     placeName={selectedJurisdictionName}
                     category={raceCategory}
@@ -744,22 +735,27 @@ const Feed = () => {
                     board={raceCategory === 'artist' ? dailyArtistBoard : dailySongBoard}
                     votedSong={votedSongToday}
                     votedArtist={votedArtistToday}
+                    myVote={myVote}
                     isGuest={isGuest}
                     score={displayedScore ?? user?.score}
-                    level={user?.level}
                     onVote={handleVoteClick}
                     onOpenEntry={openRaceEntry}
+                    onPlay={handlePlayEntry}
                     onStandings={openStandings}
+                    nowId={nowId}
+                    isPlaying={isPlaying}
                   />
                   <MovingToday
                     placeName={selectedJurisdictionName}
+                    mode={movingMode}
                     items={movingList}
-                    movementFor={movementFor}
                     onPlayAll={playAllMoving}
                     onPlay={handlePlayMedia}
-                    onOpen={(item) => handleSongNav(item.id, item.type)}
+                    onOpen={(item) => handleSongNav(item.id, 'song')}
                     onMenu={handleRowMenu}
                     menuSongId={menuSongId}
+                    nowId={nowId}
+                    isPlaying={isPlaying}
                   />
                 </div>
 
@@ -769,48 +765,62 @@ const Feed = () => {
                   upcoming={upcoming}
                   onOpen={(item) => handleSongNav(item.id, item.type)}
                   onPlay={handlePlayMedia}
+                  nowId={nowId}
+                  isPlaying={isPlaying}
                 />
 
                 {/* AD SPACE (none for Unis Plus) */}
-                <AdSlot placement="feed" />
+                <AdSlot placement="feed" className="fs-ad" />
 
-                <div className="fs-pair">
-                  <WinnerTiles
-                    placeName={selectedJurisdictionName}
-                    song={lastWinner}
-                    artist={artistOfWeek}
-                    onSong={(id) => handleSongNav(id, 'song')}
-                    onArtist={handleArtistNav}
-                    onPlay={handlePlayWinner}
-                    onAward={(id) => navigate(`/award/${id}`)}
-                    onSeeAll={() => navigate(`/charts?tab=winners&type=song&period=weekly&genre=all&place=${placeKey}`)}
-                  />
-                  {topFiveEntries.length > 0 && (
-                    <WeekChart
-                      type={chartType}
-                      onType={setChartType}
-                      entries={chartType === 'artist' ? topFiveEntries : chartEntries}
-                      loading={chartType === 'song' && chartLoading}
-                      onOpen={(entry) => (chartType === 'artist' ? handleArtistNav(entry.id) : handleSongNav(entry.id, 'song'))}
-                      onPlay={handlePlayChartEntry}
-                      onFull={() => openChart(chartType)}
+                {(showWinners || showChart) && (
+                  <div className="fs-pair fs-pair--even">
+                    <Winners
+                      placeName={selectedJurisdictionName}
+                      song={lastWinner}
+                      artist={artistOfWeek}
+                      onPlay={handlePlayWinner}
+                      onPlayArtist={(a) => handlePlayEntry(null, { type: 'artist', id: a.userId, name: nameOf(a) })}
+                      onAward={(id) => navigate(`/award/${id}`)}
+                      onSeeAll={() => navigate(`/charts?tab=winners&type=song&period=weekly&genre=all&place=${placeKey}`)}
+                      nowId={nowId}
+                      isPlaying={isPlaying}
                     />
-                  )}
-                </div>
+                    {showChart && (
+                      <WeekChart
+                        type={chartType}
+                        onType={setChartType}
+                        entries={chartType === 'artist' ? weekArtistEntries : weekSongEntries}
+                        loading={chartBoard === null}
+                        onOpen={(entry) => (chartType === 'artist' ? handleArtistNav(entry.id) : handleSongNav(entry.id, 'song'))}
+                        onPlay={handlePlayEntry}
+                        onFull={() => openChart(chartType)}
+                        nowId={nowId}
+                        isPlaying={isPlaying}
+                      />
+                    )}
+                  </div>
+                )}
 
-                <PlaylistShelf playlists={playlistList} onOpen={(p) => handlePlaylistNav(p.playlistId)} />
+                <PlaylistShelf
+                  playlists={playlistList}
+                  onOpen={(p) => handlePlaylistNav(p.playlistId)}
+                  onPlay={handlePlayPlaylist}
+                  busyId={playlistBusy}
+                />
 
                 <CaughtUp
                   check
-                  title={`You\u2019re all caught up in ${selectedJurisdictionName}`}
+                  title={`You’re all caught up in ${selectedJurisdictionName}`}
                   text="New plays and votes update this page all day."
                   actions={[
                     ...(otherPlace ? [{ label: `Try ${otherPlace.name}`, onClick: () => handlePlaceChange(otherPlace.id) }] : []),
                     { label: 'Discover', onClick: () => navigate('/discover') },
                   ]}
                 />
-              </>
-            ) : (
+              </div>
+            )}
+
+            {tab === 'following' && (
               <div className="fs-following">
                 <FollowingStream
                   drops={followingDrops}
@@ -823,6 +833,8 @@ const Feed = () => {
                   onLike={handleLike}
                   onAdd={handleAddToPlaylist}
                   onFind={() => navigate(`/discover?type=artist&jid=${selectedJurisdictionId}`)}
+                  nowId={nowId}
+                  isPlaying={isPlaying}
                 >
                   {/* Jump back in: Liked Songs and what you played last */}
                   <JumpBackIn />
@@ -837,7 +849,6 @@ const Feed = () => {
       {!isGuest && <LastWonNotification />}
 
       {/* Auth gate bottom sheet — triggered when guest taps Vote */}
-
       <AuthGateSheet {...gateProps} />
 
       {/* ★ Song ⋮ menu (Play next · Add to queue · Save to playlist · Download · Share) */}

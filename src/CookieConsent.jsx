@@ -228,7 +228,7 @@ export default function CookieConsent() {
                 <span className="ck-row__desc">
                   {gpc
                     ? 'Off because your browser sent a Global Privacy Control signal. Turn the signal off in your browser to change this.'
-                    : 'Lets Google pick ads for free accounts from your visits here and on other sites. Off, you still see ads, just not personalised ones. Unis Plus has no ads.'}
+                    : 'Lets Google pick the ads free accounts see here, and lets Unis show you its own ads on YouTube and other sites after you visit. Off, you still see ads here, just not personalised ones. Unis Plus has no ads.'}
                 </span>
               </div>
               <Switch

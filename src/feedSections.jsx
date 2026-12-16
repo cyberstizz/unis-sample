@@ -1,20 +1,24 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// feedSections — the feed's sections (Scout, Sketch, Ship, Dec 2026, canvas
-// "Unis feed, fresh draft").
+// feedSections — the feed's sections.
 //
-// Research behind the layout:
-//   • Feeds split "around you" from "people you follow" (SoundCloud's Discover
-//     and Following, X's For you and Following). Following stays newest first,
-//     with nothing slipped in.
-//   • People scan pictures and short titles, so lists are compact and playable.
-//   • A feed ends: "You're all caught up" on both tabs.
-//   • Nothing repeats: one race card holds both races and your day.
+// Layout: Scout, Sketch, Ship (Dec 2026, canvas "Unis feed, fresh draft").
+// Look and behaviour: Master Craftsmanship pass (Dec 16 2026).
 //
-// Every section hides itself when it has nothing to show.
+//   • Every section is a card, and each card takes a quiet tint from its
+//     #1 item's cover (hooks/useArtworkPalette, the same colours the song
+//     page and the player use). Covers are only read once a card is near the
+//     screen, so a phone never downloads colours it won't show.
+//   • One tap rule everywhere: a cover or title opens the item, ▶ plays it,
+//     ⋮ opens the shared song menu.
+//   • The song that's playing is marked in every list (equalizer + title).
+//   • Loading draws the final layout in grey (no spinners, no text), and an
+//     empty section hides itself. Nothing here ever shows demo content.
 // ─────────────────────────────────────────────────────────────────────────────
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import PaintFight from './components/PaintFight';
-import RankMove from './components/RankMove';
+import FoilCard from './components/FoilCard';
+import useArtworkPalette from './hooks/useArtworkPalette';
+import { tierForInterval } from './utils/foil';
 import { formatCount } from './utils/standings';
 import { buildUrl } from './utils/buildUrl';
 import randomRapper from './assets/randomrapper.jpeg';
@@ -31,6 +35,39 @@ function useNow(ms = 30000) {
     return () => clearInterval(id);
   }, [ms]);
   return now;
+}
+
+/** True once the element has come within `margin` of the screen (and stays true). */
+function useInView(margin = '240px') {
+  const ref = useRef(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (seen) return undefined;
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setSeen(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver((list) => {
+      if (list.some((e) => e.isIntersecting)) {
+        setSeen(true);
+        io.disconnect();
+      }
+    }, { rootMargin: margin });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [seen, margin]);
+  return [ref, seen];
+}
+
+/** A cover's colours as CSS variables, read once the element is near the screen. */
+function useTint(src) {
+  const [ref, seen] = useInView();
+  const palette = useArtworkPalette(seen && src ? src : null);
+  const style = palette.ready
+    ? { '--tint-glow': palette.glow, '--tint-rest': palette.rest1, '--tint-deep': palette.rest2, '--tint-ink': palette.deep }
+    : undefined;
+  return { ref, ready: palette.ready, style };
 }
 
 /** Time left in today's race: the board's closing time, else the viewer's midnight. */
@@ -91,11 +128,14 @@ const onImgError = (e) => { e.currentTarget.src = randomRapper; };
 const PlayGlyph = ({ size = 14 }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
 );
+const PauseGlyph = ({ size = 14 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
+);
 const Caret = () => (
   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
 );
-const Crown = () => (
-  <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M3 7l4 4 5-7 5 7 4-4-2 12H5L3 7z" /></svg>
+const Crown = ({ size = 14 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true"><path d="M3 7l4 4 5-7 5 7 4-4-2 12H5L3 7z" /></svg>
 );
 const Heart = ({ filled }) => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 21s-7-4.4-9.3-9A5.4 5.4 0 0 1 12 6.6 5.4 5.4 0 0 1 21.3 12C19 16.6 12 21 12 21z" /></svg>
@@ -103,15 +143,47 @@ const Heart = ({ filled }) => (
 const Plus = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
 );
-const Check = () => (
-  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
+const Check = ({ size = 28 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
 );
 const Kebab = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
 );
 
-const SectionHead = ({ id, title, sub, action }) => (
-  <div className="fs-head">
+/** The playing song's mark: three bars that move while it plays and rest when paused. */
+const Eq = ({ on }) => (
+  <span className={`fs-eq${on ? ' is-on' : ''}`} aria-hidden="true"><i /><i /><i /></span>
+);
+
+/** ▶ for any song; on the song that's already playing it pauses and resumes. */
+const PlayBtn = ({ className, title, isNow, playing, onClick, size, busy }) => {
+  const pausing = isNow && playing;
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={onClick}
+      aria-label={pausing ? `Pause ${title}` : `Play ${title}`}
+      aria-busy={busy || undefined}
+      disabled={busy}
+    >
+      {pausing ? <PauseGlyph size={size} /> : <PlayGlyph size={size} />}
+    </button>
+  );
+};
+
+/** A section card that wears its lead cover's colours. */
+const TintCard = ({ art, className = '', children, ...rest }) => {
+  const { ref, ready, style } = useTint(art);
+  return (
+    <section ref={ref} className={`fs-card${ready ? ' is-tinted' : ''}${className ? ` ${className}` : ''}`} style={style} {...rest}>
+      {children}
+    </section>
+  );
+};
+
+const SectionHead = ({ id, title, sub, action, quiet = false }) => (
+  <div className={`fs-head${quiet ? ' fs-head--quiet' : ''}`}>
     <div className="fs-head__row">
       <h2 className="fs-head__title" id={id}>{title}</h2>
       {action}
@@ -120,26 +192,78 @@ const SectionHead = ({ id, title, sub, action }) => (
   </div>
 );
 
+// ─── Skeletons (the final layout, in grey) ───────────────────────────────────
+const Sk = ({ className = '' }) => <span className={`fs-sk ${className}`} aria-hidden="true" />;
+
+const RowsSkeleton = ({ n = 5 }) => (
+  <div className="fs-rows-sk">
+    {Array.from({ length: n }, (_, i) => (
+      <div key={i} className="fs-row-sk">
+        <Sk className="fs-sk--num" />
+        <Sk className="fs-sk--art" />
+        <span className="fs-row-sk__text"><Sk className="fs-sk--line" /><Sk className="fs-sk--line fs-sk--short" /></span>
+      </div>
+    ))}
+  </div>
+);
+
+const RaceSkeleton = () => (
+  <div className="fs-race-sk">
+    <div className="fs-race-sk__lead">
+      <Sk className="fs-sk--hero" />
+      <span className="fs-row-sk__text"><Sk className="fs-sk--line fs-sk--short" /><Sk className="fs-sk--title" /><Sk className="fs-sk--line" /></span>
+    </div>
+    <RowsSkeleton n={2} />
+  </div>
+);
+
+/** The whole place tab while its first lists load. */
+export const FeedSkeleton = () => (
+  <div className="fs-stack" role="status" aria-label="Loading the feed">
+    <div className="fs-pair fs-pair--lead">
+      <div className="fs-card fs-race"><RaceSkeleton /></div>
+      <div className="fs-card">
+        <span className="fs-head-sk"><Sk className="fs-sk--title" /><Sk className="fs-sk--line fs-sk--short" /></span>
+        <RowsSkeleton n={5} />
+      </div>
+    </div>
+    <div className="fs-card">
+      <span className="fs-head-sk"><Sk className="fs-sk--title" /></span>
+      <div className="fs-shelf" style={{ '--n': 5 }}>
+        {Array.from({ length: 5 }, (_, i) => <Sk key={i} className="fs-sk--tile" />)}
+      </div>
+    </div>
+  </div>
+);
+
 // ═════════════════════════════════════════════════════════════════════════════
 //  HEADLINE + TABS
 // ═════════════════════════════════════════════════════════════════════════════
 
-/** "Tonight in Uptown Harlem ▾": the place picker changes the whole feed. */
-export const FeedHeadline = ({ placeName, places, placeId, onPlaceChange, children }) => {
+/** "Tonight in Uptown Harlem ▾" (the picker changes the whole feed), or, on
+ *  the Following tab, "From artists you follow" with no picker. */
+export const FeedHeadline = ({ mode = 'place', placeName, places, placeId, onPlaceChange, children }) => {
   const hour = new Date().getHours();
   const when = hour >= 17 || hour < 4 ? 'Tonight' : 'Today';
   return (
     <div className="fs-top">
-      <h1 className="fs-title">
-        <span>{when} in&nbsp;</span>
-        <label className="fs-title__place">
-          <em>{placeName}</em>
-          <span className="fs-title__caret" aria-hidden="true"><Caret /></span>
-          <select aria-label="Neighborhood" value={placeId || ''} onChange={(e) => onPlaceChange(e.target.value)}>
-            {places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </label>
-      </h1>
+      {mode === 'following' ? (
+        <h1 className="fs-title">
+          <span>From artists&nbsp;</span>
+          <em className="fs-title__em">you follow</em>
+        </h1>
+      ) : (
+        <h1 className="fs-title">
+          <span>{when} in&nbsp;</span>
+          <label className="fs-title__place">
+            <em className="fs-title__em">{placeName}</em>
+            <span className="fs-title__caret" aria-hidden="true"><Caret /></span>
+            <select aria-label="Neighborhood" value={placeId || ''} onChange={(e) => onPlaceChange(e.target.value)}>
+              {places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
+        </h1>
+      )}
       {children}
     </div>
   );
@@ -160,14 +284,113 @@ export const FeedTabs = ({ tab, onTab, placeName, newCount }) => (
   </div>
 );
 
+// ─── Songs | Artists, in one order everywhere on the page ───
+const KindChips = ({ value, onChange, label, className = '' }) => (
+  <div className={`fs-chips ${className}`.trim()} role="group" aria-label={label}>
+    <button type="button" className={`fs-chip${value === 'song' ? ' is-on' : ''}`} aria-pressed={value === 'song'} onClick={() => onChange('song')}>Songs</button>
+    <button type="button" className={`fs-chip${value === 'artist' ? ' is-on' : ''}`} aria-pressed={value === 'artist'} onClick={() => onChange('artist')}>Artists</button>
+  </div>
+);
+
+// ─── One list row (Moving today, the chart). ▶ sits over the rank on desktop
+//     (shown on hover) and at the row's end on touch screens. ───
+const ListRow = ({
+  rank, title, sub, art, round = false, featured = false, isNow = false, playing = false,
+  trailing = null, morph, onOpen, onPlay, onMenu, menuOpen = false,
+}) => (
+  <li className={`fs-row${featured ? ' fs-row--lead' : ''}${isNow ? ' is-now' : ''}`}>
+    <span className="fs-row__num" aria-hidden="true">{isNow ? <Eq on={playing} /> : rank}</span>
+    <button type="button" className={`fs-row__art${round ? ' is-round' : ''}`} onClick={onOpen} tabIndex={-1} aria-hidden="true">
+      <img src={art || randomRapper} alt="" loading="lazy" onError={onImgError} data-morph={morph} />
+    </button>
+    <button type="button" className="fs-row__text" onClick={onOpen}>
+      <span className="fs-row__title">{title}</span>
+      {sub && <span className="fs-row__sub">{sub}</span>}
+    </button>
+    {trailing}
+    <PlayBtn className="fs-row__play" title={title} isNow={isNow} playing={playing} onClick={onPlay} />
+    {onMenu && (
+      <button type="button" className="fs-icon fs-row__menu" aria-label={`More options for ${title}`} aria-haspopup="menu"
+        aria-expanded={menuOpen} onClick={onMenu}>
+        <Kebab />
+      </button>
+    )}
+  </li>
+);
+
 // ═════════════════════════════════════════════════════════════════════════════
 //  TODAY'S RACE (songs and artists, plus your day)
 //    0 scored → the call to vote          1 → that one's art alone, no points
-//    2 → the paint fight                  3+ → the top three with their share
+//    2 → the paint fight                  3+ → #1 large, then #2 and #3
+//  The card wears the leader's colours; each bar wears its own song's.
 // ═════════════════════════════════════════════════════════════════════════════
+const RaceEntry = ({
+  entry, rank, lead, meter = true, isArtist, live, total, leadPoints, sub,
+  isNow, playing, onOpen, onPlay,
+}) => {
+  const palette = useArtworkPalette(entry.artwork || null);
+  const share = total ? Math.round((entry.points / total) * 100) : 0;
+  const width = Math.max(4, (entry.points / (leadPoints || 1)) * 100);
+  const style = palette.ready ? { '--bar': palette.glow } : undefined;
+  const open = () => onOpen(entry);
+  const art = (
+    <button type="button" className={`${lead ? 'fs-race__lead-art' : 'fs-race__art'}${isArtist ? ' is-round' : ''}`}
+      onClick={open} tabIndex={-1} aria-hidden="true">
+      <img src={entry.artwork || randomRapper} alt="" onError={onImgError} loading={lead ? undefined : 'lazy'}
+        data-morph={`${isArtist ? 'artist' : 'song'}:${entry.id}`} />
+    </button>
+  );
+  const play = (
+    <PlayBtn className={`fs-race__play${lead ? ' fs-race__play--lead' : ''}`} title={entry.name}
+      isNow={isNow} playing={playing} onClick={(e) => onPlay(e, entry)} size={lead ? 18 : 14} />
+  );
+  const bar = (
+    <span className="fs-race__bar" aria-hidden="true"><span style={{ width: `${width}%` }} /></span>
+  );
+
+  if (lead) {
+    return (
+      <li className={`fs-race__lead${isNow ? ' is-now' : ''}`} style={style}>
+        {art}
+        <div className="fs-race__lead-body">
+          <span className="fs-race__kicker">
+            {isNow && <Eq on={playing} />}
+            {live ? 'Leading today' : 'Yesterday’s #1'}
+          </span>
+          <button type="button" className="fs-race__lead-name" onClick={open}>{entry.name}</button>
+          {sub && <span className="fs-race__lead-sub">{sub}</span>}
+          {meter && (
+            <span className="fs-race__meter">
+              <span className="fs-race__share">{share}%</span>
+              {bar}
+            </span>
+          )}
+        </div>
+        {play}
+      </li>
+    );
+  }
+
+  return (
+    <li className={`fs-race__row${isNow ? ' is-now' : ''}`} style={style}>
+      <span className="fs-race__num" aria-hidden="true">{isNow ? <Eq on={playing} /> : rank}</span>
+      {art}
+      <div className="fs-race__body">
+        <span className="fs-race__line">
+          <button type="button" className="fs-race__name" onClick={open}>{entry.name}</button>
+          <span className="fs-race__share">{share}%</span>
+        </span>
+        {sub && <span className="fs-race__sub">{sub}</span>}
+        {bar}
+      </div>
+      {play}
+    </li>
+  );
+};
+
 export const RaceCard = ({
-  placeName, category, onCategory, board, votedSong, votedArtist,
-  isGuest, score, level, onVote, onOpenEntry, onStandings,
+  placeName, category, onCategory, board, votedSong, votedArtist, myVote,
+  isGuest, score, onVote, onOpenEntry, onPlay, onStandings, nowId, isPlaying,
 }) => {
   const now = useNow();
   const isArtist = category === 'artist';
@@ -179,27 +402,37 @@ export const RaceCard = ({
   const clock = raceClock(live ? board?.closesAt : null, now);
   const total = scored.reduce((sum, e) => sum + e.points, 0);
   const top = scored.slice(0, 3);
-  const lead = top[0]?.points || 1;
+  const leadPoints = top[0]?.points || 1;
   const votedHere = isArtist ? votedArtist : votedSong;
   const votesLeft = 2 - (votedSong ? 1 : 0) - (votedArtist ? 1 : 0);
   const sub = (e) => (isArtist
     ? (e.votes > 0 ? `${formatCount(e.votes)} vote${e.votes === 1 ? '' : 's'} today` : `${formatCount(e.points)} pts today`)
     : e.artistName);
+  const entryProps = (e, i) => ({
+    entry: e,
+    rank: i + 1,
+    isArtist,
+    live,
+    total,
+    leadPoints,
+    sub: sub(e),
+    isNow: !isArtist && nowId === e.id,
+    playing: isPlaying,
+    onOpen: onOpenEntry,
+    onPlay,
+  });
 
   return (
-    <section className="fs-race" aria-label={`Today's ${isArtist ? 'artist' : 'song'} race in ${placeName}`}>
+    <TintCard art={top[0]?.artwork} className="fs-race" aria-label={`Today's ${isArtist ? 'artist' : 'song'} race in ${placeName}`}>
       <div className="fs-race__top">
-        <div className="fs-chips" role="group" aria-label="Race">
-          <button type="button" className={`fs-chip${!isArtist ? ' is-on' : ''}`} aria-pressed={!isArtist} onClick={() => onCategory('song')}>Songs</button>
-          <button type="button" className={`fs-chip${isArtist ? ' is-on' : ''}`} aria-pressed={isArtist} onClick={() => onCategory('artist')}>Artists</button>
-        </div>
+        <KindChips value={category} onChange={onCategory} label="Race" />
         <span className="fs-race__clock">
           <span className={`fs-race__dot${live ? '' : ' is-off'}`} aria-hidden="true" />
           {live ? `${clock.hours}h ${clock.minutes}m left` : 'Final'}
         </span>
       </div>
 
-      {!board && <p className="fs-race__wait">Loading today&rsquo;s race&hellip;</p>}
+      {!board && <RaceSkeleton />}
 
       {board && scored.length === 0 && (
         <div className="fs-race__empty">
@@ -208,16 +441,12 @@ export const RaceCard = ({
         </div>
       )}
 
-      {scored.length === 1 && (
-        <button type="button" className="fs-race__solo" onClick={() => onOpenEntry(top[0])}>
-          <img src={top[0].artwork || randomRapper} alt="" onError={onImgError}
-            className={isArtist ? 'is-round' : ''} data-morph={`${isArtist ? 'artist' : 'song'}:${top[0].id}`} />
-          <span className="fs-race__solo-text">
-            <span className="fs-race__kicker">{live ? 'Leading today' : 'Yesterday’s #1'}</span>
-            <span className="fs-race__solo-title">{top[0].name}</span>
-            {!isArtist && <span className="fs-race__solo-sub">{top[0].artistName}</span>}
-          </span>
-        </button>
+      {(scored.length === 1 || scored.length >= 3) && (
+        <ol className="fs-race__list">
+          {top.map((e, i) => (
+            <RaceEntry key={e.id} {...entryProps(e, i)} lead={i === 0} meter={scored.length > 1} />
+          ))}
+        </ol>
       )}
 
       {scored.length === 2 && (
@@ -231,38 +460,14 @@ export const RaceCard = ({
         />
       )}
 
-      {scored.length >= 3 && (
-        <ol className="fs-race__list">
-          {top.map((e, i) => (
-            <li key={e.id}>
-              <button type="button" className="fs-race__row" onClick={() => onOpenEntry(e)}>
-                <span className="fs-rank">{i + 1}</span>
-                <img src={e.artwork || randomRapper} alt="" loading="lazy" onError={onImgError} className={isArtist ? 'is-round' : ''} />
-                <span className="fs-race__body">
-                  <span className="fs-race__line">
-                    <span className="fs-race__name">{e.name}</span>
-                    <span className="fs-race__share">{total ? Math.round((e.points / total) * 100) : 0}%</span>
-                  </span>
-                  <span className="fs-race__sub">{sub(e)}</span>
-                  <span className="fs-race__bar" aria-hidden="true">
-                    <span style={{ width: `${Math.max(4, (e.points / lead) * 100)}%` }} />
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
-
       {live && (
         <p className="fs-race__day">
           {isGuest ? (
-            <><b>Sign up to vote:</b> one song and one artist a day in {placeName}.</>
+            <span><b>Sign up to vote:</b> one song and one artist a day in {placeName}.</span>
           ) : (
             <>
               <b>{votesLeft === 0 ? 'Both votes used today' : `${votesLeft} of 2 votes left today`}</b>
-              {score != null && <> &middot; {formatCount(score)} points</>}
-              {level != null && <> &middot; level {level}</>}
+              {score != null && <span className="fs-pts">{formatCount(score)} pts</span>}
             </>
           )}
         </p>
@@ -275,210 +480,287 @@ export const RaceCard = ({
           </button>
         )}
         {live && votedHere && (
-          <span className="fs-race__voted">You voted for {isArtist ? 'an artist' : 'a song'} today</span>
+          <span className="fs-race__voted">
+            {myVote?.image
+              ? <img src={myVote.image} alt="" className={isArtist ? 'is-round' : ''} onError={onImgError} />
+              : <span className="fs-race__voted-check"><Check size={16} /></span>}
+            <span className="fs-race__voted-text">
+              {myVote?.name
+                ? <><b>Your vote</b> &middot; {myVote.name}</>
+                : <b>You voted for {isArtist ? 'an artist' : 'a song'} today</b>}
+            </span>
+          </span>
         )}
         {scored.length > 0 && <button type="button" className="fs-btn" onClick={onStandings}>Standings</button>}
       </div>
-    </section>
+    </TintCard>
   );
 };
 
 // ═════════════════════════════════════════════════════════════════════════════
-//  MOVING TODAY (trending + movers in one list)
+//  MOVING TODAY (most played since midnight; before the first play of the
+//  day, yesterday's most played, said plainly)
 // ═════════════════════════════════════════════════════════════════════════════
-export const MovingToday = ({ placeName, items, movementFor, onPlayAll, onPlay, onOpen, onMenu, menuSongId }) => {
+export const MovingToday = ({
+  placeName, mode = 'today', items, onPlayAll, onPlay, onOpen, onMenu, menuSongId, nowId, isPlaying,
+}) => {
   if (!items.length) return null;
+  const yesterday = mode === 'yesterday';
   return (
-    <section className="fs-section fs-moving" aria-labelledby="fs-moving-title">
+    <TintCard art={items[0].artworkUrl} className="fs-moving" aria-labelledby="fs-moving-title">
       <SectionHead
         id="fs-moving-title"
-        title="Moving today"
-        sub={`Most played in ${placeName} since midnight`}
+        title={yesterday ? 'Yesterday’s most played' : 'Moving today'}
+        sub={yesterday
+          ? `In ${placeName}. Today’s list starts with the first play.`
+          : `Most played in ${placeName} since midnight`}
         action={<button type="button" className="fs-btn fs-btn--small" onClick={onPlayAll}><PlayGlyph size={12} />Play all</button>}
       />
-      <ol className="fs-list">
-        {items.map((item, i) => {
-          const move = movementFor(item.id);
-          return (
-            <li key={item.id} className="fs-list__row">
-              <button type="button" className="fs-list__play" onClick={(e) => onPlay(e, item)} aria-label={`Play ${item.title}`}>
-                <span className="fs-rank">{i + 1}</span>
-                <img src={item.artworkUrl || randomRapper} alt="" loading="lazy" onError={onImgError} />
-              </button>
-              <button type="button" className="fs-list__text" onClick={() => onOpen(item)}>
-                <span className="fs-list__title">{item.title}</span>
-                <span className="fs-list__sub">{item.artist}</span>
-              </button>
-              {move && <RankMove movement={move.movement} isNew={move.isNew} className="fs-list__move" />}
-              {onMenu && (
-                <button type="button" className="fs-icon" aria-label={`More options for ${item.title}`} aria-haspopup="menu"
-                  aria-expanded={menuSongId === item.id} onClick={(e) => onMenu(e, item)}>
-                  <Kebab />
-                </button>
-              )}
-            </li>
-          );
-        })}
+      <ol className="fs-rows">
+        {items.map((item, i) => (
+          <ListRow
+            key={item.id}
+            rank={i + 1}
+            title={item.title}
+            sub={item.artist}
+            art={item.artworkUrl}
+            morph={`song:${item.id}`}
+            isNow={nowId === item.id}
+            playing={isPlaying}
+            onOpen={() => onOpen(item)}
+            onPlay={(e) => onPlay(e, item)}
+            onMenu={onMenu ? (e) => onMenu(e, item) : null}
+            menuOpen={menuSongId === item.id}
+          />
+        ))}
       </ol>
-    </section>
+    </TintCard>
   );
 };
 
 // ═════════════════════════════════════════════════════════════════════════════
 //  NEW IN [PLACE] (out this week + what drops next)
+//  Four or more fill the row as tiles; three or fewer become wide cards, so
+//  the row never ends in an empty slot.
 // ═════════════════════════════════════════════════════════════════════════════
-export const NewShelf = ({ placeName, released, upcoming, onOpen, onPlay }) => {
-  if (!released.length && !upcoming.length) return null;
+const NewTile = ({ item, onOpen, onPlay, isNow, playing }) => {
+  const { ref, ready, style } = useTint(item.artworkUrl);
+  const open = () => onOpen(item);
   return (
-    <section className="fs-section" aria-labelledby="fs-new-title">
-      <SectionHead id="fs-new-title" title={`New in ${placeName}`}
-        sub={upcoming.length ? 'Out this week, and what drops next' : 'Out this week'} />
-      <div className="fs-shelf">
-        {released.map((item) => (
-          <div key={item.id} className="fs-tile">
-            <div className="fs-tile__art">
-              <button type="button" className="fs-tile__open" onClick={() => onOpen(item)} aria-label={`Open ${item.title}`}>
-                <img src={item.artworkUrl || randomRapper} alt="" loading="lazy" onError={onImgError} />
-              </button>
-              <span className="fs-tag">{outLabel(item.createdAt)}</span>
-              <button type="button" className="fs-tile__play" onClick={(e) => onPlay(e, item)} aria-label={`Play ${item.title}`}><PlayGlyph /></button>
-            </div>
-            <p className="fs-tile__title">{item.title}</p>
-            <p className="fs-tile__sub">{item.artist}</p>
-          </div>
-        ))}
-        {upcoming.map((item) => (
-          <div key={item.songId} className="fs-tile is-soon">
-            <div className="fs-tile__art">
-              <img src={buildUrl(item.artworkUrl) || randomRapper} alt="" loading="lazy" onError={onImgError} />
-              <span className="fs-tag fs-tag--soon">
-                {item.scheduledReleaseAt ? `Drops ${weekday(item.scheduledReleaseAt)}` : 'Soon'}
-              </span>
-            </div>
-            <p className="fs-tile__title">{item.title}</p>
-            <p className="fs-tile__sub">{nameOf(item.artist) || 'Unknown'}</p>
-          </div>
-        ))}
+    <li ref={ref} className={`fs-tile${ready ? ' is-tinted' : ''}${isNow ? ' is-now' : ''}`} style={style}>
+      <div className="fs-tile__art">
+        <button type="button" className="fs-tile__open" onClick={open} tabIndex={-1} aria-hidden="true">
+          <img src={item.artworkUrl || randomRapper} alt="" loading="lazy" onError={onImgError} data-morph={`song:${item.id}`} />
+        </button>
+        <span className="fs-tag">{isNow && <Eq on={playing} />}{outLabel(item.createdAt)}</span>
+        <PlayBtn className="fs-tile__play" title={item.title} isNow={isNow} playing={playing} onClick={(e) => onPlay(e, item)} />
       </div>
-    </section>
+      <div className="fs-tile__cap">
+        <button type="button" className="fs-tile__title" onClick={open}>{item.title}</button>
+        <span className="fs-tile__sub">{item.artist}</span>
+      </div>
+    </li>
+  );
+};
+
+const SoonTile = ({ item }) => {
+  const art = buildUrl(item.artworkUrl);
+  const { ref, ready, style } = useTint(art);
+  return (
+    <li ref={ref} className={`fs-tile is-soon${ready ? ' is-tinted' : ''}`} style={style}>
+      <div className="fs-tile__art">
+        <img src={art || randomRapper} alt="" loading="lazy" onError={onImgError} />
+        <span className="fs-tag fs-tag--soon">
+          {item.scheduledReleaseAt ? `Drops ${weekday(item.scheduledReleaseAt)}` : 'Soon'}
+        </span>
+      </div>
+      <div className="fs-tile__cap">
+        <span className="fs-tile__title">{item.title}</span>
+        <span className="fs-tile__sub">{nameOf(item.artist) || 'Unknown'}</span>
+      </div>
+    </li>
+  );
+};
+
+export const NewShelf = ({ placeName, released, upcoming, onOpen, onPlay, nowId, isPlaying }) => {
+  const count = released.length + upcoming.length;
+  if (!count) return null;
+  return (
+    <TintCard art={released[0]?.artworkUrl || buildUrl(upcoming[0]?.artworkUrl)} className="fs-new" aria-labelledby="fs-new-title">
+      <SectionHead quiet id="fs-new-title" title={`New in ${placeName}`}
+        sub={upcoming.length ? 'Out this week, and what drops next' : 'Out this week'} />
+      <ul className={`fs-shelf${count <= 3 ? ' fs-shelf--wide' : ''}`} style={{ '--n': Math.min(count, 6) }}>
+        {released.map((item) => (
+          <NewTile key={item.id} item={item} onOpen={onOpen} onPlay={onPlay} isNow={nowId === item.id} playing={isPlaying} />
+        ))}
+        {upcoming.map((item) => <SoonTile key={item.songId} item={item} />)}
+      </ul>
+    </TintCard>
   );
 };
 
 // ═════════════════════════════════════════════════════════════════════════════
-//  THIS WEEK'S WINNERS (two tiles: Play + Award card kept)
+//  THIS WEEK'S WINNERS (Foil cards: the card opens the song or artist,
+//  ▶ plays the song, "See the award" opens the award page)
 // ═════════════════════════════════════════════════════════════════════════════
-export const WinnerTiles = ({ placeName, song, artist, onSong, onArtist, onPlay, onAward, onSeeAll }) => {
+export const Winners = ({ placeName, song, artist, onPlay, onPlayArtist, onAward, onSeeAll, nowId, isPlaying }) => {
   if (!song && !artist) return null;
   const range = weekRange(song?.awardDate || artist?.awardDate);
+  const tier = tierForInterval('weekly');
+  const initial = (s) => (String(s || '').trim().charAt(0).toUpperCase() || '?');
+  const songNow = !!song && nowId === song.songId;
   return (
-    <section className="fs-section fs-winners" aria-labelledby="fs-win-title">
+    <TintCard art={song?.artworkUrl || artist?.photoUrl} className="fs-winners" aria-labelledby="fs-win-title">
       <SectionHead
         id="fs-win-title"
-        title={"This week\u2019s winners"}
+        title={<><span className="fs-crown"><Crown size={16} /></span>This week&rsquo;s winners</>}
         sub={`${range ? `${range} · ` : ''}decided by ${placeName}’s votes`}
         action={<button type="button" className="fs-link" onClick={onSeeAll}>See all</button>}
       />
-      <div className="fs-winners__grid">
+      <ul className="fs-foils">
         {song && (
-          <article className="fs-win">
-            <div className="fs-win__art">
-              <button type="button" className="fs-win__open" onClick={() => onSong(song.songId)} aria-label={`Open ${song.title}`}>
-                <img src={song.artworkUrl || randomRapper} alt="" onError={onImgError} data-morph={`song:${song.songId}`} />
+          <li className="fs-foil">
+            <FoilCard
+              size="case"
+              tier={tier}
+              kicker="Song of the Week"
+              art={song.artworkUrl || undefined}
+              initial={initial(song.title)}
+              title={song.title}
+              subtitle={song.artistName}
+              footLeft={`Voted by ${placeName}`}
+              to={`/song/${song.songId}`}
+              label={`Song of the Week: ${song.title} by ${song.artistName}. Open the song.`}
+            />
+            <div className="fs-foil__actions">
+              <button type="button" className="fs-btn fs-btn--small fs-btn--solid" onClick={() => onPlay(song)}
+                aria-label={songNow && isPlaying ? `Pause ${song.title}` : `Play ${song.title}`}>
+                {songNow && isPlaying ? <><PauseGlyph size={12} />Pause</> : <><PlayGlyph size={12} />Play</>}
               </button>
-              <button type="button" className="fs-win__play" onClick={() => onPlay(song)} aria-label={`Play ${song.title}`}><PlayGlyph size={16} /></button>
+              {song.awardId && <button type="button" className="fs-link fs-link--small" onClick={() => onAward(song.awardId)}>See the award</button>}
             </div>
-            <span className="fs-win__kind"><Crown />Song</span>
-            <button type="button" className="fs-win__name" onClick={() => onSong(song.songId)}>{song.title}</button>
-            <span className="fs-win__sub">{song.artistName}</span>
-            {song.awardId && <button type="button" className="fs-btn fs-btn--small fs-win__award" onClick={() => onAward(song.awardId)}>Award card</button>}
-          </article>
+          </li>
         )}
         {artist && (
-          <article className="fs-win">
-            <div className="fs-win__art">
-              <button type="button" className="fs-win__open is-round" onClick={() => onArtist(artist.userId)} aria-label={`Open ${nameOf(artist)}`}>
-                <img src={artist.photoUrl || randomRapper} alt="" onError={onImgError} data-morph={`artist:${artist.userId}`} />
+          <li className="fs-foil">
+            <FoilCard
+              size="case"
+              tier={tier}
+              kicker="Artist of the Week"
+              art={artist.photoUrl || undefined}
+              initial={initial(nameOf(artist))}
+              title={nameOf(artist)}
+              subtitle={artist.votesCount > 0 ? `${formatCount(artist.votesCount)} vote${artist.votesCount === 1 ? '' : 's'}` : null}
+              footLeft={`Voted by ${placeName}`}
+              to={`/artist/${artist.userId}`}
+              label={`Artist of the Week: ${nameOf(artist)}. Open their page.`}
+            />
+            <div className="fs-foil__actions">
+              <button type="button" className="fs-btn fs-btn--small fs-btn--solid" onClick={() => onPlayArtist(artist)}
+                aria-label={`Play ${nameOf(artist)}\u2019s featured song`}>
+                <PlayGlyph size={12} />Play
               </button>
+              {artist.awardId && <button type="button" className="fs-link fs-link--small" onClick={() => onAward(artist.awardId)}>See the award</button>}
             </div>
-            <span className="fs-win__kind"><Crown />Artist</span>
-            <button type="button" className="fs-win__name" onClick={() => onArtist(artist.userId)}>{nameOf(artist)}</button>
-            <span className="fs-win__sub">{artist.votesCount > 0 ? `${formatCount(artist.votesCount)} vote${artist.votesCount === 1 ? '' : 's'}` : 'Artist of the Week'}</span>
-            {artist.awardId && <button type="button" className="fs-btn fs-btn--small fs-win__award" onClick={() => onAward(artist.awardId)}>Award card</button>}
-          </article>
+          </li>
         )}
-      </div>
-    </section>
+      </ul>
+    </TintCard>
   );
 };
 
 // ═════════════════════════════════════════════════════════════════════════════
-//  THIS WEEK'S CHART (artists / songs, top five, play buttons kept)
+//  THIS WEEK'S CHART (songs / artists, top five, #1 featured)
 // ═════════════════════════════════════════════════════════════════════════════
-export const WeekChart = ({ type, onType, entries, loading, onOpen, onPlay, onFull }) => (
-  <section className="fs-section fs-chart" aria-labelledby="fs-chart-title">
-    <SectionHead id="fs-chart-title" title={"This week\u2019s chart"}
+export const WeekChart = ({ type, onType, entries, loading, onOpen, onPlay, onFull, nowId, isPlaying }) => (
+  <TintCard art={entries[0]?.artwork} className="fs-chart" aria-labelledby="fs-chart-title">
+    <SectionHead id="fs-chart-title" title={'This week’s chart'}
       action={<button type="button" className="fs-link" onClick={onFull}>Full chart</button>} />
-    <div className="fs-chips fs-chart__chips" role="group" aria-label="Chart">
-      <button type="button" className={`fs-chip${type === 'artist' ? ' is-on' : ''}`} aria-pressed={type === 'artist'} onClick={() => onType('artist')}>Artists</button>
-      <button type="button" className={`fs-chip${type === 'song' ? ' is-on' : ''}`} aria-pressed={type === 'song'} onClick={() => onType('song')}>Songs</button>
-    </div>
-    {loading && <p className="fs-chart__note">Loading the chart&hellip;</p>}
-    {!loading && entries.length === 0 && <p className="fs-chart__note">Nothing has scored yet this week.</p>}
+    <KindChips value={type} onChange={onType} label="Chart" className="fs-chart__chips" />
+    {loading && <RowsSkeleton n={5} />}
+    {!loading && entries.length === 0 && (
+      <p className="fs-chart__note">No {type === 'artist' ? 'artist' : 'song'} has scored yet this week.</p>
+    )}
     {!loading && entries.length > 0 && (
-      <ol className="fs-list">
-        {entries.map((e) => (
-          <li key={e.id} className="fs-list__row fs-list__row--line">
-            <button type="button" className="fs-list__text fs-list__text--wide" onClick={() => onOpen(e)}>
-              <span className="fs-rank">{e.rank}</span>
-              <img src={e.artwork || randomRapper} alt="" loading="lazy" onError={onImgError} className={type === 'artist' ? 'is-round is-small' : 'is-small'} />
-              <span className="fs-list__stack">
-                <span className="fs-list__title">{e.name}</span>
-                {type === 'song' && e.artistName && <span className="fs-list__sub">{e.artistName}</span>}
-              </span>
-            </button>
-            <span className="fs-list__pts">{formatCount(e.points)} pts</span>
-            <button type="button" className="fs-icon fs-icon--play" aria-label={`Play ${e.name}`} onClick={(ev) => onPlay(ev, e)}><PlayGlyph /></button>
-          </li>
+      <ol className="fs-rows">
+        {entries.map((e, i) => (
+          <ListRow
+            key={e.id}
+            rank={e.rank}
+            featured={i === 0}
+            title={e.name}
+            sub={type === 'song' ? e.artistName : null}
+            art={e.artwork}
+            round={type === 'artist'}
+            morph={`${type}:${e.id}`}
+            isNow={type === 'song' && nowId === e.id}
+            playing={isPlaying}
+            trailing={<span className="fs-row__pts">{formatCount(e.points)}<small> pts</small></span>}
+            onOpen={() => onOpen(e)}
+            onPlay={(ev) => onPlay(ev, e)}
+          />
         ))}
       </ol>
     )}
-  </section>
+  </TintCard>
 );
 
 // ═════════════════════════════════════════════════════════════════════════════
 //  PLAYLISTS RISING
+//  A playlist with its own cover shows it. One without gets its lead song's
+//  cover full size with the name on a band of that cover's colour, so no two
+//  look alike.
 // ═════════════════════════════════════════════════════════════════════════════
-const PlaylistCover = ({ playlist }) => {
-  const cover = playlist.coverImageUrl ? buildUrl(playlist.coverImageUrl) : null;
-  const mosaic = (playlist.firstFourArtworks || []).filter(Boolean).slice(0, 4);
-  if (cover) return <img src={cover} alt="" loading="lazy" onError={onImgError} />;
-  if (mosaic.length >= 4) {
-    return (
-      <span className="fs-mosaic">
-        {mosaic.map((art, i) => <img key={i} src={buildUrl(art)} alt="" loading="lazy" onError={onImgError} />)}
-      </span>
-    );
-  }
-  return <img src={buildUrl(mosaic[0]) || randomRapper} alt="" loading="lazy" onError={onImgError} />;
+const coverOf = (p) => {
+  if (p.coverImageUrl) return buildUrl(p.coverImageUrl);
+  const first = (p.firstFourArtworks || []).find(Boolean);
+  return first ? buildUrl(first) : null;
 };
 
-export const PlaylistShelf = ({ playlists, onOpen }) => {
+const PlaylistTile = ({ playlist: p, onOpen, onPlay, busy }) => {
+  const custom = !!p.coverImageUrl;
+  const lead = coverOf(p);
+  const { ref, ready, style } = useTint(lead);
+  const by = p.type === 'official' ? 'by Unis' : p.creatorName ? `by ${p.creatorName}` : `${formatCount(p.followerCount || 0)} followers`;
+  const open = () => onOpen(p);
+  // A made-up cover already shows the name, so the caption under it is just
+  // the byline; the cover itself is the labelled button.
+  return (
+    <li ref={ref} className={`fs-tile fs-tile--playlist${ready ? ' is-tinted' : ''}${custom ? '' : ' has-band'}`} style={style}>
+      <div className="fs-tile__art" data-morph={`playlist:${p.playlistId}`}>
+        {custom ? (
+          <button type="button" className="fs-tile__open" onClick={open} tabIndex={-1} aria-hidden="true">
+            <img src={lead} alt="" loading="lazy" onError={onImgError} />
+          </button>
+        ) : (
+          <button type="button" className="fs-tile__open" onClick={open} aria-label={`Open ${p.name}, ${by}`}>
+            <img src={lead || randomRapper} alt="" loading="lazy" onError={onImgError} />
+            <span className="fs-band" aria-hidden="true"><span className="fs-band__name">{p.name}</span></span>
+          </button>
+        )}
+        <PlayBtn className="fs-tile__play" title={p.name} onClick={() => onPlay(p)} busy={busy} />
+      </div>
+      <div className="fs-tile__cap">
+        {custom
+          ? <button type="button" className="fs-tile__title" onClick={open}>{p.name}</button>
+          : <span className="fs-tile__title fs-tile__title--wide" aria-hidden="true">{p.name}</span>}
+        <span className="fs-tile__sub">{by}</span>
+      </div>
+    </li>
+  );
+};
+
+export const PlaylistShelf = ({ playlists, onOpen, onPlay, busyId }) => {
   if (!playlists.length) return null;
   return (
-    <section className="fs-section" aria-labelledby="fs-pl-title">
-      <SectionHead id="fs-pl-title" title="Playlists rising" />
-      <div className="fs-shelf">
+    <TintCard art={coverOf(playlists[0])} className="fs-playlists" aria-labelledby="fs-pl-title">
+      <SectionHead quiet id="fs-pl-title" title="Playlists rising" />
+      <ul className={`fs-shelf${playlists.length <= 3 ? ' fs-shelf--wide' : ''}`} style={{ '--n': Math.min(playlists.length, 6) }}>
         {playlists.map((p) => (
-          <button key={p.playlistId} type="button" className="fs-tile fs-tile--button" onClick={() => onOpen(p)}>
-            <span className="fs-tile__art" data-morph={`playlist:${p.playlistId}`}><PlaylistCover playlist={p} /></span>
-            <span className="fs-tile__title">{p.name}</span>
-            <span className="fs-tile__sub">
-              {p.type === 'official' ? 'by Unis' : p.creatorName ? `by ${p.creatorName}` : `${formatCount(p.followerCount || 0)} followers`}
-            </span>
-          </button>
+          <PlaylistTile key={p.playlistId} playlist={p} onOpen={onOpen} onPlay={onPlay} busy={busyId === p.playlistId} />
         ))}
-      </div>
-    </section>
+      </ul>
+    </TintCard>
   );
 };
 
@@ -501,7 +783,44 @@ const groupByDay = (drops) => {
   return groups;
 };
 
-export const FollowingStream = ({ drops, isGuest, likedIds, onSignUp, onPlay, onOpen, onArtist, onLike, onAdd, onFind, children }) => {
+const FollowPost = ({ d, liked, isNow, playing, onPlay, onOpen, onArtist, onLike, onAdd }) => {
+  const { ref, ready, style } = useTint(d.artworkUrl);
+  return (
+    <article ref={ref} className={`fs-card fs-post${ready ? ' is-tinted' : ''}${isNow ? ' is-now' : ''}`} style={style}>
+      <div className="fs-post__who">
+        <button type="button" className="fs-post__face" onClick={() => onArtist(d.artistId)} aria-label={`Open ${d.artist}`}>
+          <img src={d.artistPhoto || d.artworkUrl || randomRapper} alt="" loading="lazy" onError={onImgError} />
+        </button>
+        <span className="fs-post__line">
+          <button type="button" className="fs-post__artist" onClick={() => onArtist(d.artistId)}>{d.artist}</button> dropped a song
+        </span>
+        <span className="fs-post__when">{shortAgo(d.createdAt)}</span>
+      </div>
+      <div className="fs-post__body">
+        <button type="button" className="fs-post__art" onClick={() => onOpen(d)} tabIndex={-1} aria-hidden="true">
+          <img src={d.artworkUrl || randomRapper} alt="" loading="lazy" onError={onImgError} data-morph={`song:${d.id}`} />
+        </button>
+        <div className="fs-post__text">
+          <button type="button" className="fs-post__title" onClick={() => onOpen(d)}>{d.title}</button>
+          <span className="fs-post__meta">
+            {isNow && <Eq on={playing} />}
+            {['Song', mmss(d.duration)].filter(Boolean).join(' · ')}
+          </span>
+          <div className="fs-post__actions">
+            <PlayBtn className="fs-round fs-round--solid" title={d.title} isNow={isNow} playing={playing} onClick={(e) => onPlay(e, d)} size={16} />
+            <button type="button" className={`fs-round${liked ? ' is-on' : ''}`} onClick={() => onLike(d)} aria-pressed={liked}
+              aria-label={liked ? `Unlike ${d.title}` : `Like ${d.title}`}><Heart filled={liked} /></button>
+            <button type="button" className="fs-round" onClick={(e) => onAdd(e, d)} aria-label={`Save ${d.title} to a playlist`}><Plus /></button>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+};
+
+export const FollowingStream = ({
+  drops, isGuest, likedIds, onSignUp, onPlay, onOpen, onArtist, onLike, onAdd, onFind, nowId, isPlaying, children,
+}) => {
   if (isGuest) {
     return (
       <div className="fs-end">
@@ -519,36 +838,20 @@ export const FollowingStream = ({ drops, isGuest, likedIds, onSignUp, onPlay, on
         <section key={g.label} className="fs-day" aria-label={g.label}>
           <h2 className="fs-day__label">{g.label}</h2>
           <div className="fs-day__posts">
-            {g.posts.map((d) => {
-              const liked = likedIds.has(d.id);
-              return (
-                <article key={d.id} className="fs-post">
-                  <div className="fs-post__who">
-                    <button type="button" className="fs-post__face" onClick={() => onArtist(d.artistId)} aria-label={`Open ${d.artist}`}>
-                      <img src={d.artistPhoto || d.artworkUrl || randomRapper} alt="" loading="lazy" onError={onImgError} />
-                    </button>
-                    <span className="fs-post__line">
-                      <button type="button" className="fs-post__artist" onClick={() => onArtist(d.artistId)}>{d.artist}</button> dropped a song
-                    </span>
-                    <span className="fs-post__when">{shortAgo(d.createdAt)}</span>
-                  </div>
-                  <div className="fs-post__body">
-                    <button type="button" className="fs-post__art" onClick={() => onOpen(d)} aria-label={`Open ${d.title}`}>
-                      <img src={d.artworkUrl || randomRapper} alt="" loading="lazy" onError={onImgError} data-morph={`song:${d.id}`} />
-                    </button>
-                    <div className="fs-post__text">
-                      <button type="button" className="fs-post__title" onClick={() => onOpen(d)}>{d.title}</button>
-                      <span className="fs-post__meta">{['Song', mmss(d.duration)].filter(Boolean).join(' · ')}</span>
-                      <div className="fs-post__actions">
-                        <button type="button" className="fs-round fs-round--solid" onClick={(e) => onPlay(e, d)} aria-label={`Play ${d.title}`}><PlayGlyph size={16} /></button>
-                        <button type="button" className={`fs-round${liked ? ' is-on' : ''}`} onClick={() => onLike(d)} aria-pressed={liked} aria-label={liked ? `Unlike ${d.title}` : `Like ${d.title}`}><Heart filled={liked} /></button>
-                        <button type="button" className="fs-round" onClick={(e) => onAdd(e, d)} aria-label={`Save ${d.title} to a playlist`}><Plus /></button>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {g.posts.map((d) => (
+              <FollowPost
+                key={d.id}
+                d={d}
+                liked={likedIds.has(d.id)}
+                isNow={nowId === d.id}
+                playing={isPlaying}
+                onPlay={onPlay}
+                onOpen={onOpen}
+                onArtist={onArtist}
+                onLike={onLike}
+                onAdd={onAdd}
+              />
+            ))}
           </div>
         </section>
       ))}
@@ -562,7 +865,7 @@ export const FollowingStream = ({ drops, isGuest, likedIds, onSignUp, onPlay, on
 };
 
 // ═════════════════════════════════════════════════════════════════════════════
-//  THE END OF A FEED
+//  THE END OF A FEED (open, not boxed: it closes the page, it isn't content)
 // ═════════════════════════════════════════════════════════════════════════════
 export const CaughtUp = ({ title, text, actions = [], check = false }) => (
   <div className="fs-end">
