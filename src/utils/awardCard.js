@@ -68,7 +68,9 @@ const loadImage = (src, cors = false) => {
 // without its CORS headers; a query string gives the canvas its own copy.
 const corsUrl = (url) => (url ? `${url}${url.includes('?') ? '&' : '?'}card=1` : null);
 
-const wordmarkFor = (theme) => `/brand/splash/wordmark-${theme}.${theme === 'blue' ? 'svg' : 'png'}`;
+// The remastered wordmark (utils/wordmarkArt.js, frame 'splash'), one SVG per
+// theme in public/brand/splash/ (regenerated Dec 2026; the old PNGs are gone).
+const wordmarkFor = (theme) => `/brand/splash/wordmark-${theme}.svg`;
 
 const loadFonts = async () => {
   try {

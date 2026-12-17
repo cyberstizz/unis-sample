@@ -49,12 +49,12 @@ html { background: #07090f; }
   }
 }
 
-html[data-splash-theme="orange"] #unis-splash { --sp-primary: #C44B0A; --sp-word: url(/brand/splash/wordmark-orange.png); }
-html[data-splash-theme="red"]    #unis-splash { --sp-primary: #B51C24; --sp-word: url(/brand/splash/wordmark-red.png); }
-html[data-splash-theme="green"]  #unis-splash { --sp-primary: #0F7A3E; --sp-word: url(/brand/splash/wordmark-green.png); }
-html[data-splash-theme="purple"] #unis-splash { --sp-primary: #4A1A8C; --sp-word: url(/brand/splash/wordmark-purple.png); }
-html[data-splash-theme="yellow"] #unis-splash { --sp-primary: #C49A0A; --sp-word: url(/brand/splash/wordmark-yellow.png); }
-html[data-splash-theme="dianna"] #unis-splash { --sp-primary: #5d4703; --sp-word: url(/brand/splash/wordmark-dianna.png); }
+html[data-splash-theme="orange"] #unis-splash { --sp-primary: #C44B0A; --sp-word: url(/brand/splash/wordmark-orange.svg); }
+html[data-splash-theme="red"]    #unis-splash { --sp-primary: #B51C24; --sp-word: url(/brand/splash/wordmark-red.svg); }
+html[data-splash-theme="green"]  #unis-splash { --sp-primary: #0F7A3E; --sp-word: url(/brand/splash/wordmark-green.svg); }
+html[data-splash-theme="purple"] #unis-splash { --sp-primary: #4A1A8C; --sp-word: url(/brand/splash/wordmark-purple.svg); }
+html[data-splash-theme="yellow"] #unis-splash { --sp-primary: #C49A0A; --sp-word: url(/brand/splash/wordmark-yellow.svg); }
+html[data-splash-theme="dianna"] #unis-splash { --sp-primary: #5d4703; --sp-word: url(/brand/splash/wordmark-dianna.svg); }
 
 #unis-splash.is-leaving { pointer-events: none; }
 
