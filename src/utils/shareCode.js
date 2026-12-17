@@ -56,10 +56,14 @@ const luminance = (hex) => {
   return 0.2126 * channel(n >> 16) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255);
 };
 
-/** The theme colour, read from the page. */
+/**
+ * The theme colour, read from #root: that's where AuthContext puts
+ * [data-theme]. (Reading <html> always gave the default blue.)
+ */
 export const themeColor = () => {
   try {
-    const v = getComputedStyle(document.documentElement).getPropertyValue('--unis-primary').trim();
+    const el = document.getElementById('root') || document.documentElement;
+    const v = getComputedStyle(el).getPropertyValue('--unis-primary').trim();
     return /^#[0-9a-f]{6}$/i.test(v) ? v : '#163387';
   } catch {
     return '#163387';

@@ -14,6 +14,15 @@
 
 .fs-page {
   --fs-accent-light: color-mix(in srgb, var(--unis-primary) 45%, white);
+  // Where a surface doesn't take a cover's colour it takes the theme's, never
+  // plain grey (Charles's rule, Dec 2026): fills, edges, dividers, meta text.
+  --fs-fill-low: color-mix(in srgb, var(--unis-primary) 10%, rgba(255, 255, 255, 0.03));
+  --fs-fill: color-mix(in srgb, var(--unis-primary) 18%, rgba(255, 255, 255, 0.05));
+  --fs-fill-hi: color-mix(in srgb, var(--unis-primary) 30%, rgba(255, 255, 255, 0.07));
+  --fs-edge: color-mix(in srgb, var(--unis-primary) 35%, rgba(255, 255, 255, 0.06));
+  --fs-edge-hi: color-mix(in srgb, var(--unis-primary) 60%, transparent);
+  --fs-rule: color-mix(in srgb, var(--unis-primary) 20%, rgba(255, 255, 255, 0.05));
+  --fs-meta: color-mix(in srgb, var(--unis-primary) 22%, var(--unis-text-3));
   --fs-surface: var(--unis-surface-2);
   --fs-surface-low: var(--unis-surface-1);
   --fs-line: var(--unis-line);
@@ -88,7 +97,7 @@
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--fs-fill);
     color: var(--unis-text-2);
   }
 }
@@ -109,7 +118,7 @@
     border: 0;
     border-radius: var(--unis-radius-pill);
     background: transparent;
-    color: var(--unis-text-3);
+    color: var(--fs-meta);
     font: 700 14px/1 var(--unis-font-sans);
     display: inline-flex;
     align-items: center;
@@ -207,7 +216,7 @@
     letter-spacing: -0.015em;
   }
 
-  &__sub { margin: 2px 0 0; font-size: var(--unis-fs-sub); line-height: var(--unis-lh-sub); color: var(--unis-text-3); }
+  &__sub { margin: 2px 0 0; font-size: var(--unis-fs-sub); line-height: var(--unis-lh-sub); color: var(--fs-meta); }
 
   // Shelves (New, Playlists): a step quieter than the lists.
   &--quiet &__title { font-size: 18px; line-height: 24px; }
@@ -232,7 +241,7 @@
   padding: 0 18px;
   border: 0;
   border-radius: var(--unis-radius-pill);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--fs-fill);
   color: var(--unis-text);
   font: 700 14px/1 var(--unis-font-sans);
   display: inline-flex;
@@ -243,7 +252,7 @@
   cursor: pointer;
   transition: background-color var(--unis-dur-press) ease, transform var(--unis-dur-press) ease, filter var(--unis-dur-press) ease;
 
-  &:hover { background: rgba(255, 255, 255, 0.14); }
+  &:hover { background: var(--fs-fill-hi); }
   &:active { transform: scale(0.97); }
   &:focus-visible { outline: 2px solid var(--fs-accent-light); outline-offset: 2px; }
 
@@ -259,13 +268,13 @@
   height: 32px;
   padding: 0 14px;
   border-radius: var(--unis-radius-pill);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--fs-edge);
   background: transparent;
   color: var(--unis-text-2);
   font: 700 13px/1 var(--unis-font-sans);
   cursor: pointer;
 
-  &:hover:not(.is-on) { color: var(--unis-text); border-color: rgba(255, 255, 255, 0.24); }
+  &:hover:not(.is-on) { color: var(--unis-text); border-color: var(--fs-edge-hi); }
   &.is-on { border-color: transparent; background: var(--unis-text); color: var(--unis-bg); }
   &:focus-visible { outline: 2px solid var(--fs-accent-light); outline-offset: 2px; }
 }
@@ -277,13 +286,13 @@
   border: 0;
   border-radius: 22px;
   background: none;
-  color: var(--unis-text-3);
+  color: var(--fs-meta);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
 
-  &:hover { color: var(--unis-text); background: rgba(255, 255, 255, 0.06); }
+  &:hover { color: var(--unis-text); background: var(--fs-fill); }
   &:focus-visible { outline: 2px solid var(--fs-accent-light); }
 }
 
@@ -291,7 +300,7 @@
   flex: none;
   padding: 4px 10px;
   border-radius: var(--unis-radius-pill);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--fs-fill);
   color: var(--unis-text);
   font-size: 12px;
   font-weight: 700;
@@ -333,7 +342,7 @@
 .fs-sk {
   display: block;
   border-radius: 8px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.1) 40%, rgba(255, 255, 255, 0.05) 80%);
+  background: linear-gradient(90deg, var(--fs-fill-low) 0%, var(--fs-fill-hi) 40%, var(--fs-fill-low) 80%);
   background-size: 220% 100%;
   animation: fs-shimmer 1.4s ease-in-out infinite;
 
@@ -386,7 +395,7 @@
     justify-content: center;
     font-size: 15px;
     font-weight: 800;
-    color: var(--unis-text-3);
+    color: var(--fs-meta);
     font-variant-numeric: tabular-nums;
     transition: opacity var(--unis-dur-press) ease;
   }
@@ -424,7 +433,7 @@
   }
 
   &__title { max-width: 100%; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  &__sub { max-width: 100%; font-size: 13px; color: var(--unis-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  &__sub { max-width: 100%; font-size: 13px; color: var(--fs-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   &__pts {
     flex: none;
@@ -433,7 +442,7 @@
     color: var(--unis-text);
     font-variant-numeric: tabular-nums;
 
-    small { font-size: 12px; font-weight: 600; color: var(--unis-text-3); }
+    small { font-size: 12px; font-weight: 600; color: var(--fs-meta); }
   }
 
   &__play {
@@ -443,7 +452,7 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--fs-fill);
     color: var(--unis-text);
     display: inline-flex;
     align-items: center;
@@ -472,7 +481,7 @@
 // Desktop: the row lights up and ▶ takes the rank's place, like a tracklist.
 @media (hover: hover) and (pointer: fine) {
   .fs-row {
-    &:hover { background: rgba(255, 255, 255, 0.06); }
+    &:hover { background: var(--fs-fill-low); }
 
     &__play {
       position: absolute;
@@ -525,7 +534,7 @@
     height: 8px;
     border-radius: 50%;
     background: var(--unis-live);
-    &.is-off { background: var(--unis-text-4); }
+    &.is-off { background: var(--fs-edge-hi); }
   }
 
   &__empty { padding: 8px 0 4px; }
@@ -542,7 +551,7 @@
     min-width: 0;
     padding-bottom: 14px;
     margin-bottom: 6px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    border-bottom: 1px solid var(--fs-rule);
 
     &:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
   }
@@ -624,7 +633,7 @@
     justify-content: center;
     font-size: 15px;
     font-weight: 800;
-    color: var(--unis-text-3);
+    color: var(--fs-meta);
     font-variant-numeric: tabular-nums;
   }
 
@@ -665,7 +674,7 @@
 
   &__row.is-now &__name { color: var(--fs-accent-light); }
   &__share { flex: none; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  &__sub { font-size: 13px; color: var(--unis-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  &__sub { font-size: 13px; color: var(--fs-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   // Each bar wears its own song's colour (--bar), else the theme's.
   &__bar {
@@ -673,7 +682,7 @@
     height: 4px;
     margin-top: 6px;
     border-radius: 2px;
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--fs-fill);
 
     span {
       display: block;
@@ -691,7 +700,7 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--fs-fill);
     color: var(--unis-text);
     display: inline-flex;
     align-items: center;
@@ -699,7 +708,7 @@
     cursor: pointer;
     transition: transform var(--unis-dur-press) ease, background-color var(--unis-dur-press) ease;
 
-    &:hover { background: rgba(255, 255, 255, 0.18); }
+    &:hover { background: var(--fs-fill-hi); }
     &:active { transform: scale(0.92); }
     &:focus-visible { outline: 2px solid var(--fs-accent-light); outline-offset: 2px; }
 
@@ -796,7 +805,7 @@
   scroll-snap-align: start;
   border-radius: 16px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--fs-fill-low);
   transition: background-color 0.7s var(--unis-ease);
 
   &.is-tinted { background: color-mix(in srgb, var(--tint-rest) 80%, transparent); }
@@ -863,6 +872,20 @@
     gap: 2px;
     padding: 10px 12px 12px;
   }
+
+  // Title and ⋮ on one line (the ⋮ keeps a 40px target without growing the line).
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+    min-width: 0;
+    margin: -9px -10px -9px 0;
+
+    .fs-tile__title { flex: 1; min-width: 0; }
+  }
+
+  &__menu { width: 36px; height: 36px; }
 
   &__title {
     max-width: 100%;
@@ -1015,7 +1038,7 @@
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--unis-text-3);
+    color: var(--fs-meta);
   }
 
   &__posts { display: grid; gap: 12px; }
@@ -1053,7 +1076,7 @@
     &:focus-visible { outline: 2px solid var(--fs-accent-light); outline-offset: 2px; border-radius: 4px; }
   }
 
-  &__when { flex: none; font-size: 12px; color: var(--unis-text-3); }
+  &__when { flex: none; font-size: 12px; color: var(--fs-meta); }
 
   &__body { display: flex; align-items: center; gap: 14px; margin-top: 12px; min-width: 0; }
 
@@ -1098,7 +1121,7 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--fs-edge);
   border-radius: 50%;
   background: none;
   color: var(--unis-text-2);
@@ -1108,7 +1131,7 @@
   cursor: pointer;
   transition: transform var(--unis-dur-press) ease, background-color var(--unis-dur-press) ease;
 
-  &:hover { color: var(--unis-text); background: rgba(255, 255, 255, 0.08); }
+  &:hover { color: var(--unis-text); background: var(--fs-fill); }
   &:active { transform: scale(0.92); }
   &:focus-visible { outline: 2px solid var(--fs-accent-light); outline-offset: 2px; }
   &.is-on { color: #ff6b81; border-color: rgba(255, 107, 129, 0.45); }
@@ -1128,7 +1151,7 @@
 
   &__check { display: inline-flex; color: var(--unis-live); }
   &__title { margin: 8px 0 0; font-size: 17px; font-weight: 800; }
-  &__text { margin: 4px 0 0; font-size: 14px; color: var(--unis-text-3); }
+  &__text { margin: 4px 0 0; font-size: 14px; color: var(--fs-meta); }
   &__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
 }
 
@@ -1203,7 +1226,7 @@
     margin: 0;
     padding: 9px 16px;
     border-radius: var(--unis-radius-pill);
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--fs-fill);
   }
 }
 

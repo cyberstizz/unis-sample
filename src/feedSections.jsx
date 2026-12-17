@@ -9,7 +9,9 @@
 //     page and the player use). Covers are only read once a card is near the
 //     screen, so a phone never downloads colours it won't show.
 //   • One tap rule everywhere: a cover or title opens the item, ▶ plays it,
-//     ⋮ opens the shared song menu.
+//     ⋮ opens the shared song menu. Every song on the feed also opens it
+//     with a long-press (touch) or right-click (mouse). The race card and the
+//     Winners card take only those two, so they stay clean.
 //   • The song that's playing is marked in every list (equalizer + title).
 //   • Loading draws the final layout in grey (no spinners, no text), and an
 //     empty section hides itself. Nothing here ever shows demo content.
@@ -24,8 +26,32 @@ import { buildUrl } from './utils/buildUrl';
 import randomRapper from './assets/randomrapper.jpeg';
 import './feedSections.scss';
 import { nameOf } from './utils/displayName';
+import { anchorFromEvent, useSongMenuGestures, hasSongMenu } from './SongMenu';
 
 // ─── Small helpers ───────────────────────────────────────────────────────────
+
+/** A standings entry (race, chart) as a song the shared song menu understands. */
+const entrySong = (e) => ({
+  id: e.id,
+  songId: e.id,
+  type: 'song',
+  title: e.name,
+  artist: e.artistName,
+  artistId: e.artistId,
+  artwork: e.artwork,
+  artworkUrl: e.artwork,
+  url: e.fileUrl || null,
+  fileUrl: e.fileUrl || null,
+});
+
+/** ⋮ for a song: opens the shared song menu at the button. */
+const MenuBtn = ({ song, title, open, onSongMenu, base = 'fs-icon', className = '' }) => (
+  <button type="button" className={`${base} ${className}${open ? ' is-open' : ''}`} aria-label={`More options for ${title}`}
+    aria-haspopup="menu" aria-expanded={open} onPointerDown={(e) => e.stopPropagation()}
+    onClick={(e) => { e.stopPropagation(); onSongMenu(song, anchorFromEvent(e)); }}>
+    <Kebab />
+  </button>
+);
 
 /** Ticks every `ms` so the race clock stays live without re-rendering the feed. */
 function useNow(ms = 30000) {
@@ -296,9 +322,12 @@ const KindChips = ({ value, onChange, label, className = '' }) => (
 //     (shown on hover) and at the row's end on touch screens. ───
 const ListRow = ({
   rank, title, sub, art, round = false, featured = false, isNow = false, playing = false,
-  trailing = null, morph, onOpen, onPlay, onMenu, menuOpen = false,
-}) => (
-  <li className={`fs-row${featured ? ' fs-row--lead' : ''}${isNow ? ' is-now' : ''}`}>
+  trailing = null, morph, onOpen, onPlay, menuSong = null, onSongMenu = null, menuOpen = false,
+}) => {
+  const gestures = useSongMenuGestures(menuSong, onSongMenu);
+  const canMenu = !!onSongMenu && hasSongMenu(menuSong);
+  return (
+  <li className={`fs-row${featured ? ' fs-row--lead' : ''}${isNow ? ' is-now' : ''}`} {...gestures}>
     <span className="fs-row__num" aria-hidden="true">{isNow ? <Eq on={playing} /> : rank}</span>
     <button type="button" className={`fs-row__art${round ? ' is-round' : ''}`} onClick={onOpen} tabIndex={-1} aria-hidden="true">
       <img src={art || randomRapper} alt="" loading="lazy" onError={onImgError} data-morph={morph} />
@@ -309,14 +338,10 @@ const ListRow = ({
     </button>
     {trailing}
     <PlayBtn className="fs-row__play" title={title} isNow={isNow} playing={playing} onClick={onPlay} />
-    {onMenu && (
-      <button type="button" className="fs-icon fs-row__menu" aria-label={`More options for ${title}`} aria-haspopup="menu"
-        aria-expanded={menuOpen} onClick={onMenu}>
-        <Kebab />
-      </button>
-    )}
+    {canMenu && <MenuBtn song={menuSong} title={title} open={menuOpen} onSongMenu={onSongMenu} className="fs-row__menu" />}
   </li>
-);
+  );
+};
 
 // ═════════════════════════════════════════════════════════════════════════════
 //  TODAY'S RACE (songs and artists, plus your day)
@@ -326,9 +351,10 @@ const ListRow = ({
 // ═════════════════════════════════════════════════════════════════════════════
 const RaceEntry = ({
   entry, rank, lead, meter = true, isArtist, live, total, leadPoints, sub,
-  isNow, playing, onOpen, onPlay,
+  isNow, playing, onOpen, onPlay, onSongMenu,
 }) => {
   const palette = useArtworkPalette(entry.artwork || null);
+  const gestures = useSongMenuGestures(isArtist ? null : entrySong(entry), isArtist ? null : onSongMenu);
   const share = total ? Math.round((entry.points / total) * 100) : 0;
   const width = Math.max(4, (entry.points / (leadPoints || 1)) * 100);
   const style = palette.ready ? { '--bar': palette.glow } : undefined;
@@ -350,7 +376,7 @@ const RaceEntry = ({
 
   if (lead) {
     return (
-      <li className={`fs-race__lead${isNow ? ' is-now' : ''}`} style={style}>
+      <li className={`fs-race__lead${isNow ? ' is-now' : ''}`} style={style} {...gestures}>
         {art}
         <div className="fs-race__lead-body">
           <span className="fs-race__kicker">
@@ -372,7 +398,7 @@ const RaceEntry = ({
   }
 
   return (
-    <li className={`fs-race__row${isNow ? ' is-now' : ''}`} style={style}>
+    <li className={`fs-race__row${isNow ? ' is-now' : ''}`} style={style} {...gestures}>
       <span className="fs-race__num" aria-hidden="true">{isNow ? <Eq on={playing} /> : rank}</span>
       {art}
       <div className="fs-race__body">
@@ -390,7 +416,7 @@ const RaceEntry = ({
 
 export const RaceCard = ({
   placeName, category, onCategory, board, votedSong, votedArtist, myVote,
-  isGuest, score, onVote, onOpenEntry, onPlay, onStandings, nowId, isPlaying,
+  isGuest, score, onVote, onOpenEntry, onPlay, onStandings, nowId, isPlaying, onSongMenu,
 }) => {
   const now = useNow();
   const isArtist = category === 'artist';
@@ -420,6 +446,7 @@ export const RaceCard = ({
     playing: isPlaying,
     onOpen: onOpenEntry,
     onPlay,
+    onSongMenu,
   });
 
   return (
@@ -502,7 +529,7 @@ export const RaceCard = ({
 //  day, yesterday's most played, said plainly)
 // ═════════════════════════════════════════════════════════════════════════════
 export const MovingToday = ({
-  placeName, mode = 'today', items, onPlayAll, onPlay, onOpen, onMenu, menuSongId, nowId, isPlaying,
+  placeName, mode = 'today', items, onPlayAll, onPlay, onOpen, onSongMenu, menuSongId, nowId, isPlaying,
 }) => {
   if (!items.length) return null;
   const yesterday = mode === 'yesterday';
@@ -529,7 +556,8 @@ export const MovingToday = ({
             playing={isPlaying}
             onOpen={() => onOpen(item)}
             onPlay={(e) => onPlay(e, item)}
-            onMenu={onMenu ? (e) => onMenu(e, item) : null}
+            menuSong={item}
+            onSongMenu={onSongMenu}
             menuOpen={menuSongId === item.id}
           />
         ))}
@@ -543,11 +571,14 @@ export const MovingToday = ({
 //  Four or more fill the row as tiles; three or fewer become wide cards, so
 //  the row never ends in an empty slot.
 // ═════════════════════════════════════════════════════════════════════════════
-const NewTile = ({ item, onOpen, onPlay, isNow, playing }) => {
+const NewTile = ({ item, onOpen, onPlay, isNow, playing, onSongMenu, menuOpen }) => {
   const { ref, ready, style } = useTint(item.artworkUrl);
+  const song = item.type === 'song' ? item : null;
+  const gestures = useSongMenuGestures(song, onSongMenu);
+  const canMenu = !!onSongMenu && hasSongMenu(song);
   const open = () => onOpen(item);
   return (
-    <li ref={ref} className={`fs-tile${ready ? ' is-tinted' : ''}${isNow ? ' is-now' : ''}`} style={style}>
+    <li ref={ref} className={`fs-tile${ready ? ' is-tinted' : ''}${isNow ? ' is-now' : ''}`} style={style} {...gestures}>
       <div className="fs-tile__art">
         <button type="button" className="fs-tile__open" onClick={open} tabIndex={-1} aria-hidden="true">
           <img src={item.artworkUrl || randomRapper} alt="" loading="lazy" onError={onImgError} data-morph={`song:${item.id}`} />
@@ -556,7 +587,10 @@ const NewTile = ({ item, onOpen, onPlay, isNow, playing }) => {
         <PlayBtn className="fs-tile__play" title={item.title} isNow={isNow} playing={playing} onClick={(e) => onPlay(e, item)} />
       </div>
       <div className="fs-tile__cap">
-        <button type="button" className="fs-tile__title" onClick={open}>{item.title}</button>
+        <div className="fs-tile__meta">
+          <button type="button" className="fs-tile__title" onClick={open}>{item.title}</button>
+          {canMenu && <MenuBtn song={song} title={item.title} open={menuOpen} onSongMenu={onSongMenu} className="fs-tile__menu" />}
+        </div>
         <span className="fs-tile__sub">{item.artist}</span>
       </div>
     </li>
@@ -582,7 +616,7 @@ const SoonTile = ({ item }) => {
   );
 };
 
-export const NewShelf = ({ placeName, released, upcoming, onOpen, onPlay, nowId, isPlaying }) => {
+export const NewShelf = ({ placeName, released, upcoming, onOpen, onPlay, nowId, isPlaying, onSongMenu, menuSongId }) => {
   const count = released.length + upcoming.length;
   if (!count) return null;
   return (
@@ -591,7 +625,8 @@ export const NewShelf = ({ placeName, released, upcoming, onOpen, onPlay, nowId,
         sub={upcoming.length ? 'Out this week, and what drops next' : 'Out this week'} />
       <ul className={`fs-shelf${count <= 3 ? ' fs-shelf--wide' : ''}`} style={{ '--n': Math.min(count, 6) }}>
         {released.map((item) => (
-          <NewTile key={item.id} item={item} onOpen={onOpen} onPlay={onPlay} isNow={nowId === item.id} playing={isPlaying} />
+          <NewTile key={item.id} item={item} onOpen={onOpen} onPlay={onPlay} isNow={nowId === item.id} playing={isPlaying}
+            onSongMenu={onSongMenu} menuOpen={menuSongId === item.id} />
         ))}
         {upcoming.map((item) => <SoonTile key={item.songId} item={item} />)}
       </ul>
@@ -603,7 +638,24 @@ export const NewShelf = ({ placeName, released, upcoming, onOpen, onPlay, nowId,
 //  THIS WEEK'S WINNERS (Foil cards: the card opens the song or artist,
 //  ▶ plays the song, "See the award" opens the award page)
 // ═════════════════════════════════════════════════════════════════════════════
-export const Winners = ({ placeName, song, artist, onPlay, onPlayArtist, onAward, onSeeAll, nowId, isPlaying }) => {
+// The song card opens the shared song menu on long-press or right-click.
+const WinnerSongItem = ({ song, onSongMenu, children }) => {
+  const gestures = useSongMenuGestures(song ? {
+    id: song.songId,
+    songId: song.songId,
+    type: 'song',
+    title: song.title,
+    artist: song.artistName,
+    artistId: song.artistId,
+    artwork: song.artworkUrl,
+    artworkUrl: song.artworkUrl,
+    url: song.fileUrl || null,
+    fileUrl: song.fileUrl || null,
+  } : null, onSongMenu);
+  return <li className="fs-foil" {...gestures}>{children}</li>;
+};
+
+export const Winners = ({ placeName, song, artist, onPlay, onPlayArtist, onAward, onSeeAll, nowId, isPlaying, onSongMenu }) => {
   if (!song && !artist) return null;
   const range = weekRange(song?.awardDate || artist?.awardDate);
   const tier = tierForInterval('weekly');
@@ -619,7 +671,7 @@ export const Winners = ({ placeName, song, artist, onPlay, onPlayArtist, onAward
       />
       <ul className="fs-foils">
         {song && (
-          <li className="fs-foil">
+          <WinnerSongItem song={song} onSongMenu={onSongMenu}>
             <FoilCard
               size="case"
               tier={tier}
@@ -639,7 +691,7 @@ export const Winners = ({ placeName, song, artist, onPlay, onPlayArtist, onAward
               </button>
               {song.awardId && <button type="button" className="fs-link fs-link--small" onClick={() => onAward(song.awardId)}>See the award</button>}
             </div>
-          </li>
+          </WinnerSongItem>
         )}
         {artist && (
           <li className="fs-foil">
@@ -672,7 +724,7 @@ export const Winners = ({ placeName, song, artist, onPlay, onPlayArtist, onAward
 // ═════════════════════════════════════════════════════════════════════════════
 //  THIS WEEK'S CHART (songs / artists, top five, #1 featured)
 // ═════════════════════════════════════════════════════════════════════════════
-export const WeekChart = ({ type, onType, entries, loading, onOpen, onPlay, onFull, nowId, isPlaying }) => (
+export const WeekChart = ({ type, onType, entries, loading, onOpen, onPlay, onFull, nowId, isPlaying, onSongMenu, menuSongId }) => (
   <TintCard art={entries[0]?.artwork} className="fs-chart" aria-labelledby="fs-chart-title">
     <SectionHead id="fs-chart-title" title={'This week’s chart'}
       action={<button type="button" className="fs-link" onClick={onFull}>Full chart</button>} />
@@ -698,6 +750,9 @@ export const WeekChart = ({ type, onType, entries, loading, onOpen, onPlay, onFu
             trailing={<span className="fs-row__pts">{formatCount(e.points)}<small> pts</small></span>}
             onOpen={() => onOpen(e)}
             onPlay={(ev) => onPlay(ev, e)}
+            menuSong={type === 'song' ? entrySong(e) : null}
+            onSongMenu={type === 'song' ? onSongMenu : null}
+            menuOpen={type === 'song' && menuSongId === e.id}
           />
         ))}
       </ol>
@@ -783,10 +838,12 @@ const groupByDay = (drops) => {
   return groups;
 };
 
-const FollowPost = ({ d, liked, isNow, playing, onPlay, onOpen, onArtist, onLike, onAdd }) => {
+const FollowPost = ({ d, liked, isNow, playing, onPlay, onOpen, onArtist, onLike, onAdd, onSongMenu, menuOpen }) => {
   const { ref, ready, style } = useTint(d.artworkUrl);
+  const gestures = useSongMenuGestures(d, onSongMenu);
+  const canMenu = !!onSongMenu && hasSongMenu(d);
   return (
-    <article ref={ref} className={`fs-card fs-post${ready ? ' is-tinted' : ''}${isNow ? ' is-now' : ''}`} style={style}>
+    <article ref={ref} className={`fs-card fs-post${ready ? ' is-tinted' : ''}${isNow ? ' is-now' : ''}`} style={style} {...gestures}>
       <div className="fs-post__who">
         <button type="button" className="fs-post__face" onClick={() => onArtist(d.artistId)} aria-label={`Open ${d.artist}`}>
           <img src={d.artistPhoto || d.artworkUrl || randomRapper} alt="" loading="lazy" onError={onImgError} />
@@ -811,6 +868,7 @@ const FollowPost = ({ d, liked, isNow, playing, onPlay, onOpen, onArtist, onLike
             <button type="button" className={`fs-round${liked ? ' is-on' : ''}`} onClick={() => onLike(d)} aria-pressed={liked}
               aria-label={liked ? `Unlike ${d.title}` : `Like ${d.title}`}><Heart filled={liked} /></button>
             <button type="button" className="fs-round" onClick={(e) => onAdd(e, d)} aria-label={`Save ${d.title} to a playlist`}><Plus /></button>
+            {canMenu && <MenuBtn song={d} title={d.title} open={menuOpen} onSongMenu={onSongMenu} base="fs-round" className="fs-round--menu" />}
           </div>
         </div>
       </div>
@@ -820,6 +878,7 @@ const FollowPost = ({ d, liked, isNow, playing, onPlay, onOpen, onArtist, onLike
 
 export const FollowingStream = ({
   drops, isGuest, likedIds, onSignUp, onPlay, onOpen, onArtist, onLike, onAdd, onFind, nowId, isPlaying, children,
+  onSongMenu, menuSongId,
 }) => {
   if (isGuest) {
     return (
@@ -850,6 +909,8 @@ export const FollowingStream = ({
                 onArtist={onArtist}
                 onLike={onLike}
                 onAdd={onAdd}
+                onSongMenu={onSongMenu}
+                menuOpen={menuSongId === d.id}
               />
             ))}
           </div>

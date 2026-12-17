@@ -600,11 +600,7 @@ const Feed = () => {
     navigate('/voteawards');
   }, [isGuest, triggerGate, navigate]);
 
-  // ★ Song ⋮ menu from a list row, and the Following tab's + (opens on "Save to playlist").
-  const handleRowMenu = useCallback((e, item) => {
-    e.stopPropagation();
-    openSongMenu(item, anchorFromEvent(e));
-  }, [openSongMenu]);
+  // ★ The Following tab's + (opens the song menu on "Save to playlist").
   const handleAddToPlaylist = useCallback((e, item) => {
     e.stopPropagation();
     if (isGuest) { triggerGate('generic'); return; }
@@ -744,6 +740,7 @@ const Feed = () => {
                     onStandings={openStandings}
                     nowId={nowId}
                     isPlaying={isPlaying}
+                    onSongMenu={openSongMenu}
                   />
                   <MovingToday
                     placeName={selectedJurisdictionName}
@@ -752,7 +749,7 @@ const Feed = () => {
                     onPlayAll={playAllMoving}
                     onPlay={handlePlayMedia}
                     onOpen={(item) => handleSongNav(item.id, 'song')}
-                    onMenu={handleRowMenu}
+                    onSongMenu={openSongMenu}
                     menuSongId={menuSongId}
                     nowId={nowId}
                     isPlaying={isPlaying}
@@ -767,6 +764,8 @@ const Feed = () => {
                   onPlay={handlePlayMedia}
                   nowId={nowId}
                   isPlaying={isPlaying}
+                  onSongMenu={openSongMenu}
+                  menuSongId={menuSongId}
                 />
 
                 {/* AD SPACE (none for Unis Plus) */}
@@ -784,6 +783,7 @@ const Feed = () => {
                       onSeeAll={() => navigate(`/charts?tab=winners&type=song&period=weekly&genre=all&place=${placeKey}`)}
                       nowId={nowId}
                       isPlaying={isPlaying}
+                      onSongMenu={openSongMenu}
                     />
                     {showChart && (
                       <WeekChart
@@ -796,6 +796,8 @@ const Feed = () => {
                         onFull={() => openChart(chartType)}
                         nowId={nowId}
                         isPlaying={isPlaying}
+                        onSongMenu={openSongMenu}
+                        menuSongId={menuSongId}
                       />
                     )}
                   </div>
@@ -835,6 +837,8 @@ const Feed = () => {
                   onFind={() => navigate(`/discover?type=artist&jid=${selectedJurisdictionId}`)}
                   nowId={nowId}
                   isPlaying={isPlaying}
+                  onSongMenu={openSongMenu}
+                  menuSongId={menuSongId}
                 >
                   {/* Jump back in: Liked Songs and what you played last */}
                   <JumpBackIn />

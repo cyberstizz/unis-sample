@@ -121,8 +121,12 @@ export default function ShareSheetHost() {
 
   const canShareSheet = typeof navigator !== 'undefined' && !!navigator.share;
 
+  // The sheet lives in <body>, outside #root where [data-theme] is set, so it
+  // carries the theme itself (same fix as the toasts in FeedbackContext).
+  const theme = document.getElementById('root')?.getAttribute('data-theme') || undefined;
+
   return createPortal(
-    <div className="shs" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+    <div className="shs" data-theme={theme} role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
       <section className="shs-panel" role="dialog" aria-modal="true" aria-labelledby="shs-title">
         <span className="shs-grip" aria-hidden="true" />
         <div className="shs-head">
