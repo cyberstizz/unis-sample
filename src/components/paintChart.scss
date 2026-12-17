@@ -1,0 +1,494 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// PaintChart: a board of a place's chart, painted with each entry's cover.
+// See PaintChart.jsx for the design rules.
+//
+// Layout per row (grid):
+//   mouse:  rank | cover + name | points | ⋮ (songs)     ▶ sits over the rank
+//   touch:  rank | cover + name | points | ▶
+// The stroke (.pc-paint) sits behind the row, from just past the rank to at
+// most the start of the points, and its length is the entry's share of #1's
+// points (--pc-pct, set inline).
+// ─────────────────────────────────────────────────────────────────────────────
+
+// The wet end of each stroke: the same paint edge as PaintFight, with two
+// drops thrown past it. Stretched to the row's height.
+$pc-wet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H20C29 7 25 17 30 25C35 33 27 43 32 51C36 57 41 60 40 66C39 72 31 75 30 83C29 91 24 96 19 100H0Z'/%3E%3Cellipse cx='40' cy='36' rx='3.4' ry='4.4'/%3E%3Cellipse cx='44.5' cy='82' rx='2.2' ry='2.8'/%3E%3C/svg%3E");
+
+.pc-board {
+  --pc-tint: color-mix(in srgb, var(--unis-primary, #163387) 45%, white);
+  --pc-muted: color-mix(in srgb, var(--unis-primary, #163387) 22%, var(--unis-text-3, #a3abbd));
+  --pc-line: color-mix(in srgb, var(--unis-primary, #163387) 20%, rgba(255, 255, 255, 0.07));
+  min-width: 0;
+}
+
+// ── Board header ───────────────────────────────────────────────────────────
+.pc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--pc-line);
+
+  h3 {
+    margin: 0;
+    font: 800 22px/1 var(--unis-font-sans, 'Inter', system-ui, sans-serif);
+    letter-spacing: -0.03em;
+    color: var(--unis-text, #f3f5fa);
+
+    em {
+      font-family: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
+      font-style: italic;
+      font-weight: 400;
+      font-size: 26px;
+      letter-spacing: -0.01em;
+      color: var(--pc-tint);
+    }
+  }
+
+  span {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--pc-muted);
+    white-space: nowrap;
+  }
+}
+
+.pc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+// ── A row ──────────────────────────────────────────────────────────────────
+.pc-row {
+  // Geometry of the stroke (set per input type below).
+  --pc-left: 50px;      // where the stroke starts: just past the rank
+  --pc-reserve: 96px;   // room kept clear at the end for the points
+  --pc-min: 84px;       // the shortest stroke still covers the cover
+
+  position: relative;
+  display: grid;
+  align-items: center;
+  column-gap: 12px;
+  height: 58px;
+
+  & + & { margin-top: 4px; }
+
+  &--top {
+    --pc-min: 96px;
+    height: 74px;
+  }
+  &--top + &--top { margin-top: 6px; }
+}
+
+// The stroke: a blurred, saturated copy of the cover, darkened a little on
+// the left so the names stay readable, with a wet edge at the end.
+.pc-paint {
+  position: absolute;
+  left: var(--pc-left);
+  top: 4px;
+  bottom: 4px;
+  width: max(var(--pc-min), calc((100% - var(--pc-left) - var(--pc-reserve)) * var(--pc-pct, 0)));
+  border-radius: 12px 0 0 12px;
+  overflow: hidden;
+  contain: paint;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--unis-primary, #163387) 45%, #0b0e16);  // no cover: the theme's paint
+  -webkit-mask:
+    linear-gradient(#000, #000) 0 0 / calc(100% - 46px) 100% no-repeat,
+    $pc-wet 100% 0 / 48px 100% no-repeat;
+  mask:
+    linear-gradient(#000, #000) 0 0 / calc(100% - 46px) 100% no-repeat,
+    $pc-wet 100% 0 / 48px 100% no-repeat;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -30px;
+    background: var(--pc-art, none) center / cover no-repeat;
+    filter: blur(18px) saturate(1.55) brightness(0.9);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(5, 7, 12, 0.42), rgba(5, 7, 12, 0.2) 55%, rgba(5, 7, 12, 0.06));
+    transition: opacity 0.18s ease;
+  }
+
+  .pc-row--top & {
+    top: 3px;
+    bottom: 3px;
+  }
+}
+
+// Rank: a numeral in the serif, with its movement underneath.
+.pc-rank {
+  grid-area: rank;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  transition: opacity 0.15s ease;
+
+  &__n {
+    font-family: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
+    font-style: normal;
+    font-weight: 400;
+    font-size: 26px;
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--pc-muted);
+
+    .pc-row--top & {
+      font-size: 40px;
+      color: var(--unis-text, #f3f5fa);
+    }
+  }
+
+  &__move.rk-move { font-size: 10.5px; }
+  &__move.rk-move--new { padding: 2px 5px; font-size: 9.5px; letter-spacing: 0.04em; text-transform: uppercase; }
+}
+
+// Cover and name: one real button that opens the item.
+.pc-open {
+  grid-area: open;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: 2px solid var(--pc-tint);
+    outline-offset: 2px;
+    border-radius: 12px;
+  }
+}
+
+.pc-cover {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--unis-primary, #163387) 30%, #0b0e16);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.12);
+
+  .pc-row--top & {
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+  }
+
+  &--round,
+  .pc-row--top &--round { border-radius: 50%; }
+}
+
+.pc-text {
+  min-width: 0;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+
+  strong {
+    display: block;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 750;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--unis-text, #f3f5fa);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.15s ease;
+
+    .pc-row--top & { font-size: 16.5px; }
+    .pc-row.is-now & { color: color-mix(in srgb, var(--unis-primary, #163387) 30%, white); }
+  }
+
+  span {
+    display: block;
+    overflow: hidden;
+    margin-top: 3px;
+    font-size: 12.5px;
+    font-weight: 550;
+    line-height: 1.2;
+    color: var(--unis-text-2, #c9d0de);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// Points, and the gap to the row above.
+.pc-pts {
+  grid-area: pts;
+  position: relative;
+  z-index: 1;
+  text-align: right;
+  white-space: nowrap;
+
+  b {
+    display: block;
+    font-size: 15px;
+    font-weight: 750;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--unis-text, #f3f5fa);
+  }
+
+  small {
+    display: block;
+    margin-top: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--pc-muted);
+
+    &.is-lead { color: var(--pc-tint); }
+  }
+}
+
+// ▶ (and ⏸ on the song that's playing).
+.pc-play {
+  grid-area: play;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--unis-primary, #163387);
+  color: var(--unis-on-primary, #fff);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+
+  svg { margin-left: 2px; }
+  &.is-pausing svg { margin-left: 0; }
+
+  &:focus-visible {
+    outline: 2px solid var(--pc-tint);
+    outline-offset: 2px;
+  }
+}
+
+// ⋮ (songs, mouse only; touch uses long-press).
+.pc-more {
+  grid-area: more;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--unis-text-2, #c9d0de);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+
+  &:hover,
+  &.is-open { background: color-mix(in srgb, var(--unis-primary, #163387) 22%, transparent); }
+
+  &:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--pc-tint);
+    outline-offset: 1px;
+  }
+}
+
+// The equalizer in place of the playing song's rank.
+.pc-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  width: 16px;
+  height: 16px;
+
+  i {
+    flex: 1;
+    height: 100%;
+    border-radius: 1px;
+    background: var(--pc-tint);
+    transform-origin: bottom;
+    transform: scaleY(0.45);
+  }
+
+  i:nth-child(2) { transform: scaleY(1); }
+  i:nth-child(3) { transform: scaleY(0.7); }
+
+  &.is-on i { animation: pc-eq 0.9s ease-in-out infinite alternate; }
+  &.is-on i:nth-child(2) { animation-delay: -0.3s; }
+  &.is-on i:nth-child(3) { animation-delay: -0.6s; }
+}
+
+@keyframes pc-eq {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+
+// ── Mouse and trackpad: ▶ takes the rank's place on hover ───────────────────
+@media (hover: hover) and (pointer: fine) {
+  .pc-row {
+    grid-template-columns: 44px minmax(0, 1fr) 84px;
+    grid-template-areas: 'rank open pts';
+
+    &.has-menu {
+      --pc-reserve: 136px;
+      grid-template-columns: 44px minmax(0, 1fr) 84px 28px;
+      grid-template-areas: 'rank open pts more';
+    }
+  }
+
+  .pc-play {
+    grid-area: rank;
+    justify-self: center;
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  .pc-row:hover,
+  .pc-row:focus-within {
+    .pc-play { opacity: 1; transform: none; }
+    .pc-rank { opacity: 0; }
+    .pc-more { opacity: 1; }
+    .pc-paint::after { opacity: 0.6; }
+  }
+
+  .pc-more.is-open { opacity: 1; }
+  .pc-play:hover { background: var(--unis-primary-hover, var(--unis-primary, #163387)); }
+}
+
+// ── Touch: a quiet ▶ at the end of each row; long-press opens the menu ─────
+@media not all and (hover: hover) and (pointer: fine) {
+  .pc-row {
+    --pc-left: 40px;
+    --pc-reserve: 110px;
+    --pc-min: 78px;
+    grid-template-columns: 34px minmax(0, 1fr) 54px 36px;
+    grid-template-areas: 'rank open pts play';
+    column-gap: 10px;
+
+    &--top { --pc-min: 88px; }
+  }
+
+  .pc-play {
+    width: 34px;
+    height: 34px;
+    background: color-mix(in srgb, var(--unis-primary, #163387) 14%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--unis-primary, #163387) 50%, transparent);
+    color: var(--pc-tint);
+    box-shadow: none;
+  }
+
+  .pc-row.is-now .pc-play {
+    background: var(--unis-primary, #163387);
+    border-color: transparent;
+    color: var(--unis-on-primary, #fff);
+  }
+
+  .pc-more { display: none; }
+  .pc-pts small { display: none; }
+}
+
+// ── Phones: smaller numerals and covers (the page's phone width) ──────────
+@media (max-width: 767px) {
+  .pc-head { display: none; }   // the Songs | Artists switcher names the board
+
+  .pc-row {
+    height: 56px;
+
+    &--top { height: 66px; }
+  }
+
+  .pc-rank__n {
+    font-size: 22px;
+
+    .pc-row--top & { font-size: 34px; }
+  }
+
+  .pc-cover {
+    width: 42px;
+    height: 42px;
+
+    .pc-row--top & {
+      width: 50px;
+      height: 50px;
+    }
+  }
+
+  .pc-open { gap: 10px; }
+
+  .pc-text {
+    strong,
+    .pc-row--top & strong { font-size: 14.5px; }
+
+    span { font-size: 12px; }
+  }
+
+  .pc-pts b { font-size: 14px; }
+}
+
+// ── Empty board, and the full-chart button ─────────────────────────────────
+.pc-empty {
+  margin: 0;
+  padding: 18px 0 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--unis-text-2, #c9d0de);
+}
+
+.pc-fullchart {
+  display: block;
+  margin: 18px auto 0;
+  padding: 11px 20px;
+  border: 1px solid color-mix(in srgb, var(--unis-primary, #163387) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--unis-primary, #163387) 12%, transparent);
+  color: var(--unis-text, #f3f5fa);
+  font: 600 13px/1 var(--unis-font-sans, 'Inter', system-ui, sans-serif);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--unis-primary, #163387) 24%, transparent);
+    border-color: color-mix(in srgb, var(--unis-primary, #163387) 70%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--pc-tint);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-rank,
+  .pc-play,
+  .pc-more,
+  .pc-paint::after,
+  .pc-text strong { transition: none; }
+
+  .pc-eq.is-on i { animation: none; }
+}

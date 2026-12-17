@@ -8,8 +8,12 @@
 //                     the serif italic, a breadcrumb up, one stats line
 //    2. Right now   — Play the top 10 / Vote / Charts / Share, then The race
 //                     (#1 vs #2 and the gap) and the Number one song
-//    3. Neighborhoods inside this place, or the places next door
-//    4. Chart       — this week's rankings (top artists + top tracks)
+//    3. Neighborhoods inside this place, or the places next door: place
+//                     cards, each with its own #1 artist this week
+//    4. Chart       — this week's rankings (top artists + top tracks) as a
+//                     paint chart (components/PaintChart): every row is a
+//                     stroke of its own cover, as long as its points against
+//                     #1's. Phones show one board at a time (Songs | Artists).
 //    5. Hall of fame (WinnersTimeline, embedded, ONE instance)
 //  Plus the bar that follows you (shared FollowBar frame, place content).
 //
@@ -63,6 +67,9 @@ import { buildUrl } from './utils/buildUrl';
 import WinnersTimeline from './winnersTimeline';
 import RankMove from './components/RankMove';
 import PaintFight from './components/PaintFight';
+import PaintChart from './components/PaintChart';
+import SongMenu from './SongMenu';
+import AuthGateSheet, { useAuthGate } from './AuthGateSheet';
 import { fetchStandings, describeBoard } from './utils/standings';
 
 
@@ -101,19 +108,6 @@ const PlayIcon = ({ size = 14 }) => (
 const PauseIcon = ({ size = 14 }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" style={{ display: 'block', flexShrink: 0 }}>
     <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />
-  </svg>
-);
-
-// Row play icon — white, as on the v5 boards.
-const RowPlayIcon = ({ size = 12 }) => (
-  <svg
-    viewBox="0 0 24 24"
-    width={size}
-    height={size}
-    aria-hidden="true"
-    style={{ width: size, height: size, display: 'block', fill: '#FFFFFF', flexShrink: 0 }}
-  >
-    <path d="M8 5v14l11-7z" />
   </svg>
 );
 
@@ -177,6 +171,22 @@ const LiveBars = () => (
   </span>
 );
 
+// An artist row's second line. Their neighborhood only says something on a
+// page that spans several (a district); on a neighborhood's own page every
+// artist lives there, so the row shows what they scored with instead.
+const statLine = (a) => {
+  const parts = [];
+  if (a.votes) parts.push(`${fmt(a.votes)} ${plural(a.votes, 'vote', 'votes')}`);
+  if (a.plays) parts.push(`${fmt(a.plays)} ${plural(a.plays, 'play', 'plays')}`);
+  if (a.likes) parts.push(`${fmt(a.likes)} ${plural(a.likes, 'like', 'likes')}`);
+  return parts.slice(0, 2).join(' · ') || 'Local artist';
+};
+const artistSub = (a, pageName) => (
+  a.home && a.home.trim().toLowerCase() !== String(pageName || '').trim().toLowerCase()
+    ? a.home
+    : statLine(a)
+);
+
 // /children/detailed rows → the shape the neighborhood strip renders.
 const toPlace = (row) => ({
   id: row.jurisdictionId,
@@ -199,14 +209,18 @@ const JurisdictionPage = ({ jurisdiction = 'Harlem' }) => {
   const jurName = placeTitle(jurNameFromParams || jurisdiction);
   const navigate = useNavigate();
   const { requestPlay, requestPlayCollection, currentMedia, isPlaying, togglePlayPause } = useContext(PlayerContext);
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [place, setPlace] = useState(null);
   const [chartStarted, setChartStarted] = useState(false);
+  const [boardTab, setBoardTab] = useState('song');   // phones: one board at a time
+  const [placeLeaders, setPlaceLeaders] = useState({}); // place id → its #1 artist this week
+  const [songMenu, setSongMenu] = useState(null);       // { song, anchor, key }
   const feedback = useFeedback();
+  const { triggerGate, gateProps } = useAuthGate();
 
   const showToast = useCallback((message) => feedback.info(message), [feedback]);
 
@@ -297,7 +311,10 @@ const JurisdictionPage = ({ jurisdiction = 'Harlem' }) => {
             id: artist.id,
             rank: artist.rank,
             name: artist.name,
-            genre: artist.homeJurisdictionName || '',
+            home: artist.homeJurisdictionName || '',
+            votes: artist.votes,
+            plays: artist.plays,
+            likes: artist.likes,
             score: artist.points,
             movement: artist.movement,
             isNew: artist.isNew,
@@ -386,6 +403,40 @@ const JurisdictionPage = ({ jurisdiction = 'Harlem' }) => {
       active = false;
     };
   }, [jurId]);
+
+  // ── Each place card's own #1 artist this week ─────────────────────────────
+  // One small standings call per open place on the strip (8 at most). Never
+  // blocks anything: a card whose call fails just shows no leader.
+  useEffect(() => {
+    setPlaceLeaders({});
+    if (!place) return undefined;
+    let active = true;
+    const targets = (place.children?.length
+      ? place.children
+      : [place.parent ? { id: place.parent.id, open: true } : null, ...(place.siblings || [])])
+      .filter((p) => p && p.open)
+      .slice(0, MAX_PLACES);
+    if (!targets.length) return undefined;
+
+    Promise.allSettled(targets.map((p) => fetchStandings({
+      type: 'artist', jurisdictionId: p.id, genre: 'all', period: 'weekly', limit: 1,
+    }))).then((results) => {
+      if (!active) return;
+      const leaders = {};
+      results.forEach((r, i) => {
+        if (r.status !== 'fulfilled') return;
+        const lead = (r.value?.entries || []).find((e) => e.points > 0);
+        leaders[targets[i].id] = lead
+          ? { name: lead.name, photo: lead.artwork, points: lead.points, finished: r.value.state !== 'LIVE' }
+          : { none: true };
+      });
+      setPlaceLeaders(leaders);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [place]);
 
   // ── Play handlers — everything funnels through requestPlay ────────────────
 
@@ -499,17 +550,31 @@ const JurisdictionPage = ({ jurisdiction = 'Harlem' }) => {
     }
   };
 
+  // The shared song menu (⋮ / long-press / right-click on a song row).
+  // Pressing the same ⋮ again closes it.
+  const openSongMenu = useCallback((song, anchor) => {
+    setSongMenu((current) => (
+      current && current.song.id === song.id && anchor && anchor.left !== anchor.right
+        && current.anchor?.trigger === anchor.trigger
+        ? null
+        : { song, anchor, key: Date.now() }
+    ));
+  }, []);
+  const closeSongMenu = useCallback(() => setSongMenu(null), []);
+  const requireAccount = useCallback(() => triggerGate('generic'), [triggerGate]);
+
+  // ▶ on a chart row: the song that's already playing pauses and resumes.
+  const playChartSong = (song) => {
+    if (currentId && currentId === song.id) {
+      togglePlayPause?.();
+      return;
+    }
+    playSong(song);
+  };
+
   const handleViewArtist = (artistId) => navigate(`/artist/${artistId}`);
   const handleViewSong = (songId) => navigate(`/song/${songId}`);
   const openPlace = (name) => navigate(`/jurisdiction/${encodeURIComponent(name)}`);
-
-  // Keyboard support for the clickable chart rows (role="button").
-  const keyActivate = (fn) => (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      fn();
-    }
-  };
 
   // ── Render — loading & error ──────────────────────────────────────────────
 
@@ -595,6 +660,42 @@ const JurisdictionPage = ({ jurisdiction = 'Harlem' }) => {
       ? plural(place.children.length, 'neighborhood', 'neighborhoods')
       : plural(place.children.length, 'area', 'areas')}`
     : place?.tier === 'neighborhood' ? 'Neighborhood' : null;
+
+  // ── The chart's two boards ────────────────────────────────────────────────
+  const artistEntries = data.topArtists.map((a) => ({
+    id: a.id,
+    rank: a.rank,
+    name: a.name,
+    sub: artistSub(a, jurName),
+    points: a.score,
+    movement: a.movement,
+    isNew: a.isNew,
+    artwork: a.thumbnail,
+    raw: a,
+  }));
+  const songEntries = data.topSongs.map((t) => ({
+    id: t.id,
+    rank: t.rank,
+    name: t.title,
+    sub: t.artist,
+    points: t.score,
+    movement: t.movement,
+    isNew: t.isNew,
+    artwork: t.thumbnail,
+    raw: t,
+    menuSong: {
+      id: t.id,
+      type: 'song',
+      title: t.title,
+      artist: t.artist,
+      artistId: t.artistId,
+      artwork: t.thumbnail,
+      artworkUrl: t.thumbnail,
+      url: t.fileUrl,
+      fileUrl: t.fileUrl,
+    },
+  }));
+  const chartQuiet = artistEntries.length === 0 && songEntries.length === 0;
 
   // Breadcrumb: the last three levels above this place; phones show the parent.
   const ancestors = place?.ancestors || [];
@@ -903,158 +1004,122 @@ const JurisdictionPage = ({ jurisdiction = 'Harlem' }) => {
             )}
           </div>
 
-          {/* ═══════ NEIGHBORHOODS ═══════ */}
+          {/* ═══════ NEIGHBORHOODS: place cards, each with its own #1 ═══════ */}
           {hoods && hoods.items.length > 0 && (
             <section className="jp-hoods" aria-labelledby="jp-hoods-h">
               <h2 id="jp-hoods-h" className="jp-hoods__label">{hoods.label}</h2>
-              <div className="jp-hoods__row">
-                {hoods.items.map((p) => (p.open ? (
-                  <button key={p.id} type="button" className="jp-hood" onClick={() => openPlace(p.name)}>
-                    <span className="jp-hood__txt">
-                      {p.name}
-                      <small>{p.isDistrict ? 'District' : 'Neighborhood'}</small>
-                    </span>
-                    <ChevronRight size={16} />
-                  </button>
-                ) : (
-                  <span key={p.id} className="jp-hood jp-hood--closed">
-                    <span className="jp-hood__txt">
-                      {p.name}
-                      <small>Opening soon</small>
-                    </span>
-                  </span>
-                )))}
+              <div className={`jp-hoods__row${hoods.items.length > 2 ? ' is-many' : ''}`}>
+                {hoods.items.map((p) => {
+                  if (!p.open) {
+                    return (
+                      <span key={p.id} className="jp-place jp-place--closed">
+                        <span className="jp-place__txt">
+                          <small>Opening soon</small>
+                          <strong>{p.name}</strong>
+                        </span>
+                      </span>
+                    );
+                  }
+                  const lead = placeLeaders[p.id];
+                  const leader = lead && !lead.none ? lead : null;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`jp-place${leader?.photo ? ' has-photo' : ''}`}
+                      onClick={() => openPlace(p.name)}
+                      aria-label={`${p.name}${leader ? `. ${leader.finished ? 'Last week’s' : 'This week’s'} number one: ${leader.name}` : ''}`}
+                    >
+                      {leader?.photo && <img className="jp-place__photo" src={leader.photo} alt="" loading="lazy" />}
+                      <span className="jp-place__txt">
+                        <small>{p.isDistrict ? 'District' : 'Neighborhood'}</small>
+                        <strong>{p.name}</strong>
+                        <span className={`jp-place__lead${lead ? ' is-in' : ''}`}>
+                          {leader ? (
+                            <>
+                              {leader.finished ? 'Last week’s #1' : '#1 this week'} · <b>{leader.name}</b>
+                              <span className="jp-place__pts"> · {fmt(leader.points)} pts</span>
+                            </>
+                          ) : lead ? 'Nobody charting yet' : '\u00a0'}
+                        </span>
+                      </span>
+                      <span className="jp-place__go" aria-hidden="true"><ChevronRight size={16} /></span>
+                    </button>
+                  );
+                })}
                 {hoods.more > 0 && <span className="jp-hoods__more">+{hoods.more} more</span>}
               </div>
             </section>
           )}
 
-          {/* ═══════ 4 · THIS WEEK'S CHART (unchanged from v5) ═══════ */}
+          {/* ═══════ 4 · THIS WEEK'S CHART: the paint chart ═══════ */}
           <section className="jp-section jp-chart">
             <header className="jp-section-head">
               <span className="jp-eyebrow">{data.status?.title || 'This week’s chart'}</span>
               <h2 className="jp-chart-title">
                 Who {jurName} is <em>backing</em>
               </h2>
+              {chartQuiet ? null : (
+                <p className="jp-chart-key">
+                  <i aria-hidden="true" />
+                  Each stroke is that entry’s points against #1, painted with its own cover.
+                </p>
+              )}
             </header>
 
-            <div className="jp-boards">
-              <div className="jp-board">
-                <h3 className="jp-board-title">
-                  Top <em>artists</em>
-                </h3>
-
-                <div className="jp-rows">
-                  {data.topArtists.length > 0 ? (
-                    data.topArtists.map((artist) => (
-                      <div
-                        key={artist.id}
-                        className="jp-row"
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`View ${artist.name}`}
-                        onClick={() => handleViewArtist(artist.id)}
-                        onKeyDown={keyActivate(() => handleViewArtist(artist.id))}
-                      >
-                        <span className="jp-row-rank">
-                          {String(artist.rank).padStart(2, '0')}
-                          <RankMove movement={artist.movement} isNew={artist.isNew} className="jp-row-move" />
-                        </span>
-
-                        <img src={artist.thumbnail} alt="" data-morph={`artist:${artist.id}`} />
-
-                        <div className="jp-row-main">
-                          <strong>{artist.name}</strong>
-                          <span>{artist.genre || 'Local artist'}</span>
-                        </div>
-
-                        <div className="jp-row-score">
-                          <strong>{artist.score.toLocaleString()}</strong>
-                          <span>pts</span>
-                        </div>
-
-                        <button
-                          type="button"
-                          className="jp-row-play"
-                          aria-label={`Play ${artist.name}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            playArtist(artist);
-                          }}
-                        >
-                          <RowPlayIcon size={12} />
-                        </button>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="jp-empty">
-                      No artists charting yet in {jurName}. The first play, like or vote starts the chart.
-                    </p>
-                  )}
-                </div>
-                <button type="button" className="jp-fullchart" onClick={() => openChart('artist')}>
-                  See the full artist chart
+            {chartQuiet ? (
+              <div className="jp-chart-quiet">
+                <p>
+                  Nobody has scored in {jurName} this week yet. Every play, like and vote counts
+                  toward the chart.
+                </p>
+                <button type="button" className="pc-fullchart" onClick={() => openChart('song')}>
+                  See the full charts
                 </button>
               </div>
-
-              <div className="jp-board">
-                <h3 className="jp-board-title">
-                  Top <em>tracks</em>
-                </h3>
-
-                <div className="jp-rows">
-                  {data.topSongs.length > 0 ? (
-                    data.topSongs.map((song) => (
-                      <div
-                        key={song.id}
-                        className="jp-row"
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`View ${song.title}`}
-                        onClick={() => handleViewSong(song.id)}
-                        onKeyDown={keyActivate(() => handleViewSong(song.id))}
-                      >
-                        <span className="jp-row-rank">
-                          {String(song.rank).padStart(2, '0')}
-                          <RankMove movement={song.movement} isNew={song.isNew} className="jp-row-move" />
-                        </span>
-
-                        <img src={song.thumbnail} alt="" data-morph={`song:${song.id}`} />
-
-                        <div className="jp-row-main">
-                          <strong>{song.title}</strong>
-                          <span>{song.artist}</span>
-                        </div>
-
-                        <div className="jp-row-score">
-                          <strong>{song.score.toLocaleString()}</strong>
-                          <span>pts</span>
-                        </div>
-
-                        <button
-                          type="button"
-                          className="jp-row-play"
-                          aria-label={`Play ${song.title}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            playSong(song);
-                          }}
-                        >
-                          <RowPlayIcon size={12} />
-                        </button>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="jp-empty">
-                      No tracks charting yet in {jurName}. Upload one and claim the top spot.
-                    </p>
-                  )}
+            ) : (
+              <>
+                <div className="jp-boardswitch" role="group" aria-label="Which chart">
+                  <button type="button" aria-pressed={boardTab === 'song'} onClick={() => setBoardTab('song')}>
+                    Songs
+                  </button>
+                  <button type="button" aria-pressed={boardTab === 'artist'} onClick={() => setBoardTab('artist')}>
+                    Artists
+                  </button>
                 </div>
-                <button type="button" className="jp-fullchart" onClick={() => openChart('song')}>
-                  See the full song chart
-                </button>
-              </div>
-            </div>
+
+                <div className="jp-boards" data-tab={boardTab}>
+                  <PaintChart
+                    kind="artist"
+                    className="jp-board-artist"
+                    title={<>Top <em>artists</em></>}
+                    label={`Top artists in ${jurName} this week`}
+                    entries={artistEntries}
+                    emptyText={`No artist has scored in ${jurName} this week yet.`}
+                    onOpen={(e) => handleViewArtist(e.id)}
+                    onPlay={(e) => playArtist(e.raw)}
+                    moreLabel="See the full artist chart"
+                    onMore={() => openChart('artist')}
+                  />
+                  <PaintChart
+                    kind="song"
+                    className="jp-board-song"
+                    title={<>Top <em>tracks</em></>}
+                    label={`Top tracks in ${jurName} this week`}
+                    entries={songEntries}
+                    emptyText={`No song has scored in ${jurName} this week yet.`}
+                    nowId={currentId}
+                    isPlaying={isPlaying}
+                    onOpen={(e) => handleViewSong(e.id)}
+                    onPlay={(e) => playChartSong(e.raw)}
+                    onMenu={openSongMenu}
+                    menuOpenId={songMenu?.song?.id || null}
+                    moreLabel="See the full song chart"
+                    onMore={() => openChart('song')}
+                  />
+                </div>
+              </>
+            )}
           </section>
 
           {/* ═══════ 5 · HALL OF FAME — one timeline, one instance ═══════ */}
@@ -1075,6 +1140,19 @@ const JurisdictionPage = ({ jurisdiction = 'Harlem' }) => {
           <AdSlot placement="jurisdiction" />
         </div>
       </div>
+
+      <AuthGateSheet {...gateProps} />
+      {songMenu && (
+        <SongMenu
+          key={songMenu.key}
+          song={songMenu.song}
+          anchor={songMenu.anchor}
+          onClose={closeSongMenu}
+          onPlayNow={(song) => playSong({ ...song, thumbnail: song.artwork })}
+          isGuest={isGuest}
+          onRequireAccount={requireAccount}
+        />
+      )}
     </Layout>
   );
 };

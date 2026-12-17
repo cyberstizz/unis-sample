@@ -10,12 +10,19 @@
 //    • The boxed two-group filter panel is gone. Songs/Artists and the six
 //      periods use the same pill switcher as the Charts page (Apple HIG and
 //      Primer: about five visible segments on a phone; the rest scroll).
-//    • The latest winner gets a featured plate; earlier winners sit in a
-//      compact ledger instead of wide, mostly empty cards.
+//    • The latest winner gets a featured plate.
 //    • Winners carry the artist page's medals (song = gold, artist = theme).
 //    • Back-to-back wins get a streak tag ("2 weeks running").
 //    • Quiet periods (NO_ACTIVITY — nothing happened, decided on score) say
 //      so, with a muted medal and no trophy.
+//
+//  Master Craftsmanship (Dec 2026):
+//    • Earlier winners are a wall of covers instead of a ledger of rows: each
+//      cover glows with its own colors, its medal pinned on a gold rail above
+//      it. Hover (or tap) a cover for ▶ and the award card.
+//    • One door to the archive: the "See the full archive" button at the end
+//      (the header's "Full archive ›" link said the same thing).
+//    • The quiet medal is drawn in the theme color, not grey.
 //
 //  DATA — GET /v1/awards/past?type={song|artist}&startDate=&endDate=
 //        &jurisdictionId=&intervalId=
@@ -487,11 +494,6 @@ const WinnersTimeline = ({
                 : `The complete record of who ${jurisdiction} has voted for, across every period since Unis began.`}
             </p>
           </div>
-          {variant === 'embedded' && entries.length > 0 && (
-            <button type="button" className="wt-link" onClick={() => navigate(archiveUrl)}>
-              Full archive ›
-            </button>
-          )}
         </header>
       )}
 
@@ -509,13 +511,14 @@ const WinnersTimeline = ({
       {loading ? (
         <div className="wt-skeleton" aria-busy="true" aria-label="Loading past winners">
           <div className="wt-skeleton__plate" />
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="wt-skeleton__row">
-              <span className="wt-skeleton__dot" />
-              <span className="wt-skeleton__art" />
-              <span className="wt-skeleton__line" />
-            </div>
-          ))}
+          <div className="wt-skeleton__wall">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="wt-skeleton__tile">
+                <span className="wt-skeleton__art" />
+                <span className="wt-skeleton__line" />
+              </div>
+            ))}
+          </div>
         </div>
       ) : error ? (
         <div className="wt-error" role="alert">
@@ -584,59 +587,52 @@ const WinnersTimeline = ({
             </div>
           </article>
 
-          {/* ── Earlier winners ── */}
+          {/* ── Earlier winners: a wall of covers, each with its medal pinned
+                on a gold rail (Master Craftsmanship, Dec 2026) ── */}
           {earlier.length > 0 && (
-            <div className="wt-ledger">
-              <span className="wt-ledger__rail" aria-hidden="true" />
-              <ol className="wt-ledger__list" aria-label={`Earlier ${interval.adj} winners`}>
-                {earlier.map((entry) => (
-                  <li key={entry.id} className="wt-row">
-                    <span className="wt-row__date">{shortPeriod(entry.periodLabel)}</span>
-                    <Medal entry={entry} interval={interval} />
-                    <img
-                      className={`wt-row__art${entry.type === 'artist' ? ' wt-row__art--round' : ''}`}
-                      src={artOf(entry)}
-                      alt=""
-                    />
-                    <span className="wt-row__main">
-                      <span className="wt-row__date wt-row__date--inline">
-                        {shortPeriod(entry.periodLabel)}
-                        {entry.streak > 1 && <span className="wt-mini wt-mini--streak">{streakText(entry.streak)}</span>}
-                        {entry.quiet && <span className="wt-mini">Quiet {interval.noun}</span>}
-                      </span>
-                      <button type="button" className="wt-row__title" onClick={() => handleNavigate(entry)}>
-                        {nameOf(entry)}
-                      </button>
-                      {entry.type === 'song' && (
-                        <span className="wt-row__sub wt-row__sub--wide">{entry.winner.artist}</span>
-                      )}
-                      <span className="wt-row__sub wt-row__sub--narrow">
-                        {[entry.type === 'song' ? entry.winner.artist : null, entry.genre, statLine(entry)]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </span>
-                    </span>
-                    <span className="wt-row__tags">
-                      {entry.streak > 1 && <span className="wt-mini wt-mini--streak">{streakText(entry.streak)}</span>}
-                      {entry.quiet && <span className="wt-mini">Quiet {interval.noun}</span>}
-                      {entry.genre && <span className="wt-tag">{entry.genre}</span>}
-                    </span>
-                    <span className="wt-row__stat">{shortStat(entry)}</span>
-                    {playButton(entry, 'wt-ibtn wt-ibtn--play', 12) || <span className="wt-ibtn--none" />}
-                    {entry.id ? (
+            <ol className="wt-wall" aria-label={`Earlier ${interval.adj} winners`}>
+              {earlier.map((entry) => (
+                <li
+                  key={entry.id}
+                  className={`wt-tile wt-tile--${entry.type}${entry.quiet ? ' is-quiet' : ''}`}
+                  style={{ '--wt-art': `url("${artOf(entry)}")` }}
+                >
+                  <span className="wt-tile__medal"><Medal entry={entry} interval={interval} /></span>
+                  <div className={`wt-tile__cover${entry.type === 'artist' ? ' wt-tile__cover--round' : ''}`}>
+                    <button
+                      type="button"
+                      className="wt-tile__open"
+                      onClick={() => handleNavigate(entry)}
+                      aria-label={`${nameOf(entry)}, ${awardName}, ${entry.periodLabel}`}
+                    >
+                      <img src={artOf(entry)} alt="" loading="lazy" />
+                    </button>
+                    {playButton(entry, 'wt-tile__play', 18)}
+                    {entry.id && (
                       <button
                         type="button"
-                        className="wt-ibtn"
+                        className="wt-tile__card"
                         onClick={() => navigate(`/award/${entry.id}`)}
                         aria-label={`View award card for ${nameOf(entry)}, ${entry.periodLabel}`}
                       >
                         <CardIcon size={15} />
                       </button>
-                    ) : <span className="wt-ibtn--none" />}
-                  </li>
-                ))}
-              </ol>
-            </div>
+                    )}
+                    {entry.streak > 1 && <span className="wt-tile__ribbon">{streakText(entry.streak)}</span>}
+                  </div>
+                  <span className="wt-tile__date">{shortPeriod(entry.periodLabel)}</span>
+                  <button type="button" className="wt-tile__title" onClick={() => handleNavigate(entry)}>
+                    {nameOf(entry)}
+                  </button>
+                  <span className="wt-tile__sub">
+                    {[
+                      entry.type === 'song' ? entry.winner.artist : null,
+                      entry.quiet ? `Quiet ${interval.noun}` : shortStat(entry),
+                    ].filter(Boolean).join(' · ')}
+                  </span>
+                </li>
+              ))}
+            </ol>
           )}
         </>
       )}

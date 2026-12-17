@@ -1,4 +1,4 @@
-// winnersTimeline.scss — Hall of fame (v3, Nov 2026)
+// winnersTimeline.scss — Hall of fame (v3, Nov 2026; wall of covers Dec 2026)
 // Past poll winners for a jurisdiction. Used by the embedded section on the
 // jurisdiction page and the full archive at /jurisdiction/:jur/winners.
 //
@@ -120,21 +120,6 @@ $wt-text-4: var(--unis-text-4, rgba(255, 255, 255, 0.32));
   @media (max-width: $wt-phone) { font-size: 13px; }
 }
 
-.wt-link {
-  flex: 0 0 auto;
-  padding: 10px 0;
-  border: 0;
-  background: none;
-  font-size: 13px;
-  font-weight: 600;
-  color: $wt-text-2;
-  white-space: nowrap;
-
-  &:hover { color: $wt-text-1; text-decoration: underline; text-underline-offset: 3px; }
-
-  @media (max-width: $wt-phone) { font-size: 13px; }
-}
-
 // ═════════════════════════════════════════════════
 // SWITCHER (Charts page look)
 // ═════════════════════════════════════════════════
@@ -235,9 +220,9 @@ $wt-text-4: var(--unis-text-4, rgba(255, 255, 255, 0.32));
 
   // Nothing happened that period: no trophy.
   &--quiet {
-    color: $wt-text-3;
-    background: var(--unis-bg, #07090f);
-    border: 1.5px dashed $wt-line-hi;
+    color: color-mix(in srgb, var(--unis-primary, #163387) 40%, white);
+    background: color-mix(in srgb, var(--unis-primary, #163387) 18%, #0b0e16);
+    border: 1.5px dashed color-mix(in srgb, var(--unis-primary, #163387) 55%, transparent);
   }
 
   @media (max-width: $wt-phone) {
@@ -289,27 +274,6 @@ $wt-text-4: var(--unis-text-4, rgba(255, 255, 255, 0.32));
     color: $wt-text-3;
     border-style: dashed;
     background: transparent;
-  }
-}
-
-// Small inline tags in the ledger.
-.wt-mini {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  border-radius: 999px;
-  border: 1px dashed $wt-line-hi;
-  font-size: 11px;
-  font-weight: 700;
-  color: $wt-text-3;
-  white-space: nowrap;
-
-  &--streak {
-    border-style: solid;
-    border-color: $wt-p2;
-    background: $wt-pt;
-    color: $wt-text-1;
   }
 }
 
@@ -466,163 +430,301 @@ $wt-text-4: var(--unis-text-4, rgba(255, 255, 255, 0.32));
 }
 
 // ═════════════════════════════════════════════════
-// EARLIER WINNERS — the ledger
+// EARLIER WINNERS — a wall of covers
+// Each cover glows with its own colors (a blurred copy of the art behind it),
+// its medal pinned on a rail above: gold for songs, the theme for artists.
+// Mouse: ▶ and the award card show on hover. Touch: always shown, smaller.
 // ═════════════════════════════════════════════════
 
-.wt-ledger {
-  position: relative;
-  margin-top: 6px;
+$wt-gold: #e8c25a;
 
-  // The rail runs through the medals.
-  &__rail {
-    position: absolute;
-    left: 144px; // date column (112) + gap (14) + half a medal (19) - 1
-    top: 30px;
-    bottom: 30px;
-    width: 2px;
-    background: linear-gradient($wt-line-hi, rgba(255, 255, 255, 0));
-    pointer-events: none;
+.wt-wall {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 30px 18px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
 
-    @media (max-width: $wt-phone) { left: 14px; top: 26px; bottom: 26px; }
-  }
+  @media (max-width: $wt-phone) {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    margin: 18px -20px 0 0;
+    padding: 0 20px 6px 0;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
 
-  &__list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    &::-webkit-scrollbar { display: none; }
   }
 }
 
-.wt-row {
+.wt-tile {
+  --wt-rail: color-mix(in srgb, #{$wt-gold} 50%, transparent);
+  --wt-date: #{$wt-gold};
+
   position: relative;
-  display: grid;
-  grid-template-columns: 112px 38px 48px minmax(0, 1fr) auto 96px 36px 36px;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 0;
-  border-bottom: 1px solid $wt-line;
+  min-width: 0;
+  padding-top: 42px;
   animation: wt-fadeUp 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
   &:nth-child(2) { animation-delay: 0.04s; }
   &:nth-child(3) { animation-delay: 0.08s; }
   &:nth-child(n + 4) { animation-delay: 0.12s; }
 
-  &__date {
-    font-size: 12px;
-    font-weight: 600;
-    color: $wt-text-3;
-    font-variant-numeric: tabular-nums;
-
-    &--inline { display: none; }
+  &--artist {
+    --wt-rail: color-mix(in srgb, var(--unis-primary, #163387) 60%, transparent);
+    --wt-date: color-mix(in srgb, var(--unis-primary, #163387) 40%, white);
   }
 
-  &__art {
-    width: 48px;
-    height: 48px;
-    border-radius: 10px;
-    object-fit: cover;
+  &.is-quiet {
+    --wt-rail: color-mix(in srgb, var(--unis-primary, #163387) 35%, transparent);
+    --wt-date: color-mix(in srgb, var(--unis-primary, #163387) 25%, #{$wt-text-3});
+  }
+
+  // The rail runs through the medals, across the gap to the next tile.
+  &::before {
+    content: '';
+    position: absolute;
+    top: 21px;
+    left: 0;
+    right: -18px;
+    height: 1px;
+    background: var(--wt-rail);
+  }
+
+  &:last-child::before { right: 0; }
+
+  &__medal {
+    position: absolute;
+    top: 2px;
+    left: 14px;
+    z-index: 2;
+    display: flex;
+  }
+
+  &__cover {
+    position: relative;
+    isolation: isolate;
+    aspect-ratio: 1;
+    border-radius: 14px;
+
+    // The cover's own colors, glowing underneath it.
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 14% 8% -10%;
+      z-index: -1;
+      border-radius: inherit;
+      background: var(--wt-art, none) center / cover no-repeat;
+      filter: blur(26px) saturate(1.5);
+      opacity: 0.55;
+    }
 
     &--round { border-radius: 50%; }
   }
 
-  &__main {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
+  &__open {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--unis-primary, #163387) 25%, #0b0e16);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease, filter 0.2s ease;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $wt-p2;
+      outline-offset: 3px;
+    }
+  }
+
+  &.is-quiet &__open img { filter: saturate(0.25) brightness(0.7); }
+
+  &__play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: $wt-p;
+    color: var(--unis-on-primary, #fff);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.18);
+    cursor: pointer;
+    transform: translate(-50%, -50%);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+
+    svg { margin-left: 2px; }
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+  }
+
+  &__card {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.5);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    cursor: pointer;
+    transition: opacity 0.18s ease;
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+  }
+
+  &__cover--round &__card { top: 4%; right: 4%; }
+
+  &__ribbon {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 1;
+    padding: 5px 9px;
+    border: 1px solid color-mix(in srgb, #{$wt-gold} 45%, transparent);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #ffe08a;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  &__date {
+    display: block;
+    margin-top: 14px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--wt-date);
+    font-variant-numeric: tabular-nums;
   }
 
   &__title {
+    display: block;
     max-width: 100%;
+    margin-top: 6px;
     padding: 0;
+    overflow: hidden;
     border: 0;
     background: none;
+    color: $wt-text-1;
     font: inherit;
-    font-size: 14px;
-    font-weight: 700;
+    font-size: 15px;
+    font-weight: 750;
+    line-height: 1.2;
     text-align: left;
-    white-space: nowrap;
-    overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
 
     &:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    &:focus-visible {
+      outline: 2px solid $wt-p2;
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
   }
 
   &__sub {
-    max-width: 100%;
-    margin-top: 2px;
-    font-size: 12px;
-    color: $wt-text-3;
-    white-space: nowrap;
+    display: block;
+    margin-top: 3px;
     overflow: hidden;
-    text-overflow: ellipsis;
-
-    &--narrow { display: none; }
-  }
-
-  &__tags {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
-  }
-
-  &__stat {
-    font-size: 12px;
+    font-size: 12.5px;
     color: $wt-text-2;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  // Phones: medal, art, then date / name / one line of detail.
   @media (max-width: $wt-phone) {
-    grid-template-columns: 30px 44px minmax(0, 1fr) 36px 36px;
-    gap: 10px;
+    flex: 0 0 150px;
+    padding-top: 34px;
+    scroll-snap-align: start;
 
-    > .wt-row__date,
-    &__tags,
-    &__stat { display: none; }
-
-    &__date--inline {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 4px;
-      font-size: 11px;
-    }
-
-    &__art { width: 44px; height: 44px; }
+    &::before { top: 17px; right: -14px; }
+    &__medal { left: 10px; }
+    &__date { margin-top: 12px; font-size: 10.5px; }
     &__title { font-size: 14px; }
-
-    &__sub--wide { display: none; }
-    &__sub--narrow { display: block; font-size: 12px; }
+    &__sub { font-size: 12px; }
   }
 }
 
-.wt-ibtn {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid $wt-line-hi;
-  background: rgba(255, 255, 255, 0.04);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.15s ease;
-
-  &:hover { background: rgba(255, 255, 255, 0.1); }
-
-  &--play {
-    border-color: transparent;
-    background: $wt-p;
-    color: #fff;
-
-    &:hover { background: $wt-p; filter: brightness(1.1); }
+// Mouse: ▶ and the award card appear on hover (or keyboard focus).
+@media (hover: hover) and (pointer: fine) {
+  .wt-tile__play {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.88);
   }
 
-  &--none { width: 36px; height: 36px; }
+  .wt-tile__card { opacity: 0; }
+
+  .wt-tile:hover,
+  .wt-tile:focus-within {
+    .wt-tile__play { opacity: 1; transform: translate(-50%, -50%); }
+    .wt-tile__card { opacity: 1; }
+    .wt-tile__open img { transform: scale(1.03); }
+  }
+}
+
+// Touch: always shown, small, out of the way of the art.
+@media not all and (hover: hover) and (pointer: fine) {
+  .wt-tile__play {
+    top: auto;
+    bottom: 8px;
+    left: 8px;
+    width: 38px;
+    height: 38px;
+    transform: none;
+  }
+
+  .wt-tile__card {
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+  }
+
+  .wt-tile__ribbon {
+    right: 8px;
+    bottom: 8px;
+    font-size: 10px;
+  }
 }
 
 // ═════════════════════════════════════════════════
@@ -679,7 +781,6 @@ $wt-text-4: var(--unis-text-4, rgba(255, 255, 255, 0.32));
 
 .wt-skeleton {
   &__plate,
-  &__dot,
   &__art,
   &__line {
     background: linear-gradient(100deg,
@@ -697,20 +798,28 @@ $wt-text-4: var(--unis-text-4, rgba(255, 255, 255, 0.32));
     @media (max-width: $wt-phone) { height: 190px; border-radius: 22px; }
   }
 
-  &__row {
+  &__wall {
     display: grid;
-    grid-template-columns: 38px 48px minmax(0, 1fr);
-    align-items: center;
-    gap: 14px;
-    padding: 12px 0;
-    border-bottom: 1px solid $wt-line;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 66px;
 
-    @media (max-width: $wt-phone) { grid-template-columns: 30px 44px minmax(0, 1fr); gap: 10px; }
+    @media (max-width: $wt-phone) {
+      display: flex;
+      gap: 14px;
+      overflow: hidden;
+      margin: 52px -20px 0 0;
+    }
   }
 
-  &__dot { width: 100%; aspect-ratio: 1; border-radius: 50%; }
-  &__art { width: 100%; aspect-ratio: 1; border-radius: 10px; }
-  &__line { height: 30px; border-radius: 10px; }
+  &__tile {
+    min-width: 0;
+
+    @media (max-width: $wt-phone) { flex: 0 0 150px; }
+  }
+
+  &__art { display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; }
+  &__line { display: block; height: 34px; margin-top: 14px; border-radius: 10px; }
 }
 
 .wt-error {
@@ -863,16 +972,6 @@ $wt-text-4: var(--unis-text-4, rgba(255, 255, 255, 0.32));
   }
 }
 
-// Desktop ledger squeezes between the sidebar and the ad rail on the archive
-// page: drop the tag column there before the name gets crowded.
-@media (min-width: $wt-phone + 1) and (max-width: 1180px) {
-  .wt--full .wt-row {
-    grid-template-columns: 112px 38px 48px minmax(0, 1fr) 96px 36px 36px;
-
-    .wt-row__tags { display: none; }
-  }
-}
-
 // ═════════════════════════════════════════════════
 // YELLOW THEME — dark text on yellow fills
 // ═════════════════════════════════════════════════
@@ -880,23 +979,24 @@ $wt-text-4: var(--unis-text-4, rgba(255, 255, 255, 0.32));
 [data-theme="yellow"] {
   .wt-seg__btn.is-on,
   .wt-play,
-  .wt-ibtn--play { color: #111624; }
+  .wt-tile__play { color: #111624; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .wt,
   .wt-latest,
-  .wt-row { animation: none; }
+  .wt-tile { animation: none; }
 
   .wt-skeleton__plate,
-  .wt-skeleton__dot,
   .wt-skeleton__art,
   .wt-skeleton__line { animation: none; }
 
   .wt-seg__btn,
   .wt-play,
   .wt-pill,
-  .wt-ibtn,
+  .wt-tile__play,
+  .wt-tile__card,
+  .wt-tile__open img,
   .wt-more__btn,
   .wt-back { transition: none; }
 }

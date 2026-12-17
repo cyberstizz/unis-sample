@@ -281,7 +281,8 @@ const HomePage = () => {
   // ★ Release alerts: songs newer than the last look at New releases get NEW.
   const [alertSeen, setAlertSeen] = useState({ on: false, seenAt: null });
   const [voteHistory, setVoteHistory] = useState([]);
-  // Race card fillers (only loaded when the race has one or two songs).
+  // Race card fillers (loaded when the race has fewer than three songs,
+  // including a day when nobody has scored at all).
   const [leadArtist, setLeadArtist] = useState({ forId: null, status: 'idle', data: null });
   const [lastWinner, setLastWinner] = useState({ areaId: null, status: 'idle', song: null });
   // Which extra comes first when there's room for one: yesterday's winner or
@@ -302,11 +303,15 @@ const HomePage = () => {
     return () => { alive = false; };
   }, [area.id]);
 
-  // Songs with points, top 3. With one or two, the card fills the rest.
+  // Songs with points, top 3. With fewer than three, the card fills the rest.
+  // Until someone scores today the backend sends yesterday's final instead
+  // (state PREVIOUS_FINAL), so zero songs means yesterday was empty too: then
+  // all three spots fill with the latest Song of the Day, the newest song and
+  // this week's top artist, instead of an empty card.
   const entries = (race?.entries || []).filter((e) => e.points > 0).slice(0, 3);
-  const short = !!race && entries.length > 0 && entries.length < 3;
-  const leadArtistId = short ? entries[0].artistId || null : null;
-  const leadArtistName = short ? entries[0].artistName || '' : '';
+  const short = !!race && entries.length < 3;
+  const leadArtistId = short && entries.length > 0 ? entries[0].artistId || null : null;
+  const leadArtistName = short && entries.length > 0 ? entries[0].artistName || '' : '';
 
   // ── The artist behind the #1 song ──
   useEffect(() => {
@@ -575,7 +580,7 @@ const HomePage = () => {
     const d = fresh.find((s) => !shown.has(String(s.id)) && String(s.id) !== String(w?.id));
     const drop = d && { kind: 'drop', key: `drop-${d.id}`, tag: `Just dropped in ${area.name}`, song: d };
     pool.push(...(winnerFirst ? [winner, drop] : [drop, winner]).filter(Boolean));
-    const top = artists.find((a) => a.id && String(a.id) !== String(entries[0].artistId));
+    const top = artists.find((a) => a.id && String(a.id) !== String(entries[0]?.artistId));
     if (top) {
       pool.push({
         kind: 'artist',
@@ -655,14 +660,22 @@ const HomePage = () => {
           <div className="hm-race__intro">
             <div className="hm-live"><span className="hm-live__dot" aria-hidden="true" />{liveLine}</div>
             <h1 className="hm-race__title">What&rsquo;s <em>{area.name}</em> playing</h1>
-            <p className="hm-race__lede">Today&rsquo;s song race, live. One vote a day decides who tops it at midnight.</p>
+            <p className="hm-race__lede">
+              {race && entries.length === 0
+                ? 'Nobody has scored today yet. Your vote could put the first song on the board.'
+                : race?.state === 'PREVIOUS_FINAL'
+                  ? 'Yesterday’s final. Today’s race starts with the first play, like or vote.'
+                  : race?.state === 'PREVIOUS_CLOSING'
+                    ? 'Yesterday’s race is wrapping up. Today’s starts with the first play, like or vote.'
+                    : 'Today’s song race, live. One vote a day decides who tops it at midnight.'}
+            </p>
           </div>
 
           {!race && !raceFailed ? (
             <ol className="hm-race__list" aria-busy="true">
               {[0, 1, 2].map((i) => <li key={i} className="hm-entry hm-entry--ghost" />)}
             </ol>
-          ) : entries.length > 0 ? (
+          ) : race ? (
             <ol className="hm-race__list">
               {entries.map((e, i) => (
                 <li key={e.id} className={`hm-entry ${e.artwork ? 'has-wash' : ''}`}>
@@ -681,8 +694,9 @@ const HomePage = () => {
                   </button>
                 </li>
               ))}
-              {/* One or two songs: the open spots fill with the artist behind
-                  the #1, then yesterday's winner or the newest song. */}
+              {/* Fewer than three songs: the open spots fill with the artist
+                  behind the #1, then yesterday's winner or the newest song,
+                  then this week's top artist. */}
               {fillersLoading && Array.from({ length: need }, (_, i) => (
                 <li key={`fill-${i}`} className="hm-entry hm-entry--ghost" aria-hidden="true" />
               ))}
@@ -696,17 +710,21 @@ const HomePage = () => {
                     {openSpots === 1 ? 'This spot is open' : 'These spots are open'}
                   </span>
                   <span className="hm-entry--open__text">
-                    Only {entries.length === 1 ? 'one song has' : 'two songs have'} points so far today. Your vote could put a new song here.
+                    {entries.length === 0
+                      ? 'Nobody has scored today yet. Your vote could put the first song here.'
+                      : `Only ${entries.length === 1 ? 'one song has' : 'two songs have'} points so far today. Your vote could put a new song here.`}
                   </span>
                 </li>
               )}
             </ol>
           ) : null}
 
+          {/* Phones only: desktop says this in the line under the title, or in
+              the open spot of the list. */}
           {race && (entries.length === 0 || openSpots > 0) && (
-            <p className={`hm-race__note ${entries.length > 0 ? 'is-phone-only' : ''}`}>
+            <p className="hm-race__note is-phone-only">
               {entries.length === 0
-                ? 'No votes yet today. Your vote could put the first song on this list.'
+                ? 'Nobody has scored today yet. Your vote could put the first song on the board.'
                 : `Only ${entries.length === 1 ? 'one song has' : 'two songs have'} points so far today. Your vote could put a new song on this list.`}
             </p>
           )}
