@@ -581,6 +581,15 @@
   .cs-find { font-size: 14px; }
   .cs-find__lead { display: none; }
   .cs-actions--video .cs-help { flex: 0 0 auto; height: auto; padding: 4px 0; font-size: 14px; }
+  // Two video buttons: Sign up takes its own row, the videos share the next.
+  .cs-actions--videos .cs-signup { flex-basis: 100%; }
+  .cs-actions--videos .ev-trigger {
+    gap: 7px;
+    padding: 0 8px 0 6px;
+    font-size: clamp(13px, 3.75vw, 15px);
+    white-space: nowrap;
+  }
+  .cs-actions--videos .ev-trigger__play { width: 30px; height: 30px; }
 
   .cs-note { flex-basis: 100%; text-align: left; }
 

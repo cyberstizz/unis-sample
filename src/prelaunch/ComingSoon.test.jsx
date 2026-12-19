@@ -34,6 +34,7 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => authState }));
 vi.mock('./prelaunchConfig', () => ({
   getLaunchLabel: () => launch.label,
   getExplainerVideo: () => launch.video,
+  getEarnVideo: () => launch.earnVideo ?? null,
 }));
 // The video and the find-your-code sheet have their own tests.
 vi.mock('./ExplainerVideo', () => ({

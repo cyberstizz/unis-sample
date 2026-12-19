@@ -1,5 +1,7 @@
 // =============================================================================
-// ExplainerVideo.jsx — the "What is Unis?" button and the video it opens.
+// ExplainerVideo.jsx — a video button and the video it opens. Used twice on the
+// Coming soon page: "What is Unis?" and "How do I earn?" (title, length and
+// spokenLength set the words; the defaults are the first video's).
 //
 // The button sits beside Sign up on the Coming soon page. Tapping it opens the
 // short explainer in a pop-up that grows out of the button itself, and starts
@@ -14,11 +16,11 @@
 // buttons row, whose fade-in animation moves it (a moving parent drags a fixed
 // pop-up along), and #root carries the theme colours that <body> doesn't.
 //
-// The page only renders this when a video address is set (see
-// getExplainerVideo in prelaunchConfig.js).
+// The page only renders each one when its video address is set (see
+// getExplainerVideo and getEarnVideo in prelaunchConfig.js).
 // =============================================================================
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import useModalA11y from '../hooks/useModalA11y';
 import UnisWordmark from '../components/UnisWordmark';
@@ -43,7 +45,16 @@ function tryPlay(video) {
 
 const host = () => (typeof document === 'undefined' ? null : document.getElementById('root') || document.body);
 
-export default function ExplainerVideo({ src, poster = null, onSignup, className = '' }) {
+export default function ExplainerVideo({
+  src,
+  poster = null,
+  onSignup,
+  className = '',
+  title = 'What is Unis?',
+  length = '1 min',
+  spokenLength = 'one-minute',
+}) {
+  const titleId = useId();
   const [open, setOpen] = useState(false);
   const [ended, setEnded] = useState(false);
   const [origin, setOrigin] = useState('50% 50%');
@@ -91,15 +102,15 @@ export default function ExplainerVideo({ src, poster = null, onSignup, className
         className={`ev-trigger ${className}`.trim()}
         onClick={openPlayer}
         aria-haspopup="dialog"
-        aria-label="Watch What is Unis? A one-minute video"
+        aria-label={`Watch ${title} A ${spokenLength} video`}
       >
         <span className="ev-trigger__play" aria-hidden="true">
           <svg width="12" height="14" viewBox="0 0 12 14" focusable="false">
             <path d="M1 1.2v11.6c0 .6.7 1 1.2.7l9.3-5.8c.5-.3.5-1.1 0-1.4L2.2.5C1.7.2 1 .6 1 1.2z" />
           </svg>
         </span>
-        <span className="ev-trigger__label">What is Unis?</span>
-        <span className="ev-trigger__len" aria-hidden="true">1 min</span>
+        <span className="ev-trigger__label">{title}</span>
+        <span className="ev-trigger__len" aria-hidden="true">{length}</span>
       </button>
 
       {open && host() && createPortal(
@@ -112,13 +123,13 @@ export default function ExplainerVideo({ src, poster = null, onSignup, className
             className="ev-dialog"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="ev-title"
+            aria-labelledby={titleId}
             tabIndex={-1}
             style={{ '--ev-origin': origin }}
           >
             <div className="ev-head">
-              <h2 id="ev-title" className="ev-title">
-                What is Unis? <span className="ev-title__len">· 1 min</span>
+              <h2 id={titleId} className="ev-title">
+                {title} <span className="ev-title__len">· {length}</span>
               </h2>
               <button type="button" className="ev-close" aria-label="Close video" onClick={close}>
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">

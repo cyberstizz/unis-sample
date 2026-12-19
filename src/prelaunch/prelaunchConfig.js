@@ -75,11 +75,30 @@ export function getLaunchLabel() {
 // Only https:// (http:// for local work) or a path on this site ("/...") count.
 const MEDIA_URL = /^(https?:\/\/[^\s]+|\/(?!\/)[^\s]*)$/i;
 
-export function getExplainerVideo() {
-  const src = String(import.meta.env.VITE_EXPLAINER_VIDEO_URL ?? '').trim();
+function videoFrom(rawSrc, rawPoster) {
+  const src = String(rawSrc ?? '').trim();
   if (!MEDIA_URL.test(src)) return null;
-  const poster = String(import.meta.env.VITE_EXPLAINER_POSTER_URL ?? '').trim();
+  const poster = String(rawPoster ?? '').trim();
   return { src, poster: MEDIA_URL.test(poster) ? poster : null };
+}
+
+export function getExplainerVideo() {
+  return videoFrom(
+    import.meta.env.VITE_EXPLAINER_VIDEO_URL,
+    import.meta.env.VITE_EXPLAINER_POSTER_URL,
+  );
+}
+
+// ── "HOW DO I EARN?" VIDEO ──────────────────────────────────────────────────
+// The Community Share explainer, in the same pop-up, beside the first button.
+// Works the same way: no address set, no button.
+//   VITE_EARN_VIDEO_URL   the MP4
+//   VITE_EARN_POSTER_URL  optional: the cover image
+export function getEarnVideo() {
+  return videoFrom(
+    import.meta.env.VITE_EARN_VIDEO_URL,
+    import.meta.env.VITE_EARN_POSTER_URL,
+  );
 }
 
 export function isPrelaunch() {

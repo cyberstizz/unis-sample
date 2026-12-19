@@ -9,8 +9,9 @@
 // "Sign up" opens the real CreateAccountWizard in place. Closing it (X, Escape,
 // or the Done button) leaves the visitor right here — never on the login page.
 // "What is Unis?" (ExplainerVideo) plays the one-minute explainer in a pop-up,
-// and only shows once a video address is set (getExplainerVideo). Its end card
-// opens sign-up. "How Unis works" opens the help center (/help is open before
+// and only shows once a video address is set (getExplainerVideo). "How do I
+// earn?" beside it plays the Community Share video the same way
+// (getEarnVideo). Each end card opens sign-up. "How Unis works" opens the help center (/help is open before
 // launch), "Find your invite code" (FindMyCode) gives someone who already
 // signed up their code back, and the waitlist link opens the pitch page for
 // people outside Harlem.
@@ -31,7 +32,7 @@ import CreateAccountWizard from '../createAccountWizard';
 import LaunchCountdown from './LaunchCountdown';
 import ExplainerVideo from './ExplainerVideo';
 import FindMyCode from './FindMyCode';
-import { getLaunchLabel, getExplainerVideo } from './prelaunchConfig';
+import { getLaunchLabel, getExplainerVideo, getEarnVideo } from './prelaunchConfig';
 // The remastered logo (utils/themeLogo), picked the same way as the header:
 // guests always see blue.
 import { themeLogo } from '../utils/themeLogo';
@@ -100,6 +101,7 @@ export default function ComingSoon({ autoSignup = false, initialReferralCode = '
   const closeFindCode = useCallback(() => setShowFindCode(false), []);
   // { src, poster } once VITE_EXPLAINER_VIDEO_URL is set; null hides the button.
   const video = useMemo(() => getExplainerVideo(), []);
+  const earnVideo = useMemo(() => getEarnVideo(), []);
   const bars = useMemo(() => buildSkyline(), []);
   // e.g. "January 1st", or null while no launch date is set.
   const launchLabel = useMemo(() => getLaunchLabel(), []);
@@ -147,7 +149,7 @@ export default function ComingSoon({ autoSignup = false, initialReferralCode = '
 
         {launchLabel && <LaunchCountdown />}
 
-        <div className={`cs-actions${video ? ' cs-actions--video' : ''}`} aria-live="polite">
+        <div className={`cs-actions${video || earnVideo ? ' cs-actions--video' : ''}${video && earnVideo ? ' cs-actions--videos' : ''}`} aria-live="polite">
           {user ? (
             <div className="cs-note">
               <p>
@@ -178,6 +180,16 @@ export default function ComingSoon({ autoSignup = false, initialReferralCode = '
                 <ExplainerVideo
                   src={video.src}
                   poster={video.poster}
+                  onSignup={() => setShowSignup(true)}
+                />
+              )}
+              {earnVideo && (
+                <ExplainerVideo
+                  src={earnVideo.src}
+                  poster={earnVideo.poster}
+                  title="How do I earn?"
+                  length="2 min"
+                  spokenLength="two-minute"
                   onSignup={() => setShowSignup(true)}
                 />
               )}
