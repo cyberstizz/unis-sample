@@ -2,6 +2,8 @@
 // The Vote tab's ballot: the six periods, the server's ballot rows, and the
 // small time words the page uses (Dec 2026 Vote tab redesign).
 
+import { buildUrl } from './buildUrl';
+
 export const PERIODS = [
   { key: 'daily',     chip: 'Today',      panel: 'Today',        race: 'Day',       noun: 'today',          possessive: 'today’s' },
   { key: 'weekly',    chip: 'This week',  panel: 'This week',    race: 'Week',      noun: 'this week',      possessive: 'this week’s' },
@@ -30,6 +32,7 @@ export function normalizeBallot(rows) {
         targetId: v.targetId,
         genreId: v.genreId || null,
         nomineeName: v.nomineeName || '',
+        nomineeArtwork: v.nomineeArtworkUrl ? buildUrl(v.nomineeArtworkUrl) : null,
       })),
     };
   });
@@ -46,6 +49,23 @@ export function reopensLabel(periodKey, periodEnd, now = new Date()) {
   const days = (next.getTime() - now.getTime()) / 86400000;
   if (days <= 6.5) return `on ${next.toLocaleDateString('en-US', { weekday: 'long' })}`;
   return `on ${next.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+}
+
+// When the period a vote goes into right now ends: the next local midnight
+// after its last day. Used when the server's board is still showing the period
+// before (nobody has scored in the new one yet), so the clock never disappears.
+export function periodClosesAt(periodKey, now = new Date()) {
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const d = now.getDate();
+  switch (periodKey) {
+    case 'weekly': return new Date(y, m, d + 7 - ((now.getDay() + 6) % 7)).getTime(); // next Monday
+    case 'monthly': return new Date(y, m + 1, 1).getTime();
+    case 'quarterly': return new Date(y, Math.floor(m / 3) * 3 + 3, 1).getTime();
+    case 'midterm': return new Date(y, m < 6 ? 6 : 12, 1).getTime();
+    case 'annual': return new Date(y + 1, 0, 1).getTime();
+    default: return new Date(y, m, d + 1).getTime();
+  }
 }
 
 // "5h 27m", "3d 4h", "12m".
