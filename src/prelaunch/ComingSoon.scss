@@ -71,8 +71,11 @@
 }
 
 .cs-logo {
-  // Same artwork as the app header, a touch smaller (header is 92px).
-  height: clamp(58px, 6vw, 84px);
+  // 30% bigger since Dec 18 2026 (it was 58 to 84px).
+  height: clamp(75px, 7.8vw, 110px);
+  // The artwork has empty space above and below it. Pulling that in keeps the
+  // rest of the page exactly where it was.
+  margin-block: -7px;
   width: auto;
   display: block;
   user-select: none;
@@ -449,7 +452,7 @@
   .cs-page { grid-template-rows: auto auto minmax(clamp(64px, 12vh, 150px), 1fr) auto; }
 
   .cs-top { padding-top: clamp(8px, 1.6vh, 14px); }
-  .cs-logo { height: clamp(48px, min(6vw, 8.5vh), 84px); }
+  .cs-logo { height: clamp(62px, min(7.8vw, 11vh), 110px); margin-block: clamp(-13px, -1.25vh, -7px); }
 
   .cs-main {
     padding: clamp(8px, 3vh, 56px) var(--cs-pad) clamp(10px, 2.2vh, 32px);
@@ -526,7 +529,7 @@
   .cs-page { grid-template-rows: auto auto minmax(36px, 1fr) auto; }
 
   .cs-top { padding-top: 8px; }
-  .cs-logo { height: 46px; }
+  .cs-logo { height: 60px; }
   .cs-legal {
     gap: 16px;
 
