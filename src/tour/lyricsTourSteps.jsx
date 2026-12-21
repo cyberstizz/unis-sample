@@ -5,7 +5,7 @@
 // "How timed lyrics work") and from the wizard's "How it works" button.
 // Same engine and step format as the welcome tour (tourSteps.jsx), plus
 // `art` (a small moving picture) and an outro `action` ('start' opens the
-// lyrics wizard on the artist's first song).
+// Song studio on the Lyrics tab for the artist's first song).
 // ─────────────────────────────────────────────────────────────
 import { KaraokeArt, WordsArt, TapArt, CheckArt, MicGlyph, SparkGlyph } from './lyricsTourArt';
 
@@ -33,11 +33,12 @@ export function lyricsTourSteps({ hasSongs = false } = {}) {
     {
       id: 'lyrics-button',
       kind: 'spot',
-      targets: ['.ad-lyrics-btn'],
+      // Music tab: the Lyrics column on computers, the line under each song on phones.
+      targets: ['.mc-lyrics', '.mc-lyrics-phone'],
       glyph: MicGlyph,
       eyebrow: 'Where to start',
-      title: 'Every song has a *lyrics button*',
-      body: 'It’s the mic on each of your songs. Tap it to add the words, or to change them later.',
+      title: 'Every song shows its *lyrics*',
+      body: 'Timed, words only, or Add lyrics. Open any song and choose Lyrics to add the words, or to change them later.',
     },
     {
       id: 'lyrics-words',

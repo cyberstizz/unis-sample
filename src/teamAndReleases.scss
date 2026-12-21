@@ -40,65 +40,10 @@ $tr-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   .nr-go, .tm-go, .ad-newrel, .nr-seg button.is-on, .tm-pill--owner, .ti-accept { color: #111624; }
 }
 
-// ═══ Releases list (dashboard → Music) ══════════════════════════════════════
-.ad-newrel {
-  @extend %tr-theme-btn;
-  width: 100%;
-  margin-bottom: 18px;
-}
-
-.adr-list { list-style: none; margin: 0; padding: 0; }
-
-.adr-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 0;
-
-  & + & { border-top: 1px solid rgba(255, 255, 255, 0.06); }
-}
-
-.adr-art {
-  width: 52px;
-  height: 52px;
-  flex: 0 0 52px;
-  border-radius: 6px;
-  object-fit: cover;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.adr-text { flex: 1; min-width: 0; }
-.adr-title {
-  display: block;
-  color: #fff;
-  font-size: 15px;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  &:hover { text-decoration: underline; text-underline-offset: 2px; }
-}
-.adr-sub { display: block; margin-top: 2px; font-size: 12px; color: rgba(255, 255, 255, 0.6); }
-.adr-live { font-size: 11px; font-weight: 700; color: $tr-t2; }
-
-.adr-menu-wrap { position: relative; }
+// ═══ Releases (dashboard → Music) ═══════════════════════════════════════════
+// The Music tab's shelf now lives in songStudio/musicCatalog.scss. This one
+// rule is still used by the Profile tab's empty notes.
 .adr-empty { margin: 0 0 4px; font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, 0.62); }
-.adr-tag {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 8px;
-  margin-left: 8px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  vertical-align: middle;
-  text-transform: none;
-}
 
 // ═══ Release wizard ══════════════════════════════════════════════════════════
 .nr-overlay {

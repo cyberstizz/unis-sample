@@ -266,6 +266,11 @@
 
 .mcp-phone__safe { position: absolute; inset: 0; pointer-events: none; }
 
+// With the guides showing, the guide labels sit where the sketched title and
+// controls are, and the two read over each other. The bottom guide already
+// says what goes there, so the sketch steps back.
+.mcp-phone--safe .mcp-phone__ui { opacity: 0; }
+
 .mcp-safe {
   position: absolute;
   left: 0;

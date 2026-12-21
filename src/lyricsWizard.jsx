@@ -21,6 +21,13 @@
 // It opens in a portal straight under #root (see `#root > .lw-overlay` in
 // lyricsWizard.scss), so it sits above the player bar and the sidebar.
 // Rendered inside the page, the player bar covered its Next/Save buttons.
+//
+// embedded: the same three steps inside the artist dashboard's Song studio
+// (songStudio/SongStudio.jsx), with no window or header of its own. The
+// studio's header shows the song; the preview takes the song's colours, as
+// listeners see the lyrics in Now Playing. After a save it reloads in place
+// instead of closing. active=false (another studio tab is showing) pauses
+// the song and lets the keyboard go; onDirtyChange reports unsaved work.
 // =============================================================================
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -48,7 +55,9 @@ const STEPS = [
   { id: 'check', label: 'Check' },
 ];
 
-const LyricsWizard = ({ show, onClose, song, onSuccess, onHelp }) => {
+const LyricsWizard = ({
+  show, onClose, song, onSuccess, onHelp, embedded = false, active = true, onDirtyChange,
+}) => {
   const feedback = useFeedback();
   const player = useContext(PlayerContext);
   const songId = song?.songId || song?.id;
@@ -68,6 +77,7 @@ const LyricsWizard = ({ show, onClose, song, onSuccess, onHelp }) => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [confirmClose, setConfirmClose] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);   // embedded: reload after a save
 
   const modalRef = useRef(null);
   const audioRef = useRef(null);
@@ -108,7 +118,7 @@ const LyricsWizard = ({ show, onClose, song, onSuccess, onHelp }) => {
       })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [show, songId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, songId, reloadKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Stop our audio whenever the wizard goes away.
   useEffect(() => () => audioRef.current?.pause(), []);
@@ -122,7 +132,10 @@ const LyricsWizard = ({ show, onClose, song, onSuccess, onHelp }) => {
     onClose?.();
   };
   const requestClose = useCallback(() => closeRef.current(), []);
-  useModalA11y({ active: show, onClose: requestClose, modalRef });
+  useModalA11y({ active: show && !embedded, onClose: requestClose, modalRef });
+
+  // Embedded: another studio tab is showing, so stop the song.
+  useEffect(() => { if (!active) audioRef.current?.pause(); }, [active]);
 
   // ── Audio ─────────────────────────────────────────────────────────────────
   const play = useCallback(() => {
@@ -149,6 +162,16 @@ const LyricsWizard = ({ show, onClose, song, onSuccess, onHelp }) => {
   const isTimed = savedTimed.length > 0;
   const changedCount = isTimed ? carried.filter((l) => l.t == null).length : 0;
   const wordsChanged = words.trim() !== savedWords.trim();
+
+  // Embedded: tell the studio when there's work that isn't saved.
+  const timingChanged = useMemo(
+    () => step !== 'words' && lines.length > 0 && toLrc(lines) !== toLrc(savedTimed),
+    [step, lines, savedTimed],
+  );
+  useEffect(() => {
+    if (embedded) onDirtyChange?.(!loading && (wordsChanged || timingChanged));
+  }, [embedded, loading, wordsChanged, timingChanged, onDirtyChange]);
+  useEffect(() => () => { if (embedded) onDirtyChange?.(false); }, [embedded, onDirtyChange]);
 
   const goTo = (id) => {
     setError(null);
@@ -238,14 +261,14 @@ const LyricsWizard = ({ show, onClose, song, onSuccess, onHelp }) => {
   const undoRef = useRef(undo);
   undoRef.current = undo;
   useEffect(() => {
-    if (step !== 'tap') return undefined;
+    if (step !== 'tap' || !active) return undefined;
     const t = setTimeout(() => tapRef.current?.focus(), 80);
     const onKey = (e) => {
       if (e.key === 'Backspace') { e.preventDefault(); undoRef.current(); }
     };
     window.addEventListener('keydown', onKey);
     return () => { clearTimeout(t); window.removeEventListener('keydown', onKey); };
-  }, [step]);
+  }, [step, active]);
 
   // ── Check ─────────────────────────────────────────────────────────────────
   const clockLines = useMemo(() => lines.map((l) => ({ ...l, t: l.t ?? Infinity })), [lines]);
@@ -293,7 +316,8 @@ const LyricsWizard = ({ show, onClose, song, onSuccess, onHelp }) => {
       else if (clearedTiming) feedback.success(`Lyrics saved for ${title}. The timing was cleared because the words changed.`);
       else feedback.success(`Lyrics saved for ${title}`);
       onSuccess?.();
-      onClose?.();
+      if (embedded) setReloadKey((k) => k + 1);
+      else onClose?.();
     } catch (err) {
       setError(err?.response?.data?.error || 'Could not save the lyrics. Please try again.');
     } finally {
@@ -342,15 +366,14 @@ const LyricsWizard = ({ show, onClose, song, onSuccess, onHelp }) => {
     </div>
   );
 
-  return createPortal(
-    <div className="lw-overlay" onClick={requestClose}>
+  const shell = (
       <div
-        className={`lw lw--${step}`}
+        className={`lw lw--${step}${embedded ? ' lw--embedded' : ''}`}
         ref={modalRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="lw-title"
-        onClick={(e) => e.stopPropagation()}
+        role={embedded ? undefined : 'dialog'}
+        aria-modal={embedded ? undefined : 'true'}
+        aria-labelledby={embedded ? undefined : 'lw-title'}
+        onClick={embedded ? undefined : (e) => e.stopPropagation()}
       >
         {audioUrl && (
           <audio
@@ -366,7 +389,8 @@ const LyricsWizard = ({ show, onClose, song, onSuccess, onHelp }) => {
           />
         )}
 
-        {/* ── Header ── */}
+        {/* ── Header (the studio shows its own when embedded) ── */}
+        {!embedded && (
         <header className="lw__header">
           <span className="lw__art" aria-hidden="true">
             {art ? <img src={art} alt="" /> : <span className="lw__art-blank" />}
@@ -388,6 +412,7 @@ const LyricsWizard = ({ show, onClose, song, onSuccess, onHelp }) => {
             <X size={16} />
           </button>
         </header>
+        )}
 
         {/* ── Step rail ── */}
         <ol className="lw-rail" aria-label="Steps">
@@ -507,8 +532,9 @@ const LyricsWizard = ({ show, onClose, song, onSuccess, onHelp }) => {
           )}
 
           {!loading && step === 'check' && (
-            <>
-              <div className="lw-preview lyrics-stage">
+            <div className="lw-check">
+              <div className="lw-check__side">
+              <div className={`lw-preview lyrics-stage${embedded ? ' lw-preview--art' : ''}`}>
                 {timedLines.length ? (
                   <LyricsLines
                     lines={timedLines}
@@ -523,6 +549,9 @@ const LyricsWizard = ({ show, onClose, song, onSuccess, onHelp }) => {
                 )}
               </div>
               {transport}
+              {embedded && <p className="lw__keys lw__keys--left">This is how listeners see it in Now Playing. Tap a line to play from it.</p>}
+              </div>
+              <div className="lw-check__main">
               {missing > 0 && (
                 <p className="lw__note is-warn">
                   {missing} {missing === 1 ? 'line needs' : 'lines need'} a time. Play the song and press <strong>Stamp</strong> as {missing === 1 ? 'it starts' : 'each one starts'}.
@@ -562,7 +591,8 @@ const LyricsWizard = ({ show, onClose, song, onSuccess, onHelp }) => {
                   <RotateCcw size={13} aria-hidden="true" /> Tap them all again
                 </button>
               </div>
-            </>
+              </div>
+            </div>
           )}
         </div>
 
@@ -637,7 +667,11 @@ const LyricsWizard = ({ show, onClose, song, onSuccess, onHelp }) => {
           )}
         </footer>
       </div>
-    </div>,
+  );
+
+  if (embedded) return shell;
+  return createPortal(
+    <div className="lw-overlay" onClick={requestClose}>{shell}</div>,
     document.getElementById('root') || document.body,
   );
 };

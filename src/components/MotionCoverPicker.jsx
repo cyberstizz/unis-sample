@@ -111,7 +111,7 @@ function PhonePreview({ url, start, duration, artworkUrl, title, artist, safe })
   }, [url, start, duration, reduce]);
 
   return (
-    <div className="mcp-phone" aria-label="Preview on a phone" role="img">
+    <div className={`mcp-phone${safe ? ' mcp-phone--safe' : ''}`} aria-label="Preview on a phone" role="img">
       {url ? (
         <video ref={ref} className="mcp-phone__loop" src={url} muted loop playsInline preload="metadata" aria-hidden="true" />
       ) : (

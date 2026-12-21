@@ -535,6 +535,19 @@
   font-weight: 600;
 }
 
+// The check step's two halves: preview and player, then the lines. Stacked
+// here; side by side inside the Song studio (songStudio.scss).
+.lw-check,
+.lw-check__side,
+.lw-check__main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lw__keys--left { text-align: left; }
+
 .lw-list {
   list-style: none;
   margin: 0;

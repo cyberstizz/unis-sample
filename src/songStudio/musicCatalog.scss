@@ -1,0 +1,437 @@
+// =============================================================================
+// Music tab (mc-) — releases shelf and the song table (Dec 2026, Drop 1).
+// Lives inside .artist-dashboard.ds. Theme colour on the actions (Upload, the
+// New release tile, Add lyrics, the help link); covers carry the colour of
+// each song. The song card is a container: its rows fold for narrow widths.
+// =============================================================================
+
+.mc { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+
+.mc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.mc-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+
+  h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; color: var(--unis-text, #f3f5fa); letter-spacing: -0.01em; }
+
+  &--card { align-items: center; padding: 0 12px 10px; }
+}
+
+.mc-head__fill { flex: 1; }
+.mc-count { font-size: 14px; color: var(--unis-text-4, #8b93a6); font-variant-numeric: tabular-nums; }
+.mc-note { margin: 0; font-size: 14px; color: var(--unis-text-3, #a3abbd); }
+
+.mc-section { display: flex; flex-direction: column; gap: 14px; }
+
+// ── Releases shelf ─────────────────────────────────────────────────────────
+.mc-shelf {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+
+  @media (max-width: 700px) {
+    flex-wrap: nowrap;
+    gap: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+  }
+}
+
+.mc-rel {
+  position: relative;
+  flex: none;
+  width: 176px;
+
+  @media (max-width: 700px) { width: 132px; }
+}
+
+.mc-rel__link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--unis-text, #f3f5fa);
+  text-decoration: none;
+
+  &:hover .mc-rel__title { text-decoration: underline; text-underline-offset: 3px; }
+  &:focus-visible { outline: 2px solid var(--unis-tint); outline-offset: 4px; border-radius: 10px; }
+}
+
+.mc-rel__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 18px 30px -18px rgba(0, 0, 0, 0.9);
+
+  &--blank { background: var(--unis-surface-2, #111624); }
+}
+
+.mc-rel__title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-rel__sub { font-size: 13px; color: var(--unis-text-3, #a3abbd); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+
+
+.mc-new {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1.5px dashed var(--unis-line-strong, #343c50);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--unis-text-2, #c9d0de);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color var(--unis-dur-press, 150ms) ease, background var(--unis-dur-press, 150ms) ease;
+
+  strong { font-size: 14px; color: var(--unis-text, #f3f5fa); }
+  span:last-child { font-size: 12px; color: var(--unis-text-4, #8b93a6); }
+
+  &:hover:not(:disabled) { border-color: var(--unis-tint); background: rgba(255, 255, 255, 0.02); }
+  &:focus-visible { outline: 2px solid var(--unis-tint); outline-offset: 3px; }
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+}
+
+.mc-new__plus {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--unis-primary), transparent 60%);
+  color: var(--unis-tint);
+  font-size: 24px;
+  line-height: 1;
+}
+
+// ── Song card ──────────────────────────────────────────────────────────────
+.mc-card {
+  min-width: 0;
+  padding: 20px 12px 8px;
+  border-radius: 22px;
+  background: var(--unis-surface-2, #111624);
+  box-shadow: inset 0 0 0 1px var(--unis-line, #1b2130);
+  container-type: inline-size;
+  container-name: mc;
+}
+
+.mc-help {
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--unis-tint);
+  font: 600 13px var(--unis-font-sans);
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; text-underline-offset: 3px; }
+  &:focus-visible { outline: 2px solid var(--unis-tint); outline-offset: 2px; border-radius: 6px; }
+}
+
+// The header's Upload covers computers; this one is for phones, where the
+// header hides it.
+.mc-upload,
+.mc-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--unis-primary);
+  color: var(--unis-on-primary, #fff);
+  font: 700 14px var(--unis-font-sans);
+  cursor: pointer;
+
+  &:hover { filter: brightness(1.1); }
+  &:focus-visible { outline: 2px solid var(--unis-tint); outline-offset: 2px; }
+}
+
+.mc-upload { @media (min-width: 900px) { display: none; } }
+
+.mc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 12px 20px;
+
+  strong { font-size: 17px; }
+  p { margin: 0 0 6px; color: var(--unis-text-3, #a3abbd); font-size: 14px; }
+}
+
+// Columns: # · song · plays · likes · votes · lyrics · motion · download · actions
+$mc-cols: 32px minmax(0, 3.2fr) minmax(64px, 0.8fr) minmax(56px, 0.7fr) minmax(56px, 0.7fr) minmax(120px, 1.2fr) minmax(64px, 0.7fr) minmax(72px, 0.8fr) 140px;
+
+.mc-cols {
+  display: grid;
+  grid-template-columns: $mc-cols;
+  align-items: center;
+  gap: 0 12px;
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--unis-line, #1b2130);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--unis-text-4, #8b93a6);
+
+  .is-num { text-align: right; }
+}
+
+.mc-list { list-style: none; margin: 0; padding: 4px 0; }
+
+.mc-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: $mc-cols;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 64px;
+  padding: 0 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background var(--unis-dur-press, 150ms) ease;
+
+  & + & { box-shadow: 0 -1px 0 var(--unis-line, #1b2130); }
+  &:hover, &:focus-within, &.is-menu { background: var(--unis-surface-3, #181e2d); box-shadow: none; }
+  &:hover + &, &:focus-within + &, &.is-menu + & { box-shadow: none; }
+  &.is-busy { opacity: 0.5; pointer-events: none; }
+}
+
+.mc-row__n { color: var(--unis-text-4, #8b93a6); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+.mc-row__song { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.mc-row__open {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 8px;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid var(--unis-tint); outline-offset: 2px; }
+}
+
+.mc-row__art {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+
+  &--blank { background: var(--unis-surface-1, #0c1018); }
+}
+
+.mc-row__text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+
+.mc-row__title {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--unis-text, #f3f5fa);
+  font: 600 15px var(--unis-font-sans);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; text-underline-offset: 3px; }
+  &:focus-visible { outline: 2px solid var(--unis-tint); outline-offset: 2px; border-radius: 4px; }
+}
+
+.mc-row__sub { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; color: var(--unis-text-3, #a3abbd); }
+.mc-row__rel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-row__phone { display: none; }
+
+.mc-tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--unis-primary), transparent 45%);
+  color: var(--unis-text, #f3f5fa);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mc-row__num {
+  text-align: right;
+  font-size: 14px;
+  color: var(--unis-text, #f3f5fa);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-row__cell { font-size: 14px; color: var(--unis-text-2, #c9d0de); min-width: 0; }
+
+// The Lyrics column starts a little after the right-aligned numbers.
+.mc-col-lyrics { padding-left: 24px; }
+.mc-row__dl { font-variant-numeric: tabular-nums; }
+
+.mc-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--unis-text-2, #c9d0de);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &--ok { background: rgba(89, 211, 140, 0.12); color: #8fe3b4; }
+}
+
+.mc-add {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--unis-tint);
+  font: 600 13px var(--unis-font-sans);
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; text-underline-offset: 3px; }
+  &:focus-visible { outline: 2px solid var(--unis-tint); outline-offset: 2px; border-radius: 4px; }
+}
+
+.mc-dim { color: var(--unis-text-4, #8b93a6); }
+
+.mc-row__actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+
+.mc-quick {
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--unis-dur-press, 150ms) ease;
+
+  .mc-row:hover &,
+  .mc-row:focus-within & { opacity: 1; pointer-events: auto; }
+
+  @media (hover: none) { display: none; }
+}
+
+.mc-quick__btn {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--unis-text, #f3f5fa);
+  font: 600 12px var(--unis-font-sans);
+  cursor: pointer;
+
+  &:hover { background: rgba(255, 255, 255, 0.15); }
+  &:focus-visible { outline: 2px solid var(--unis-tint); outline-offset: 2px; }
+}
+
+// ── ⋯ menus ────────────────────────────────────────────────────────────────
+.mc-menu-wrap { position: relative; }
+
+// A release's ⋯ sits on its cover, top right.
+.mc-menu-wrap.mc-rel__menu { position: absolute; top: 8px; right: 8px; }
+
+.mc-more {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--unis-text-3, #a3abbd);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+
+  &:hover, &[aria-expanded='true'] { background: rgba(255, 255, 255, 0.1); color: var(--unis-text, #f3f5fa); }
+  &:focus-visible { outline: 2px solid var(--unis-tint); outline-offset: 2px; }
+
+  &--on-art { background: rgba(7, 9, 15, 0.6); color: #fff; }
+  &--on-art:hover, &--on-art[aria-expanded='true'] { background: rgba(7, 9, 15, 0.8); }
+
+  @media (hover: none) { width: 44px; height: 44px; }
+}
+
+.mc-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  min-width: 220px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--unis-surface-3, #181e2d);
+  box-shadow: inset 0 0 0 1px var(--unis-line-strong, #262d3d), 0 16px 36px -12px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  cursor: default;
+
+  &--right { left: auto; right: 0; }
+
+  > button,
+  > a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--unis-text, #f3f5fa);
+    font: 500 14px var(--unis-font-sans);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover, &:focus-visible { background: rgba(255, 255, 255, 0.07); outline: none; }
+    &.is-danger { color: #ff9a9a; }
+  }
+}
+
+.mc-menu__line { height: 1px; margin: 4px 6px; background: var(--unis-line-strong, #262d3d); }
+
+// ── Narrow: one line per song ──────────────────────────────────────────────
+@container mc (max-width: 760px) {
+  .mc-cols { display: none; }
+
+  .mc-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 68px;
+    padding: 0 4px 0 8px;
+  }
+
+  .mc-row__n,
+  .mc-row__num,
+  .mc-row__cell,
+  .mc-quick { display: none; }
+
+  .mc-row__art { width: 52px; height: 52px; }
+  .mc-row__rel { display: none; }
+  .mc-row__phone { display: inline; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

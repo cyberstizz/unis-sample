@@ -3,36 +3,24 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Upload,
   Play,
-  Mic2,
-  HelpCircle,
-  Vote,
   Heart,
   Music,
   Trash2,
   Edit3,
   Trophy,
-  DollarSign,
-  ShieldCheck,
-  BarChart3,
   Clock,
   Download,
   Settings as SettingsIcon,
   ExternalLink,
   Lock,
   Disc3,
-  MoreHorizontal,
-  Plus,
 } from 'lucide-react';
-import LyricsWizard from './lyricsWizard';
 import lazyWithRetry from './utils/lazyWithRetry';
 import { lyricsTourSteps } from './tour/lyricsTourSteps';
 import UploadWizard from './uploadWizard';
 import ChangeDefaultSongWizard from './changeDefaultSongWizard';
-import SongSalesModal from './SongSalesModal';
 import EditProfileWizard from './editProfileWizard';
 import DeleteAccountWizard from './deleteAccountWizard';
-import EditSongWizard from './editSongWizard';
-import DeleteSongModal from './deleteSongModal';
 import TerritoryRankSection from './TerritoryRankSection';
 import ReferralCodeCard from './ReferralCodeCard';
 import ThemePicker from './ThemePicker';
@@ -41,7 +29,6 @@ import SupporterSection from './SupporterSection';
 import DemographicsSection from './dempgraphicsSection';
 import VoteHistorySection from './VoteHistorySection';
 import SupportedArtistPicker from './SupportedArtistPicker';
-import SongStatsModal from './SongStatsModal';
 import ArtistHomeTab from './ArtistHomeTab';
 import buildSetupSteps from './utils/artistSetupSteps';
 import PhoneVerificationModal from './phoneVerificationModal';
@@ -64,7 +51,10 @@ import { useTeam } from './context/TeamContext';
 import TeamSwitcher from './TeamSwitcher';
 import TeamPanel from './TeamPanel';
 import NewReleaseWizard from './NewReleaseWizard';
-import { RELEASE_TYPE_LABEL } from './utils/releases';
+import SongStudio from './songStudio/SongStudio';
+import MusicCatalog from './songStudio/MusicCatalog';
+import { STUDIO_TABS } from './songStudio/studioUtils';
+import { nameOf, handleUnder } from './utils/displayName';
 import LiveStanding from './LiveStanding';
 import ReleaseAlertSettings from './ReleaseAlertSettings';
 import AnnounceWinsSetting from './AnnounceWinsSetting';
@@ -101,6 +91,14 @@ const UnisTour = lazyWithRetry(() => import('./tour/UnisTour'));
 //   this week, the latest release and its alert reach; Races opens on the
 //   live Artist of the Day race; Settings gains Release alerts.
 //
+// ★ Dec 2026 craft pass, Drop 1 (canvas "Unis artist dashboard craft pass"):
+//   the Music tab is a releases shelf plus one song table (songStudio/
+//   MusicCatalog), and every song opens the Song studio (songStudio/
+//   SongStudio): Overview, Details, Lyrics and Sales in one panel that slides
+//   over the list. The studio replaces the stats, sales, edit and lyrics
+//   pop-ups, which sat under the app's header and bars. The open song and tab
+//   live in the hash too (#music/<songId>/<tab>), so Back closes the studio.
+//
 //   Fixes that came with it: the every-visit "Thank You!" pop-up is gone; the
 //   dead "Fanbase" jump button went with the jump grid; "Verify" opens phone
 //   verification instead of scrolling to Refer & earn; followers are shown;
@@ -118,8 +116,22 @@ const TABS = [
 ];
 const PANEL_IDS = [...TABS.map((t) => t.id), 'settings'];
 const tabFromHash = (hash) => {
-  const id = String(hash || '').replace(/^#/, '');
+  const id = String(hash || '').replace(/^#/, '').split('/')[0];
   return PANEL_IDS.includes(id) ? id : 'home';
+};
+
+// #music/<songId>/<tab> → { songId, tab }, or null when no song is open.
+const STUDIO_TAB_IDS = STUDIO_TABS.map((t) => t.id);
+const studioFromHash = (hash) => {
+  const [tab, songId, part] = String(hash || '').replace(/^#/, '').split('/');
+  if (tab !== 'music' || !songId) return null;
+  let id = songId;
+  try {
+    id = decodeURIComponent(songId);
+  } catch {
+    /* keep it as typed */
+  }
+  return { songId: id, tab: STUDIO_TAB_IDS.includes(part) ? part : 'overview' };
 };
 
 
@@ -247,6 +259,32 @@ const ArtistDashboard = () => {
     [navigate]
   );
 
+  // ---- Song studio (#music/<songId>/<tab>) --------------------------------
+  //   Opening adds a history entry, so Back closes it; switching its tabs
+  //   replaces the entry. A link straight to a song closes back to #music.
+  const studio = studioFromHash(location.hash);
+  const studioSongId = studio?.songId || null;
+  const studioState = location.state;
+  const openStudio = useCallback(
+    (song, tab = 'overview') => {
+      const id = song?.songId || song?.id;
+      if (!id) return;
+      navigate({ hash: `#music/${encodeURIComponent(id)}/${tab}` }, { state: { studio: true } });
+    },
+    [navigate]
+  );
+  const closeStudio = useCallback(() => {
+    if (studioState?.studio) navigate(-1);
+    else navigate({ hash: '#music' }, { replace: true });
+  }, [navigate, studioState]);
+  const setStudioTab = useCallback(
+    (tab) => {
+      if (!studioSongId) return;
+      navigate({ hash: `#music/${encodeURIComponent(studioSongId)}/${tab}` }, { replace: true, state: studioState });
+    },
+    [navigate, studioSongId, studioState]
+  );
+
   // ---- Toast --------------------------------------------------------------
   // Now the app-wide toast (context/FeedbackContext), so the dashboard looks
   // and behaves like every other page. The tone argument is kept so existing
@@ -278,8 +316,6 @@ const ArtistDashboard = () => {
   const [earningsSummary, setEarningsSummary] = useState(null);
   const [stripeStatus, setStripeStatus] = useState(null);
   const [payoutHistory, setPayoutHistory] = useState([]);
-  const [statsSong, setStatsSong] = useState(null);
-  const [salesSong, setSalesSong] = useState(null);
 
   // ---- Awards ------------------------------------------------------------
   const [awards, setAwards] = useState([]);
@@ -302,10 +338,6 @@ const ArtistDashboard = () => {
   const [showDefaultSongWizard, setShowDefaultSongWizard] = useState(false);
   const [showDeleteWizard, setShowDeleteWizard] = useState(false);
   const [deletingSongId, setDeletingSongId] = useState(null);
-  const [editingSong, setEditingSong] = useState(null);
-  const [songToDelete, setSongToDelete] = useState(null);
-  const [showLyricsWizard, setShowLyricsWizard] = useState(false);
-  const [lyricsSong, setLyricsSong] = useState(null);
   const [showLyricsTour, setShowLyricsTour] = useState(false); // "How timed lyrics work"
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [showArtistPicker, setShowArtistPicker] = useState(false);
@@ -315,7 +347,6 @@ const ArtistDashboard = () => {
   // ---- Releases (albums, EPs, mixtapes, singles) --------------------------
   const [releases, setReleases] = useState([]);
   const [releaseWizard, setReleaseWizard] = useState(null); // { release } | { release: null }
-  const [releaseMenu, setReleaseMenu] = useState(null);
 
   // ---- Links form (Profile tab) -----------------------------------------
   const [links, setLinks] = useState(() => Object.fromEntries(LINK_FIELDS.map((f) => [f.key, ''])));
@@ -462,13 +493,12 @@ const ArtistDashboard = () => {
     fetchReleases(userId);
   }, [user?.userId, authLoading, fetchCore, fetchStats, fetchAwards, fetchSongAwards, fetchReleases]);
 
-  // Close a release's menu on an outside click.
+  // A studio link to a song that isn't (or is no longer) in the catalog
+  // falls back to the Music tab.
   useEffect(() => {
-    if (!releaseMenu) return undefined;
-    const close = () => setReleaseMenu(null);
-    window.addEventListener('click', close);
-    return () => window.removeEventListener('click', close);
-  }, [releaseMenu]);
+    if (!studioSongId || coreLoading || coreError) return;
+    if (!songs.some((s) => (s.songId || s.id) === studioSongId)) navigate({ hash: '#music' }, { replace: true });
+  }, [studioSongId, songs, coreLoading, coreError, navigate]);
 
   // A team member can't open Settings (it's the artist's own account).
   useEffect(() => {
@@ -518,6 +548,8 @@ const ArtistDashboard = () => {
   // Derived display values
   // -----------------------------------------------------------------------
   const displayName = userProfile.username || 'Artist';
+  // What listeners see: the artist name when one is set (utils/displayName).
+  const shownName = nameOf(userProfile, displayName);
   const displayPhoto = buildUrl(userProfile.photoUrl) || backimage;
   const hasOwnPhoto = Boolean(userProfile.photoUrl);
   const displayBio = userProfile.bio || 'No bio yet. Add one from Edit profile.';
@@ -570,11 +602,6 @@ const ArtistDashboard = () => {
     if (name.includes('midterm') || name.includes('semi')) return 'Midterm';
     if (name.includes('year') || name.includes('annual')) return 'Year';
     return interval?.name || 'Award';
-  };
-
-  const formatIsrc = (isrc) => {
-    if (!isrc || isrc.length !== 12) return isrc || '';
-    return `${isrc.slice(0, 2)}-${isrc.slice(2, 5)}-${isrc.slice(5, 7)}-${isrc.slice(7)}`;
   };
 
   const latestWin = recentAward
@@ -956,7 +983,9 @@ const ArtistDashboard = () => {
     showToast('Phone verified.', 'success');
   };
 
-  const handleDeleteSongClick = (song) => {
+  // Delete from the song's ⋯ menu. The same checks as before, then the app's
+  // own confirm (the old pop-up sat under the header and bars).
+  const handleDeleteSong = async (song) => {
     if (songs.length <= 1) {
       showToast('You need at least one song. Upload another before deleting this one.');
       return;
@@ -966,22 +995,37 @@ const ArtistDashboard = () => {
       setShowDefaultSongWizard(true);
       return;
     }
-    setSongToDelete(song);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!songToDelete) return;
-    setDeletingSongId(songToDelete.songId);
+    const ok = await feedback.confirm({
+      title: `Delete \u201C${song.title}\u201D?`,
+      message:
+        'This can\u2019t be undone. The song will be permanently removed from your catalog, everyone\u2019s playlists and the charts. If it won an award, it stays in the winners history.',
+      confirmLabel: 'Delete song',
+      cancelLabel: 'Keep it',
+      danger: true,
+    });
+    if (!ok) return;
+    setDeletingSongId(song.songId);
     try {
-      await apiCall({ method: 'delete', url: `/v1/media/song/${songToDelete.songId}` });
+      await apiCall({ method: 'delete', url: `/v1/media/song/${song.songId}` });
       await refetchSongs();
-      setSongToDelete(null);
       showToast('Song deleted.', 'success');
     } catch (err) {
       console.error('Failed to delete song:', err);
       showToast('Could not delete the song. Please try again.', 'error');
     } finally {
       setDeletingSongId(null);
+    }
+  };
+
+  // "Set as featured song" in a song's ⋯ menu (same call as the picker).
+  const setFeaturedSong = async (song) => {
+    try {
+      await apiCall({ method: 'patch', url: '/v1/users/default-song', data: { defaultSongId: song.songId } });
+      refetchDefaultSong();
+      showToast(`\u201C${song.title}\u201D is now your featured song.`, 'success');
+    } catch (err) {
+      console.error('Featured song change failed:', err);
+      showToast('Couldn\u2019t change your featured song. Try again.', 'error');
     }
   };
 
@@ -1008,10 +1052,7 @@ const ArtistDashboard = () => {
   // -----------------------------------------------------------------------
   // Tab panels
   // -----------------------------------------------------------------------
-  const releaseById = Object.fromEntries(releases.map((r) => [r.releaseId, r]));
-
   const openReleaseEditor = async (rel) => {
-    setReleaseMenu(null);
     try {
       const res = await apiCall({ url: `/v1/releases/${rel.releaseId}`, method: 'get', useCache: false });
       const detail = res.data?.release || rel;
@@ -1025,7 +1066,6 @@ const ArtistDashboard = () => {
   };
 
   const removeRelease = async (rel) => {
-    setReleaseMenu(null);
     const ok = await feedback.confirm({
       title: `Take down ${rel.title}?`,
       message: 'Its songs stay on your page as singles, with all their plays, likes and votes.',
@@ -1044,189 +1084,27 @@ const ArtistDashboard = () => {
     }
   };
 
-  const renderReleases = () => (
-    <section className="ad-panel" aria-labelledby="ad-releases-title">
-      <div className="ad-panel__head">
-        <h2 id="ad-releases-title">
-          Releases <span className="ad-count">{releases.length}</span>
-        </h2>
-      </div>
-      {releases.length === 0 ? (
-        <p className="adr-empty">
-          {songs.length === 0
-            ? 'Upload a song first, then group your songs into an album, EP or mixtape.'
-            : 'Group your songs into an album, EP, mixtape or single. Each song keeps its own plays, likes and votes.'}
-        </p>
-      ) : (
-        <ul className="adr-list">
-          {releases.map((rel) => (
-            <li key={rel.releaseId} className="adr-row">
-              {rel.coverUrl
-                ? <img src={buildUrl(rel.coverUrl)} alt="" className="adr-art" />
-                : <span className="adr-art" aria-hidden="true" />}
-              <div className="adr-text">
-                <Link to={`/release/${rel.releaseId}`} className="adr-title">{rel.title}</Link>
-                <span className="adr-sub">
-                  {RELEASE_TYPE_LABEL[rel.type] || 'Release'} · {rel.trackCount} song{rel.trackCount === 1 ? '' : 's'}
-                </span>
-              </div>
-              <span className="adr-live">Live</span>
-              {canEdit && (
-                <div className="adr-menu-wrap">
-                  <button type="button" className="tm-icon" aria-label={`Options for ${rel.title}`} aria-expanded={releaseMenu === rel.releaseId}
-                    onClick={(e) => { e.stopPropagation(); setReleaseMenu(releaseMenu === rel.releaseId ? null : rel.releaseId); }}>
-                    <MoreHorizontal size={18} />
-                  </button>
-                  {releaseMenu === rel.releaseId && (
-                    <div className="tm-menu" role="menu" onClick={(e) => e.stopPropagation()}>
-                      <button type="button" role="menuitem" onClick={() => openReleaseEditor(rel)}>Edit release</button>
-                      <button type="button" role="menuitem" onClick={() => navigate(`/release/${rel.releaseId}`)}>View page</button>
-                      <button type="button" role="menuitem" className="tm-menu__danger" onClick={() => removeRelease(rel)}>Take down</button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-
   const renderMusic = () => (
-    <>
-      {canEdit && (
-        <div className="ad-music-actions">
-          <button
-            type="button"
-            className="artist-btn artist-btn--primary"
-            onClick={() => setReleaseWizard({ release: null })}
-            disabled={songs.length === 0}
-            title={songs.length === 0 ? 'Upload a song first' : undefined}
-          >
-            <Plus size={18} aria-hidden="true" /> New release
-          </button>
-          <button type="button" className="artist-btn artist-btn--ghost" onClick={() => setShowUploadWizard(true)}>
-            <Upload size={16} aria-hidden="true" /> Upload a song
-          </button>
-        </div>
-      )}
-
-      {renderReleases()}
-
-      <section className="ad-panel" aria-labelledby="ad-songs-title">
-        <div className="ad-panel__head">
-          <h2 id="ad-songs-title">
-            Songs <span className="ad-count">{songs.length}</span>
-          </h2>
-          <div className="ad-panel__tools">
-            <button type="button" className="artist-btn artist-btn--ghost artist-btn--small" onClick={() => setShowLyricsTour(true)}>
-              <HelpCircle size={14} aria-hidden="true" /> How timed lyrics work
-            </button>
-          </div>
-        </div>
-
-        <div className="artist-catalog">
-          {songs.length > 0 ? (
-            songs.map((song, index) => {
-              const songArtwork = buildUrl(song.artworkUrl) || displayPhoto || backimage;
-              const isFeatured = defaultSong?.songId === song.songId;
-              return (
-                <article
-                  key={song.songId || song.id || index}
-                  className={`artist-song-card ${isFeatured ? 'artist-song-card--featured' : ''}`}
-                >
-                  <div className="artist-song-card__ambient" style={{ backgroundImage: `url(${songArtwork})` }} aria-hidden="true" />
-                  <img src={songArtwork} alt={`${song.title} artwork`} className="artist-song-card__art" />
-
-                  <div className="artist-song-card__body">
-                    <div className="artist-song-card__title-row">
-                      <div>
-                        <h3>{song.title}</h3>
-                        <p>
-                          {isFeatured ? 'Featured song' : 'Song'}
-                          {song.releaseId && releaseById[song.releaseId] && (
-                            <span className="adr-tag">
-                              {RELEASE_TYPE_LABEL[releaseById[song.releaseId].type]} · {releaseById[song.releaseId].title}
-                            </span>
-                          )}
-                        </p>
-                      </div>
-                      {isFeatured && <span className="artist-song-card__badge">Featured</span>}
-                    </div>
-
-                    <div className="artist-song-card__stats">
-                      <span>
-                        <Play size={12} aria-hidden="true" /> {song.playCount || song.plays || 0} plays
-                      </span>
-                      <span>
-                        <Vote size={12} aria-hidden="true" /> {song.votes || song.voteCount || 0} votes
-                      </span>
-                      {song.isrc && (
-                        <span>
-                          <ShieldCheck size={12} aria-hidden="true" /> ISRC {formatIsrc(song.isrc)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="artist-song-card__actions">
-                    <button type="button" onClick={() => setStatsSong(song)} aria-label={`View stats for ${song.title}`}>
-                      <BarChart3 size={16} />
-                    </button>
-                    <button type="button" onClick={() => setSalesSong(song)} aria-label={`View sales for ${song.title}`}>
-                      <DollarSign size={16} />
-                    </button>
-                    {canEdit && (
-                    <button type="button" onClick={() => setEditingSong(song)} aria-label={`Edit ${song.title}`}>
-                      <Edit3 size={16} />
-                    </button>
-                    )}
-                    {canEdit && (
-                    <button
-                      type="button"
-                      className="ad-lyrics-btn"
-                      onClick={() => {
-                        setLyricsSong(song);
-                        setShowLyricsWizard(true);
-                      }}
-                      aria-label={`Lyrics for ${song.title}`}
-                      title="Lyrics"
-                    >
-                      <Mic2 size={16} />
-                    </button>
-                    )}
-                    {canEdit && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteSongClick(song)}
-                      disabled={deletingSongId === song.songId}
-                      aria-label={`Delete ${song.title}`}
-                    >
-                      {deletingSongId === song.songId ? '...' : <Trash2 size={16} />}
-                    </button>
-                    )}
-                  </div>
-                </article>
-              );
-            })
-          ) : (
-            <div className="artist-empty-state">
-              <Music size={34} aria-hidden="true" />
-              <h3>No songs yet</h3>
-              <p>Upload your first song and start building your local signal.</p>
-              {canEdit && (
-                <button type="button" className="artist-btn artist-btn--primary" onClick={() => setShowUploadWizard(true)}>
-                  <Upload size={14} aria-hidden="true" /> Upload first song
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
-
-    </>
+    <MusicCatalog
+      songs={songs}
+      releases={releases}
+      defaultSongId={defaultSong?.songId || null}
+      canEdit={canEdit}
+      deletingSongId={deletingSongId}
+      onOpenSong={openStudio}
+      onUpload={() => setShowUploadWizard(true)}
+      onNewRelease={() => setReleaseWizard({ release: null })}
+      onEditRelease={openReleaseEditor}
+      onRemoveRelease={removeRelease}
+      onSetFeatured={setFeaturedSong}
+      onDeleteSong={handleDeleteSong}
+      onLyricsHelp={() => setShowLyricsTour(true)}
+    />
   );
+
+  // The song open in the studio, with the release it belongs to.
+  const studioSong = studioSongId ? songs.find((s) => (s.songId || s.id) === studioSongId) || null : null;
+  const studioRelease = studioSong?.releaseId ? releases.find((r) => r.releaseId === studioSong.releaseId) || null : null;
 
   const renderFans = () => (
     <>
@@ -1647,7 +1525,7 @@ const ArtistDashboard = () => {
             <div className="artist-support-feature__overlay" />
             <div className="artist-support-feature__content">
               <span className="artist-support-feature__tag">You support</span>
-              <h3>{supportedArtist.username}</h3>
+              <h3>{nameOf(supportedArtist)}</h3>
               <p>
                 {supportedArtist.defaultSong ? `Featured song: ${supportedArtist.defaultSong.title}` : 'No featured song yet'}
               </p>
@@ -1781,7 +1659,8 @@ const ArtistDashboard = () => {
                   <span className="ad-chip ad-chip--tier">{levelLabel} tier</span>
                   {placeLine && <span className="ad-chip">{placeLine}</span>}
                 </div>
-                <h1 id="artist-dashboard-title">{displayName}</h1>
+                <h1 id="artist-dashboard-title">{shownName}</h1>
+                {handleUnder(userProfile) && <p className="ad-head__handle">{handleUnder(userProfile)}</p>}
               </div>
             </div>
             <div className="ad-head__actions">
@@ -1873,25 +1752,23 @@ const ArtistDashboard = () => {
 
         {showDeleteWizard && <DeleteAccountWizard show={showDeleteWizard} onClose={() => setShowDeleteWizard(false)} />}
 
-        {editingSong && (
-          <EditSongWizard
-            show={!!editingSong}
-            onClose={() => setEditingSong(null)}
-            song={editingSong}
-            onSuccess={() => refetchSongs()}
-          />
-        )}
-
-        {showLyricsWizard && (
-          <LyricsWizard
-            show={showLyricsWizard}
-            onClose={() => {
-              setShowLyricsWizard(false);
-              setLyricsSong(null);
+        {studioSong && activeTab === 'music' && (
+          <SongStudio
+            key={studioSongId}
+            song={studioSong}
+            tab={studio.tab}
+            onTab={setStudioTab}
+            onClose={closeStudio}
+            artistId={user.userId}
+            artistName={shownName}
+            release={studioRelease}
+            isFeatured={defaultSong?.songId === studioSongId}
+            canEdit={canEdit}
+            onSongChanged={() => refetchSongs()}
+            onLyricsHelp={() => {
+              closeStudio();
+              setShowLyricsTour(true);
             }}
-            song={lyricsSong}
-            onSuccess={() => refetchSongs()}
-            onHelp={() => setShowLyricsTour(true)}
           />
         )}
 
@@ -1901,22 +1778,11 @@ const ArtistDashboard = () => {
               steps={lyricsTourSteps({ hasSongs: songs.length > 0 })}
               onClose={() => setShowLyricsTour(false)}
               onAction={(action) => {
-                if (action === 'start' && songs[0]) {
-                  setLyricsSong(songs[0]);
-                  setShowLyricsWizard(true);
-                }
+                if (action === 'start' && songs[0]) openStudio(songs[0], 'lyrics');
               }}
             />
           </Suspense>
         )}
-
-        <DeleteSongModal
-          show={!!songToDelete}
-          songTitle={songToDelete?.title}
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setSongToDelete(null)}
-          isDeleting={!!deletingSongId}
-        />
 
         <SupportedArtistPicker
           show={showArtistPicker}
@@ -1930,10 +1796,6 @@ const ArtistDashboard = () => {
             handleProfileUpdate();
           }}
         />
-
-        <SongStatsModal show={!!statsSong} onClose={() => setStatsSong(null)} artistId={user.userId} song={statsSong} />
-
-        <SongSalesModal show={!!salesSong} onClose={() => setSalesSong(null)} artistId={user.userId} song={salesSong} />
 
         <PhoneVerificationModal show={showPhoneVerify} onClose={() => setShowPhoneVerify(false)} onVerified={handlePhoneVerified} />
 
