@@ -31,6 +31,11 @@
 // page underneath hasn't changed, so jumping it to the top would lose the
 // user's place. Callers opt out with navigate(..., { state: { preserveScroll: true } }).
 //
+// HASHES THAT AREN'T ANCHORS
+// A hash is only scrolled to when an element has that exact id. Hashes that
+// carry app state (the dashboard's #music/<songId>/<tab>) find no element and
+// fall through; their pages pass preserveScroll so the list underneath stays put.
+//
 // WHY POP IS SKIPPED
 // On back/forward the browser restores the previous scroll offset, and users
 // expect to land where they left. Forcing the top on POP breaks that. We only
@@ -58,8 +63,17 @@ const ScrollToTop = () => {
     if (state?.preserveScroll) return;
 
     // Honour in-page anchors (/terms#section-4) instead of fighting them.
+    // Looked up by id, not as a CSS selector: some hashes hold app state
+    // instead of an anchor (the artist dashboard's #music/<songId>/overview),
+    // and querySelector throws on those. A throw here took the whole page
+    // down until a reload.
     if (hash) {
-      const target = document.querySelector(hash);
+      let target = null;
+      try {
+        target = document.getElementById(decodeURIComponent(hash.slice(1)));
+      } catch {
+        target = null; // a malformed %-escape; treat it as no anchor
+      }
       if (target) {
         target.scrollIntoView({ behavior: 'instant', block: 'start' });
         return;

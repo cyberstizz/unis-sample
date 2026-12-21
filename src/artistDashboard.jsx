@@ -262,6 +262,8 @@ const ArtistDashboard = () => {
   // ---- Song studio (#music/<songId>/<tab>) --------------------------------
   //   Opening adds a history entry, so Back closes it; switching its tabs
   //   replaces the entry. A link straight to a song closes back to #music.
+  //   Every studio navigation carries preserveScroll, so ScrollToTop leaves
+  //   the song list where it was under the panel.
   const studio = studioFromHash(location.hash);
   const studioSongId = studio?.songId || null;
   const studioState = location.state;
@@ -269,18 +271,21 @@ const ArtistDashboard = () => {
     (song, tab = 'overview') => {
       const id = song?.songId || song?.id;
       if (!id) return;
-      navigate({ hash: `#music/${encodeURIComponent(id)}/${tab}` }, { state: { studio: true } });
+      navigate({ hash: `#music/${encodeURIComponent(id)}/${tab}` }, { state: { studio: true, preserveScroll: true } });
     },
     [navigate]
   );
   const closeStudio = useCallback(() => {
     if (studioState?.studio) navigate(-1);
-    else navigate({ hash: '#music' }, { replace: true });
+    else navigate({ hash: '#music' }, { replace: true, state: { preserveScroll: true } });
   }, [navigate, studioState]);
   const setStudioTab = useCallback(
     (tab) => {
       if (!studioSongId) return;
-      navigate({ hash: `#music/${encodeURIComponent(studioSongId)}/${tab}` }, { replace: true, state: studioState });
+      navigate(
+        { hash: `#music/${encodeURIComponent(studioSongId)}/${tab}` },
+        { replace: true, state: { ...(studioState || {}), preserveScroll: true } }
+      );
     },
     [navigate, studioSongId, studioState]
   );
