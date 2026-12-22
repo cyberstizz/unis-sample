@@ -6,11 +6,17 @@
 // wrong answer costs, needs a ticked box, and gives anyone who isn't from
 // Harlem a way in as a visitor with their referral code carried over.
 //
+// Fits any screen (Dec 21 2026): only the middle scrolls, and only if it has
+// to. The tick box and buttons stay pinned at the bottom, always in view.
+//
 // Rendered INSIDE the sign-up wizard's dialog (so the wizard's focus trap
 // covers it); Escape closes only this sheet.
 // =============================================================================
 import React, { useEffect, useRef, useState } from 'react';
+import { ChevronRight, MapPin, X } from 'lucide-react';
+import viaduct from '../assets/harlem-viaduct.webp';
 import './visitor.scss';
+import './harlemCheck.scss';
 
 const HarlemCheckSheet = ({ areaName, referrerName = '', referralCode = '', onConfirm, onChangeArea, onVisitor }) => {
   const [checked, setChecked] = useState(false);
@@ -18,7 +24,7 @@ const HarlemCheckSheet = ({ areaName, referrerName = '', referralCode = '', onCo
   const firstRef = useRef(null);
 
   useEffect(() => {
-    firstRef.current?.focus();
+    firstRef.current?.focus({ preventScroll: true });
   }, [panel]);
 
   const onKeyDown = (e) => {
@@ -29,74 +35,68 @@ const HarlemCheckSheet = ({ areaName, referrerName = '', referralCode = '', onCo
     }
   };
 
-  const credit = referrerName ? `${referrerName}, who referred you` : 'whoever referred you';
+  const credit = referrerName ? `@${referrerName}’s credit for inviting you` : 'The credit for whoever invited you';
 
   return (
     <div className="vl-overlay vl-overlay--contained" onKeyDown={onKeyDown}>
-      <div className="vl-sheet" role="dialog" aria-modal="true" aria-labelledby="hc-title">
-        <span className="vl-sheet__handle" aria-hidden="true" />
+      <div className="hck" role="dialog" aria-modal="true" aria-labelledby="hc-title">
+        <div className="hck__art" aria-hidden="true"><img src={viaduct} alt="" /></div>
+        <button type="button" className="hck__close" onClick={onChangeArea} aria-label="Change area"><X size={19} /></button>
 
         {panel === 'check' ? (
           <>
-            <p className="vl-sheet__eyebrow">One honest answer</p>
-            <h2 id="hc-title" className="vl-sheet__title">Do you live in <em>{areaName}?</em></h2>
-            <p className="vl-sheet__body">
-              Harlem&rsquo;s charts are decided by the people who live here. Your home area is
-              permanent. If it&rsquo;s wrong, the only fix is deleting your account, and you&rsquo;d lose:
-            </p>
-            <ul className="vl-sheet__list">
-              <li>Your username. It stays reserved forever, even after you delete.</li>
-              <li>The credit for {credit}</li>
-              <li>The artist you support, your points and playlists</li>
-              <li>Any earnings under $50</li>
-            </ul>
-            <label className="hc-attest">
-              <input
-                ref={firstRef}
-                type="checkbox"
-                checked={checked}
-                onChange={(e) => setChecked(e.target.checked)}
-              />
-              I live in {areaName}
-            </label>
-            <button type="button" className="vl-btn vl-btn--primary" disabled={!checked} onClick={onConfirm}>
-              Yes, I live here
-            </button>
-            <div className="hc-visitor">
-              <b>Not from Harlem? You can still use Unis.</b>
-              <p>
-                Listen, like, make playlists and message anyone. Voting opens when your city does.
-                Your referral code comes with you.
+            <div className="hck__body">
+              <span className="hck__pin"><MapPin size={15} aria-hidden="true" />Your home area</span>
+              <h2 id="hc-title" className="hck__title">Do you live in <em>{areaName}?</em></h2>
+              <p className="hck__lead">
+                The people who live here decide its charts, so <b>this can&rsquo;t be changed later.</b>
               </p>
-              <button type="button" className="vl-btn vl-btn--outline" onClick={() => setPanel('visitor')}>
-                Join from my city
+              <div className="hck__cost">
+                <p>The only fix is deleting your account. You&rsquo;d lose:</p>
+                <ul>
+                  <li>Your username, for good</li>
+                  <li>{credit}</li>
+                  <li>Your artist, points and playlists</li>
+                  <li>Any earnings under $50</li>
+                </ul>
+              </div>
+            </div>
+            <div className="hck__foot">
+              <label className={`hck__tick${checked ? ' is-on' : ''}`}>
+                <input ref={firstRef} type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+                <span>I live in {areaName}</span>
+              </label>
+              <button type="button" className="vl-btn vl-btn--primary" disabled={!checked} onClick={onConfirm}>
+                {checked ? 'This is home' : 'Tick the box to continue'}
+              </button>
+              <button type="button" className="hck__else" onClick={() => setPanel('visitor')}>
+                <span><b>Not from Harlem?</b> You can still join</span>
+                <ChevronRight size={18} aria-hidden="true" />
               </button>
             </div>
-            <button type="button" className="vl-sheet__link" onClick={onChangeArea}>Change area</button>
           </>
         ) : (
           <>
-            <p className="vl-sheet__eyebrow">Thanks for being straight with us</p>
-            <h2 id="hc-title" className="vl-sheet__title">Come in as a <em>visitor.</em></h2>
-            <p className="vl-sheet__body">
-              Pick your city, and you&rsquo;re in today.
+            <div className="hck__body">
+              <h2 id="hc-title" className="hck__title">Come in as a <em>visitor.</em></h2>
+              <p className="hck__lead">
+                Listen, like, make playlists and message anyone today. Voting opens when your city does.
+              </p>
               {referralCode && (
-                <>
-                  {' '}Your code <b className="hc-code">{referralCode}</b> comes with you
-                  {referrerName ? `, so ${referrerName} still gets the credit.` : '.'}
-                </>
+                <p className="hck__lead">
+                  Your code <b className="hc-code">{referralCode}</b> comes with you
+                  {referrerName ? `, so @${referrerName} still gets the credit.` : '.'}
+                </p>
               )}
-            </p>
-            <button ref={firstRef} type="button" className="vl-btn vl-btn--primary" onClick={onVisitor}>
-              Continue to visitor sign-up
-            </button>
-            <button
-              type="button"
-              className="vl-sheet__link"
-              onClick={() => { setChecked(false); setPanel('check'); }}
-            >
-              Start over
-            </button>
+            </div>
+            <div className="hck__foot">
+              <button ref={firstRef} type="button" className="vl-btn vl-btn--primary" onClick={onVisitor}>
+                Continue to visitor sign-up
+              </button>
+              <button type="button" className="hck__else" onClick={() => { setChecked(false); setPanel('check'); }}>
+                <span>Back. I do live in Harlem</span>
+              </button>
+            </div>
           </>
         )}
       </div>

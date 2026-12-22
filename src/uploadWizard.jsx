@@ -14,6 +14,7 @@ import { apiCall } from './components/axiosInstance';
 import buildUrl from './utils/buildUrl';
 import SoundDiscoveryFields from './SoundDiscoveryFields';
 import RightsConfirm from './RightsConfirm';
+import CharLimit from './components/CharLimit';
 import { Switch } from './ReleaseAlertSettings';
 import { MIN_SONG_PRICE_CENTS, dollarsToCents, formatCents, priceHint } from './utils/platformFee';
 import {
@@ -372,7 +373,10 @@ const UploadWizard = ({ show, onClose, onUploadSuccess, userProfile = {}, visito
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Brief description (optional)"
           rows={3}
+          maxLength={500}
+          aria-describedby="uw-description-limit"
         />
+        <CharLimit id="uw-description-limit" length={description.length} max={500} />
       </div>
 
       <div className="uw__field">

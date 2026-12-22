@@ -4,6 +4,7 @@ import { apiCall } from './components/axiosInstance';
 import { useFeedback, errorMessage } from './context/FeedbackContext';
 import cacheService from './services/cacheService';
 import buildUrl from './utils/buildUrl';
+import CharLimit from './components/CharLimit';
 import { artistNameProblem, ARTIST_NAME_MAX } from './utils/displayName';
 import './editProfileWizard.scss';
 
@@ -239,8 +240,9 @@ const EditProfileWizard = ({ show, onClose, userProfile, onSuccess }) => {
                 rows={6}
                 placeholder="Share your musical journey, influences, and what makes you unique…"
                 maxLength={500}
+                aria-describedby="epw-bio-limit"
               />
-              <p className="epw__char-count">{bio.length} / 500</p>
+              <CharLimit id="epw-bio-limit" length={bio.length} max={500} />
             </>
           )}
 

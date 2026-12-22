@@ -1,0 +1,15 @@
+.chl {
+  --chl: color-mix(in srgb, var(--unis-primary, #163387), #fff 40%);
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.62);
+
+  &.is-near { --chl: #f0b45c; color: #f3c684; }
+  &.is-full { --chl: #ff7a7a; color: #ff9c9c; }
+
+  &__row { display: flex; justify-content: space-between; gap: 12px; }
+  &__n { flex: none; font-variant-numeric: tabular-nums; }
+  &__bar { margin-top: 6px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+  &__bar i { display: block; height: 100%; border-radius: 2px; background: var(--chl); }
+}

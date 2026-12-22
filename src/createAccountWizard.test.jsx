@@ -152,7 +152,7 @@ describe('CreateAccountWizard', () => {
   async function passHarlemCheck(user, area) {
     await screen.findByRole('heading', { name: new RegExp(`Do you live in ${area}`, 'i') });
     await user.click(screen.getByRole('checkbox', { name: `I live in ${area}` }));
-    await user.click(screen.getByRole('button', { name: 'Yes, I live here' }));
+    await user.click(within(screen.getByRole('dialog', { name: /Do you live in/i })).getByRole('button', { name: 'This is home' }));
   }
 
   // ========================================================================
@@ -511,9 +511,9 @@ describe('CreateAccountWizard', () => {
       await user.click(nextBtn());
 
       await screen.findByRole('heading', { name: /Do you live in Downtown Harlem/i });
-      expect(screen.getByRole('button', { name: 'Yes, I live here' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Tick the box to continue' })).toBeDisabled();
       await user.click(screen.getByRole('checkbox', { name: 'I live in Downtown Harlem' }));
-      await user.click(screen.getByRole('button', { name: 'Yes, I live here' }));
+      await user.click(within(screen.getByRole('dialog', { name: /Do you live in/i })).getByRole('button', { name: 'This is home' }));
       expect(await screen.findByText(/Listen or/i)).toBeInTheDocument();
     });
 
@@ -528,14 +528,14 @@ describe('CreateAccountWizard', () => {
       expect(screen.getByText(/Where.s/i)).toBeInTheDocument();
     });
 
-    it('"Join from my city" leads to the visitor sign-up with the referral code', async () => {
+    it('"Not from Harlem?" leads to the visitor sign-up with the referral code', async () => {
       const onClose = vi.fn();
       renderWithProviders(<CreateAccountWizard show={true} onClose={onClose} />);
       const user = userEvent.setup();
       await gotoLocation(user);
       await user.click(screen.getByRole('radio', { name: /^Uptown Harlem/ }));
       await user.click(nextBtn());
-      await user.click(await screen.findByRole('button', { name: 'Join from my city' }));
+      await user.click(await screen.findByRole('button', { name: /Not from Harlem/ }));
       await user.click(screen.getByRole('button', { name: 'Continue to visitor sign-up' }));
       expect(onClose).toHaveBeenCalled();
       expect(mockNavigate).toHaveBeenCalledWith('/waitlist/join?ref=GOODCODE');

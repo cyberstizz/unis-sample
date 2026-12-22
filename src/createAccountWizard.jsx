@@ -13,6 +13,7 @@ import RightsConfirm from './RightsConfirm';
 import { getSignupCampaign } from './utils/signupCampaign';
 import { cleanReferral, getStoredReferral, joinLink } from './utils/referralLink';
 import HarlemCheckSheet from './components/HarlemCheckSheet';
+import CharLimit from './components/CharLimit';
 import { useFeedback } from './context/FeedbackContext';
 import {
   EMPTY_DISCOVERY, isDiscoveryComplete, discoveryProblem, toDiscoveryPayload,
@@ -1396,7 +1397,7 @@ const handleSubmit = async () => {
       {fileError('listenerPhoto')}
 
       <label className="caw-area-label" htmlFor="wizard-listener-bio">
-        Your bio · optional <span className="caw-note">{formData.bio.length} / 500</span>
+        Your bio · optional
       </label>
       <textarea
         id="wizard-listener-bio"
@@ -1406,14 +1407,15 @@ const handleSubmit = async () => {
         onChange={(e) => updateForm('bio', e.target.value)}
         maxLength={500}
         rows={4}
-        aria-describedby="wizard-bio-hint"
+        aria-describedby="wizard-bio-limit wizard-bio-hint"
       />
+      <CharLimit id="wizard-bio-limit" length={formData.bio.length} max={500} />
       <div id="wizard-bio-hint" className="caw-note caw-under">
         Stuck? Start with one of these:
       </div>
       <div className="caw-starters">
         {BIO_STARTERS.map((s) => (
-          <button key={s} type="button" className="caw-pill" onClick={() => updateForm('bio', formData.bio ? `${formData.bio.trimEnd()} ${s}` : s)}>
+          <button key={s} type="button" className="caw-pill" onClick={() => updateForm('bio', (formData.bio ? `${formData.bio.trimEnd()} ${s}` : s).slice(0, 500))}>
             {s.trim()}
           </button>
         ))}
@@ -1471,10 +1473,12 @@ const handleSubmit = async () => {
       </div>
 
       <label className="caw-area-label" htmlFor="wizard-bio">
-        Bio <span className="caw-note">Optional · {formData.bio.length} / 500</span>
+        Bio <span className="caw-note">Optional</span>
       </label>
       <textarea id="wizard-bio" className="caw-textarea caw-textarea--short" placeholder="Where you’re from, what you make, who you sound like…"
-        value={formData.bio} onChange={(e) => updateForm('bio', e.target.value)} maxLength={500} rows={3} />
+        value={formData.bio} onChange={(e) => updateForm('bio', e.target.value)} maxLength={500} rows={3}
+        aria-describedby="wizard-artist-bio-limit" />
+      <CharLimit id="wizard-artist-bio-limit" length={formData.bio.length} max={500} />
     </>
   );
 

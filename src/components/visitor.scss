@@ -1,5 +1,5 @@
 // Visitor UI: the banner (VisitorBanner), the vote / upload lock sheet
-// (VisitorLockSheet) and the Harlem honesty check (HarlemCheckSheet).
+// (VisitorLockSheet). The Harlem check's own styles are in harlemCheck.scss.
 // Theme-aware through --unis-primary; dark text on filled yellow buttons.
 
 $vl-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
@@ -124,14 +124,6 @@ $vl-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
     color: var(--unis-primary-2, #4a6bd0);
   }
 
-  &__eyebrow {
-    margin: 0;
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--unis-primary-2, #4a6bd0);
-  }
-
   &__title {
     margin: 0;
     padding-right: 36px;
@@ -146,17 +138,6 @@ $vl-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   &__body {
     margin: 0;
     font-size: 15px;
-    line-height: 1.55;
-    color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
-  }
-
-  &__list {
-    margin: 0;
-    padding-left: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 13px;
     line-height: 1.55;
     color: var(--unis-text-2, rgba(255, 255, 255, 0.72));
   }
@@ -296,41 +277,7 @@ $vl-serif: var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
   &__line { margin: 0; font-size: 13px; color: var(--unis-text-3, rgba(255, 255, 255, 0.6)); }
 }
 
-// The Harlem check's checkbox row and visitor box.
-.hc-attest {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 0 14px;
-  border-radius: 14px;
-  border: 1px solid var(--unis-border-hi, rgba(255, 255, 255, 0.14));
-  background: #111624;
-  font-size: 15px;
-  cursor: pointer;
-
-  input {
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    accent-color: var(--unis-primary, #163387);
-    flex: none;
-  }
-}
-
-.hc-visitor {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--unis-border, rgba(255, 255, 255, 0.1));
-  background: #0c1018;
-
-  b { font-size: 15px; }
-  p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--unis-text-2, rgba(255, 255, 255, 0.72)); }
-}
-
+// The visitor's referral code, in the Harlem check.
 .hc-code {
   letter-spacing: 0.04em;
   color: var(--unis-text, #fff);

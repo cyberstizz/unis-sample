@@ -16,6 +16,7 @@ import React, { useEffect, useMemo } from 'react';
 import {
   useTaxonomy, OTHER_SUBGENRE, GENRE_LABELS, GENRE_ORDER,
 } from './utils/taxonomy';
+import CharLimit from './components/CharLimit';
 import './soundDiscoveryFields.scss';
 
 const SoundDiscoveryFields = ({ genreId, value, onChange, showErrors = false, idPrefix = 'sdf' }) => {
@@ -126,10 +127,12 @@ const SoundDiscoveryFields = ({ genreId, value, onChange, showErrors = false, id
               onChange={(e) => set({ subgenreWriteIn: e.target.value })}
               placeholder="Describe the sound in a few words, e.g. Jersey club"
               aria-label="Describe the sound"
+              aria-describedby={`${idPrefix}-writein-limit`}
             />
             <span className="sdf__hint">
-              We review these to decide which subgenres to add next. {60 - value.subgenreWriteIn.length} characters left.
+              We review these to decide which subgenres to add next.
             </span>
+            <CharLimit id={`${idPrefix}-writein-limit`} length={value.subgenreWriteIn.length} max={60} />
           </>
         )}
         {missingPrimary && (
