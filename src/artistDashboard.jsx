@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext, useCallback, useRef, Suspense } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ChevronRight,
   Upload,
   Play,
   Heart,
@@ -610,8 +611,12 @@ const ArtistDashboard = () => {
   };
 
   const latestWin = recentAward
-    ? [getAwardTitle(recentAward.interval, 'artist'), recentAward.jurisdiction?.name].filter(Boolean).join(', ') +
-      (recentAward.awardDate ? ` · ${formatAwardDate(recentAward.awardDate)}` : '')
+    ? [
+        getAwardTitle(recentAward.interval, 'artist'),
+        recentAward.jurisdiction?.name,
+        // "Dec 13", with the year only once it isn't this year's.
+        formatAwardDate(recentAward.awardDate).replace(`, ${new Date().getFullYear()}`, ''),
+      ].filter(Boolean).join(', ')
     : null;
 
   const setupSteps = buildSetupSteps({
@@ -1238,7 +1243,6 @@ const ArtistDashboard = () => {
   const renderRaces = () => (
     <>
       <LiveStanding
-        variant="hero"
         artistId={user.userId}
         jurisdictionId={userProfile.jurisdiction?.jurisdictionId}
         placeName={artistJurisdiction}
@@ -1629,6 +1633,9 @@ const ArtistDashboard = () => {
             placeName={artistJurisdiction}
             releases={releases}
             songs={songs}
+            onOpenSong={openStudio}
+            featuredCover={buildUrl(defaultSong?.artworkUrl) || (hasOwnPhoto ? displayPhoto : null)}
+            photoUrl={hasOwnPhoto ? displayPhoto : null}
             canEdit={canEdit}
           />
         );
@@ -1643,8 +1650,10 @@ const ArtistDashboard = () => {
       <div className="artist-dashboard ds">
         <div className="dashboard-content">
           <TeamSwitcher me={authUser} />
-          <header className="ad-head">
-            <div className="ad-head__id">
+          <header className="ad-head ad-head--artist">
+            {/* Phones: the photo and name open the public page (no room for the
+                Your page button beside Upload). */}
+            <Link to={`/artist/${user.userId}`} className="ad-head__id" aria-label={onTeam ? 'View page' : 'View my page'}>
               {hasOwnPhoto ? (
                 <img
                   src={displayPhoto}
@@ -1659,28 +1668,30 @@ const ArtistDashboard = () => {
                   {artistInitial}
                 </span>
               )}
-              <div className="ad-head__copy">
-                <div className="ad-head__chips">
-                  <span className="ad-chip ad-chip--tier">{levelLabel} tier</span>
-                  {placeLine && <span className="ad-chip">{placeLine}</span>}
-                </div>
-                <h1 id="artist-dashboard-title">{shownName}</h1>
-                {handleUnder(userProfile) && <p className="ad-head__handle">{handleUnder(userProfile)}</p>}
-              </div>
+              <span className="ad-head__go" aria-hidden="true">
+                <strong><span>{shownName}</span> <ChevronRight size={16} /></strong>
+                {onTeam ? 'See the page' : 'See your page'}
+              </span>
+            </Link>
+            <div className="ad-head__copy">
+              <h1 id="artist-dashboard-title">{shownName}</h1>
+              <p className="ad-head__facts">
+                {[handleUnder(userProfile), placeLine, `${levelLabel} tier`].filter(Boolean).join(' · ')}
+              </p>
             </div>
             <div className="ad-head__actions">
               {canEdit && (
-                <button type="button" className="artist-btn artist-btn--primary ad-head__upload" onClick={() => setShowUploadWizard(true)}>
-                  <Upload size={16} aria-hidden="true" /> Upload
+                <button
+                  type="button"
+                  className="artist-btn artist-btn--primary ad-head__upload"
+                  aria-label="Upload"
+                  onClick={() => setShowUploadWizard(true)}
+                >
+                  <Upload size={18} aria-hidden="true" /> <span className="ad-head__label">Upload</span>
                 </button>
               )}
-              <Link
-                to={`/artist/${user.userId}`}
-                className="artist-btn artist-btn--ghost ad-head__view"
-                aria-label={onTeam ? 'View page' : 'View my page'}
-              >
-                <ExternalLink size={17} aria-hidden="true" />
-                <span className="ad-head__label" aria-hidden="true">{onTeam ? 'View page' : 'Your page'}</span>
+              <Link to={`/artist/${user.userId}`} className="artist-btn artist-btn--ghost ad-head__view">
+                <ExternalLink size={18} aria-hidden="true" /> {onTeam ? 'View page' : 'Your page'}
               </Link>
               {!onTeam && (
                 <button
@@ -1690,7 +1701,7 @@ const ArtistDashboard = () => {
                   aria-pressed={activeTab === 'settings'}
                   onClick={() => goToTab(activeTab === 'settings' ? 'home' : 'settings')}
                 >
-                  <SettingsIcon size={19} aria-hidden="true" />
+                  <SettingsIcon size={20} aria-hidden="true" />
                 </button>
               )}
             </div>

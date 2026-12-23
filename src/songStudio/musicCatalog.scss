@@ -146,9 +146,6 @@
   &:focus-visible { outline: 2px solid var(--unis-tint); outline-offset: 2px; border-radius: 6px; }
 }
 
-// The header's Upload covers computers; this one is for phones, where the
-// header hides it.
-.mc-upload,
 .mc-btn-primary {
   display: inline-flex;
   align-items: center;
@@ -165,8 +162,6 @@
   &:hover { filter: brightness(1.1); }
   &:focus-visible { outline: 2px solid var(--unis-tint); outline-offset: 2px; }
 }
-
-.mc-upload { @media (min-width: 900px) { display: none; } }
 
 .mc-empty {
   display: flex;

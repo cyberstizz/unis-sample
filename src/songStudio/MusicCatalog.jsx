@@ -144,12 +144,6 @@ const MusicCatalog = ({
           {onLyricsHelp && songs.length > 0 && (
             <button type="button" className="mc-help" onClick={onLyricsHelp}>How timed lyrics work</button>
           )}
-          {canEdit && (
-            <button type="button" className="mc-upload" onClick={onUpload}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M5 20h14" /></svg>
-              Upload
-            </button>
-          )}
         </div>
 
         {songs.length === 0 ? (

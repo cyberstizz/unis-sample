@@ -50,12 +50,17 @@ $ds-muted: rgba(255, 255, 255, 0.6);
     content: '';
     position: absolute;
     z-index: -1;
-    left: 0;
-    right: 0;
-    top: -40px;
-    height: 440px;
-    background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--unis-primary) 34%, transparent), transparent 72%);
+    left: -32px;
+    right: -32px;
+    top: 0;
+    height: 420px;
+    background: radial-gradient(75% 100% at 50% 0%, color-mix(in srgb, var(--unis-primary) 42%, transparent), transparent 67%);
+    // Eases in from the top, so it never starts on a hard line.
+    -webkit-mask-image: linear-gradient(transparent, #000 90px);
+    mask-image: linear-gradient(transparent, #000 90px);
     pointer-events: none;
+
+    @media (max-width: 1100px) { left: -16px; right: -16px; }
   }
 
   .sr-only {
@@ -201,19 +206,6 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       }
     }
 
-    // The @handle under an artist name (only when the two differ).
-    &__handle {
-      margin: 2px 0 0;
-      color: rgba(255, 255, 255, 0.7);
-      font-size: 13px;
-      font-weight: 500;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-
-      @media (min-width: 900px) { font-size: 15px; }
-    }
-
     &__chips {
       display: flex;
       flex-wrap: wrap;
@@ -227,11 +219,6 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       gap: 8px;
     }
 
-    // Upload lives in the Music tab on phones.
-    &__upload {
-      @media (max-width: 899px) { display: none; }
-    }
-
     // "Your page": a round icon on phones, a labelled button on desktop.
     &__view.artist-btn {
       @media (max-width: 899px) {
@@ -243,6 +230,61 @@ $ds-muted: rgba(255, 255, 255, 0.6);
 
         .ad-head__label { display: none; }
       }
+    }
+
+    // The artist dashboard's header (Dec 2026, Drop 2): the name leads, then
+    // one line of facts. Phones: the photo and name are one link to the public
+    // page, so Upload fits beside the gear.
+    &--artist {
+      padding-top: 10px;
+
+      .ad-head__id { color: #fff; text-decoration: none; border-radius: 14px; @extend %ds-focus; }
+      .ad-head__go { min-width: 0; font-size: 13px; line-height: 18px; color: rgba(255, 255, 255, 0.7); }
+
+      .ad-head__go strong {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        color: #fff;
+        font-size: 21px;
+        line-height: 25px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+
+        span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        svg { flex: none; }
+      }
+
+      .ad-gear { width: 44px; height: 44px; }
+      .ad-head__actions { gap: 12px; }
+
+      @media (max-width: 899px) {
+        .ad-head__copy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+        .ad-head__view { display: none; }
+        .ad-head__upload.artist-btn { width: 44px; min-height: 44px; height: 44px; padding: 0; border-radius: 50%; .ad-head__label { display: none; } }
+      }
+
+      @media (min-width: 900px) {
+        gap: 20px;
+        padding-top: 24px;
+
+        .ad-head__id { flex: none; border-radius: 50%; }
+        .ad-head__go { display: none; }
+        .ad-head__avatar { width: 96px; height: 96px; }
+        .ad-head__copy { flex: 1; h1 { margin: 0; line-height: 46px; } }
+        .ad-head__upload.artist-btn,
+        .ad-head__view.artist-btn { min-height: 44px; font-size: 15px; }
+      }
+    }
+
+    &__facts {
+      margin: 6px 0 0;
+      color: var(--unis-text-3, #a3abbd);
+      font-size: 15px;
+      line-height: 20px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
 
@@ -302,8 +344,8 @@ $ds-muted: rgba(255, 255, 255, 0.6);
 
     &::-webkit-scrollbar { display: none; }
 
-    @media (max-width: 420px) { gap: 15px; }
-    @media (min-width: 900px) { gap: 26px; }
+    @media (max-width: 420px) { gap: 12px; justify-content: space-between; }
+    @media (min-width: 900px) { gap: 28px; }
 
     &__tab {
       flex: 0 0 auto;
@@ -323,7 +365,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       @media (max-width: 420px) { font-size: 14px; }
       @extend %ds-focus;
 
-      @media (min-width: 900px) { font-size: 15px; }
+      @media (min-width: 900px) { font-size: 16px; }
 
       &:hover { color: #fff; background: none; }
 
@@ -402,32 +444,6 @@ $ds-muted: rgba(255, 255, 255, 0.6);
 
   .ad-panel__tools { display: flex; flex-wrap: wrap; gap: 8px; }
 
-  .ad-card__title {
-    margin: 0 0 2px;
-    color: #fff;
-    font-size: 17px;
-    font-weight: 800;
-    letter-spacing: -0.01em;
-
-    @media (min-width: 900px) { font-size: 17px; }
-
-    em {
-      color: $ds-t2;
-      font-family: var(--unis-font-italic);
-      font-style: italic;
-      font-weight: 400;
-      font-size: 1.12em;
-    }
-  }
-
-  .ad-card__sub,
-  .ad-card__note {
-    margin: 2px 0 12px;
-    color: $ds-muted;
-    font-size: 13px;
-    line-height: 1.45;
-  }
-
   .ad-card__link {
     display: inline-flex;
     align-items: center;
@@ -448,13 +464,10 @@ $ds-muted: rgba(255, 255, 255, 0.6);
     .is-flipped { transform: rotate(180deg); }
   }
 
-  .ad-card__cta { width: 100%; margin-top: 12px; }
-
   .ad-count { margin-left: 6px; color: rgba(255, 255, 255, 0.45); font-size: 0.78em; font-weight: 600; }
 
   // ── Stat tiles ─────────────────────────────────────────────────────────────
-  .ad-tiles,
-  .ad-stats {
+  .ad-tiles {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -462,10 +475,7 @@ $ds-muted: rgba(255, 255, 255, 0.6);
     @media (min-width: 900px) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
   }
 
-  .ad-stats { @media (min-width: 900px) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-  .ad-tile,
-  .ad-stat {
+  .ad-tile {
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -603,184 +613,9 @@ $ds-muted: rgba(255, 255, 255, 0.6);
 // Artist dashboard pieces
 // ═════════════════════════════════════════════════════════════════════════════
 .ds {
-  // ── Home layout: main column + side rail on desktop ───────────────────────
-  .ad-home {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    align-items: start;
 
-    @media (min-width: 1000px) { grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; }
-
-    &__main,
-    &__side { display: flex; flex-direction: column; gap: 12px; min-width: 0; @media (min-width: 1000px) { gap: 16px; } }
-
-    &__public {
-      align-self: flex-start;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 2px;
-      color: $ds-muted;
-      font-size: 13px;
-      font-weight: 600;
-      text-decoration: none;
-
-      &:hover { color: #fff; }
-    }
-  }
-
-  // ── Setup ─────────────────────────────────────────────────────────────────
-  .ad-setup {
-    background: $ds-glass;
-
-    &__head { display: flex; align-items: center; gap: 14px; margin: 0; }
-
-    &__ring { flex: none; width: 54px; height: 54px; }
-    &__ring-track { fill: none; stroke: rgba(255, 255, 255, 0.12); stroke-width: 6; }
-    &__ring-fill { fill: none; stroke: $ds-t2; stroke-width: 6; stroke-linecap: round; transition: stroke-dasharray 0.6s ease; }
-
-    &__copy {
-      flex: 1;
-      min-width: 0;
-
-      h2 { margin: 0; color: #fff; font-size: 15px; font-weight: 800; letter-spacing: 0; }
-      p { margin: 2px 0 0; color: rgba(255, 255, 255, 0.62); font-size: 12px; line-height: 1.4; }
-    }
-
-    &__next { width: 100%; margin-top: 12px; }
-
-    &__toggle { margin-top: 8px; }
-
-    &__list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-
-    &__step {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.05);
-
-      &.is-done {
-        padding-block: 6px;
-        background: transparent;
-
-        .ad-setup__stepcopy strong { color: rgba(255, 255, 255, 0.45); font-weight: 500; }
-        .ad-setup__check { background: var(--unis-primary); border-color: var(--unis-primary); }
-      }
-    }
-
-    &__check {
-      flex: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: 2px solid $ds-ring;
-      color: #fff;
-    }
-
-    &__stepcopy {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-
-      strong { color: #fff; font-size: 14px; font-weight: 600; }
-      span { color: $ds-muted; font-size: 12px; line-height: 1.35; }
-    }
-
-    &__action {
-      flex: none;
-      min-height: 34px;
-      padding: 0 12px;
-      border: 0;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.1);
-      color: #fff;
-      font-family: var(--unis-font-sans);
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      @extend %ds-focus;
-
-      &:hover { background: rgba(255, 255, 255, 0.16); transform: none; }
-    }
-  }
-
-  // ── Latest release ────────────────────────────────────────────────────────
-  .ad-latest {
-    &__item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 10px;
-      color: #fff;
-      text-decoration: none;
-      border-radius: 10px;
-      @extend %ds-focus;
-
-      &:hover strong { text-decoration: underline; text-underline-offset: 2px; }
-    }
-
-    &__art {
-      flex: 0 0 72px;
-      width: 72px;
-      height: 72px;
-      border-radius: 10px;
-      object-fit: cover;
-      background: rgba(255, 255, 255, 0.08);
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
-    }
-
-    &__text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-
-    &__kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: $ds-muted; }
-
-    strong { font-size: 17px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    &__meta { margin-top: 1px; font-size: 12px; color: rgba(255, 255, 255, 0.62); }
-
-    &__reach {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 12px 0 0;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: color-mix(in srgb, var(--unis-primary) 30%, #07090f);
-      font-size: 12px;
-      line-height: 1.35;
-      color: rgba(255, 255, 255, 0.85);
-
-      svg { flex: none; color: $ds-t2; }
-      b { color: #fff; }
-    }
-  }
-
-  // ── Today's race (card on Home, hero on Races) ────────────────────────────
+  // ── Today's race (Races tab; Home's race card is in artistHome.scss) ────────────────────────────
   .ad-live {
-    &__row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      width: 100%;
-      padding: 0;
-      border: 0;
-      background: none;
-      color: #fff;
-      font-family: var(--unis-font-sans);
-      text-align: left;
-      cursor: pointer;
-      @extend %ds-focus;
-
-      > svg { flex: none; color: $ds-muted; }
-    }
-
     &__num {
       flex: none;
       color: $ds-t2;
@@ -788,17 +623,6 @@ $ds-muted: rgba(255, 255, 255, 0.6);
       font-weight: 800;
       letter-spacing: -0.05em;
       line-height: 1;
-    }
-
-    &__text {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-
-      strong { font-size: 15px; font-weight: 800; }
-      span { font-size: 12px; color: $ds-muted; line-height: 1.35; }
     }
 
     &--hero {
@@ -842,76 +666,6 @@ $ds-muted: rgba(255, 255, 255, 0.6);
     &__detail { margin: 4px 0 0; font-size: 13px; color: rgba(255, 255, 255, 0.65); line-height: 1.4; }
   }
 
-  .ad-win {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 12px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: rgba(242, 184, 75, 0.1);
-    color: #f5cd78;
-    font-size: 13px;
-
-    svg { flex: none; }
-  }
-
-  // ── Balance / supporters ──────────────────────────────────────────────────
-  .ad-balance {
-    &__row {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-
-      h2 { margin: 0; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.65); letter-spacing: 0; }
-    }
-
-    &__amount { margin: 0; color: #fff; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
-
-    &__bar {
-      height: 6px;
-      margin-top: 10px;
-      border-radius: 3px;
-      background: rgba(255, 255, 255, 0.1);
-      overflow: hidden;
-
-      span { display: block; height: 100%; border-radius: 3px; background: var(--unis-primary); transition: width 0.6s ease; }
-    }
-
-    &__note { margin: 8px 0 0; font-size: 12px; color: rgba(255, 255, 255, 0.58); line-height: 1.4; }
-  }
-
-  .ad-sup {
-    &__line { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-    &__new { font-size: 12px; color: rgba(255, 255, 255, 0.62); }
-  }
-
-  .ad-faces {
-    list-style: none;
-    display: flex;
-    margin: 0;
-    padding: 0;
-
-    li {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 34px;
-      height: 34px;
-      margin-right: -8px;
-      overflow: hidden;
-      border-radius: 50%;
-      border: 0;
-      box-shadow: 0 0 0 2px #0c1018;
-      background: var(--unis-primary);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 700;
-
-      img { width: 100%; height: 100%; object-fit: cover; }
-    }
-  }
 
   // ── Profile tab ───────────────────────────────────────────────────────────
   .ad-page__avatar { width: 52px; height: 52px; border: 0; box-shadow: 0 0 0 2px $ds-ring; }
@@ -1152,14 +906,11 @@ $ds-muted: rgba(255, 255, 255, 0.6);
 // Yellow theme: dark text wherever it sits on yellow.
 [data-theme='yellow'] .ds {
   .artist-btn--primary,
-  .ad-gear.is-active,
-  .ad-faces li { color: #111624; }
+  .ad-gear.is-active { color: #111624; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ds .ad-live__dot { animation: none; }
   .ds .artist-btn,
-  .ds .ad-tabs__tab,
-  .ds .ad-balance__bar span,
-  .ds .ad-setup__ring-fill { transition: none; }
+  .ds .ad-tabs__tab { transition: none; }
 }
