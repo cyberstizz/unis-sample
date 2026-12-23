@@ -1270,7 +1270,7 @@ const handleSubmit = async () => {
       {formData.showWaitlistPrompt && (
         <div className="caw-outside" role="status">
           <div className="caw-outside__title">That address isn’t in Harlem.</div>
-          <p className="caw-note">You can still use Unis as a visitor: listen, like, make playlists and message anyone. Voting opens when your city does.</p>
+          <p className="caw-note">You can still use Unis as a visitor: listen, make playlists and vote in the Unis-wide race. Your city&rsquo;s own races start when it opens.</p>
           <button type="button" className="caw-btn" onClick={goToVisitorSignup}>Join from my city</button>
           <button type="button" className="caw-btn caw-btn--ghost" onClick={() => { updateForm('showWaitlistPrompt', false); setError(''); }}>
             I do live in Harlem. Try again

@@ -56,6 +56,7 @@ function useWinners({ type, period, genre, jurisdictionId, before }) {
   useEffect(() => {
     let active = true;
     setState({ loading: true, error: null, rows: [] });
+    if (!jurisdictionId) return undefined; // the Unis-wide race's id is on its way
     fetchWinners({ type, period, genre, jurisdictionId, before })
       .then((rows) => { if (active) setState({ loading: false, error: null, rows }); })
       .catch((err) => {

@@ -11,7 +11,8 @@ import './waitlistPage.scss';
 //
 // Unis opens city by city. People outside an open area join here and come in
 // right away as VISITORS: they can listen, like, make playlists, follow,
-// comment and message; voting and uploads wait until their own city opens.
+// comment, message and vote Unis-wide; local races and uploads wait until
+// their own city opens.
 // Every sign-up also counts toward their city's opening number. The server
 // makes both the waitlist entry and the account (VisitorService).
 //
@@ -98,6 +99,7 @@ const OpenNow = () => (
       <ul>
         <li>Listen to everything</li>
         <li>Like and save</li>
+        <li>Vote in the Unis-wide race</li>
         <li>Make playlists</li>
         <li>Follow and message</li>
         <li>Comment</li>
@@ -106,7 +108,7 @@ const OpenNow = () => (
     <div className="wlj-can__col">
       <h3 className="wlj-can__title">When your city opens</h3>
       <ul className="wlj-can__later">
-        <li>Voting</li>
+        <li>Voting in your city&rsquo;s races</li>
         <li>Uploading music (artists)</li>
         <li>Your city&rsquo;s own charts</li>
       </ul>
@@ -341,7 +343,7 @@ const WaitlistPage = () => {
           <p className="wlj-lede">
             {result.visitorHeld
               ? `We’re letting out-of-town visitors in a few at a time right now. Your username and your spot are held, and your code already counts for ${result.metroRegion}. We’ll email you the moment you’re in.`
-              : `Listen, like, make playlists and message anyone on Unis. Your vote opens the day ${result.metroRegion} does.`}
+              : `Listen, make playlists and vote in the Unis-wide race today. ${result.metroRegion}’s own races start the day it opens.`}
           </p>
 
           <div className="wlj-mail">
@@ -370,7 +372,7 @@ const WaitlistPage = () => {
           <CityMeter city={result.metroRegion} progress={done.progress} loading={done.loading} />
           {done.progress?.readyToActivate ? (
             <p className="wlj-note">
-              {result.metroRegion} opens soon. The day it does, your vote turns on with nothing to redo.
+              {result.metroRegion} opens soon. The day it does, your vote counts there too, with nothing to redo.
             </p>
           ) : (
             <p className="wlj-note">Everyone who joins with your code brings {result.metroRegion} closer.</p>
@@ -386,7 +388,7 @@ const WaitlistPage = () => {
             <p className="wlj-eyebrow">Not in Harlem yet?</p>
             <h1 id="wlj-title" className="wlj-pitch__title">Use Unis from <em>anywhere.</em></h1>
             <p className="wlj-lede">
-              Unis opens city by city. Until yours opens, come in as a visitor: the whole app, minus the vote.
+              Unis opens city by city. Until yours opens, come in as a visitor and vote in the Unis-wide race.
               Every sign-up from your city brings it closer.
             </p>
             <CityMeter className="wlj-only-wide" city={meterCity} progress={progress} loading={meterLoading} />

@@ -432,7 +432,7 @@ const ListenerPage = () => {
               <p className="lp-counts">
                 <b>{fmtCount(followers)}</b> {followers === 1 ? "follower" : "followers"}
                 {" · "}<b>{fmtCount(data.following)}</b> following
-                {!visitor && <>{" · "}<b>{fmtCount(votesCast)}</b> {votesCast === 1 ? "vote" : "votes"}</>}
+                {" · "}<b>{fmtCount(votesCast)}</b> {votesCast === 1 ? "vote" : "votes"}
               </p>
             </div>
           </div>

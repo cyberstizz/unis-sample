@@ -2207,8 +2207,8 @@ export const HELP_SECTIONS = [
             </p>
             <p>
               You don&rsquo;t have to wait to use it, though. Anyone outside an
-              open area can join today as a visitor: the whole app, minus the
-              vote.
+              open area can join today as a visitor, and their votes count in the
+              Unis-wide race.
             </p>
           </>
         ),
@@ -2221,12 +2221,13 @@ export const HELP_SECTIONS = [
             <p>
               Almost everything. As a visitor you can listen to every song, like
               and save, make playlists, follow people, comment and message
-              anyone.
+              anyone. You can also vote for any artist or song: your vote counts
+              in the Unis-wide race.
             </p>
             <p>Three things wait until your own city opens:</p>
             <ul>
               <li>
-                <b>Voting.</b> Harlem votes on Harlem. Each area&rsquo;s races are
+                <b>Voting in local races.</b> Harlem votes on Harlem. Each area&rsquo;s races are
                 decided by the people who live there.
               </li>
               <li>
@@ -2342,7 +2343,7 @@ export const HELP_SECTIONS = [
         a: (
           <>
             <p>
-              Email, the moment it opens. The day it does, your vote turns on
+              Email, the moment it opens. The day it does, your vote counts there too
               with nothing to redo. Your email is only used for your account and
               for that news — no newsletters, and your details are not passed to
               anyone else.

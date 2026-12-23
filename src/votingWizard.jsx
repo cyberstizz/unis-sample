@@ -19,7 +19,6 @@ import useArtworkPalette from './hooks/useArtworkPalette';
 import useModalA11y from './hooks/useModalA11y';
 import HoldToVote from './components/HoldToVote';
 import PhoneVerificationModal from './phoneVerificationModal';
-import VisitorLockSheet from './components/VisitorLockSheet';
 // The app's standard "no artwork" image — the song and artist pages use the
 // same one, so a nominee with no photo looks the same here as everywhere else.
 import fallbackArtwork from './assets/theQuiet.jpg';
@@ -556,6 +555,9 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
   // (most local first). The server decides this itself.
   const chainNames = jurisdictionOptions.map((o) => o.name);
   const raceJurisdiction = jurisdictionOptions[0] || null;
+  // Someone from outside the nominee's area (a visitor too) shares only the
+  // Unis-wide race with them. The sheet says so before the vote is held.
+  const unisOnly = chainNames.length === 1 && chainNames[0] === 'Unis';
 
   const pickArtist = isSongVote
     ? (selectedNominee?.artistName || nameOf(selectedNominee?.artist)
@@ -1005,6 +1007,12 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
               ))}
             </ol>
           )}
+          {jurisdictionStatus === 'ready' && unisOnly && (
+            <p className="vw-fine">
+              {nomineeName || 'This nominee'} is from outside your area, so your vote counts in the Unis race
+              and not in their local one.
+            </p>
+          )}
         </div>
 
         <div className="vw-facts">
@@ -1096,12 +1104,6 @@ const VotingWizard = ({ show, onClose, onVoteSuccess, nominee, userId, filters }
       </div>
     );
   };
-
-  // Visitors (joined from outside an open area) vote once their own city
-  // opens. The server refuses their vote too (VISITOR_NO_VOTE); this says why.
-  if (show && user?.visitor) {
-    return <VisitorLockSheet kind="vote" nomineeName={nomineeName} onClose={onClose} />;
-  }
 
   const done = voteResult.status === 'success';
   const failed = voteResult.status !== 'idle' && !done;

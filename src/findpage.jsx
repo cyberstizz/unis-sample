@@ -8,12 +8,18 @@ import { apiCall } from './components/axiosInstance';
 import { useFeedback } from './context/FeedbackContext';
 import UnisMap from './map/UnisMap';
 import { CANONICAL_GENRES } from './utils/idMappings';
-import RankMove from './components/RankMove';
+import FindBoard from './FindBoard';
+import { US_STATES } from './map/geometry/usStates';
+import { unisIdFrom } from './utils/unisRace';
 import { fetchStandings, describeBoard, playEntry } from './utils/standings';
 import './findpage.scss';
 
 /**
  * FindPage — territory discovery.
+ *
+ * The map and the chart share one panel, side by side (stacked on a phone), so
+ * a new visitor sees both at once. The chart is never blank: before anyone
+ * taps, it shows the Unis-wide race, across every genre.
  *
  * The map here is src/map/UnisMap.jsx, which replaced leaflet, react-leaflet,
  * react-simple-maps and topojson-client. There is no tile provider, no API
@@ -34,7 +40,6 @@ import './findpage.scss';
  *   on a path the jurisdiction is open or sits above an open one. A state is
  *             live when it is on a path.
  */
-const EMPTY_OPEN = buildOpenIndex([]);
 
 function buildOpenIndex(list) {
   const openIds = new Set();
@@ -49,8 +54,11 @@ function buildOpenIndex(list) {
       pathNames.add(link.name);
     }
   }
-  return { list, openIds, openNames, pathIds, pathNames, liveStates: [...pathNames] };
+  const liveStates = US_STATES.map((st) => st.name).filter((n) => pathNames.has(n));
+  return { list, openIds, openNames, pathIds, pathNames, liveStates, unisId: unisIdFrom(list) };
 }
+
+const EMPTY_OPEN = buildOpenIndex([]);
 
 /**
  * The one open place at or below `id`, and the steps to reach it.
@@ -89,7 +97,16 @@ const titleCase = (k) => k.charAt(0).toUpperCase() + k.slice(1);
 
 // GENRE_NAMES is keyed by genre UUID, not by canonical key — looking it up by
 // key returns undefined. The label comes from the key itself.
-const GENRES = CANONICAL_GENRES.map((key) => ({ value: key, label: titleCase(key) }));
+// "All" comes first and is the default: it's the overall race, with its own winner.
+const GENRES = [
+  { value: 'all', label: 'All' },
+  ...CANONICAL_GENRES.map((key) => ({ value: key, label: titleCase(key) })),
+];
+
+const NO_TOPS = { artists: [], songs: [], status: null, quiet: false, place: null };
+
+// Places the Charts page covers, by its own keys.
+const CHART_PLACES = ['unis', 'harlem', 'uptown-harlem', 'downtown-harlem'];
 
 // Top results come from /v1/awards/standings (utils/standings.js): this
 // week, in the selected genre, ranked by the same formula that decides
@@ -106,13 +123,12 @@ const FindPage = () => {
   const [focusState, setFocusState] = useState(null);
 
   // The top three songs and artists for the place on screen, this week.
-  const [rawTops, setRawTops] = useState({ artists: [], songs: [], status: null });
+  const [rawTops, setRawTops] = useState(NO_TOPS);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [hasSelectedJurisdiction, setHasSelectedJurisdiction] = useState(false);
-  const [genre, setGenre] = useState(CANONICAL_GENRES[0]);
+  const [genre, setGenre] = useState('all');
   const genreRef = useRef(genre);
-  const lastTopsIdRef = useRef(null);
+  const lastTopsRef = useRef(null); // { id, name } of the place the chart is about
   const [isAnimating, setIsAnimating] = useState(false);
   const [spotlight, setSpotlight] = useState(null); // state lit during a random spin
 
@@ -144,13 +160,13 @@ const FindPage = () => {
     [feedback, navigate]
   );
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    unmountedRef.current = false; // development mode mounts a page twice
+    return () => {
       unmountedRef.current = true;
       if (spinTimer.current) clearInterval(spinTimer.current);
-    },
-    []
-  );
+    };
+  }, []);
 
   /** Loads the open list once. Resolves to the index, or null if it failed. */
   const loadOpenIndex = useCallback(() => {
@@ -170,9 +186,6 @@ const FindPage = () => {
     return openPromiseRef.current;
   }, []);
 
-  useEffect(() => {
-    loadOpenIndex();
-  }, [loadOpenIndex]);
 
   /* ------------------------------------------------------------- the API */
 
@@ -199,24 +212,32 @@ const FindPage = () => {
   }, []);
 
   const fetchTopResultsById = useCallback(
-    async (jurisdictionId) => {
+    async (jurisdictionId, name) => {
       setLoading(true);
       setError(null);
-      setHasSelectedJurisdiction(true);
 
-      lastTopsIdRef.current = jurisdictionId;
+      lastTopsRef.current = { id: jurisdictionId, name };
       const wanted = genreRef.current;
+      const stale = () => lastTopsRef.current?.id !== jurisdictionId || genreRef.current !== wanted;
       try {
         const [artistBoard, songBoard] = await Promise.all([
           fetchStandings({ type: 'artist', jurisdictionId, genre: wanted, period: 'weekly', limit: 3 }),
           fetchStandings({ type: 'song', jurisdictionId, genre: wanted, period: 'weekly', limit: 3 }),
         ]);
         // A newer place or genre was asked for while this was loading.
-        if (lastTopsIdRef.current !== jurisdictionId || genreRef.current !== wanted) return;
+        if (stale()) return;
+
+        // Before anyone scores, the board still ranks by all-time score. Show
+        // that rather than nothing, without calling it "this week".
+        const scored = (board) => board.entries.filter((e) => e.points > 0);
+        const quiet = scored(artistBoard).length === 0 && scored(songBoard).length === 0;
+        const rows = (board) => (quiet ? board.entries : scored(board));
 
         setRawTops({
+          place: name,
+          quiet,
           status: describeBoard(songBoard),
-          artists: artistBoard.entries.filter((e) => e.points > 0).map((a) => ({
+          artists: rows(artistBoard).map((a) => ({
             id: a.id,
             rank: a.rank,
             name: a.name,
@@ -225,7 +246,7 @@ const FindPage = () => {
             isNew: a.isNew,
             artwork: a.artwork,
           })),
-          songs: songBoard.entries.filter((e) => e.points > 0).map((t) => ({
+          songs: rows(songBoard).map((t) => ({
             id: t.id,
             rank: t.rank,
             title: t.name,
@@ -238,11 +259,12 @@ const FindPage = () => {
             artwork: t.artwork,
           })),
         });
+        setLoading(false);
       } catch (err) {
         console.error('[findpage] standings fetch failed:', err?.message || err);
+        if (stale()) return;
         setError('Top results are unavailable right now. Try again in a moment.');
-        setRawTops({ artists: [], songs: [], status: null });
-      } finally {
+        setRawTops({ ...NO_TOPS, place: name });
         setLoading(false);
       }
     },
@@ -252,18 +274,35 @@ const FindPage = () => {
   // Genre changed: refetch the place on screen in the new genre.
   useEffect(() => {
     genreRef.current = genre;
-    if (lastTopsIdRef.current && hasSelectedJurisdiction) {
-      fetchTopResultsById(lastTopsIdRef.current);
-    }
+    const last = lastTopsRef.current;
+    if (last) fetchTopResultsById(last.id, last.name);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [genre]);
 
   /** No charts to show (a closed place, or a place where the way down splits). */
   const clearTops = useCallback(() => {
-    lastTopsIdRef.current = null;
-    setRawTops({ artists: [], songs: [], status: null });
+    lastTopsRef.current = null;
+    setRawTops(NO_TOPS);
     setLoading(false);
   }, []);
+
+  // The whole country on screen: the Unis-wide race. If the backend doesn't
+  // name one, the widest open place stands in, so the chart is never blank.
+  const showNational = useCallback(async () => {
+    const index = await loadOpenIndex();
+    if (unmountedRef.current || lastTopsRef.current) return;
+    const first = index?.list?.[0];
+    if (index?.unisId) fetchTopResultsById(index.unisId, 'Unis');
+    else if (first) fetchTopResultsById(first.jurisdictionId, first.name);
+    else {
+      setError('The map could not load right now. Try again in a moment.');
+      setLoading(false);
+    }
+  }, [loadOpenIndex, fetchTopResultsById]);
+
+  useEffect(() => {
+    showNational();
+  }, [showNational]);
 
   /**
    * Walks the map down one level at a time to an open neighborhood, so the
@@ -278,7 +317,6 @@ const FindPage = () => {
       drillingRef.current = true;
       setDrilling(true);
       setLoading(true);
-      setHasSelectedJurisdiction(true);
       let onScreen = siblings;
       try {
         for (let i = 0; i < steps.length; i += 1) {
@@ -292,7 +330,7 @@ const FindPage = () => {
 
           const [children] = await Promise.all([
             full.hasChildren === false ? Promise.resolve([]) : fetchChildren(step.jurisdictionId),
-            isTarget ? fetchTopResultsById(step.jurisdictionId) : Promise.resolve(),
+            isTarget ? fetchTopResultsById(step.jurisdictionId, step.name) : Promise.resolve(),
           ]);
           if (unmountedRef.current) return;
 
@@ -333,7 +371,6 @@ const FindPage = () => {
       if (drillingRef.current || focusState === stateName) return;
 
       setLoading(true);
-      setHasSelectedJurisdiction(true);
       setError(null);
 
       try {
@@ -349,7 +386,6 @@ const FindPage = () => {
         // Without the open list there's no telling live from dormant.
         if (!index) {
           setLoading(false);
-          setHasSelectedJurisdiction(false);
           setError('The map could not load right now. Try again in a moment.');
           return;
         }
@@ -357,7 +393,6 @@ const FindPage = () => {
         // No row at all — nothing to fly to, so say so and stay put.
         if (!jurisdiction) {
           setLoading(false);
-          setHasSelectedJurisdiction(false);
           showComingSoonToast(stateName);
           return;
         }
@@ -371,7 +406,7 @@ const FindPage = () => {
         // none; when there's one way down, the drill loads the charts on arrival.
         const [children] = await Promise.all([
           fetchChildren(jurisdiction.jurisdictionId),
-          opensHere ? fetchTopResultsById(jurisdiction.jurisdictionId) : Promise.resolve(),
+          opensHere ? fetchTopResultsById(jurisdiction.jurisdictionId, stateName) : Promise.resolve(),
         ]);
 
         setFocusState(stateName);
@@ -407,12 +442,8 @@ const FindPage = () => {
       // Inside a dormant state there is only one level of geometry, so a click
       // highlights the region and stops. Descending would fly the camera into
       // an empty frame.
-      if (!openIndex.pathNames.has(focusState)) {
-        showComingSoonToast(name);
-        return;
-      }
+      if (!openIndex.pathNames.has(focusState)) return; // the board shows its sign
 
-      setHasSelectedJurisdiction(true);
       setError(null);
 
       // Open: its own charts. Above exactly one open place: walk down to it.
@@ -424,7 +455,7 @@ const FindPage = () => {
       if (drillTo) setLoading(true);
       const [children] = await Promise.all([
         hasChildren ? fetchChildren(jurisdictionId) : Promise.resolve([]),
-        opensHere ? fetchTopResultsById(jurisdictionId) : Promise.resolve(),
+        opensHere ? fetchTopResultsById(jurisdictionId, name) : Promise.resolve(),
       ]);
       if (!opensHere && !drillTo) clearTops();
 
@@ -441,7 +472,7 @@ const FindPage = () => {
 
       if (drillTo) await autoDrill(children, drillTo);
     },
-    [fetchChildren, fetchTopResultsById, focusState, showComingSoonToast, openIndex, autoDrill, clearTops]
+    [fetchChildren, fetchTopResultsById, focusState, openIndex, autoDrill, clearTops]
   );
 
   const resetToNational = useCallback(() => {
@@ -449,11 +480,12 @@ const FindPage = () => {
     setCurrentJurisdictions([]);
     setSelectedJurisdiction(null);
     setFocusState(null);
-    setHasSelectedJurisdiction(false);
-    setRawTops({ artists: [], songs: [], status: null });
-    lastTopsIdRef.current = null;
+    setRawTops(NO_TOPS);
+    lastTopsRef.current = null;
     setError(null);
-  }, []);
+    setLoading(true);
+    showNational();
+  }, [showNational]);
 
   // Going back up never auto-drills, so a visitor can look at New York without
   // being pulled back down to the neighborhood.
@@ -475,7 +507,7 @@ const FindPage = () => {
       const way = openTargetBelow(openIndex, target.jurisdictionId);
       const [children] = await Promise.all([
         fetchChildren(target.jurisdictionId),
-        way ? fetchTopResultsById(way.target.jurisdictionId) : Promise.resolve(clearTops()),
+        way ? fetchTopResultsById(way.target.jurisdictionId, way.target.name) : Promise.resolve(clearTops()),
       ]);
       setCurrentJurisdictions(children);
 
@@ -491,11 +523,6 @@ const FindPage = () => {
     },
     [navigationStack, fetchChildren, fetchTopResultsById, resetToNational, openIndex, clearTops]
   );
-
-  const handleBack = useCallback(() => {
-    if (drillingRef.current || navigationStack.length <= 1) return;
-    navigateToCrumb(navigationStack.length - 2);
-  }, [navigationStack, navigateToCrumb]);
 
   const handleRandom = useCallback(() => {
     if (isAnimating || drillingRef.current) return;
@@ -524,13 +551,12 @@ const FindPage = () => {
   }, [isAnimating, handleStateSelect, showComingSoonToast, openIndex]);
 
   const handleJurisdictionNavigate = () => {
-    const name = selectedJurisdiction?.name;
-    if (!name) return;
+    const name = rawTops.place;
+    if (!name || name === 'Unis') return;
     navigate(`/jurisdiction/${encodeURIComponent(name)}`);
   };
 
-  const handleArtistView = (id) => navigate(`/artist/${id}`);
-  const handleSongView = (id) => navigate(`/song/${id}`);
+  const handleOpen = (item, kind) => navigate(`/${kind === 'song' ? 'song' : 'artist'}/${item.id}`);
 
   // Plays are counted by the Player after real listening — never here.
   const handlePlay = useCallback(
@@ -560,12 +586,10 @@ const FindPage = () => {
     return 'TERRITORY';
   }, [navigationStack]);
 
-  const atNationalLevel = mapMode === 'US';
-
   const displayTerritory =
     selectedJurisdiction?.name ||
     navigationStack[navigationStack.length - 1]?.name ||
-    'Select a state';
+    'Unis';
 
   // Not on any open path: nothing here yet.
   const showComingSoonPanel =
@@ -580,113 +604,50 @@ const FindPage = () => {
     !isOpen(selectedJurisdiction) &&
     openTargetBelow(openIndex, selectedJurisdiction.jurisdictionId) === null;
 
-  const { artists, songs } = topResults;
+  const chartPlace = String(rawTops.place || '').trim().toLowerCase().replace(/\s+/g, '-');
+  const openChart = CHART_PLACES.includes(chartPlace)
+    ? () => navigate(`/charts?type=song&period=weekly&genre=${genre}&place=${chartPlace}`)
+    : null;
 
-  const chartPlace = (() => {
-    const key = String(displayTerritory || '').trim().toLowerCase().replace(/\s+/g, '-');
-    return ['harlem', 'uptown-harlem', 'downtown-harlem'].includes(key) ? key : 'harlem';
-  })();
-  const openChart = () => navigate(`/charts?type=song&period=weekly&genre=${genre}&place=${chartPlace}`);
+  let boardMode = 'chart';
+  if (showComingSoonPanel) boardMode = 'closed';
+  else if (drilling || loading) boardMode = 'loading';
+  else if (error) boardMode = 'error';
+  else if (showPickPanel) boardMode = 'pick';
+  else if (!rawTops.place) boardMode = 'loading';
 
-  /**
-   * Artwork that is missing or fails to load falls back to a monogram, not to
-   * stock photography. Showing a Midjourney rapper under a real artist's name
-   * misrepresents them to anyone browsing the charts, and it made a broken CDN
-   * path look like a working page — which is how a buildUrl bug went unnoticed.
-   *
-   * The failure is tracked in state rather than by swapping element.src so a
-   * retry after remount is still possible and there is no chance of an
-   * onError loop.
-   */
-  const [brokenArt, setBrokenArt] = useState(() => new Set());
-  const markArtBroken = useCallback((key) => {
-    setBrokenArt((prev) => (prev.has(key) ? prev : new Set(prev).add(key)));
-  }, []);
+  // While the map walks down, the board names the place it has reached.
+  const boardPlace = boardMode === 'chart' || (boardMode === 'loading' && !drilling && lastTopsRef.current)
+    ? rawTops.place || lastTopsRef.current?.name || 'Unis'
+    : navigationStack.length > 1 ? displayTerritory : 'Unis';
 
-  const renderArtwork = (item, kind) => {
-    const key = `${kind}-${item.id}`;
-    const label = (kind === 'song' ? item.title : item.name) || '?';
-    if (!item.artwork || brokenArt.has(key)) {
-      return (
-        <div className="item-artwork item-artwork--none" aria-hidden="true">
-          {label.trim().charAt(0).toUpperCase()}
-        </div>
-      );
+  const retry = () => {
+    const last = lastTopsRef.current;
+    setError(null);
+    if (last) fetchTopResultsById(last.id, last.name);
+    else {
+      setLoading(true);
+      showNational();
     }
-    return (
-      <img
-        src={item.artwork}
-        alt=""
-        className="item-artwork"
-        loading="lazy"
-        data-morph={`${kind}:${item.id}`}
-        onError={() => markArtBroken(key)}
-      />
-    );
   };
 
-  const renderRow = (item, index, kind) => (
-    <li
-      key={item.id || index}
-      className="result-item"
-      style={{ animationDelay: `${index * 0.12 + (kind === 'artist' ? 0.18 : 0)}s` }}
-    >
-      {!!item.artwork && !brokenArt.has(`${kind}-${item.id}`) && (
-        <div className="ambient-bg" style={{ backgroundImage: `url(${item.artwork})` }} />
-      )}
-      <div className="glass-content">
-        <div className="rank">
-          {item.rank || index + 1}
-          <RankMove movement={item.movement} isNew={item.isNew} className="rank-move" />
-        </div>
-        {renderArtwork(item, kind)}
-        <div className="item-info">
-          <div className="item-title">{kind === 'song' ? item.title : item.name}</div>
-          {kind === 'song' && <div className="item-artist">{item.artist}</div>}
-        </div>
-        <button
-          type="button"
-          onClick={() => handlePlay(item, kind)}
-          className="findpage-play-button"
-          aria-label={`Play ${kind === 'song' ? item.title : item.name}`}
-        >
-          Play
-        </button>
-        <button
-          type="button"
-          onClick={() => (kind === 'song' ? handleSongView(item.id) : handleArtistView(item.id))}
-          className="findpage-view-button"
-        >
-          View
-        </button>
-      </div>
-    </li>
-  );
+  // The row under the map: open states first, then whatever is on the map.
+  const chips = currentJurisdictions.length > 0
+    ? currentJurisdictions.map((j) => ({
+        key: j.jurisdictionId,
+        name: j.name,
+        open: openIndex.pathIds.has(j.jurisdictionId),
+        selected: selectedJurisdiction?.jurisdictionId === j.jurisdictionId,
+        onClick: () => handleTerritorySelect(j),
+      }))
+    : navigationStack.length <= 1
+      ? openIndex.liveStates.map((n) => ({ key: n, name: n, open: true, selected: false, onClick: () => handleStateSelect(n) }))
+      : [];
 
-  const renderColumn = (heading, items, kind, emptyCopy) => (
-    <div className="column">
-      <h2>
-        <button type="button" className="column-link" onClick={handleJurisdictionNavigate}>
-          {heading} {rawTops.status?.tone === 'final' ? 'last week' : 'this week'} in {displayTerritory}
-        </button>
-      </h2>
-      <ul className="results-list">
-        {loading ? (
-          <li className="result-item is-skeleton" aria-hidden="true">
-            <div className="glass-content" />
-          </li>
-        ) : items.length > 0 ? (
-          items.slice(0, 3).map((item, i) => renderRow(item, i, kind))
-        ) : (
-          <li className="result-item is-empty">
-            <div className="glass-content">
-              <p>{emptyCopy}</p>
-            </div>
-          </li>
-        )}
-      </ul>
-    </div>
-  );
+  // Gold on the map: open places and the ones that lead to them.
+  const liveTerritories = currentJurisdictions
+    .filter((j) => openIndex.pathIds.has(j.jurisdictionId))
+    .map((j) => j.name);
 
   /* -------------------------------------------------------------- render */
 
@@ -695,18 +656,6 @@ const FindPage = () => {
       <div className="find-page-container">
         <div className="findFilters">
           <div className="genre-seg" role="group" aria-label="Genre">
-            <select
-              value={genre}
-              onChange={(e) => setGenre(e.target.value)}
-              className="genre-seg-native"
-              aria-label="Genre"
-            >
-              {GENRES.map((g) => (
-                <option key={g.value} value={g.value}>
-                  {g.label}
-                </option>
-              ))}
-            </select>
             {GENRES.map((g) => (
               <button
                 key={g.value}
@@ -723,168 +672,88 @@ const FindPage = () => {
           <button
             type="button"
             onClick={handleRandom}
-            disabled={isAnimating || loading}
+            disabled={isAnimating || drilling}
             className="random-button"
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className="random-icon"
-            >
-              <rect x="3" y="3" width="18" height="18" rx="4" />
-              <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none" />
-              <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none" />
-              <circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none" />
-              <circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none" />
-            </svg>
             {isAnimating ? 'Spinning' : 'Surprise me'}
           </button>
         </div>
 
-        <div
-          className="mapEverything"
-          aria-busy={drilling}
-          style={drilling ? { pointerEvents: 'none' } : undefined}
-        >
-          <nav className="crumbs" aria-label="Territory path">
-            {navigationStack.map((level, i) => {
-              const isLast = i === navigationStack.length - 1;
-              return (
-                <span key={`${level.name}-${i}`} className="crumb-group">
-                  {isLast ? (
-                    <span className="here" aria-current="page">
-                      {level.name}
-                    </span>
-                  ) : (
-                    <button type="button" className="crumb" onClick={() => navigateToCrumb(i)}>
-                      {level.name}
-                    </button>
-                  )}
-                  {!isLast && (
-                    <span className="sep" aria-hidden="true">
-                      ›
-                    </span>
-                  )}
-                </span>
-              );
-            })}
-          </nav>
-
-          <div className="hero">
-            <p className="territory-name">{displayTerritory}</p>
-            <div className="eq" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleBack}
-            className="back-button"
-            style={{ visibility: atNationalLevel ? 'hidden' : 'visible' }}
+        <div className="fp">
+          <section
+            className="fp-map"
+            aria-label="Map"
+            aria-busy={drilling}
+            style={drilling ? { pointerEvents: 'none' } : undefined}
           >
-            ← Back
-          </button>
+            <nav className="crumbs" aria-label="Territory path">
+              {navigationStack.map((level, i) => {
+                const isLast = i === navigationStack.length - 1;
+                return (
+                  <span key={`${level.name}-${i}`} className="crumb-group">
+                    {isLast ? (
+                      <span className="here" aria-current="page">{level.name}</span>
+                    ) : (
+                      <button type="button" className="crumb" onClick={() => navigateToCrumb(i)}>{level.name}</button>
+                    )}
+                    {!isLast && <span className="sep" aria-hidden="true">›</span>}
+                  </span>
+                );
+              })}
+            </nav>
 
-          <div className="map-frame">
-            <UnisMap
-              mode={mapMode}
-              focusState={focusState}
-              spotlight={spotlight}
-              territories={currentJurisdictions}
-              selectedId={selectedJurisdiction?.jurisdictionId || null}
-              liveStates={openIndex.liveStates}
-              liveTerritories={openIndex.openNames}
-              onStateSelect={handleStateSelect}
-              onTerritorySelect={handleTerritorySelect}
-              loading={loading}
-            />
-
-            <div className="map-key" role="note" aria-label="Map key">
-              <span className="key-item">
-                <span className="key-dot key-dot--live" aria-hidden="true" />
-                Live on Unis
-              </span>
-              <span className="key-item">
-                <span className="key-dot key-dot--dark" aria-hidden="true" />
-                Not open yet
-              </span>
+            <div className="map-frame">
+              <UnisMap
+                mode={mapMode}
+                focusState={focusState}
+                spotlight={spotlight}
+                territories={currentJurisdictions}
+                selectedId={selectedJurisdiction?.jurisdictionId || null}
+                liveStates={openIndex.liveStates}
+                liveTerritories={liveTerritories}
+                onStateSelect={handleStateSelect}
+                onTerritorySelect={handleTerritorySelect}
+                loading={drilling}
+              />
             </div>
 
-          </div>
-
-          {/* Always rendered, not mobile-only. It is the keyboard path into
-              territories and the fallback when a polygon is missing. */}
-          {currentJurisdictions.length > 0 && (
-            <div className="region-rail">
-              <p className="region-rail-title">Regions in {navigationStack[navigationStack.length - 1]?.name}</p>
-              <ul className="region-list">
-                {currentJurisdictions.map((j) => (
-                  <li key={j.jurisdictionId}>
+            {/* Also the keyboard way into every place, and the way in when a
+                place has no outline to tap. */}
+            {chips.length > 0 && (
+              <ul className="fp-chips" aria-label="Places">
+                {chips.map((c) => (
+                  <li key={c.key}>
                     <button
                       type="button"
-                      className={`region-chip ${
-                        selectedJurisdiction?.jurisdictionId === j.jurisdictionId ? 'selected' : ''
-                      } ${isOpen(j) ? 'live' : ''}`}
-                      onClick={() => handleTerritorySelect(j)}
+                      className={`region-chip ${c.open ? 'live' : ''} ${c.selected ? 'selected' : ''}`}
+                      aria-pressed={c.selected}
+                      onClick={c.onClick}
                     >
-                      {j.name}
-                      {isOpen(j) && (
-                        <span className="live-dot" aria-label="live" />
-                      )}
+                      {c.name}
                     </button>
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
-        </div>
+            )}
+          </section>
 
-        {error && (
-          <p className="find-error" role="alert">
-            {error}
-          </p>
-        )}
-
-        <div
-          className="results-section"
-          style={{ display: hasSelectedJurisdiction ? 'flex' : 'none' }}
-        >
-          {showComingSoonPanel ? (
-            <div className="coming-soon-message">
-              <p className="coming-soon-title">{selectedJurisdiction?.name}</p>
-              <p className="coming-soon-text">
-                No charts here yet. Join the waitlist and we'll tell you the day it opens.
-              </p>
-              <button type="button" className="map-toast-cta" onClick={() => navigate('/waitlist')}>
-                Join the waitlist
-              </button>
-            </div>
-          ) : showPickPanel ? (
-            <div className="coming-soon-message">
-              <p className="coming-soon-title">{selectedJurisdiction?.name}</p>
-              <p className="coming-soon-text">
-                Pick a neighborhood on the map to see its charts.
-              </p>
-            </div>
-          ) : (
-            <>
-              {renderColumn('Top songs', songs, 'song', `No ${genreLabel} songs charted here yet.`)}
-              {renderColumn('Top artists', artists, 'artist', `No ${genreLabel} artists charted here yet.`)}
-              <button type="button" className="findpage-fullchart" onClick={openChart}>
-                See the full {genreLabel} chart for {displayTerritory}
-              </button>
-            </>
-          )}
+          <section className="fp-board" aria-live="polite" aria-label="Chart">
+            <FindBoard
+              mode={boardMode}
+              place={boardPlace}
+              genre={genre}
+              genreLabel={genreLabel}
+              tops={{ ...rawTops, ...topResults }}
+              canGoDeeper={selectedJurisdiction?.name === focusState && currentJurisdictions.length > 0}
+              onPlay={handlePlay}
+              onOpen={handleOpen}
+              onPlace={rawTops.place && rawTops.place !== 'Unis' ? handleJurisdictionNavigate : null}
+              onFullChart={openChart}
+              onAllGenres={() => setGenre('all')}
+              onWaitlist={() => navigate('/waitlist')}
+              onRetry={retry}
+            />
+          </section>
         </div>
 
         {/* Ad space (none for Unis Plus) */}

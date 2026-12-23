@@ -21,7 +21,7 @@ import { nameOf } from './displayName';
 const FETCH_PERIODS = { daily: 45, weekly: 52, monthly: 24, quarterly: 12, midterm: 8, annual: 6 };
 const STEP_DAYS = { daily: 1, weekly: 7, monthly: 30, quarterly: 91, midterm: 182, annual: 365 };
 
-const PLACES = new Set(['harlem', 'uptown-harlem', 'downtown-harlem']);
+const PLACES = new Set(['unis', 'harlem', 'uptown-harlem', 'downtown-harlem']);
 
 /** "Downtown Harlem" → "downtown-harlem", the Charts page's place key; null for places it doesn't cover. */
 export const placeKey = (name) => {
@@ -130,7 +130,7 @@ export function withStreaks(rows) {
 
 /**
  * Closed-period winners, newest first.
- *   genre 'all' → one winner per period (the most-voted genre's winner)
+ *   genre 'all' → the overall race's own winner (every genre together)
  *   before      'YYYY-MM-DD' — start the list at the period holding this date
  */
 export async function fetchWinners({ type, jurisdictionId, genre = 'all', period = 'weekly', before = null, now = new Date() }) {
@@ -149,8 +149,8 @@ export async function fetchWinners({ type, jurisdictionId, genre = 'all', period
 
   const res = await apiCall({ method: 'get', url: `/v1/awards/past?${params.toString()}` });
 
-  // With no genre, each period can come back once per genre. Rows arrive
-  // date DESC, votes DESC, so the first row for a date is the one to keep.
+  // One winner per period. (Without a genre the backend answers with the
+  // overall race, so nothing is picked here.)
   const byDate = new Map();
   (Array.isArray(res.data) ? res.data : []).forEach((a) => {
     if (a?.awardDate && !byDate.has(a.awardDate)) byDate.set(a.awardDate, a);
@@ -164,12 +164,11 @@ export async function fetchWinners({ type, jurisdictionId, genre = 'all', period
 
 /**
  * A closed period's final top 5. Returns null for an open period (never
- * requested) or when there's no genre to ask about.
+ * requested). A winner with no genre won the overall race.
  */
-export async function fetchFinalTop({ winner, period, jurisdictionId, genre = 'all', now = new Date() }) {
+export async function fetchFinalTop({ winner, period, jurisdictionId, now = new Date() }) {
   if (!winner?.awardDate || !isPeriodComplete(winner.awardDate, period, now)) return null;
-  const genreId = winner.genreId || (genre !== 'all' ? GENRE_IDS[genre] : null);
-  if (!genreId) return null;
+  const genreId = winner.genreId || null;
   const { startDate, endDate } = getPeriodRange(winner.awardDate, period);
   if (!startDate || !endDate) return null;
 
@@ -178,7 +177,7 @@ export async function fetchFinalTop({ winner, period, jurisdictionId, genre = 'a
     startDate,
     endDate,
     jurisdictionId,
-    genreId,
+    ...(genreId ? { genreId } : {}),
     intervalId: INTERVAL_IDS[period] || INTERVAL_IDS.weekly,
     limit: '5',
   });

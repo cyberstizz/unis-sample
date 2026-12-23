@@ -1,7 +1,7 @@
 // Visitors: people who joined Unis from outside an open area (the waitlist
 // form at /waitlist/join). They can listen, like, make playlists, follow,
-// comment and message. Voting and uploads wait until their own city opens;
-// the server enforces both (VisitorService on the backend). Their profile
+// comment, message and vote in the Unis-wide race. Local races and uploads wait
+// until their own city opens; the server enforces both (VoteService, VisitorService). Their profile
 // shows their real city: "Dallas, TX · Visitor".
 //
 // The signed-in user (useAuth().user) and public profiles both carry:
@@ -24,7 +24,7 @@ export const visitorPlace = (user) => {
   return city || state || null;
 };
 
-/** "Dallas" for sentences like "your vote opens the day Dallas does". */
+/** "Dallas" for sentences like "races start the day Dallas opens". */
 export const visitorCity = (user) => (user?.visitorCity || '').trim() || 'your city';
 
 /** "Dallas, TX · Visitor", for profile chips. */

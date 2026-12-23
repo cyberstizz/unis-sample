@@ -80,7 +80,7 @@ const HarlemCheckSheet = ({ areaName, referrerName = '', referralCode = '', onCo
             <div className="hck__body">
               <h2 id="hc-title" className="hck__title">Come in as a <em>visitor.</em></h2>
               <p className="hck__lead">
-                Listen, like, make playlists and message anyone today. Voting opens when your city does.
+                Listen, make playlists and vote in the Unis-wide race today. Your city&rsquo;s own races start when it opens.
               </p>
               {referralCode && (
                 <p className="hck__lead">

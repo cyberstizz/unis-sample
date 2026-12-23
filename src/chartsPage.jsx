@@ -5,6 +5,7 @@ import { PlayerContext } from './context/playercontext';
 import { useAuth } from './context/AuthContext';
 import { useFeedback } from './context/FeedbackContext';
 import { JURISDICTION_IDS, JURISDICTION_NAMES } from './utils/idMappings';
+import { loadUnisId } from './utils/unisRace';
 import RankMove from './components/RankMove';
 import {
   PERIODS,
@@ -59,8 +60,10 @@ const GENRES = [
   { key: 'pop', label: 'Pop' },
 ];
 
-// The jurisdictions open today. Harlem includes Uptown and Downtown.
+// The races open today: all of Unis, then each open place. Harlem includes
+// Uptown and Downtown.
 const PLACES = [
+  { key: 'unis', label: 'Unis' },
   { key: 'harlem', label: 'Harlem' },
   { key: 'uptown-harlem', label: 'Uptown Harlem' },
   { key: 'downtown-harlem', label: 'Downtown Harlem' },
@@ -159,7 +162,14 @@ const ChartsPage = () => {
   const period = PERIODS.some((p) => p.key === params.get('period')) ? params.get('period') : 'weekly';
   const genre = pick(GENRES, params.get('genre'), 'all');
   const place = pick(PLACES, params.get('place'), pick(PLACES, homeKey, 'harlem'));
-  const jurisdictionId = JURISDICTION_IDS[place];
+  const [unisId, setUnisId] = useState(null);
+  useEffect(() => {
+    if (place !== 'unis' || unisId) return undefined;
+    let alive = true;
+    loadUnisId().then((id) => { if (alive && id) setUnisId(id); });
+    return () => { alive = false; };
+  }, [place, unisId]);
+  const jurisdictionId = place === 'unis' ? unisId : JURISDICTION_IDS[place];
   const placeLabel = PLACES.find((p) => p.key === place)?.label || 'Harlem';
   const rawDate = params.get('date');
   const before = rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? clampToCompletedPeriod(rawDate, period) : null;
@@ -190,6 +200,17 @@ const ChartsPage = () => {
     setMoreFailed(false);
     setEntries([]);
     setBoard(null);
+    // The Unis-wide race's id is still on its way; this runs again when it lands.
+    if (!jurisdictionId) {
+      const found = await loadUnisId();
+      if (id !== requestRef.current) return;
+      if (found) setUnisId(found);
+      else {
+        setError("The chart didn't load. Check your connection and try again.");
+        setLoading(false);
+      }
+      return;
+    }
     try {
       const b = await fetchStandings({ type, jurisdictionId, genre, period, limit: PAGE_SIZE, offset: 0 });
       if (id !== requestRef.current) return;
@@ -318,7 +339,7 @@ const ChartsPage = () => {
     : board?.state === 'PREVIOUS_CLOSING' ? '#1, still counting' : `#1 ${shownPeriod.current}`;
 
   // Votes only count at home. Harlem includes both halves, so it's always fine.
-  const awayFromHome = !!homeKey && homeKey !== place && place !== 'harlem';
+  const awayFromHome = !!homeKey && homeKey !== place && place !== 'harlem' && place !== 'unis';
   const homeLabel = PLACES.find((p) => p.key === homeKey)?.label || '';
 
   let status = null;
@@ -342,7 +363,7 @@ const ChartsPage = () => {
           <div className="chx-title-block">
             <h1 className="chx-title">Charts</h1>
             <label className="chx-place">
-              <span className="chx-place-text" aria-hidden="true">in {placeLabel}</span>
+              <span className="chx-place-text" aria-hidden="true">{place === 'unis' ? 'on' : 'in'} {placeLabel}</span>
               <svg className="chx-place-caret" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
               <select aria-label="Neighborhood" value={place} onChange={(ev) => setFilters({ place: ev.target.value })}>
                 {PLACES.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}

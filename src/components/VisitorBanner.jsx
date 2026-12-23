@@ -1,6 +1,6 @@
 // =============================================================================
 // VisitorBanner — one line at the top of every app page for a visitor:
-// "Visiting from Dallas. Voting opens when Dallas does.  31%  Share my code"
+// "Visiting from Dallas. Your votes count on Unis.  31%  Share my code"
 // Rendered by Layout only when useAuth().user.visitor is true.
 // =============================================================================
 import React from 'react';
@@ -38,7 +38,7 @@ const VisitorBanner = () => {
         <path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z" />
       </svg>
       <span className="vb__text">
-        Visiting from {city}. Listen, like, make playlists and message anyone. Voting opens when {city} does.
+        Visiting from {city}. Your votes count in the Unis race. {city}&rsquo;s own races start when it opens.
       </span>
       {pct !== null && (
         <span className="vb__pct" title={`${city} is ${pct}% of the way to opening`}>{pct}%</span>

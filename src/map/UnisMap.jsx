@@ -219,6 +219,22 @@ export default function UnisMap({
     [size]
   );
 
+  // Once the camera lands, hide any label that would sit on top of another.
+  // Selected and open places get first claim. While flying, all of them show.
+  const declutter = useCallback(() => {
+    const kept = [];
+    const nodes = [...labelRefs.current.values()]
+      .filter((n) => n?.isConnected && n.classList.contains('unis-map__label'))
+      .sort((a, b) => (b.dataset.selected ? 2 : 0) + (b.dataset.live ? 1 : 0)
+        - (a.dataset.selected ? 2 : 0) - (a.dataset.live ? 1 : 0));
+    for (const n of nodes) {
+      const q = n.getBoundingClientRect();
+      const hit = kept.some((k) => q.left < k.right && q.right > k.left && q.top < k.bottom && q.bottom > k.top);
+      n.style.opacity = hit ? '0' : '';
+      if (!hit) kept.push(q);
+    }
+  }, []);
+
   // MUST stay below `const paint`. This effect names `paint` in its dependency
   // array, and dependency arrays are evaluated during render — placing it above
   // the declaration reads the binding inside its temporal dead zone and throws
@@ -243,6 +259,7 @@ export default function UnisMap({
       nationVisibleRef.current = to[2] > NATIONAL_CULL_WIDTH;
       setDepth(to[2]);
       paint(to);
+      declutter();
       return undefined;
     }
 
@@ -252,6 +269,7 @@ export default function UnisMap({
       nationVisibleRef.current = to[2] > NATIONAL_CULL_WIDTH;
       setDepth(to[2]);
       paint(to);
+      declutter();
       return undefined;
     }
 
@@ -281,12 +299,13 @@ export default function UnisMap({
         paint(to);
         nationVisibleRef.current = to[2] > NATIONAL_CULL_WIDTH;
         setDepth(to[2]);
+        declutter();
       }
     };
 
     rafRef.current = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [targetCamera, size, paint]);
+  }, [targetCamera, size, paint, declutter]);
 
   // Follows the anchors effect above, and for the same reason: it names
   // `paint` in its dependency array, so it cannot sit above the declaration.

@@ -172,7 +172,7 @@ const WaitlistLanding = () => {
             <p className="wl-hero__lede">
               Unis is a music app where local artists get heard first and the neighborhood decides
               who&rsquo;s best. It opens one city at a time, and the waitlist decides which city is next.
-              Join today and use it as a visitor while you wait: everything but the vote.
+              Join today and use it as a visitor while you wait. Your votes count in the Unis-wide race from day one.
             </p>
             <div className="wl-actions">
               <Link className="wl-btn" to={joinHref()}>Join the waitlist</Link>
@@ -238,7 +238,7 @@ const WaitlistLanding = () => {
             </li>
             <li>
               <h3>Unis opens</h3>
-              <p>Your city gets its own charts and races, and your vote turns on.</p>
+              <p>Your city gets its own charts and races, and your vote counts there too.</p>
             </li>
           </ol>
         </section>

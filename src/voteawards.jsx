@@ -78,16 +78,17 @@ const posterShares = (points) => {
 };
 
 /** Where this voter's vote counts when they vote on this board. */
-const whereItCounts = (home, place, type) => {
+const whereItCounts = (home, place, type, visitor) => {
+  if (visitor) return 'You’re visiting, so your vote counts in the Unis race. Local races are decided by the people who live there.';
   if (!home) return null;
   const homeName = placeLabel(home);
   if (place === home) {
-    return home === 'harlem' ? 'Your vote counts in Harlem.' : `Your vote counts in ${homeName} and in Harlem.`;
+    return home === 'harlem' ? 'Your vote counts in Harlem and on Unis.' : `Your vote counts in ${homeName}, in Harlem and on Unis.`;
   }
   if (place === 'harlem') {
-    return `Your vote counts in Harlem, and in ${homeName} too when the ${type} is from there.`;
+    return `Your vote counts in Harlem and on Unis, and in ${homeName} too when the ${type} is from there.`;
   }
-  return `You’re looking at ${placeLabel(place)}. You live in ${homeName}, so a vote here counts in Harlem’s race only.`;
+  return `You’re looking at ${placeLabel(place)}. You live in ${homeName}, so a vote here counts in Harlem and on Unis.`;
 };
 
 // ── Hooks ────────────────────────────────────────────────────
@@ -445,7 +446,7 @@ const VoteAwards = () => {
   const canLoadMore = showAll && nominees.length < total;
   const emptyRace = !loading && !error && nominees.length === 0;
 
-  const counts = whereItCounts(voterHome, place, type);
+  const counts = whereItCounts(voterHome, place, type, Boolean(user?.visitor));
   const away = !!voterHome && place !== voterHome && place !== 'harlem';
 
   // What one more vote does here. Only while the race is live: last period's
