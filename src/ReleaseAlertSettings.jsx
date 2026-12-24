@@ -36,7 +36,7 @@ export const Switch = ({ on, label, onChange, disabled }) => (
 
 const SHORT = { ALL: 'Every', MAJOR: 'Big only', OFF: 'Off' };
 
-const PerArtistSheet = ({ onClose }) => {
+export const PerArtistSheet = ({ onClose }) => {
   const feedback = useFeedback();
   const ref = useRef(null);
   useModalA11y({ active: true, onClose, modalRef: ref });
@@ -118,7 +118,7 @@ const PerArtistSheet = ({ onClose }) => {
         )}
       </div>
     </div>,
-    document.body
+    document.getElementById('root') || document.body // inside #root so it wears the user's theme
   );
 };
 

@@ -463,3 +463,8 @@
     transform: none;
   }
 }
+
+// The sheet is mounted in #root for the theme, and the global
+// `#root > * { position: relative }` rule was unpinning it: it opened at the
+// bottom of the page instead of over it.
+#root > .vote-history-modal-overlay { position: fixed; z-index: 12000; }

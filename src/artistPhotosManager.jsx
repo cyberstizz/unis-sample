@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { ImagePlus, Trash2, AlertCircle } from 'lucide-react';
+import { Plus, Trash2, AlertCircle } from 'lucide-react';
 import { apiCall } from './components/axiosInstance';
 import { useFeedback, errorMessage } from './context/FeedbackContext';
 import buildUrl from './utils/buildUrl';
@@ -7,7 +7,8 @@ import './artistPhotosManager.scss';
 
 const DEFAULT_MAX = 15; // mirrors ArtistPhotoService.MAX_PHOTOS; server is the source of truth
 
-const ArtistPhotosManager = ({ artistId }) => {
+// The Profile tab's photo wall. `mine` false: a team member is looking.
+const ArtistPhotosManager = ({ artistId, canEdit = true, mine = true }) => {
   const feedback = useFeedback();
   const [photos, setPhotos] = useState([]);
   const [max, setMax] = useState(DEFAULT_MAX);
@@ -27,6 +28,7 @@ const ArtistPhotosManager = ({ artistId }) => {
       setPhotos(res.data?.photos || []);
       if (res.data?.max) setMax(res.data.max);
     } catch (err) {
+      console.error('Artist photos failed to load:', err);
       setError('Could not load your photos.');
     } finally {
       setLoading(false);
@@ -97,97 +99,60 @@ const ArtistPhotosManager = ({ artistId }) => {
     }
   };
 
+  const adding = canEdit && remaining > 0;
+
   return (
-    <div className="apm">
-      <div className="apm__head">
-        <p className="apm__count">
-          <strong>{photos.length}</strong> / {max} photos
-        </p>
-        {remaining > 0 && (
-          <p className="apm__hint">Add up to {remaining} more · JPG or PNG · 10MB each</p>
-        )}
+    <section className="af-panel ae-card apm" aria-labelledby="apm-h">
+      <div className="af-panel__head">
+        <h3 id="apm-h">{mine ? 'Your photos' : 'Photos'}</h3>
+        {!loading && <span>{photos.length} of {max}</span>}
       </div>
 
       {error && (
         <div className="apm__error" role="alert">
-          <AlertCircle size={15} /> {error}
+          <AlertCircle size={15} aria-hidden="true" /> {error}
         </div>
       )}
 
       {loading ? (
         <div className="apm__loading"><div className="apm__spinner" /></div>
       ) : (
-        <div className="apm__grid">
-          {photos.map((photo) => {
-            const url = buildUrl(photo.photoUrl);
-            const isConfirming = confirmId === photo.photoId; // ★ item 9
-            return (
-              <div className="apm__tile" key={photo.photoId}>
-                <img src={url} alt="" loading="lazy" />
-                {isConfirming ? ( // ★ item 9: explicit warning before anything is deleted
-                  <div className="apm__confirm" role="alertdialog" aria-label="Confirm photo removal">
-                    <p>Remove this photo?</p>
-                    <div className="apm__confirm-actions">
-                      <button
-                        type="button"
-                        className="apm__confirm-yes"
-                        onClick={() => handleDelete(photo.photoId)}
-                      >
-                        Delete
-                      </button>
-                      <button
-                        type="button"
-                        className="apm__confirm-no"
-                        onClick={() => setConfirmId(null)}
-                      >
-                        Keep
-                      </button>
-                    </div>
+        <div className={`apm__grid ${photos.length < 3 ? 'is-few' : ''}`}>
+          {photos.map((photo) => (
+            <div className="apm__tile" key={photo.photoId}>
+              <img src={buildUrl(photo.photoUrl)} alt="" loading="lazy" />
+              {confirmId === photo.photoId ? ( // ask before anything is deleted
+                <div className="apm__confirm" role="alertdialog" aria-label="Confirm photo removal">
+                  <p>Remove this photo?</p>
+                  <div>
+                    <button type="button" className="is-yes" onClick={() => handleDelete(photo.photoId)}>Remove</button>
+                    <button type="button" onClick={() => setConfirmId(null)}>Keep</button>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    className="apm__del"
-                    onClick={() => setConfirmId(photo.photoId)} // ★ item 9: arm, don't delete
-                    disabled={deletingId === photo.photoId}
-                    aria-label="Remove photo"
-                  >
-                    {deletingId === photo.photoId ? '…' : <Trash2 size={15} />}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-
-          {remaining > 0 && (
-            <button
-              type="button"
-              className="apm__add"
-              onClick={() => inputRef.current?.click()}
-              disabled={uploading}
-            >
-              <ImagePlus size={22} />
-              <span>{uploading ? 'Uploading…' : 'Add photos'}</span>
+                </div>
+              ) : canEdit && (
+                <button
+                  type="button"
+                  className="apm__del"
+                  onClick={() => setConfirmId(photo.photoId)}
+                  disabled={deletingId === photo.photoId}
+                  aria-label="Remove photo"
+                >
+                  {deletingId === photo.photoId ? '…' : <Trash2 size={17} aria-hidden="true" />}
+                </button>
+              )}
+            </div>
+          ))}
+          {adding && (
+            <button type="button" className="apm__add" onClick={() => inputRef.current?.click()} disabled={uploading}>
+              <Plus size={20} aria-hidden="true" /> {uploading ? 'Uploading…' : <><span className="apm__short">Add photos</span><span className="apm__long">Add shows, studio nights, your block</span></>}
             </button>
           )}
+          {!canEdit && photos.length === 0 && <p className="ae-note">No photos yet.</p>}
         </div>
       )}
 
-      {!loading && photos.length === 0 && remaining > 0 && (
-        <p className="apm__empty">
-          Add photos of your shows, your studio, your city — they'll appear on your artist page.
-        </p>
-      )}
-
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        hidden
-        onChange={(e) => handleFiles(e.target.files)}
-      />
-    </div>
+      <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={(e) => handleFiles(e.target.files)} />
+    </section>
   );
 };
 

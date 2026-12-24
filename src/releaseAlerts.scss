@@ -235,6 +235,9 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   @media (min-width: 768px) { align-items: center; }
 }
 
+// Mounted in #root for the theme; its `#root > *` rule would unpin the sheet.
+#root > .ra-backdrop { position: fixed; z-index: 1450; }
+
 .ra-sheet {
   width: 100%;
   max-width: 460px;

@@ -8,8 +8,8 @@ import CharLimit from './components/CharLimit';
 import { artistNameProblem, ARTIST_NAME_MAX } from './utils/displayName';
 import './editProfileWizard.scss';
 
-const EditProfileWizard = ({ show, onClose, userProfile, onSuccess }) => {
-  const [activeTab, setActiveTab] = useState('photo');
+const EditProfileWizard = ({ show, onClose, userProfile, onSuccess, startOn = 'photo' }) => {
+  const [activeTab, setActiveTab] = useState(startOn); // 'photo' | 'bio' | 'name'
   const [bio, setBio] = useState(userProfile?.bio || '');
   const savedName = userProfile?.displayName || '';
   const [artistName, setArtistName] = useState(savedName);

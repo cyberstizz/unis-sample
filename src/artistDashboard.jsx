@@ -1,28 +1,12 @@
 import React, { useState, useEffect, useContext, useCallback, useRef, Suspense } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import {
-  ChevronRight,
-  Upload,
-  Play,
-  Heart,
-  Trash2,
-  Edit3,
-  Clock,
-  Download,
-  Settings as SettingsIcon,
-  ExternalLink,
-  Lock,
-  Disc3,
-} from 'lucide-react';
+import { ChevronRight, Upload, ExternalLink } from 'lucide-react';
 import lazyWithRetry from './utils/lazyWithRetry';
 import { lyricsTourSteps } from './tour/lyricsTourSteps';
 import UploadWizard from './uploadWizard';
 import ChangeDefaultSongWizard from './changeDefaultSongWizard';
 import EditProfileWizard from './editProfileWizard';
 import DeleteAccountWizard from './deleteAccountWizard';
-import ReferralCodeCard from './ReferralCodeCard';
-import ThemePicker from './ThemePicker';
-import VoteHistorySection from './VoteHistorySection';
 import SupportedArtistPicker from './SupportedArtistPicker';
 import ArtistHomeTab from './ArtistHomeTab';
 import buildSetupSteps from './utils/artistSetupSteps';
@@ -38,23 +22,19 @@ import { useFeedback } from './context/FeedbackContext';
 import buildUrl from './utils/buildUrl';
 import { jsPDF } from 'jspdf';
 import ChangePasswordWizard from './changePasswordWizard';
-import RevenueSection from './revenueSection';
-import VerificationGate from './verificationGate';
 import AuthGateSheet, { useAuthGate } from './AuthGateSheet';
-import ArtistPhotosManager from './artistPhotosManager';
 import { useTeam } from './context/TeamContext';
 import TeamSwitcher from './TeamSwitcher';
-import TeamPanel from './TeamPanel';
 import NewReleaseWizard from './NewReleaseWizard';
 import FansTab from './artistFans/FansTab';
 import RacesTab from './artistRaces/RacesTab';
+import EarningsTab from './artistMoney/EarningsTab';
+import YourPage from './artistProfile/YourPage';
+import SettingsSide from './artistProfile/SettingsSide';
 import SongStudio from './songStudio/SongStudio';
 import MusicCatalog from './songStudio/MusicCatalog';
 import { STUDIO_TABS } from './songStudio/studioUtils';
 import { nameOf, handleUnder } from './utils/displayName';
-import ReleaseAlertSettings from './ReleaseAlertSettings';
-import AnnounceWinsSetting from './AnnounceWinsSetting';
-import { PlaybackSettingsLink } from './PlaybackSettings';
 import './teamAndReleases.scss';
 import './dashShell.scss';
 
@@ -65,7 +45,7 @@ const UnisTour = lazyWithRetry(() => import('./tour/UnisTour'));
 // ArtistDashboard
 //
 // ★ Oct 2026 redesign (approved mockup "Unis artist dashboard redesign"):
-//   one long scroll of 15 sections → six tabs plus Settings.
+//   one long scroll of 15 sections → six tabs.
 //
 //     Home      setup progress · this week · where you stand · featured song ·
 //               share balance · supporters            (ArtistHomeTab.jsx)
@@ -73,9 +53,8 @@ const UnisTour = lazyWithRetry(() => import('./tour/UnisTour'));
 //               (full videos are off for now: no Videos section)
 //     Fans      reach · supporters · places · listening   (artistFans/FansTab)
 //     Races     the live race · ranks · wins · level   (artistRaces/RacesTab)
-//     Earnings  phone check · revenue · refer & earn
-//     Profile   your page · links (one Save) · photos · agreement
-//     Settings  (gear) color theme · who you support · vote history · account
+//     Earnings  the money picture · months · invites · withdrawals (artistMoney/)
+//     Profile   Your page | Settings (artistProfile/). #settings opens the second.
 //
 //   The open tab lives in the URL hash (/artistDashboard#earnings), so any page
 //   can link straight to a tab and Back returns to the previous tab.
@@ -131,13 +110,8 @@ const studioFromHash = (hash) => {
 };
 
 
-const LINK_FIELDS = [
-  { key: 'instagramUrl', label: 'Instagram', placeholder: 'https://instagram.com/yourname', type: 'url' },
-  { key: 'tiktokUrl', label: 'TikTok', placeholder: 'https://tiktok.com/@yourname', type: 'url' },
-  { key: 'twitterUrl', label: 'X (Twitter)', placeholder: 'https://x.com/yourname', type: 'url' },
-  { key: 'youtubeUrl', label: 'YouTube', placeholder: 'https://youtube.com/@yourchannel', type: 'url' },
-  { key: 'contactEmail', label: 'Contact email', placeholder: 'you@example.com', type: 'email' },
-];
+// The links the profile call saves together.
+const LINK_KEYS = ['instagramUrl', 'tiktokUrl', 'twitterUrl', 'youtubeUrl', 'contactEmail'];
 
 // ---------------------------------------------------------------------------
 // Small inline loader / error shown per section while data is in flight
@@ -163,8 +137,6 @@ const SectionError = ({ message = 'Failed to load.', onRetry }) => (
 // ---------------------------------------------------------------------------
 const DashboardTabs = ({ active, onSelect }) => {
   const refs = useRef({});
-  const activeIndex = TABS.findIndex((t) => t.id === active);
-
   const onKeyDown = (e, index) => {
     let next = null;
     if (e.key === 'ArrowRight') next = (index + 1) % TABS.length;
@@ -182,8 +154,6 @@ const DashboardTabs = ({ active, onSelect }) => {
     <div className="ad-tabs" role="tablist" aria-label="Dashboard sections">
       {TABS.map((tab, index) => {
         const selected = tab.id === active;
-        // Settings has no tab of its own, so keep Home reachable by Tab key then.
-        const focusable = selected || (activeIndex === -1 && index === 0);
         return (
           <button
             key={tab.id}
@@ -195,7 +165,7 @@ const DashboardTabs = ({ active, onSelect }) => {
             id={`ad-tab-${tab.id}`}
             aria-selected={selected}
             aria-controls={`ad-panel-${tab.id}`}
-            tabIndex={focusable ? 0 : -1}
+            tabIndex={selected ? 0 : -1}
             className={`ad-tabs__tab ${selected ? 'is-active' : ''}`}
             onClick={() => onSelect(tab.id)}
             onKeyDown={(e) => onKeyDown(e, index)}
@@ -241,6 +211,7 @@ const ArtistDashboard = () => {
 
   // ---- Tabs (kept in the URL hash) ----------------------------------------
   const activeTab = tabFromHash(location.hash);
+  const panelId = activeTab === 'settings' ? 'profile' : activeTab; // Settings is a side of Profile
   const goToTab = useCallback(
     (id) => {
       navigate({ hash: id === 'home' ? '' : `#${id}` });
@@ -317,13 +288,14 @@ const ArtistDashboard = () => {
   const [earningsSummary, setEarningsSummary] = useState(null);
   const [stripeStatus, setStripeStatus] = useState(null);
   const [payoutHistory, setPayoutHistory] = useState([]);
+  const [statsLoaded, setStatsLoaded] = useState(false);
 
   // ---- Awards ------------------------------------------------------------
   const [awards, setAwards] = useState([]);
 
   // ---- UI state ----------------------------------------------------------
   const [showUploadWizard, setShowUploadWizard] = useState(false);
-  const [showEditProfile, setShowEditProfile] = useState(false);
+  const [editProfile, setEditProfile] = useState(null); // 'photo' | 'bio'
   const [showDefaultSongWizard, setShowDefaultSongWizard] = useState(false);
   const [showDeleteWizard, setShowDeleteWizard] = useState(false);
   const [deletingSongId, setDeletingSongId] = useState(null);
@@ -336,10 +308,6 @@ const ArtistDashboard = () => {
   // ---- Releases (albums, EPs, mixtapes, singles) --------------------------
   const [releases, setReleases] = useState([]);
   const [releaseWizard, setReleaseWizard] = useState(null); // { release } | { release: null }
-
-  // ---- Links form (Profile tab) -----------------------------------------
-  const [links, setLinks] = useState(() => Object.fromEntries(LINK_FIELDS.map((f) => [f.key, ''])));
-  const [savingLinks, setSavingLinks] = useState(false);
 
   // -----------------------------------------------------------------------
   // Fetch helpers
@@ -403,6 +371,8 @@ const ArtistDashboard = () => {
       if (payoutsRes.data) setPayoutHistory(payoutsRes.data);
     } catch (err) {
       console.error('Stats fetch failed:', err);
+    } finally {
+      setStatsLoaded(true);
     }
   }, []);
 
@@ -448,12 +418,6 @@ const ArtistDashboard = () => {
     if (onTeam && activeTab === 'settings') navigate({ hash: '' }, { replace: true });
   }, [onTeam, activeTab, navigate]);
 
-  // Keep the links form in step with the saved profile.
-  useEffect(() => {
-    if (!userProfile) return;
-    setLinks(Object.fromEntries(LINK_FIELDS.map((f) => [f.key, userProfile[f.key] || ''])));
-  }, [userProfile]);
-
   // -----------------------------------------------------------------------
   // Early returns
   // -----------------------------------------------------------------------
@@ -495,7 +459,6 @@ const ArtistDashboard = () => {
   const shownName = nameOf(userProfile, displayName);
   const displayPhoto = buildUrl(userProfile.photoUrl) || backimage;
   const hasOwnPhoto = Boolean(userProfile.photoUrl);
-  const displayBio = userProfile.bio || 'No bio yet. Add one from Edit profile.';
   const artistInitial = displayName.charAt(0).toUpperCase();
   const rawLevel = String(userProfile.level || 'Silver');
   const levelLabel = rawLevel.charAt(0).toUpperCase() + rawLevel.slice(1); // "gold" → "Gold"
@@ -505,7 +468,6 @@ const ArtistDashboard = () => {
   const artistGenre = userProfile.genre?.name || userProfile.genreName || null;
   const placeLine = [artistJurisdiction, artistGenre].filter(Boolean).join(' · ');
 
-  const featuredArtwork = buildUrl(defaultSong?.artworkUrl) || displayPhoto || backimage;
   const recentAward = awards?.[0] || null;
 
   const isStripeReady = Boolean(stripeStatus?.onboardingComplete && stripeStatus?.payoutsEnabled);
@@ -568,34 +530,7 @@ const ArtistDashboard = () => {
       setSongs(res.data || [])
     );
 
-  // ★ play-flow: no own /play POST. The Player counts the play once the
-  //   listener crosses the 15s/25% threshold; we only tag the source.
-  const playSupportedArtistSong = () => {
-    if (!supportedArtist?.defaultSong) {
-      showToast('This artist has not set a featured song yet.');
-      return;
-    }
-    const song = supportedArtist.defaultSong;
-    const songId = song.songId || song.id;
-    const songUrl = buildUrl(song.fileUrl);
-    const artworkUrl = buildUrl(song.artworkUrl) || buildUrl(supportedArtist.photoUrl);
-    if (!songUrl) return;
-    requestPlay({
-      type: 'song',
-      id: songId,
-      songId,
-      url: songUrl,
-      fileUrl: songUrl,
-      title: song.title,
-      artist: supportedArtist.username,
-      artistName: supportedArtist.username,
-      artistId: supportedArtist.userId,
-      artwork: artworkUrl,
-      artworkUrl,
-      source: 'dashboard-support',
-    });
-  };
-
+  // The Player counts the play at the 15s/25% threshold; we only tag the source.
   const playDefaultSong = () => {
     if (!defaultSong) {
       setShowDefaultSongWizard(true);
@@ -833,32 +768,19 @@ const ArtistDashboard = () => {
     }
   };
 
-  // ★ one Save for every link (was a PUT and an alert() per field on blur).
-  //   The backend only accepts http(s) links, so a bare "instagram.com/me"
-  //   gets https:// added here instead of bouncing back as an error.
-  const normalizeLink = (field, raw) => {
-    const value = (raw || '').trim();
-    if (!value || field.type !== 'url' || /^https?:\/\//i.test(value)) return value;
-    return `https://${value}`;
-  };
-  const linksDirty = LINK_FIELDS.some((f) => (links[f.key] || '') !== (userProfile[f.key] || ''));
-  const handleSaveLinks = async (e) => {
-    e?.preventDefault?.();
-    if (savingLinks) return;
-    setSavingLinks(true);
+  // One link at a time from the Profile tab. The call saves all five together,
+  // so the others go along as they are. Answers whether it worked.
+  const saveLinks = async (patch, message) => {
+    const links = Object.fromEntries(LINK_KEYS.map((k) => [k, userProfile[k] || '']));
     try {
-      await apiCall({
-        method: 'put',
-        url: `/v1/users/profile/${user.userId}`,
-        data: Object.fromEntries(LINK_FIELDS.map((f) => [f.key, normalizeLink(f, links[f.key])])),
-      });
-      handleProfileUpdate();
-      showToast('Links saved.', 'success');
+      await apiCall({ method: 'put', url: `/v1/users/profile/${user.userId}`, data: { ...links, ...patch } });
+      setUserProfile((p) => ({ ...p, ...patch }));
+      showToast(message, 'success');
+      return true;
     } catch (err) {
       console.error('Failed to save links:', err);
-      showToast(err?.response?.data?.error || 'Could not save your links. Please try again.', 'error');
-    } finally {
-      setSavingLinks(false);
+      showToast(err?.response?.data?.error || 'Could not save that link. Please try again.', 'error');
+      return false;
     }
   };
 
@@ -880,7 +802,7 @@ const ArtistDashboard = () => {
   const handleSetupAction = (key) => {
     switch (key) {
       case 'profile':
-        setShowEditProfile(true);
+        setEditProfile('photo');
         break;
       case 'featured':
         setShowDefaultSongWizard(true);
@@ -1040,297 +962,80 @@ const ArtistDashboard = () => {
     />
   );
 
-  // A team member sees the numbers; payouts, bank and cash-out stay with the artist.
-  const renderTeamEarnings = () => (
-    <section className="ad-panel" aria-labelledby="ad-earn-team-title">
-      <div className="ad-panel__head">
-        <h2 id="ad-earn-team-title">
-          <em>Earnings</em>
-        </h2>
-      </div>
-      <div className="ad-earn-card">
-        <div className="ad-earn-card__label">Current balance</div>
-        <div className="ad-earn-card__amount">
-          ${Number(earningsSummary?.currentBalance || 0).toFixed(2)}
-        </div>
-        <div className="ad-earn-card__sub">Plays, supporters and the Community Share</div>
-      </div>
-      <div className="ad-lock">
-        <span className="ad-lock__icon" aria-hidden="true"><Lock size={18} /></span>
-        <div>
-          <b>Payouts and bank details</b>
-          <span>Only {displayName} can change where money goes or cash out.</span>
-        </div>
-      </div>
-    </section>
+  const songCover = buildUrl(defaultSong?.artworkUrl) || (hasOwnPhoto ? displayPhoto : null);
+
+  // A team member sees the numbers; payouts, bank and invites stay with the artist.
+  const renderEarnings = () => (
+    <EarningsTab
+      artistId={user.userId}
+      artistName={shownName}
+      summary={earningsSummary}
+      loaded={statsLoaded}
+      stripeStatus={stripeStatus}
+      payouts={payoutHistory}
+      phoneVerified={Boolean(user.phoneVerified)}
+      onVerifyPhone={() => setShowPhoneVerify(true)}
+      referralCode={referralCode}
+      featuredCover={songCover}
+      readOnly={onTeam}
+      onChanged={() => fetchStats(user.userId)}
+    />
   );
 
-  const renderEarnings = () => (onTeam ? renderTeamEarnings() : (
-    <>
-      {!user.phoneVerified && (
-        <div className="ad-warn ad-warn--banner">
-          <span>Your phone isn&apos;t verified, so your monthly share can&apos;t reach you yet.</span>
-          <button type="button" onClick={() => setShowPhoneVerify(true)}>
-            Verify now
-          </button>
-        </div>
-      )}
-
-      {isArtistRole && (
-        <RevenueSection
-          artistId={user.userId}
-          artistPhoto={displayPhoto}
-          earningsSummary={earningsSummary}
-          stripeStatus={stripeStatus}
-          payoutHistory={payoutHistory}
-          isStripeReady={isStripeReady}
-          onPayoutSuccess={() => fetchStats(user.userId)}
-        />
-      )}
-
-      <section className="ad-panel" aria-labelledby="ad-refer-title">
-        <div className="ad-panel__head">
-          <h2 id="ad-refer-title">
-            Bring your <em>people</em>
-          </h2>
-        </div>
-        <VerificationGate title="Verify your phone to refer & earn">
-          <ReferralCodeCard referralCode={referralCode} username={displayName} isArtist />
-        </VerificationGate>
-      </section>
-    </>
-  ));
-
+  // Your page | Settings. Settings (#settings) is the artist's own account, so
+  // a team member only gets the page.
   const renderProfile = () => (
     <>
-      <div className="ad-two">
-        <section className="ad-panel" aria-labelledby="ad-page-title">
-          <div className="ad-panel__head">
-            <h2 id="ad-page-title">
-              Your <em>page</em>
-            </h2>
-          </div>
-          <div className="ad-page">
-            {hasOwnPhoto ? (
-              <img
-                src={displayPhoto}
-                alt={`${displayName}'s artist profile`}
-                className="ad-page__avatar"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-              />
-            ) : (
-              <span className="ad-page__avatar ad-page__avatar--placeholder" aria-hidden="true">
-                {artistInitial}
-              </span>
-            )}
-            <div className="ad-page__copy">
-              <strong>{displayName}</strong>
-              <p className="ad-page__bio">{displayBio}</p>
-            </div>
-          </div>
-          <div className="ad-row">
-            {canEdit && (
-              <button type="button" className="artist-btn artist-btn--primary" onClick={() => setShowEditProfile(true)}>
-                <Edit3 size={14} aria-hidden="true" /> Edit profile
-              </button>
-            )}
-            <Link to={`/artist/${user.userId}`} className="artist-btn artist-btn--ghost">
-              <ExternalLink size={14} aria-hidden="true" /> {onTeam ? 'View page' : 'View my page'}
-            </Link>
-          </div>
-          <div className="ad-featured-line">
-            {defaultSong && (
-              <button
-                type="button"
-                className="ad-featured-line__art"
-                style={{ backgroundImage: `url(${featuredArtwork})` }}
-                onClick={playDefaultSong}
-                aria-label={`Play ${defaultSong.title}`}
-              >
-                <Play size={14} fill="currentColor" aria-hidden="true" />
-              </button>
-            )}
-            <div className="ad-featured-line__text">
-              <span>Featured song</span>
-              <strong>{defaultSong?.title || 'Not set'}</strong>
-            </div>
-            {canEdit && (
-              <button type="button" className="artist-btn artist-btn--ghost artist-btn--small" onClick={() => setShowDefaultSongWizard(true)}>
-                {defaultSong ? 'Change' : 'Choose'}
-              </button>
-            )}
-          </div>
-        </section>
-
-        <section className="ad-panel" aria-labelledby="ad-links-title">
-          <div className="ad-panel__head">
-            <h2 id="ad-links-title">
-              Your <em>links</em>
-            </h2>
-          </div>
-          <form className="social-links-edit" onSubmit={handleSaveLinks} noValidate>
-            <fieldset disabled={!canEdit} className="ad-fieldset">
-            {LINK_FIELDS.map((field) => (
-              <div className="social-link-item" key={field.key}>
-                <label htmlFor={`social-${field.key}`}>{field.label}</label>
-                <input
-                  type={field.type}
-                  id={`social-${field.key}`}
-                  placeholder={field.placeholder}
-                  value={links[field.key] || ''}
-                  onChange={(e) => setLinks((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                  className="social-input"
-                  autoComplete="off"
-                />
-              </div>
-            ))}
-            <div className="ad-row">
-              {canEdit && (
-                <button type="submit" className="artist-btn artist-btn--primary" disabled={savingLinks || !linksDirty}>
-                  {savingLinks ? 'Saving...' : 'Save links'}
-                </button>
-              )}
-            </div>
-            </fieldset>
-          </form>
-        </section>
-      </div>
-
-      <section className="ad-panel" aria-labelledby="ad-photos-title">
-        <div className="ad-panel__head">
-          <h2 id="ad-photos-title">
-            Artist <em>photos</em>
-          </h2>
-        </div>
-        {canEdit
-          ? <ArtistPhotosManager artistId={user.userId} />
-          : <p className="adr-empty">Only the artist and managers can change photos.</p>}
-      </section>
-
       {!onTeam && (
-      <section className="ad-panel ad-agreement" aria-labelledby="ad-agreement-title">
-        <div>
-          <h2 id="ad-agreement-title">
-            Your <em>agreement</em>
-          </h2>
-          <p>You own your music. Download your ownership and revenue share agreement, in your name, any time.</p>
-        </div>
-        <button type="button" className="artist-btn artist-btn--ghost" onClick={downloadOwnershipContract}>
-          <Download size={15} aria-hidden="true" /> Download agreement
-        </button>
-      </section>
-      )}
-    </>
-  );
-
-  const renderSettings = () => (
-    <>
-      <h2 id="ad-settings-title" className="ad-settings-title">
-        Settings
-      </h2>
-
-      {isArtistRole && <TeamPanel owner={{ username: displayName, photoUrl: userProfile?.photoUrl }} />}
-
-      <section className="ad-panel" aria-labelledby="ad-theme-title">
-        <div className="ad-panel__head">
-          <h3 id="ad-theme-title">
-            Color <em>theme</em>
-          </h3>
-        </div>
-        <ThemePicker userId={user?.userId} />
-      </section>
-
-      {!onTeam && <ReleaseAlertSettings />}
-
-      {isArtistRole && !onTeam && <AnnounceWinsSetting userId={user?.userId} initial={announceWins} />}
-
-      <PlaybackSettingsLink />
-
-      <section className="ad-panel artist-support-section" aria-labelledby="ad-support-title">
-        <div className="ad-panel__head">
-          <h3 id="ad-support-title">
-            You <em>support</em>
-          </h3>
-        </div>
-        {supportedArtist ? (
-          <div className="artist-support-feature">
-            <div
-              className="artist-support-feature__media"
-              style={{
-                backgroundImage: `url(${
-                  buildUrl(supportedArtist.photoUrl) || buildUrl(supportedArtist.defaultSong?.artworkUrl) || backimage
-                })`,
-              }}
-            />
-            <div className="artist-support-feature__overlay" />
-            <div className="artist-support-feature__content">
-              <span className="artist-support-feature__tag">You support</span>
-              <h3>{nameOf(supportedArtist)}</h3>
-              <p>
-                {supportedArtist.defaultSong ? `Featured song: ${supportedArtist.defaultSong.title}` : 'No featured song yet'}
-              </p>
-              <div className="artist-support-feature__actions">
-                {supportedArtist.defaultSong && (
-                  <button type="button" className="artist-support-feature__play" onClick={playSupportedArtistSong}>
-                    <Play size={13} fill="currentColor" aria-hidden="true" /> Listen
-                  </button>
-                )}
-                <button type="button" className="artist-support-feature__change" onClick={() => setShowArtistPicker(true)}>
-                  Change
-                </button>
-              </div>
-
-              {pendingSupportedArtist && (
-                <div className="artist-support-feature__pending" role="status">
-                  <Clock size={12} aria-hidden="true" />
-                  <span>
-                    Switching to <strong>{pendingSupportedArtist.username}</strong>
-                    {pendingEffective ? ` on ${pendingEffective}` : ''}
-                  </span>
-                  <button type="button" onClick={cancelPendingArtist} disabled={cancellingPending}>
-                    {cancellingPending ? 'Cancelling…' : 'Cancel'}
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="artist-empty-state">
-            <Heart size={34} aria-hidden="true" />
-            <h3>No supported artist yet</h3>
-            <p>Every Unis member backs one artist. Choose the artist whose voice you want to amplify. You can change it later.</p>
-            <button type="button" className="artist-btn artist-btn--primary" onClick={() => setShowArtistPicker(true)}>
-              <Heart size={14} aria-hidden="true" /> Choose an artist
+        <div className="af-seg ap-switch" role="group" aria-label="Profile">
+          {[['profile', 'Your page'], ['settings', 'Settings']].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={activeTab === id}
+              className={activeTab === id ? 'is-on' : ''}
+              onClick={() => { if (activeTab !== id) navigate({ hash: `#${id}` }, { state: { preserveScroll: true } }); }}
+            >
+              {label}
             </button>
-          </div>
-        )}
-      </section>
-
-      <section className="ad-panel" aria-labelledby="ad-votes-title">
-        <div className="ad-panel__head">
-          <h3 id="ad-votes-title">
-            Your <em>votes</em>
-          </h3>
+          ))}
         </div>
-        <VoteHistorySection userId={user?.userId} />
-      </section>
-
-      <section className="artist-danger" aria-labelledby="ad-account-title">
-        <div>
-          <strong id="ad-account-title">Account</strong>
-          <p>Change your password or permanently delete your account. Deletion cannot be undone.</p>
-        </div>
-        <div className="artist-danger__actions">
-          <button type="button" className="artist-btn artist-btn--ghost" onClick={() => setShowChangePassword(true)}>
-            Change Password
-          </button>
-          <button type="button" className="artist-btn artist-btn--danger" onClick={() => setShowDeleteWizard(true)}>
-            <Trash2 size={14} aria-hidden="true" /> Delete Account
-          </button>
-        </div>
-      </section>
+      )}
+      {activeTab === 'settings' ? (
+        <SettingsSide
+          userId={user.userId}
+          isArtist={isArtistRole}
+          owner={{ username: shownName, photoUrl: userProfile.photoUrl }}
+          announceWins={announceWins}
+          supported={supportedArtist}
+          pending={pendingSupportedArtist}
+          pendingDate={pendingEffective}
+          cancelling={cancellingPending}
+          onPickArtist={() => setShowArtistPicker(true)}
+          onCancelPending={cancelPendingArtist}
+          onPassword={() => setShowChangePassword(true)}
+          onDelete={() => setShowDeleteWizard(true)}
+        />
+      ) : (
+        <YourPage
+          artistId={user.userId}
+          name={shownName}
+          place={[artistJurisdiction, artistGenre].filter(Boolean).join(', ')}
+          bio={userProfile.bio || ''}
+          photo={hasOwnPhoto ? displayPhoto : null}
+          song={defaultSong}
+          songCover={songCover || backimage}
+          profile={userProfile}
+          canEdit={canEdit}
+          onTeam={onTeam}
+          onEditPhoto={() => setEditProfile('photo')}
+          onEditBio={() => setEditProfile('bio')}
+          onPlay={playDefaultSong}
+          onPickSong={() => setShowDefaultSongWizard(true)}
+          onSaveLinks={saveLinks}
+          onAgreement={downloadOwnershipContract}
+        />
+      )}
     </>
   );
 
@@ -1345,9 +1050,8 @@ const ArtistDashboard = () => {
       case 'earnings':
         return renderEarnings();
       case 'profile':
-        return renderProfile();
       case 'settings':
-        return renderSettings();
+        return renderProfile();
       case 'home':
       default:
         return (
@@ -1426,28 +1130,17 @@ const ArtistDashboard = () => {
               <Link to={`/artist/${user.userId}`} className="artist-btn artist-btn--ghost ad-head__view">
                 <ExternalLink size={18} aria-hidden="true" /> {onTeam ? 'View page' : 'Your page'}
               </Link>
-              {!onTeam && (
-                <button
-                  type="button"
-                  className={`ad-gear ${activeTab === 'settings' ? 'is-active' : ''}`}
-                  aria-label="Settings"
-                  aria-pressed={activeTab === 'settings'}
-                  onClick={() => goToTab(activeTab === 'settings' ? 'home' : 'settings')}
-                >
-                  <SettingsIcon size={20} aria-hidden="true" />
-                </button>
-              )}
             </div>
           </header>
 
-          <DashboardTabs active={activeTab} onSelect={goToTab} />
+          <DashboardTabs active={panelId} onSelect={goToTab} />
 
           <div
-            key={activeTab}
+            key={panelId}
             className="ad-tabpanel"
             role="tabpanel"
-            id={`ad-panel-${activeTab}`}
-            aria-labelledby={activeTab === 'settings' ? 'ad-settings-title' : `ad-tab-${activeTab}`}
+            id={`ad-panel-${panelId}`}
+            aria-labelledby={`ad-tab-${panelId}`}
           >
             {renderPanel()}
           </div>
@@ -1479,12 +1172,12 @@ const ArtistDashboard = () => {
           />
         )}
 
-        {showEditProfile && (
+        {editProfile && (
           <EditProfileWizard
-            show={showEditProfile}
-            onClose={() => setShowEditProfile(false)}
+            show
+            startOn={editProfile}
+            onClose={() => setEditProfile(null)}
             userProfile={userProfile}
-            mode="profile"
             onSuccess={handleProfileUpdate}
           />
         )}

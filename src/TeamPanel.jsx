@@ -1,10 +1,13 @@
-// src/TeamPanel.jsx — Settings → Team on the artist dashboard (the artist only).
+// src/TeamPanel.jsx — Profile → Settings → Your team on the artist dashboard
+// (the artist only). Dec 2026 craft pass, Drop 5: rows like every other setting;
+// tapping a person opens what you can do with them.
 //
 // Who helps run the page (with their own Unis accounts), their role, invites
 // still waiting, an invite sheet that says exactly what each role can and
 // can't do, and the team activity log.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, MoreHorizontal, Search, Users, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Check, ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react';
 import { apiCall } from './components/axiosInstance';
 import { useFeedback, errorMessage } from './context/FeedbackContext';
 import { buildUrl } from './utils/buildUrl';
@@ -69,7 +72,7 @@ const InviteSheet = ({ onClose, onInvited }) => {
     }
   };
 
-  return (
+  return createPortal(
     <div className="tm-sheet-backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <form className="tm-sheet" role="dialog" aria-modal="true" aria-labelledby="tm-invite-title" ref={ref} onSubmit={send}>
         <span className="tm-sheet__grab" aria-hidden="true" />
@@ -83,7 +86,7 @@ const InviteSheet = ({ onClose, onInvited }) => {
           <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Their Unis username"
             autoCapitalize="none" autoCorrect="off" spellCheck="false" />
         </label>
-        <p className="tm-fine">They need a Unis account with a verified phone. They sign in with their own account — you never share your password.</p>
+        <p className="tm-fine">They need a Unis account with a verified phone. They sign in with their own account, so you never share your password.</p>
         <div role="radiogroup" aria-label="Role">
           {ROLES.map((r) => (
             <button key={r.id} type="button" role="radio" aria-checked={role === r.id}
@@ -98,11 +101,12 @@ const InviteSheet = ({ onClose, onInvited }) => {
           <Check size={18} /> {sending ? 'Sending…' : 'Send invite'}
         </button>
       </form>
-    </div>
+    </div>,
+    document.getElementById('root') || document.body // the user's theme lives on #root
   );
 };
 
-const TeamPanel = ({ owner }) => {
+const TeamPanel = ({ owner, className = '' }) => {
   const feedback = useFeedback();
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -123,13 +127,6 @@ const TeamPanel = ({ owner }) => {
   }, []);
 
   useEffect(() => { load(); }, [load]);
-
-  useEffect(() => {
-    if (!menuFor) return undefined;
-    const close = () => setMenuFor(null);
-    window.addEventListener('click', close);
-    return () => window.removeEventListener('click', close);
-  }, [menuFor]);
 
   const openActivity = async () => {
     setView('activity');
@@ -175,16 +172,15 @@ const TeamPanel = ({ owner }) => {
 
   if (view === 'activity') {
     return (
-      <section className="ad-panel tm" aria-labelledby="tm-activity-title">
-        <div className="ad-panel__head">
-          <button type="button" className="tm-backlink" onClick={() => setView('team')}><ChevronLeft size={18} /> Team</button>
+      <section className={`af-panel ae-card ${className}`} aria-labelledby="tm-activity-title">
+        <div className="af-panel__head">
+          <h3 id="tm-activity-title">Team activity</h3>
+          <button type="button" className="ae-link" onClick={() => setView('team')}><ChevronLeft size={16} aria-hidden="true" /> Your team</button>
         </div>
-        <h3 id="tm-activity-title" className="tm-title">Team <em>activity</em></h3>
-        <p className="tm-lede">Everything your team does on your page, kept for a year.</p>
         {activity === null ? (
-          <p className="tm-lede">Loading…</p>
+          <p className="ae-note" role="status">Loading…</p>
         ) : activity.length === 0 ? (
-          <p className="tm-empty">Nothing yet. Changes your team makes will show up here.</p>
+          <p className="ae-note">Nothing yet. What your team changes on your page shows up here, kept for a year.</p>
         ) : (
           <ul className="tm-log">
             {activity.map((a, i) => (
@@ -203,60 +199,44 @@ const TeamPanel = ({ owner }) => {
   }
 
   const full = members.length >= MAX_TEAM;
+  const note = (m) => (m.status === 'PENDING'
+    ? `Invited as ${roleName(m.role)}. Waiting for them.`
+    : m.role === 'MANAGER' ? 'Manager. Can upload and edit, can’t touch money.' : 'Viewer. Can look, can’t change anything.');
 
   return (
-    <section className="ad-panel tm" aria-labelledby="tm-title">
-      <div className="ad-panel__head">
-        <h3 id="tm-title"><em>Team</em></h3>
-      </div>
-      <p className="tm-lede">People who help run your page. They sign in with their own Unis account — you never share your password.</p>
+    <section className={`af-panel ae-card ${className}`} aria-labelledby="tm-title">
+      <div className="af-panel__head"><h3 id="tm-title">Your team</h3>{members.length > 0 && <span>{members.length} of {MAX_TEAM}</span>}</div>
 
-      <ul className="tm-list">
-        <li className="tm-person">
+      <ul className="ae-rows ap-rows">
+        <li>
           <Avatar src={owner?.photoUrl} name={owner?.username} />
-          <div className="tm-person__text"><b>{owner?.username}</b><span>You</span></div>
-          <span className="tm-pill tm-pill--owner">Owner</span>
-          <span className="tm-menu-spacer" />
+          <div><strong>{owner?.username}</strong><p>Owner</p></div>
         </li>
-        {loading && <li className="tm-lede">Loading your team…</li>}
         {members.map((m) => (
-          <li key={m.memberId} className="tm-person">
-            <Avatar src={m.photoUrl} name={m.username} />
-            <div className="tm-person__text">
-              <b>{m.username}</b>
-              <span>{m.status === 'PENDING' ? 'Invite sent · waiting' : `Joined ${m.acceptedAt ? new Date(m.acceptedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}`}</span>
-            </div>
-            <span className="tm-pill">{roleName(m.role)}</span>
-            <div className="tm-menu-wrap">
-              <button type="button" className="tm-icon" aria-label={`Options for ${m.username}`} aria-expanded={menuFor === m.memberId}
-                onClick={(e) => { e.stopPropagation(); setMenuFor(menuFor === m.memberId ? null : m.memberId); }}>
-                <MoreHorizontal size={18} />
-              </button>
-              {menuFor === m.memberId && (
-                <div className="tm-menu" role="menu" onClick={(e) => e.stopPropagation()}>
-                  {m.status === 'ACCEPTED' && m.role !== 'MANAGER' && (
-                    <button type="button" role="menuitem" onClick={() => changeRole(m, 'MANAGER')}>Make Manager</button>
-                  )}
-                  {m.status === 'ACCEPTED' && m.role !== 'VIEWER' && (
-                    <button type="button" role="menuitem" onClick={() => changeRole(m, 'VIEWER')}>Make Viewer</button>
-                  )}
-                  <button type="button" role="menuitem" className="tm-menu__danger" onClick={() => remove(m)}>
-                    {m.status === 'PENDING' ? 'Cancel invite' : 'Remove from team'}
-                  </button>
-                </div>
-              )}
-            </div>
+          <li key={m.memberId} className="is-open-row">
+            <button type="button" aria-expanded={menuFor === m.memberId} onClick={() => setMenuFor(menuFor === m.memberId ? null : m.memberId)}>
+              <Avatar src={m.photoUrl} name={m.username} />
+              <div><strong>{m.username}</strong><p>{note(m)}</p></div>
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+            {menuFor === m.memberId && (
+              <div className="ap-member">
+                {m.status === 'ACCEPTED' && m.role !== 'MANAGER' && <button type="button" className="artist-btn artist-btn--ghost" onClick={() => changeRole(m, 'MANAGER')}>Make Manager</button>}
+                {m.status === 'ACCEPTED' && m.role !== 'VIEWER' && <button type="button" className="artist-btn artist-btn--ghost" onClick={() => changeRole(m, 'VIEWER')}>Make Viewer</button>}
+                <button type="button" className="ae-link is-danger" onClick={() => remove(m)}>{m.status === 'PENDING' ? 'Cancel invite' : 'Remove from team'}</button>
+              </div>
+            )}
           </li>
         ))}
       </ul>
+      {!loading && members.length === 0 && <p className="ae-note">Give a manager or a friend a hand on your page. They use their own Unis account, so you never share your password.</p>}
 
-      <button type="button" className="tm-go" onClick={() => setInviting(true)} disabled={full}>
-        <Users size={18} /> Invite someone
-      </button>
-      <button type="button" className="tm-row-link" onClick={openActivity}>
-        Team activity <ChevronRight size={18} />
-      </button>
-      <p className="tm-fine">Up to {MAX_TEAM} people. Only you can invite, change roles or remove someone.</p>
+      <div className="ap-team__acts">
+        <button type="button" className="artist-btn artist-btn--ghost" onClick={() => setInviting(true)} disabled={full}>
+          <Plus size={18} aria-hidden="true" /> {full ? 'Your team is full' : 'Invite someone'}
+        </button>
+        <button type="button" className="ae-link" onClick={openActivity}>Activity <ChevronRight size={15} aria-hidden="true" /></button>
+      </div>
 
       {inviting && <InviteSheet onClose={() => setInviting(false)} onInvited={load} />}
     </section>
