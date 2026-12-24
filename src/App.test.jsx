@@ -78,7 +78,6 @@ vi.mock('./artistDashboard',     () => ({ default: stub('ArtistDashboard') }));
 vi.mock('./jurisdictionPage',    () => ({ default: stub('JurisdictionPage') }));
 vi.mock('./pages/Login',         () => ({ default: stub('Login') }));
 vi.mock('./pages/ResetPassword', () => ({ default: stub('ResetPassword') }));
-vi.mock('./winnersNotification', () => ({ default: stub('WinnersNotification') }));
 vi.mock('./WaitlistPage',        () => ({ default: stub('WaitlistPage') }));
 vi.mock('./WaitlistLanding',     () => ({ default: stub('WaitlistLanding') }));
 vi.mock('./pages/VerifyEmail',   () => ({ default: stub('VerifyEmail') }));
@@ -332,26 +331,6 @@ describe('App', () => {
     it('hides SongNotification on auth pages', () => {
       renderAt('/login');
       expect(screen.queryByTestId('SongNotification')).toBeNull();
-    });
-  });
- 
-  // =========================================================================
-  // WinnersNotification — only for logged-in users on non-auth pages
-  // =========================================================================
-  describe('WinnersNotification', () => {
-    it('renders for a logged-in user on a normal page', () => {
-      renderAt('/', { user: loggedInUser });
-      expect(screen.getByTestId('WinnersNotification')).toBeInTheDocument();
-    });
- 
-    it('does not render for a guest', () => {
-      renderAt('/', { user: null });
-      expect(screen.queryByTestId('WinnersNotification')).toBeNull();
-    });
- 
-    it('does not render on /login even when user is set', () => {
-      renderAt('/login', { user: loggedInUser });
-      expect(screen.queryByTestId('WinnersNotification')).toBeNull();
     });
   });
 });

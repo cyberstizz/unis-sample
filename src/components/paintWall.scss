@@ -1,0 +1,167 @@
+// paintWall.scss: the painted race (PaintWall.jsx). The paint itself is drawn
+// in the JSX; this is the type over it and the shade that keeps it readable.
+
+.wall {
+  --wall-pad: 16px;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #0b0e17;
+  color: #fff;
+
+  &--across { --wall-pad: 28px; }
+}
+
+.wall-paint { position: absolute; inset: 0; display: block; }
+
+// A cover that's missing: the theme's own paint, a different depth per place.
+.wall-ground {
+  &--1 { fill: color-mix(in srgb, var(--unis-primary, #163387), white 14%); }
+  &--2 { fill: color-mix(in srgb, var(--unis-primary, #163387) 72%, #07090f); }
+  &--3 { fill: color-mix(in srgb, var(--unis-primary, #163387) 42%, #07090f); }
+}
+
+.wall-edge-shade { fill: none; stroke: rgba(0, 0, 0, 0.6); stroke-width: 13; }
+.wall-edge-shine { fill: none; stroke: rgba(255, 255, 255, 0.34); stroke-width: 1.3; }
+
+.wall-bands { margin: 0; padding: 0; list-style: none; }
+
+.wall-band {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 0 var(--wall-pad) 16px;
+  -webkit-touch-callout: none;
+
+  &.is-lead { padding-bottom: 20px; }
+
+  .wall--across & {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 18px;
+    padding-bottom: 28px;
+  }
+  .wall--across &.is-lead { flex-direction: row; align-items: flex-end; gap: 16px; padding-left: var(--mk-pad, 40px); }   // in line with the headline
+}
+
+// The shade sits under the words only, and fades out before the wet edge so
+// it never draws a line of its own.
+.wall-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  .wall--down & {
+    background: linear-gradient(90deg, rgba(7, 9, 15, 0.72) 0, rgba(7, 9, 15, 0.34) 46%, rgba(7, 9, 15, 0.1) 72%, rgba(7, 9, 15, 0.42) 100%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 45%, #000 76%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 45%, #000 76%, transparent 100%);
+  }
+  .wall--down .is-lead & {
+    background:
+      linear-gradient(90deg, rgba(7, 9, 15, 0.6) 0, rgba(7, 9, 15, 0.22) 50%, rgba(7, 9, 15, 0) 72%, rgba(7, 9, 15, 0.36) 100%),
+      linear-gradient(180deg, rgba(7, 9, 15, 0.5) 0, rgba(7, 9, 15, 0) 34%, rgba(7, 9, 15, 0) 48%, rgba(7, 9, 15, 0.55) 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 76%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0, #000 76%, transparent 100%);
+  }
+  .wall--down .is-last & {
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 45%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 45%);
+  }
+  .wall--across & {
+    background: linear-gradient(180deg, rgba(7, 9, 15, 0.4) 0, rgba(7, 9, 15, 0) 24%, rgba(7, 9, 15, 0) 42%, rgba(7, 9, 15, 0.86) 100%);
+  }
+}
+
+.mk-page .wall-open {
+  position: static;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  color: #fff;
+  text-shadow: 0 1px 14px rgba(7, 9, 15, 0.8);
+
+  // Anywhere on the cover opens it.
+  &::after { content: ''; position: absolute; inset: 0; }
+  &:focus-visible { outline: none; }
+  &:focus-visible::after { outline: 3px solid #fff; outline-offset: -6px; border-radius: 6px; }
+}
+
+.mk-page .wall--across .is-lead .wall-open { gap: 18px; }
+.mk-page .wall--across .wall-band:not(.is-lead) .wall-open { flex: none; width: 100%; }
+
+.wall-rank {
+  flex: none;
+  position: relative;
+  font: 400 58px/0.76 var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
+  letter-spacing: -0.04em;
+  text-shadow: 0 1px 14px rgba(7, 9, 15, 0.7);
+
+  .is-lead & { font-size: 92px; }
+  .wall--across & { font-size: 96px; }
+  .wall--across .is-lead & { font-size: 150px; }
+}
+
+.wall-words { position: relative; flex: 1 1 auto; min-width: 0; }   // above the shade, like the numeral
+
+.wall-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  // Room for descenders inside the clamp without moving the line below.
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+  font-size: var(--name);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+
+  .wall--across & { -webkit-line-clamp: 3; }
+}
+
+.wall-sub {
+  display: block;
+  margin-top: 5px;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  .is-lead &,
+  .wall--across & { font-size: 15px; }
+}
+
+.wall-side {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+
+  .mk-play { pointer-events: auto; }
+  .is-lead & { flex-direction: column; gap: 12px; }
+  .wall--across .wall-band:not(.is-lead) & { flex-direction: row-reverse; gap: 14px; }
+}
+
+.wall-share {
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 14px rgba(7, 9, 15, 0.8);
+
+  .is-lead & { font-size: 30px; }
+  .wall--across & { font-size: 28px; }
+  .wall--across .is-lead & { font-size: 44px; }
+}

@@ -19,7 +19,6 @@ import PrivateRoute from './components/PrivateRoute';
 import AdminRoute from './AdminRoute';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { TeamProvider } from './context/TeamContext';
-import WinnersNotification from './winnersNotification';
 import useActivityTracker from './hooks/useActivityTracker';
 import RewardScoreSync from './RewardScoreSync';
 import ThemeDocumentSync from "./ThemeDocumentSync";
@@ -287,8 +286,6 @@ const AppLayout = () => {
       </Routes>
       </Suspense>
 
-      {/* Only show notifications for logged-in users */}
-     {!isAuthPage && !chromeless && user && <WinnersNotification />}
      {!isAuthPage && !chromeless && <SongNotification />}
 
       {!isAuthPage && !chromeless && <Player />}

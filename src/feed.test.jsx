@@ -1,11 +1,11 @@
 // src/feed.test.jsx
 // ─────────────────────────────────────────────────────────────────────────────
-// The feed (Dec 2026 fresh layout, canvas "Unis feed, fresh draft"):
-//   "Today/Tonight in [place ▾]" · two tabs ([place] | Following)
-//   [place]:  today's race (0 scored: the call to vote · 1: that one's art ·
-//             2: the paint fight · 3+: the top three with their share),
-//             Moving today, New in [place], AdSlot, this week's winners,
-//             this week's chart (artists | songs), playlists rising, caught up
+// The feed (Dec 2026, the "Music first" redesign):
+//   "Today/Tonight in", then the headline that is also the tabs: [place ▾] | Following
+//   [place]:  today's race (2 or 3 with points: the painted wall · 1: that one
+//             and its other half, unpainted · none yet: the last finished
+//             race, dry), Moving today, New in [place], AdSlot, this week's
+//             winners, this week's chart (songs | artists), playlists rising
 //   Following: newest songs from followed artists by day (like, save, play)
 // The Player owns play counting, so the feed never POSTs /play.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -188,15 +188,17 @@ const artistAward = {
 
 // A daily race board row (GET /v1/awards/standings).
 const raceRow = (n, extra = {}) => ({
-  targetId: `race-${n}`, targetType: 'song', rank: n, name: `Race Song ${n}`, artistName: `Racer ${n}`,
+  targetId: `race-${n}`, targetType: 'song', rank: n, name: `Race Song ${n}`, artistName: `Racer ${n}`, artistId: `racer-${n}`,
   totalPoints: [0, 60, 30, 10, 5][n] ?? 1, votes: 1, artworkUrl: `/cdn/race${n}.jpg`, ...extra,
 });
+
+const weekRow = (n, points) => ({ targetId: `wk-${n}`, targetType: 'song', rank: n, name: `Week ${n}`, artistName: `someone ${n}`, totalPoints: points, votes: 1 });
 
 // Rankings on the feed (top five artists, the Charts lens, the daily race)
 // all read GET /v1/awards/standings. `standings` holds what that endpoint
 // answers per type; a test can replace an entry before rendering.
 const WEEKLY_ID = '00000000-0000-0000-0000-000000000202';
-const emptyBoard = (type) => ({ type, state: 'LIVE', interval: 'Weekly', total: 0, entries: [] });
+const emptyBoard = (type) => ({ type, state: 'PREVIOUS_FINAL', interval: 'Weekly', total: 0, entries: [] });
 let standings;
 
 const topArtistRows = [
@@ -234,6 +236,8 @@ function callsMatching(urlMatcher, method) {
 beforeEach(() => {
   standings = {
     'artist:weekly': { type: 'artist', state: 'LIVE', interval: 'Weekly', total: 3, entries: topArtistRows },
+    'song:daily': { type: 'song', state: 'LIVE', interval: 'Daily', total: 4, entries: [raceRow(1), raceRow(2), raceRow(3), raceRow(4)] },
+    'song:weekly': { type: 'song', state: 'LIVE', interval: 'Weekly', total: 2, entries: [weekRow(1, 44), weekRow(2, 30)] },
   };
   callTracker.reset();
   cacheService.clearAll();
@@ -273,6 +277,8 @@ beforeEach(() => {
       if (answer === 'error') return new HttpResponse(null, { status: 500 });
       return HttpResponse.json(answer || emptyBoard(type));
     }),
+    http.get(`${API}/v1/users/profile/racer-1`, () => HttpResponse.json({ userId: 'racer-1', username: 'Racer 1', photoUrl: '/cdn/racer1.jpg', bio: 'Made on the block. More later.', jurisdiction: { name: 'Harlem' } })),
+    http.get(`${API}/v1/users/:id/followers/count`, () => HttpResponse.json({ count: 128 })),
     http.get(`${API}/v1/users/:id/default-song`, () =>
       HttpResponse.json({ songId: 'ds1', title: 'Default', fileUrl: '/cdn/default.mp3', artworkUrl: '/cdn/default-art.jpg' })
     ),
@@ -294,7 +300,7 @@ afterEach(() => {
 // TESTS
 // ===========================================================================
 
-const loaded = () => waitFor(() => expect(screen.queryByText(/Loading your feed/i)).not.toBeInTheDocument());
+const loaded = () => waitFor(() => expect(screen.queryByRole('status', { name: 'Loading the feed' })).not.toBeInTheDocument());
 const race = () => screen.getByRole('region', { name: /Today's (song|artist) race in/i });
 const section = (name) => screen.getByRole('region', { name });
 const renderFeed = async (as = 'guest') => {
@@ -306,7 +312,7 @@ const renderFeed = async (as = 'guest') => {
 describe('Feed — first load', () => {
   it('shows the loading state first', () => {
     renderWithProviders(<Feed />, { as: 'guest' });
-    expect(screen.getByText(/Loading your feed/i)).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading the feed' })).toBeInTheDocument();
   });
 
   it('opens on the place tab: headline, the two tabs and the race (guest)', async () => {
@@ -321,8 +327,7 @@ describe('Feed — first load', () => {
   it('renders the same sections for a signed-in listener', async () => {
     await renderFeed('listener');
     expect(race()).toBeInTheDocument();
-    expect(section(/Moving today/)).toBeInTheDocument();
-    expect(section(/New in Harlem/)).toBeInTheDocument();
+    expect(section(/New in\s*Harlem/)).toBeInTheDocument();
   });
 
   it('asks for the feed endpoints on mount, and none of the retired ones', async () => {
@@ -366,11 +371,79 @@ describe('Feed — the place picker', () => {
 });
 
 describe("Feed — today's race", () => {
-  it('nothing scored: the call to vote', async () => {
+  const row = (extra) => (n) => raceRow(n, extra);
+
+  it('three or more with points: the top three on the painted wall, each with its share', async () => {
+    const { user } = await renderFeed('guest');
+    // 60 / 30 / 10 of 105 points
+    expect(await within(race()).findByRole('button', { name: 'Open Race Song 1, by Racer 1, number 1, with 57% of the points' })).toBeInTheDocument();
+    expect(within(race()).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(race()).getAllByText(/%$/).map((x) => x.textContent)).toEqual(['57%', '29%', '10%']);
+    expect(within(race()).queryByText('Race Song 4')).toBeNull();
+    await user.click(within(race()).getByRole('button', { name: 'Standings' }));
+    expect(navigateSpy).toHaveBeenCalledWith('/charts?type=song&period=daily&genre=all&place=harlem');
+  });
+
+  it('the wall paints with the covers themselves', async () => {
+    const { container } = await renderFeed('guest');
+    await within(race()).findByText('Race Song 1');
+    expect(container.querySelector('.wall image[href="/cdn/race1.jpg"]')).not.toBeNull();
+    expect(container.querySelector('.wall')).not.toHaveClass('is-dry');
+  });
+
+  it('two with points: only those two', async () => {
+    standings['song:daily'] = { type: 'song', state: 'LIVE', entries: [raceRow(1), raceRow(2), raceRow(3, { totalPoints: 0 })] };
     await renderFeed('guest');
-    expect(within(race()).getByText('Who runs Harlem today?')).toBeInTheDocument();
+    await within(race()).findByText('Race Song 2');
+    expect(within(race()).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(race()).getAllByText(/%$/).map((x) => x.textContent)).toEqual(['67%', '33%']);
+    expect(within(race()).queryByText('Race Song 3')).toBeNull();
+  });
+
+  it('one with points: the song and the artist who made it, no paint and no percentage', async () => {
+    standings['song:daily'] = { type: 'song', state: 'LIVE', entries: [raceRow(1), raceRow(2, { totalPoints: 0 }), raceRow(3, { totalPoints: 0 })] };
+    const { user, container } = await renderFeed('guest');
+    expect(await within(race()).findByRole('button', { name: 'Leading today: Race Song 1 by Racer 1. Open the song' })).toBeInTheDocument();
+    const maker = within(race()).getByRole('button', { name: 'Made by: Racer 1. Open their page' });
+    expect(await within(maker).findByText('Harlem, 128 followers')).toBeInTheDocument();
+    expect(within(race()).queryByText(/%|pts/)).toBeNull();
+    expect(within(race()).queryByText('Race Song 2')).toBeNull();
+    expect(container.querySelector('.wall')).toBeNull();
+    await user.click(maker);
+    expect(navigateSpy).toHaveBeenCalledWith('/artist/racer-1');
+  });
+
+  it('nobody has scored: the last finished race, dry, down to seniority, and you can still vote', async () => {
+    standings['song:daily'] = { type: 'song', state: 'PREVIOUS_FINAL', interval: 'Daily', entries: [1, 2, 3, 4].map(row({ totalPoints: 0 })) };
+    const { container } = await renderFeed('guest');
+    await within(race()).findByText('Race Song 1');
+    expect(within(race()).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(race()).getByText("Yesterday's final")).toBeInTheDocument();
+    expect(within(race()).getByText('Today’s race starts with the first play, like or vote.')).toBeInTheDocument();
+    expect(within(race()).queryByText(/%|Nothing has scored|Who runs/)).toBeNull();
+    expect(container.querySelector('.wall')).toHaveClass('is-dry');
     expect(within(race()).getByRole('button', { name: 'Vote for a song' })).toBeInTheDocument();
-    expect(within(race()).queryByRole('button', { name: 'Standings' })).toBeNull();
+  });
+
+  it('a place with no songs shows Harlem’s race and says so', async () => {
+    server.use(http.get(`${API}/v1/awards/standings`, ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      return HttpResponse.json(params.get('jurisdictionId') === UPTOWN_ID ? emptyBoard('song') : standings['song:daily']);
+    }));
+    const { user } = await renderFeed('guest');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Neighborhood' }), UPTOWN_ID);
+    expect(await screen.findByText(/Uptown Harlem has no songs yet, so this is Harlem’s race\./)).toBeInTheDocument();
+    expect(await within(race()).findByText('Race Song 1')).toBeInTheDocument();
+  });
+
+  it('a race that can’t load says so and tries again', async () => {
+    standings['song:daily'] = 'error';
+    const { user } = await renderFeed('guest');
+    expect(await within(race()).findByText('Today’s race couldn’t load.')).toBeInTheDocument();
+    standings['song:daily'] = { type: 'song', state: 'LIVE', entries: [raceRow(1), raceRow(2)] };
+    cacheService.clearAll();
+    await user.click(within(race()).getByRole('button', { name: 'Try again' }));
+    expect(await within(race()).findByText('Race Song 1')).toBeInTheDocument();
   });
 
   it('a guest tapping Vote gets the sign-up sheet (vote)', async () => {
@@ -387,47 +460,22 @@ describe("Feed — today's race", () => {
     expect(navigateSpy).toHaveBeenCalledWith('/voteawards');
   });
 
-  it("one song scored: that song's art alone, no points", async () => {
-    standings['song:daily'] = { type: 'song', state: 'LIVE', entries: [raceRow(1)] };
-    await renderFeed('guest');
-    await within(race()).findByText('Race Song 1');
-    expect(within(race()).getByText('Leading today')).toBeInTheDocument();
-    expect(within(race()).queryByText(/pts|%/)).toBeNull();
-  });
-
-  it('two songs scored: the paint fight between them', async () => {
-    standings['song:daily'] = { type: 'song', state: 'LIVE', entries: [raceRow(1), raceRow(2)] };
-    await renderFeed('guest');
-    expect(await within(race()).findByRole('button', { name: /^Open Race Song 1, first with 60 points/ })).toBeInTheDocument();
-    expect(within(race()).getByRole('button', { name: /^Open Race Song 2, second with 30 points/ })).toBeInTheDocument();
-  });
-
-  it('three or more scored: the top three with their share, and Standings', async () => {
-    standings['song:daily'] = { type: 'song', state: 'LIVE', entries: [raceRow(1), raceRow(2), raceRow(3), raceRow(4)] };
-    const { user } = await renderFeed('guest');
-    await within(race()).findByText('Race Song 3');
-    const rows = within(race()).getAllByRole('listitem');
-    expect(rows).toHaveLength(3);
-    // 60 / 30 / 10 of 105 points
-    expect(rows.map((r) => within(r).getByText(/%$/).textContent)).toEqual(['57%', '29%', '10%']);
-    expect(within(race()).queryByText('Race Song 4')).toBeNull();
-    await user.click(within(race()).getByRole('button', { name: 'Standings' }));
-    expect(navigateSpy).toHaveBeenCalledWith('/charts?type=song&period=daily&genre=all&place=harlem');
-  });
-
-  it('a race row opens that song', async () => {
-    standings['song:daily'] = { type: 'song', state: 'LIVE', entries: [raceRow(1), raceRow(2), raceRow(3)] };
+  it('a cover opens that song; ▶ plays it', async () => {
+    standings['song:daily'].entries[1].fileUrl = '/cdn/race2.mp3';
     const { user } = await renderFeed('guest');
     await user.click(await within(race()).findByText('Race Song 2'));
     expect(navigateSpy).toHaveBeenCalledWith('/song/race-2');
+    await user.click(within(race()).getByRole('button', { name: 'Play Race Song 2' }));
+    expect(requestPlaySpy).toHaveBeenCalledWith(expect.objectContaining({ id: 'race-2', url: '/cdn/race2.mp3' }));
   });
 
-  it('Artists switches to the artist race', async () => {
-    standings['artist:daily'] = { type: 'artist', state: 'LIVE', entries: [{ ...raceRow(1), targetType: 'artist', name: 'Top Artist Today' }] };
+  it('Artists switches to the artist race; one artist shares it with their song', async () => {
+    standings['artist:daily'] = { type: 'artist', state: 'LIVE', entries: [{ targetId: 'racer-1', targetType: 'artist', rank: 1, name: 'Racer 1', totalPoints: 9, votes: 1, artworkUrl: '/cdn/racer1.jpg' }] };
     const { user } = await renderFeed('guest');
     await user.click(within(race()).getByRole('button', { name: 'Artists' }));
     expect(await screen.findByRole('region', { name: "Today's artist race in Harlem" })).toBeInTheDocument();
-    expect(await screen.findByText('Top Artist Today')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Leading today: Racer 1. Open their page' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Their song: Default by Racer 1. Open the song' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Vote for an artist' })).toBeInTheDocument();
   });
 
@@ -442,17 +490,31 @@ describe("Feed — today's race", () => {
     ])));
     await renderFeed('listener');
     expect(await within(race()).findByText('You voted for a song today')).toBeInTheDocument();
-    expect(within(race()).getByText('1 of 2 votes left today')).toBeInTheDocument();
+    expect(within(race()).getByText('1 of 2')).toBeInTheDocument();
+    expect(within(race()).getByText(/votes left today/)).toBeInTheDocument();
     expect(within(race()).queryByRole('button', { name: 'Vote for a song' })).toBeNull();
   });
 });
 
+const secondTrend = { ...trendingSong, songId: 'song-trend-2', title: 'Second Track', artworkUrl: '/cdn/art5.jpg', playsToday: 20 };
+
 describe('Feed — Moving today', () => {
+  beforeEach(() => {
+    server.use(http.get(`${API}/v1/media/trending/today`, () => HttpResponse.json([trendingSong, secondTrend])));
+  });
+
+  it('a list of one doesn’t show: a title never stands by itself', async () => {
+    server.use(http.get(`${API}/v1/media/trending/today`, () => HttpResponse.json([trendingSong])));
+    await renderFeed('guest');
+    expect(screen.queryByRole('region', { name: /Moving today/ })).toBeNull();
+  });
+
   it('lists what is trending today, by title and artist', async () => {
     await renderFeed('guest');
     const moving = section(/Moving today/);
     expect(within(moving).getByText('Trending Track')).toBeInTheDocument();
-    expect(within(moving).getByText('testartist')).toBeInTheDocument();
+    expect(within(moving).getAllByText('testartist')).toHaveLength(2);
+    expect(within(moving).getAllByRole('listitem')).toHaveLength(2);
   });
 
   it('Play hands the song to the player and never POSTs /play (the Player counts plays)', async () => {
@@ -474,7 +536,7 @@ describe('Feed — Moving today', () => {
     await user.click(within(section(/Moving today/)).getByRole('button', { name: /Play all/ }));
     expect(requestPlayCollectionSpy).toHaveBeenCalledWith(expect.objectContaining({
       title: 'Moving today in Harlem',
-      tracks: [expect.objectContaining({ id: 'song-trend-1' })],
+      tracks: [expect.objectContaining({ id: 'song-trend-1' }), expect.objectContaining({ id: 'song-trend-2' })],
     }));
   });
 
@@ -496,9 +558,10 @@ describe('Feed — Moving today', () => {
 describe('Feed — New in [place]', () => {
   it('shows this week’s releases; a tile opens the song', async () => {
     const { user } = await renderFeed('guest');
-    const shelf = section(/New in Harlem/);
+    const shelf = section(/New in\s*Harlem/);
     expect(within(shelf).getByText('New Release')).toBeInTheDocument();
-    await user.click(within(shelf).getByRole('button', { name: 'Open New Release' }));
+    expect(within(shelf).getByText(/^Out /)).toBeInTheDocument();
+    await user.click(within(shelf).getByRole('button', { name: 'Open New Release by thirdartist' }));
     expect(navigateSpy).toHaveBeenCalledWith('/song/song-new-1');
   });
 
@@ -507,27 +570,30 @@ describe('Feed — New in [place]', () => {
       { songId: 'soon-1', title: 'Coming Friday', artist: { username: 'soonartist' }, scheduledReleaseAt: null },
     ])));
     await renderFeed('guest');
-    const shelf = section(/New in Harlem/);
+    const shelf = section(/New in\s*Harlem/);
     expect(within(shelf).getByText('Coming Friday')).toBeInTheDocument();
     expect(within(shelf).getByText('Soon')).toBeInTheDocument();
   });
 });
 
 describe('Feed — fallbacks', () => {
-  it('shows demo songs when every list comes back empty', async () => {
+  it('never shows demo songs: a section with nothing in it is left out', async () => {
     server.use(
       http.get(`${API}/v1/media/trending/today`, () => HttpResponse.json([])),
       http.get(`${API}/v1/media/new`, () => HttpResponse.json([])),
     );
     await renderFeed('guest');
-    expect(within(section(/Moving today/)).getByText('Tony Fadd - Paranoid')).toBeInTheDocument();
-    expect(within(section(/New in Harlem/)).getByText('The Outside')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /Moving today/ })).toBeNull();
+    expect(screen.queryByRole('region', { name: /New in/ })).toBeNull();
+    expect(screen.queryByText(/Tony Fadd/)).toBeNull();
   });
 
-  it('says so when the feed fails to load', async () => {
+  it('says so when the feed fails to load, and offers a retry', async () => {
     server.use(http.get(`${API}/v1/media/trending/today`, () => new HttpResponse(null, { status: 500 })));
     await renderFeed('guest');
-    expect(screen.getByText('Feed unavailable—showing demo content.')).toBeInTheDocument();
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Couldn’t load what’s new and moving in Harlem.');
+    expect(within(alert).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });
 
@@ -552,7 +618,7 @@ describe("Feed — this week's winners", () => {
     const winners = await screen.findByRole('region', { name: /This week.s winners/ });
     await user.click(within(winners).getByRole('button', { name: 'Play Winning Song' }));
     await waitFor(() => expect(requestPlaySpy).toHaveBeenCalledWith(expect.objectContaining({ id: 'win-song-1' })));
-    await user.click(within(winners).getAllByRole('button', { name: 'Award card' })[0]);
+    await user.click(within(winners).getAllByRole('button', { name: 'See the award' })[0]);
     expect(navigateSpy).toHaveBeenCalledWith('/award/award-song-1');
     await user.click(within(winners).getByRole('button', { name: 'See all' }));
     expect(navigateSpy).toHaveBeenCalledWith('/charts?tab=winners&type=song&period=weekly&genre=all&place=harlem');
@@ -575,52 +641,55 @@ describe("Feed — this week's chart", () => {
       + callsMatching(new RegExp(`/v1/awards/standings\\?.*intervalId=${WEEKLY_ID}.*type=artist`)).length).toBeGreaterThan(0);
   });
 
-  it('lists artists in rank order with points, and leaves out anyone without points', async () => {
-    await renderFeed('guest');
+  const showArtists = async (user) => user.click(within(await chart()).getByRole('button', { name: 'Artists' }));
+
+  it('lists the board in its own order; an entry without points has no number', async () => {
+    const { user } = await renderFeed('guest');
+    await showArtists(user);
     const c = await chart();
+    await within(c).findByText('testartist');
     const rows = within(c).getAllByRole('listitem');
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(3);
     expect(within(rows[0]).getByText('testartist')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('320 pts')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('320')).toBeInTheDocument();
     expect(within(rows[1]).getByText('secondartist')).toBeInTheDocument();
-    expect(within(c).queryByText('noscoreartist')).toBeNull();
+    expect(within(rows[2]).getByText('noscoreartist')).toBeInTheDocument();
+    expect(within(rows[2]).queryByText('0')).toBeNull();
   });
 
   it('a row opens the artist; Full chart opens the charts page', async () => {
     const { user } = await renderFeed('guest');
+    await showArtists(user);
     const c = await chart();
-    await user.click(within(c).getByText('testartist'));
+    await user.click(await within(c).findByText('testartist'));
     expect(navigateSpy).toHaveBeenCalledWith('/artist/artist-1');
     await user.click(within(c).getByRole('button', { name: 'Full chart' }));
     expect(navigateSpy).toHaveBeenCalledWith('/charts?type=artist&period=weekly&genre=all&place=harlem');
   });
 
-  it('Songs loads the weekly song chart once, however often it is reopened', async () => {
-    standings['song:weekly'] = { type: 'song', state: 'LIVE', entries: [
-      { targetId: 'wk-1', targetType: 'song', rank: 1, name: 'Week One', artistName: 'someone', totalPoints: 44, votes: 1 },
-    ] };
+  it('opens on songs, and loads that chart once, however often it is reopened', async () => {
     const { user } = await renderFeed('guest');
     const c = await chart();
-    await user.click(within(c).getByRole('button', { name: 'Songs' }));
-    expect(await within(c).findByText('Week One')).toBeInTheDocument();
+    expect(await within(c).findByText('Week 1')).toBeInTheDocument();
     await user.click(within(c).getByRole('button', { name: 'Artists' }));
     await user.click(within(c).getByRole('button', { name: 'Songs' }));
     const songChartCalls = apiCallLog.filter((x) => /\/v1\/awards\/standings/.test(x.url) && /type=song/.test(x.url) && x.url.includes(WEEKLY_ID));
     expect(songChartCalls).toHaveLength(1);
   });
 
-  it('is hidden when nobody has scored this week, and the rest of the feed still shows', async () => {
-    standings['artist:weekly'] = emptyBoard('artist');
+  it('before the week’s first point: last week’s final, and the heading says so', async () => {
+    standings['song:weekly'] = { type: 'song', state: 'PREVIOUS_FINAL', interval: 'Weekly', entries: [weekRow(1, 0), weekRow(2, 0), weekRow(3, 0)] };
     await renderFeed('guest');
-    expect(screen.queryByRole('region', { name: /This week.s chart/ })).toBeNull();
-    expect(section(/Moving today/)).toBeInTheDocument();
+    const c = await screen.findByRole('region', { name: /Last week.s chart/ });
+    expect(within(c).getAllByRole('listitem')).toHaveLength(3);
   });
 
-  it('is hidden when the standings fail', async () => {
+  it('is hidden when there is nobody to rank, or the standings fail; the rest of the feed still shows', async () => {
     standings['artist:weekly'] = 'error';
+    standings['song:weekly'] = emptyBoard('song');
     await renderFeed('guest');
-    await waitFor(() => expect(screen.queryByRole('region', { name: /This week.s chart/ })).toBeNull());
-    expect(section(/Moving today/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('region', { name: /week.s chart/ })).toBeNull());
+    expect(section(/New in\s*Harlem/)).toBeInTheDocument();
   });
 });
 
@@ -628,7 +697,7 @@ describe('Feed — playlists rising', () => {
   it('shows the official playlist first and each playlist once; a tile opens it', async () => {
     const { user } = await renderFeed('guest');
     const shelf = await screen.findByRole('region', { name: 'Playlists rising' });
-    const names = within(shelf).getAllByRole('button').map((b) => b.querySelector('.fs-tile__title')?.textContent);
+    const names = within(shelf).getAllByRole('listitem').map((li) => li.querySelector('.mk-card__title').textContent);
     expect(names).toEqual(['Harlem Heat', 'Stoop Sessions']);
     expect(within(shelf).getByText('by Unis')).toBeInTheDocument();
     await user.click(within(shelf).getByText('Stoop Sessions'));

@@ -1,0 +1,121 @@
+// raceDuo.scss: one song and the artist who made it (RaceDuo.jsx).
+
+.duo {
+  display: grid;
+  grid-template-rows: 312px 216px;
+  gap: 3px;
+  background: var(--mk-ground, #07090f);
+
+  &--one { grid-template-rows: 312px; }
+}
+
+.duo-panel {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: #0b0e17;
+  color: #fff;
+  container-type: inline-size;
+  -webkit-touch-callout: none;
+
+  > .mk-pic { position: absolute; inset: 0; object-position: 50% 42%; }
+  &--artist > .mk-pic { object-position: 50% 24%; }
+}
+
+.duo-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(7, 9, 15, 0.44) 0, rgba(7, 9, 15, 0) 30%, rgba(7, 9, 15, 0) 40%, rgba(7, 9, 15, 0.84) 100%),
+    linear-gradient(90deg, rgba(7, 9, 15, 0.42) 0, rgba(7, 9, 15, 0) 62%);
+}
+
+.mk-page .duo-open {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  width: 100%;
+  padding: 0 16px 18px;
+  text-shadow: 0 1px 14px rgba(7, 9, 15, 0.8);
+
+  &:focus-visible { outline: 3px solid #fff; outline-offset: -6px; border-radius: 6px; }
+}
+
+.mk-page .duo-panel--song .duo-open { padding-right: 88px; }  // clear of ▶
+
+.duo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.duo-title,
+.duo-person {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.duo-title {
+  -webkit-line-clamp: 3;
+  margin-top: 6px;
+  padding-bottom: 0.1em;
+  // As large as the title's longest word, and its length, allow.
+  font-size: max(28px, min(64px, calc(125cqw / var(--word, 6)), calc(235cqw / var(--line, 12))));
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: -0.05em;
+}
+
+.duo-person {
+  -webkit-line-clamp: 2;
+  margin-top: 2px;
+  padding: 0 0.08em 0.08em 0;
+  font: italic 400 max(32px, min(56px, calc(190cqw / var(--word, 6)), calc(330cqw / var(--line, 12)))) / 0.98 var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
+  letter-spacing: -0.02em;
+}
+
+.duo-sub { margin-top: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, 0.9); }
+
+.duo-bio {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 46ch;
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #c9d0de;
+}
+
+.mk-page .duo-play { position: absolute; right: 16px; bottom: 18px; }
+
+// Side by side, the song a little wider.
+@container mkpage (min-width: 720px) {
+  .duo {
+    grid-template-rows: 500px;
+    grid-template-columns: minmax(0, 13fr) minmax(0, 9fr);
+    gap: 4px;
+
+    &--one { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  .mk-page .duo-open { padding: 0 28px 30px; }
+  .mk-page .duo > .duo-panel:first-child .duo-open { padding-left: var(--mk-pad, 40px); }   // in line with the headline
+  .mk-page .duo-panel--song .duo-open { padding-right: 116px; }
+  .duo-tag { font-size: 16px; }
+  .duo-title { font-size: max(36px, min(104px, calc(125cqw / var(--word, 6)), calc(235cqw / var(--line, 12)))); }
+  .duo-person { font-size: max(40px, min(84px, calc(180cqw / var(--word, 6)), calc(300cqw / var(--line, 12)))); }
+  .duo-sub { font-size: 16px; }
+  .duo-bio { font-size: 15px; }
+  .mk-page .duo-play { right: 28px; bottom: 30px; }
+}
