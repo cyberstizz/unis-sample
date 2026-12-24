@@ -1,6 +1,6 @@
 // ─── HEADER (Dec 2026 redesign: Scout, Sketch, Ship) ─────────────
-// Phones and tablets: 56px of glass. The logo sits in a pill with a menu
-//   mark and opens the menu; Messages (or Sign in) on the right.
+// Phones and tablets: 56px of glass. A pill holds two buttons, the menu mark
+//   (opens the menu) and the logo (home); Messages (or Sign in) on the right.
 // Computers: 64px. Logo (home) over the sidebar column, back and forward,
 //   search in the middle, Messages on the right.
 // No profile picture and no theme rule under the bar: the logo carries the
@@ -191,40 +191,90 @@ $hd-chip-edge: rgba(255, 255, 255, 0.09);
 
 
 // ─── THE LOGO PILL (phones and tablets) ─────────────────────────
-// One button: the menu mark and the logo. A dot means something new is
-// inside the menu (unread messages or release alerts).
-.header-logo.header-logo--pill {
+// One pill, two buttons: the menu mark on the left opens the menu, the logo
+// goes home. A thin line between them shows where one ends. A dot on the mark
+// means something new is inside the menu (unread messages or release alerts).
+//
+// Both buttons fill the header's full 56px height, and the menu's runs to the
+// screen's left edge, so a thumb never has to aim for the pill's 40px.
+.header-logo--pill {
   position: relative;
+  display: flex;
+  align-items: center;
   height: 40px;
-  gap: 9px;
-  padding: 0 13px 0 11px;
   border-radius: 22px;
   background: $hd-chip;
   border: 1px solid $hd-chip-edge;
   color: $hd-text;
 
-  &:hover,
-  &:active,
-  &:focus {
-    background: rgba(255, 255, 255, 0.09);
+  // The line between the two.
+  &::before {
+    content: '';
+    position: absolute;
+    left: 42px;
+    top: 50%;
+    width: 1px;
+    height: 16px;
+    margin-top: -8px;
+    background: rgba(255, 255, 255, 0.16);
+    pointer-events: none;
   }
+
+  .header-logo {
+    position: relative;
+    height: 100%;
+    padding: 0 14px 0 11px;
+    border-radius: 0 21px 21px 0;
+
+    &::after { content: ''; position: absolute; inset: -9px 0; }
+
+    &:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, 0.4);
+      outline-offset: -2px;
+      border-radius: 6px 21px 21px 6px;
+    }
+  }
+}
+
+.header-menu-btn {
+  position: relative;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 100%;
+  margin: 0;
+  padding: 0 0 0 3px;
+  border: 0;
+  border-radius: 21px 0 0 21px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &::after { content: ''; position: absolute; inset: -9px 0 -9px -15px; }
+
+  &:hover { background: rgba(255, 255, 255, 0.07); }
+  &:active { background: rgba(255, 255, 255, 0.14); }
+  &:active .header-menu-mark { transform: scale(0.9); }
 
   &:focus-visible {
     outline: 2px solid rgba(255, 255, 255, 0.4);
-    outline-offset: 2px;
-    border-radius: 22px;
+    outline-offset: -2px;
+    border-radius: 21px 6px 6px 21px;
   }
 }
 
 .header-menu-mark {
   flex-shrink: 0;
   display: block;
+  transition: transform 0.12s ease;
 }
 
 .header-menu-dot {
   position: absolute;
   top: 7px;
-  left: 9px;
+  left: 12px;
   width: 8px;
   height: 8px;
   border-radius: 50%;

@@ -393,8 +393,9 @@
     background: none;
   }
   .ad-slot__placeholder { min-height: 72px; }
+  // The Unis Plus card is a picture, not a line of text: it keeps its own look.
+  &.ad-slot--plus .ad-slot__body { border: 0; border-radius: 4px; }
   .ad-house, .ad-sponsor { padding: 16px 0; background: none; }
-  .ad-house--plus::after { display: none; }
   .ad-house__cta { color: var(--mk-tint); }
 
   @media (min-width: 768px) {

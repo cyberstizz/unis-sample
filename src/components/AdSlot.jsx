@@ -12,9 +12,9 @@
 //      ("Sponsored · Local"), bought on /sponsor by a Harlem business.
 //   3. A Google AdSense unit ("Advertisement"), once VITE_ADSENSE_CLIENT and
 //      this placement's VITE_ADSENSE_SLOT_… are set in Netlify.
-//   4. Otherwise a Unis card: the Unis Plus card for signed-in members — with
-//      "Support <their supported artist>" and that artist's photo when they
-//      have one — or "Your business here" (→ /sponsor) for everyone else.
+//   4. Otherwise a Unis card: the Unis Plus card for signed-in members (their
+//      supported artist's photo and "Back <artist> every month" when they have
+//      one), or "Your business here" (→ /sponsor) for everyone else.
 //
 // The space is reserved (fixed minimum height) so the page doesn't jump, the
 // AdSense unit is pushed once per mount and again on each route change, and
@@ -33,6 +33,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiCall } from './axiosInstance';
 import { buildUrl } from '../utils/buildUrl';
+import { nameOf } from '../utils/displayName';
+import { nameSize } from '../utils/raceView';
 import { usePlusStatus } from '../utils/plusStatus';
 import PlusMark from './PlusMark';
 import './adSlot.scss';
@@ -134,67 +136,92 @@ const AdSenseUnit = ({ slot }) => {
 // The supported artist on the Plus card. One small request per browser (the
 // profile endpoint is cached as type "user" and cleared whenever the account
 // changes, including a new supported artist), shared by every slot on a page.
+// `ready` is false while it loads, so the card never flips from one version
+// to the other in front of you.
 const useSupportedArtist = (artistId, enabled) => {
-  const [artist, setArtist] = useState(null);
+  const [found, setFound] = useState({ forId: null, artist: null });
+  const wanted = enabled && artistId ? artistId : null;
   useEffect(() => {
-    if (!enabled || !artistId) { setArtist(null); return undefined; }
+    if (!wanted) return undefined;
     let cancelled = false;
-    apiCall({ method: 'get', url: `/v1/users/profile/${artistId}` })
+    apiCall({ method: 'get', url: `/v1/users/profile/${wanted}` })
       .then((res) => {
-        const d = res?.data;
-        if (!cancelled && d?.username) setArtist({ userId: artistId, name: d.username, photoUrl: d.photoUrl || null });
+        const name = nameOf(res?.data);
+        if (!cancelled) setFound({ forId: wanted, artist: name ? { userId: wanted, name, photoUrl: res.data.photoUrl || null } : null });
       })
       .catch((err) => {
         console.warn('[AdSlot] supported artist failed:', err?.response?.status, err?.message);
-        if (!cancelled) setArtist(null);
+        if (!cancelled) setFound({ forId: wanted, artist: null });
       });
     return () => { cancelled = true; };
-  }, [artistId, enabled]);
-  return artist;
+  }, [wanted]);
+  return { artist: wanted && found.forId === wanted ? found.artist : null, ready: !wanted || found.forId === wanted };
 };
 
-const HouseCard = ({ kind, priceCents, artist }) => {
-  if (kind === 'plus') {
-    const photo = artist ? buildUrl(artist.photoUrl) : null;
-    const price = formatPrice(priceCents);
-    return (
-      <Link
-        className="ad-house ad-house--plus"
-        to="/plus"
-        aria-label={artist ? `Support ${artist.name} with Unis Plus` : 'Go ad-free with Unis Plus'}
-      >
-        <span className="ad-house__brand"><PlusMark height={15} /></span>
-        {artist ? (
-          <span className="ad-house__title ad-house__support" title={`Support ${artist.name}`}>
-            <span className="ad-house__avatar" aria-hidden="true">
-              {photo
-                ? <img src={photo} alt="" loading="lazy" />
-                : <span className="ad-house__initial">{artist.name.charAt(0).toUpperCase()}</span>}
-            </span>
-            <span className="ad-house__support-text">
-              Support <strong className="ad-house__name">{artist.name}</strong>
-            </span>
-          </span>
-        ) : (
-          <span className="ad-house__title">Go ad-free</span>
-        )}
-        <span className="ad-house__body">
-          {artist
-            ? `${price} a month, no ads. Half of it goes straight to them, every month.`
-            : `${price} a month. Half goes straight to the artist you support.`}
-        </span>
-        <span className="ad-house__cta">See Unis Plus</span>
-      </Link>
-    );
-  }
+// The wet edge where the card's paint meets the photo: the painted race's edge,
+// held still (it's an ad, so it never moves).
+const WET_EDGE = 'M-1400 -4H50C60 18 68 34 62 54C57 72 40 80 42 100C44 118 66 124 70 144C73 160 58 172 52 188C46 206 52 224 58 244H-1400Z';
+const WET_DROPS = [[79, 36, 3.6], [59, 94, 4], [84, 138, 2.4], [70, 178, 3.2]];   // few and close, so they stay off a face
+
+/**
+ * The Unis Plus card, on every page that carries one.
+ *   With a supported artist: their photo, sharp, under the edge of the card's
+ *     paint, and "Back <artist> every month."
+ *   Without one: a record pressed in your theme colour, with the plus on its
+ *     label, and what the money does.
+ */
+export const PlusCard = ({ priceCents, artist }) => {
+  const [broken, setBroken] = useState(false);
+  const photo = artist && !broken ? buildUrl(artist.photoUrl) : null;
+  const price = formatPrice(priceCents);
+  const size = artist ? nameSize(artist.name) : null;
   return (
-    <Link className="ad-house ad-house--sponsor" to="/sponsor">
-      <span className="ad-house__title">Your business here</span>
-      <span className="ad-house__body">Harlem shops: reach people listening in your neighborhood, from $25 a week.</span>
-      <span className="ad-house__cta">Sponsor Harlem</span>
+    <Link
+      className={`plus-card ${artist ? 'plus-card--artist' : ''}`.trim()}
+      to="/plus"
+      aria-label={artist ? `Get Unis Plus and back ${artist.name}` : 'Get Unis Plus'}
+      style={size ? { '--word': size.word, '--line': size.line } : undefined}
+    >
+      <span className="plus-card__art" aria-hidden="true">
+        {artist && (photo
+          ? <img src={photo} alt="" loading="lazy" onError={() => setBroken(true)} />
+          : <span className="plus-card__initial">{artist.name.charAt(0).toUpperCase()}</span>)}
+        {!artist && <span className="plus-card__record"><i /></span>}
+      </span>
+      {artist && (
+        <svg className="plus-card__edge" viewBox="0 0 112 240" preserveAspectRatio="none" aria-hidden="true">
+          <path d={WET_EDGE} />
+          {WET_DROPS.map(([x, y, r]) => <circle key={y} cx={x} cy={y} r={r} />)}
+        </svg>
+      )}
+      <span className="plus-card__body">
+        <PlusMark height={15} />
+        <span className="plus-card__title">
+          {artist
+            ? <>Back <em>{artist.name}</em> every month.</>
+            : <>No ads. Your money backs <em>the artists you play.</em></>}
+        </span>
+        <span className="plus-card__foot">
+          <span className="plus-card__cta">Get Unis Plus</span>
+          <span className="plus-card__line">
+            {artist
+              ? `No ads, and half of your ${price} a month goes straight to them.`
+              : `${price} a month. Half goes straight to the artist you support.`}
+          </span>
+        </span>
+      </span>
     </Link>
   );
 };
+
+/** "Your business here", for the shops this space is for. */
+const SponsorInvite = () => (
+  <Link className="ad-house ad-house--sponsor" to="/sponsor">
+    <span className="ad-house__title">Your business here</span>
+    <span className="ad-house__body">Harlem shops: reach people listening in your neighborhood, from $25 a week.</span>
+    <span className="ad-house__cta">Sponsor Harlem</span>
+  </Link>
+);
 
 // ── The slot ────────────────────────────────────────────────────────────────
 
@@ -214,7 +241,7 @@ const LiveAdSlot = ({ placement, variant = 'banner', className = '' }) => {
   const [houseKind] = useState(() => (Math.random() < 0.75 ? 'plus' : 'sponsor'));
 
   const blocked = isNoAdPath(pathname) || Boolean(plus.plus);
-  const supportedArtist = useSupportedArtist(
+  const { artist: supportedArtist, ready: artistReady } = useSupportedArtist(
     user?.supportedArtistId || null,
     !blocked && Boolean(userId) && houseKind === 'plus',
   );
@@ -237,27 +264,37 @@ const LiveAdSlot = ({ placement, variant = 'banner', className = '' }) => {
 
   const slotId = SLOT_IDS[placement];
   const adsenseOn = Boolean(ADSENSE_CLIENT && slotId);
-  const classes = `ad-slot ad-slot--${variant} ${className}`.trim();
+  const kind = userId && plus.available ? houseKind : 'sponsor';
 
   let label = '';
   let body = null;
+  // The Plus card's height is held from the start when it's the likely one, so
+  // the page doesn't jump when it arrives.
+  let isPlus = false;
+  const waiting = <div className="ad-slot__placeholder" aria-hidden="true" />;
   if (sponsor === undefined) {
-    body = <div className="ad-slot__placeholder" aria-hidden="true" />;
+    body = waiting;
+    isPlus = !adsenseOn && kind === 'plus';
   } else if (sponsor) {
     label = 'Sponsored · Local';
     body = <SponsorCard sponsor={sponsor} href={sponsorTapUrl(sponsor.campaignId)} />;
   } else if (adsenseOn) {
     label = 'Advertisement';
     body = <AdSenseUnit key={pathname} slot={slotId} />;
-  } else {
-    const kind = userId && plus.available ? houseKind : 'sponsor';
+  } else if (kind === 'plus') {
     label = 'From Unis';
-    body = <HouseCard kind={kind} priceCents={plus.priceCents} artist={kind === 'plus' ? supportedArtist : null} />;
+    isPlus = true;
+    body = artistReady ? <PlusCard priceCents={plus.priceCents} artist={supportedArtist} /> : waiting;
+  } else {
+    label = 'From Unis';
+    body = <SponsorInvite />;
   }
 
   return (
-    <aside className={classes} aria-label={label || 'Advertisement'} data-placement={placement}>
-      <span className="ad-slot__label">{label || ' '}</span>
+    <aside className={`ad-slot ad-slot--${variant} ${isPlus ? 'ad-slot--plus ' : ''}${className}`.trim()}
+      aria-label={label || 'Advertisement'} data-placement={placement}>
+      {/* The Plus card says whose it is on the card itself. */}
+      {!isPlus && <span className="ad-slot__label">{label || '\u00a0'}</span>}
       <div className="ad-slot__body">{body}</div>
     </aside>
   );

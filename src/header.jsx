@@ -19,9 +19,10 @@ import { themeKey } from './utils/wordmarkArt';
 // ★ Dec 2026 header redesign (Scout, Sketch, Ship):
 //   No profile picture: the logo is the one constant, so every user's header
 //   looks the same.
-//   Phones and tablets (56px): the logo sits in a pill with a two-line menu
-//     mark and opens the sidebar drawer (your account, Settings, Help and
-//     Log out live there). A dot on the mark means something new is inside.
+//   Phones and tablets (56px): one pill, two buttons. The two-line menu mark
+//     on the left opens the sidebar drawer (your account, Settings, Help and
+//     Log out live there); a dot on it means something new is inside. The
+//     logo beside it goes home, the same as on computers.
 //     Messages sits on the right with its unread count.
 //   Computers (64px, the sidebar is always open): the logo goes home, back and
 //     forward sit beside it, search is in the middle, Messages on the right.
@@ -211,10 +212,15 @@ const Header = () => {
     };
   }, [isPlaying, audioRef, isExpanded]);
 
+  // Home, or back to the top when you're already there (the same as the Home
+  // tab in the bottom bar), so the tap always does something.
   const handleHome = () => {
     if (location.pathname !== '/') {
       navigate('/');
+      return;
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.querySelector('.layout-content')?.scrollTo?.({ top: 0, behavior: 'smooth' });
   };
 
   // Which screen we're on decides what the logo does.
@@ -319,8 +325,23 @@ const Header = () => {
     onPointerCancel: releaseLogo,
   };
 
-  // Phones: the logo pill opens the menu (not while the pre-launch gate is
-  // up: then there is no menu to open). Computers: the logo goes home.
+  // The logo goes home on every screen.
+  const homeButton = (
+    <button
+      ref={logoBtnRef}
+      type="button"
+      className="header-logo"
+      onClick={handleHome}
+      aria-label="Go to Unis home"
+      {...pressHandlers}
+    >
+      {wordmark}
+    </button>
+  );
+
+  // Phones: the pill, with the menu's button beside the logo (not while the
+  // pre-launch gate is up: then there is no menu to open). Computers: the
+  // sidebar is always open, so it's just the logo.
   const pill = !desktop && !locked;
 
   return (
@@ -328,32 +349,21 @@ const Header = () => {
       <div className="header-inner">
         <div className="header-left">
           {pill ? (
-            <button
-              ref={logoBtnRef}
-              type="button"
-              className="header-logo header-logo--pill"
-              onClick={openMenu}
-              aria-label={unread > 0 ? 'Open menu, something new inside' : 'Open menu'}
-              {...pressHandlers}
-            >
-              <svg className="header-menu-mark" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M4 8h16M4 16h10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-              </svg>
-              {wordmark}
-              {unread > 0 && <span className="header-menu-dot" aria-hidden="true" />}
-            </button>
-          ) : (
-            <button
-              ref={logoBtnRef}
-              type="button"
-              className="header-logo"
-              onClick={handleHome}
-              aria-label="Go to Unis home"
-              {...pressHandlers}
-            >
-              {wordmark}
-            </button>
-          )}
+            <div className="header-logo--pill">
+              <button
+                type="button"
+                className="header-menu-btn"
+                onClick={openMenu}
+                aria-label={unread > 0 ? 'Open menu, something new inside' : 'Open menu'}
+              >
+                <svg className="header-menu-mark" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 8h16M4 16h10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                </svg>
+                {unread > 0 && <span className="header-menu-dot" aria-hidden="true" />}
+              </button>
+              {homeButton}
+            </div>
+          ) : homeButton}
         </div>
 
         {/* Computers: back, forward and search */}

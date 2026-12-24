@@ -801,20 +801,59 @@ $ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   box-sizing: content-box;
 }
 
-// The header's logo pill, with an X: it closes the menu.
+// The header's logo pill, in the same spot and at the same size (header.scss),
+// with an X for the menu mark: the X closes the menu, the logo goes home.
 .sb-drawer-pill {
+  position: relative;
   height: 40px;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 13px 0 11px;
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: #f3f5fa;
-  cursor: pointer;
 
-  svg { width: 18px; height: 18px; flex-shrink: 0; }
+  &::before {
+    content: '';
+    position: absolute;
+    left: 42px;
+    top: 50%;
+    width: 1px;
+    height: 16px;
+    margin-top: -8px;
+    background: rgba(255, 255, 255, 0.16);
+    pointer-events: none;
+  }
+
+  &__close,
+  &__home {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &:hover { background: rgba(255, 255, 255, 0.07); }
+    &:active { background: rgba(255, 255, 255, 0.14); }
+    &:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.4); outline-offset: -2px; }
+    &::after { content: ''; position: absolute; inset: -9px 0; }
+  }
+
+  &__close {
+    width: 43px;
+    padding-left: 3px;
+    border-radius: 21px 6px 6px 21px;
+    &::after { left: -15px; }
+    svg { width: 18px; height: 18px; }
+  }
+
+  &__home { padding: 0 14px 0 11px; border-radius: 6px 21px 21px 6px; }
 
   &__logo {
     height: 15px;

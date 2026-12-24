@@ -3,8 +3,8 @@
 // Unit tests for Header (Dec 2026 redesign). Covers:
 // - Logo: theme-driven wordmark, breathe animation gating via sessionStorage
 // - No profile picture anywhere in the header
-// - Phones and tablets: the logo pill opens the menu (sidebar drawer); a dot
-//   on it when something is new
+// - Phones and tablets: a pill with two buttons, the menu mark (opens the
+//   sidebar drawer, with a dot when something is new) and the logo (home)
 // - Messages on the right with its unread count (99+ cap); Sign in for guests
 // - Computers: logo goes home, back and forward, search in the middle
 
@@ -101,6 +101,7 @@ describe('Header', () => {
     vi.clearAllMocks();
     sessionStorage.clear();
     mockInbox.value = 0;
+    window.scrollTo = vi.fn();
     setDesktop(false);
   });
 
@@ -161,11 +162,12 @@ describe('Header', () => {
       expect(mockNavigate).toHaveBeenCalledWith('/');
     });
 
-    it('on computers, does NOT navigate when the logo is clicked while already on /', async () => {
-      setDesktop(true);
+    it.each([true, false])('already on /, the logo goes back to the top instead of navigating (computer: %s)', async (desktop) => {
+      setDesktop(desktop);
       const { user } = renderHeader({}, '/');
       await user.click(screen.getByLabelText(/go to unis home/i));
       expect(mockNavigate).not.toHaveBeenCalled();
+      expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
     });
   });
 
@@ -219,22 +221,35 @@ describe('Header', () => {
   });
 
   describe('phones and tablets: the logo pill', () => {
-    it('the logo pill opens the menu', async () => {
+    it('the menu mark opens the menu, and doesn’t go anywhere', async () => {
       const spy = vi.fn();
       window.addEventListener('unis:toggle-sidebar', spy);
-      const { user } = renderHeader({ user: loggedInUser, isGuest: false });
+      const { user } = renderHeader({ user: loggedInUser, isGuest: false }, '/song/abc');
       await user.click(screen.getByRole('button', { name: /open menu/i }));
       expect(spy).toHaveBeenCalledTimes(1);
       expect(mockNavigate).not.toHaveBeenCalled();
       window.removeEventListener('unis:toggle-sidebar', spy);
     });
 
-    it('holds the menu mark and the logo in one button', () => {
+    it('the logo goes home, and doesn’t open the menu', async () => {
+      const spy = vi.fn();
+      window.addEventListener('unis:toggle-sidebar', spy);
+      const { user } = renderHeader({ user: loggedInUser, isGuest: false }, '/song/abc');
+      await user.click(screen.getByRole('button', { name: /go to unis home/i }));
+      expect(mockNavigate).toHaveBeenCalledWith('/');
+      expect(spy).not.toHaveBeenCalled();
+      window.removeEventListener('unis:toggle-sidebar', spy);
+    });
+
+    it('holds two buttons in one pill: the menu mark, then the logo', () => {
       renderHeader({ user: loggedInUser, isGuest: false });
-      const pill = screen.getByRole('button', { name: /open menu/i });
-      expect(pill).toHaveClass('header-logo--pill');
-      expect(pill.querySelector('.header-menu-mark')).not.toBeNull();
-      expect(within(pill).getByRole('img', { name: 'UNIS' })).toBeInTheDocument();
+      const pill = document.querySelector('.header-logo--pill');
+      const [menu, logo, ...rest] = within(pill).getAllByRole('button');
+      expect(rest).toHaveLength(0);
+      expect(menu).toHaveAccessibleName('Open menu');
+      expect(menu.querySelector('.header-menu-mark')).not.toBeNull();
+      expect(within(menu).queryByRole('img')).toBeNull();
+      expect(within(logo).getByRole('img', { name: 'UNIS' })).toBeInTheDocument();
     });
 
     it('shows no search bar or back and forward on phones', () => {

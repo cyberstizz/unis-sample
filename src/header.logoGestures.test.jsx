@@ -175,8 +175,8 @@ describe('Header logo gestures', () => {
 
   it('presses in on tap and releases', () => {
     setup();
-    // Phones: the logo pill (opens the menu); computers: the logo (home).
-    const btn = screen.getByRole('button', { name: /open menu|go to unis home/i });
+    // The logo is the home button on every screen.
+    const btn = screen.getByRole('button', { name: /go to unis home/i });
     fireEvent.pointerDown(btn);
     expect(btn.classList.contains('is-pressed')).toBe(true);
     fireEvent.pointerUp(btn);

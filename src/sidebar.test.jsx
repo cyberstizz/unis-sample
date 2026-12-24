@@ -19,7 +19,7 @@
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PlayerContext } from './context/playercontext';
 
@@ -461,6 +461,14 @@ describe('Sidebar', () => {
       openDrawer();
       await user.keyboard('{Escape}');
       expect(nav).not.toHaveClass('open');
+    });
+
+    it('the logo at the top goes home and closes the menu', async () => {
+      setViewportWidth(800);
+      const { container, user } = signedIn();
+      openDrawer();
+      await user.click(within(container.querySelector('.sb-drawer-pill')).getByRole('button', { name: 'Go to Unis home' }));
+      expect(container.querySelector('.sidebar')).not.toHaveClass('open');
     });
 
     it('closes itself after navigating', async () => {

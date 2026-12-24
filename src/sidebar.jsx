@@ -403,6 +403,9 @@ const Sidebar = () => {
     if (!isDesktop()) setIsOpen(false);
   };
 
+  // The logo at the top of the drawer. Already home: just close the menu.
+  const goHome = () => { if (path === '/') closeDrawer(); else handleNav('/'); };
+
   const handleProfile = () => {
     if (user?.role === 'artist') handleNav('/artistDashboard');
     else handleNav('/profile');
@@ -558,12 +561,17 @@ const Sidebar = () => {
           ref={sidebarRef}
           aria-label="Menu"
         >
-          {/* The same pill as the header's, now closing the menu */}
+          {/* The same pill as the header's, in the same spot: the X closes the
+              menu, the logo goes home */}
           <div className="sb-drawer-top">
-            <button type="button" className="sb-drawer-pill" onClick={closeDrawer} aria-label="Close menu">
-              {ICONS.close}
-              <img className="sb-drawer-pill__logo" src={wordmark} alt="" draggable="false" />
-            </button>
+            <div className="sb-drawer-pill">
+              <button type="button" className="sb-drawer-pill__close" onClick={closeDrawer} aria-label="Close menu">
+                {ICONS.close}
+              </button>
+              <button type="button" className="sb-drawer-pill__home" onClick={goHome} aria-label="Go to Unis home">
+                <img className="sb-drawer-pill__logo" src={wordmark} alt="" draggable="false" />
+              </button>
+            </div>
           </div>
 
           {signedIn ? (
