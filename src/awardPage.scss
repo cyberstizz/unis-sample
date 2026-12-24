@@ -1,5 +1,5 @@
 // /award/:id — a winner's share page. Theme tokens only, so it follows the
-// viewer's color. ★ Foil (Dec 2026): the live card (components/foilCard.scss)
+// viewer's color. ★ Foil (Dec 2026): the live card (components/recordCard.scss)
 // sits where the image preview was; Share / Save still export the image.
 .aw-page {
   max-width: 1080px;
@@ -69,7 +69,7 @@
   align-items: center;
   gap: 14px;
 
-  .foil { width: 100%; max-width: 340px; }
+  .rec { max-width: 350px; }
 }
 
 .aw-hint {
@@ -272,7 +272,7 @@
   }
   .aw-head { padding-top: 0; text-align: center; }
   .aw-head__where { font-size: 13px; }
-  .aw-stage .foil { max-width: min(300px, 78vw); }
+  .aw-stage .rec { max-width: min(300px, 78vw); }
   .aw-info { align-items: stretch; text-align: center; }
   .aw-shape { align-self: center; }
   .aw-actions {

@@ -7,22 +7,25 @@
 //          inside the middle, clear of the ~250px top and bottom strips the
 //          apps cover with their own buttons.
 //   post   1080×1350 (4:5), Instagram's portrait post.
-// The colours follow the viewer's theme (the same seven as the app), with
-// that theme's wordmark.
 //
-// The picture: a song's cover art, or the artist's photo in a ring. Winners
-// under 17 have no photo (the server leaves it out), so they get their first
-// initial on a theme-coloured tile; so does anyone whose picture can't load.
-// Pictures come from the media bucket, whose CORS rules allow the Unis sites,
-// so they're fetched with crossOrigin and the card can still be saved.
+// ★ Dec 2026, the record card: "Harlem picked me." over the award card itself
+// (components/RecordCard): the winner's photo as the label of a record, or
+// the record sliding out from behind the song's cover. The finish comes from
+// the length of the race (utils/foil.js), the colours from the picture, and
+// the wordmark follows the viewer's theme (the same seven as the app).
 //
-// ★ Foil (Dec 2026): the picture wears its award's foil, frozen at its best
-// angle (the same four as the live card, utils/foil.js): Chrome (Day),
-// Prism (Week), Gold (Month, Quarter, Half-Year), Cosmos (Year). A foil
-// edge, and a badge with the foil's name and the award's number (№ 048).
+// Winners under 17 have no photo (the server leaves it out), so they get
+// their first initial on a theme-coloured tile; so does anyone whose picture
+// can't load. Pictures come from the media bucket, whose CORS rules allow the
+// Unis sites, so they're fetched with crossOrigin and the card can be saved.
+//
+// AwardCardImageService.java draws the "post" shape on the server. If you
+// change one, change the other.
 
 import { buildUrl } from './buildUrl';
-import { FOIL_TIERS, tierForInterval } from './foil';
+import { derivePalette } from '../hooks/useArtworkPalette';
+import { awardName, awardPeriod, awardPlace } from './awardText';
+import { FINISHES, finishForInterval } from './foil';
 
 export const CARD_W = 1080;
 export const CARD_H = 1350;
@@ -45,8 +48,8 @@ const hex = (h) => {
   const n = parseInt(h.slice(1), 16);
   return [n >> 16, (n >> 8) & 255, n & 255];
 };
-const toward = (rgb, target, k) => rgb.map((c, i) => Math.round(c + (target[i] - c) * k));
 const rgba = (rgb, a = 1) => `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${a})`;
+const NIGHT = '#08090f';
 
 const images = new Map();
 const loadImage = (src, cors = false) => {
@@ -77,6 +80,8 @@ const loadFonts = async () => {
     if (!document.fonts?.load) return;
     await Promise.all([
       document.fonts.load(`400 120px ${SERIF}`),
+      document.fonts.load(`italic 400 120px ${SERIF}`),
+      document.fonts.load(`400 40px ${SANS}`),
       document.fonts.load(`600 40px ${SANS}`),
       document.fonts.load(`700 40px ${SANS}`),
       document.fonts.load(`800 40px ${SANS}`),
@@ -127,142 +132,246 @@ const drawCover = (ctx, img, x, y, w, h) => {
   ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
 };
 
-// ─── Foil, frozen at its best angle ─────────────────────────────────────
-const RAINBOW = ['#fb6f7e', '#f9c25c', '#5ef08a', '#5fd2fb', '#b27cf6'];
-
-const FOIL_EDGE = {
-  chrome: ['#f4f7fb', '#9aa6b8', '#ffffff', '#7d889b', '#e8edf5'],
-  gold: ['#fff1c2', '#d6a23a', '#fff6d6', '#a8741c', '#f3d27a'],
-  prism: RAINBOW,
-  cosmos: [...RAINBOW, '#9fe7ff'],
+const circle = (ctx, cx, cy, r) => {
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
 };
 
-/** A gradient across the picture at the CSS card's 115°, its band at (bx, by). */
-const sweep = (ctx, x, y, size, length, stops, band = { x: 0.32, y: 0.3 }) => {
-  const dir = [Math.sin((115 * Math.PI) / 180), -Math.cos((115 * Math.PI) / 180)];
-  const cx = x + size * band.x;
-  const cy = y + size * band.y;
-  const x0 = cx - dir[0] * length * 0.49;
-  const y0 = cy - dir[1] * length * 0.49;
-  const g = ctx.createLinearGradient(x0, y0, x0 + dir[0] * length, y0 + dir[1] * length);
-  stops.forEach(([at, color]) => g.addColorStop(at, color));
+/** Evenly spaced colours along a line. */
+const spread = (ctx, x0, y0, x1, y1, colors) => {
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
   return g;
 };
 
-/** Shine over the picture, clipped to its shape (call inside the clip). */
-const drawShine = (ctx, tier, x, y, size) => {
+const glow = (ctx, cx, cy, r, color, clear) => {
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  g.addColorStop(0, color);
+  g.addColorStop(1, clear);
+  ctx.fillStyle = g;
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+};
+
+/** The picture's colours, the same two the live card reads; the theme's without one. */
+const tintOf = (picture, accent) => {
+  const fallback = {
+    warm: rgba(accent), clear: rgba(accent, 0), dark: rgba(accent.map((c) => Math.round(c * 0.4))),
+  };
+  if (!picture) return fallback;
+  try {
+    const c = document.createElement('canvas');
+    c.width = 24;
+    c.height = 24;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(picture, 0, 0, 24, 24);
+    const p = derivePalette(g.getImageData(0, 0, 24, 24).data);
+    if (!p) return fallback;
+    const [, h, s] = /hsl\((\d+), (\d+)%/.exec(p.glow);
+    const sat = Math.min(60, Number(s));
+    return { warm: `hsl(${h}, ${sat}%, 33%)`, clear: `hsla(${h}, ${sat}%, 33%, 0)`, dark: p.rest2 };
+  } catch {
+    return fallback; // the picture can't be read: theme colours
+  }
+};
+
+/** The record: colour runs around it, grooves run along it, two streaks of light cross it. */
+const drawDisc = (ctx, finish, cx, cy, r) => {
   ctx.save();
-  if (tier === 'chrome' || tier === 'gold') {
-    ctx.globalCompositeOperation = 'overlay';
-    ctx.globalAlpha = tier === 'gold' ? 0.95 : 0.9;
-    ctx.fillStyle = tier === 'gold'
-      ? sweep(ctx, x, y, size, size * 1.6, [[0, 'rgba(0,0,0,0)'], [0.26, 'rgba(0,0,0,0)'], [0.42, '#fff1c2'], [0.5, '#d6a23a'], [0.56, '#fff6d6'], [0.72, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0)']])
-      : sweep(ctx, x, y, size, size * 1.6, [[0, 'rgba(0,0,0,0)'], [0.32, 'rgba(0,0,0,0)'], [0.46, 'rgba(255,255,255,0.8)'], [0.52, 'rgba(190,205,230,0.55)'], [0.66, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0)']]);
-    ctx.fillRect(x, y, size, size);
-  } else {
-    // Prism and Cosmos: rainbow bands that look like they slide.
-    ctx.globalCompositeOperation = 'color-dodge';
-    ctx.globalAlpha = tier === 'cosmos' ? 0.42 : 0.38;
-    const stops = [];
-    const bands = 3;
-    for (let i = 0; i <= bands * RAINBOW.length; i += 1) {
-      stops.push([i / (bands * RAINBOW.length), RAINBOW[i % RAINBOW.length]]);
+  circle(ctx, cx, cy, r);
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+  ctx.shadowBlur = r * 0.18;
+  ctx.shadowOffsetY = r * 0.08;
+  const around = (turn, stops) => {
+    // Older browsers without a conic gradient get the colours corner to corner.
+    if (typeof ctx.createConicGradient !== 'function') {
+      const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+      stops.forEach(([at, c]) => g.addColorStop(at, c));
+      return g;
     }
-    ctx.fillStyle = sweep(ctx, x, y, size, size * 1.5, stops);
-    ctx.fillRect(x, y, size, size);
-    if (tier === 'cosmos') {
-      // Stars, the same every time (a fixed scatter, not random).
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 1;
-      for (let i = 0; i < 90; i += 1) {
-        const sx = x + ((i * 97.3) % 100) / 100 * size;
-        const sy = y + ((i * 61.7 + (i % 7) * 13) % 100) / 100 * size;
-        const r = 1.4 + (i % 5) * 0.55;
-        ctx.fillStyle = `rgba(255, 255, 255, ${0.45 + (i % 4) * 0.14})`;
-        ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    const g = ctx.createConicGradient(((turn - 90) * Math.PI) / 180, cx, cy);
+    stops.forEach(([at, c]) => g.addColorStop(at, c));
+    return g;
+  };
+  ctx.fillStyle = around(finish.turn, finish.disc.map((c, i) => [i / (finish.disc.length - 1), c]));
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.clip();
+
+  if (finish === FINISHES.black) {
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 26; i += 1) { // the same stars every time
+      const a = (i * 137.5 * Math.PI) / 180;
+      const d = r * (0.64 + ((i * 61) % 30) / 100);
+      circle(ctx, cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * (0.006 + (i % 4) * 0.0025));
+      ctx.fill();
     }
   }
-  // Soft glare opposite the light.
-  ctx.globalCompositeOperation = 'overlay';
-  ctx.globalAlpha = 0.7;
-  const gx = x + size * 0.7;
-  const gy = y + size * 0.65;
-  const glare = ctx.createRadialGradient(gx, gy, 0, gx, gy, size * 0.9);
-  glare.addColorStop(0, 'rgba(255,255,255,0.55)');
-  glare.addColorStop(0.2, 'rgba(255,255,255,0.12)');
-  glare.addColorStop(0.46, 'rgba(255,255,255,0)');
-  ctx.fillStyle = glare;
-  ctx.fillRect(x, y, size, size);
-  ctx.restore();
-};
+  const step = (r / 39) * 1.3;
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.13)';
+  ctx.lineWidth = step * 0.55;
+  for (let d = r * 0.5; d < r; d += step) { circle(ctx, cx, cy, d); ctx.stroke(); }
 
-/** The foil edge around the picture's shape. */
-const drawEdge = (ctx, tier, shapePath, x, y, size) => {
-  const colors = FOIL_EDGE[tier] || FOIL_EDGE.chrome;
-  ctx.save();
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = sweep(ctx, x, y, size, size * 1.4,
-    colors.map((c, i) => [i / (colors.length - 1), c]));
-  shapePath();
+  const w = 'rgba(255, 255, 255, 0)';
+  if (typeof ctx.createConicGradient === 'function') {
+    ctx.fillStyle = around(300, [[0, 'rgba(255, 255, 255, 0.6)'], [0.075, w], [0.425, w], [0.5, 'rgba(255, 255, 255, 0.55)'], [0.575, w], [0.925, w], [1, 'rgba(255, 255, 255, 0.6)']]);
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+  const rim = ctx.createRadialGradient(cx, cy, r * 0.85, cx, cy, r);
+  rim.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  rim.addColorStop(1, 'rgba(0, 0, 0, 0.28)');
+  ctx.fillStyle = rim;
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.lineWidth = r * 0.013;
+  circle(ctx, cx, cy, r);
   ctx.stroke();
-  ctx.restore();
 };
 
-/** The badge under the picture: ◆ Prism · № 048 */
-const drawBadge = (ctx, tier, edition, cx, cy, scale = 1) => {
-  const info = FOIL_TIERS[tier] || FOIL_TIERS.chrome;
-  const text = edition ? `${info.name}  ·  № ${String(edition).padStart(3, '0')}` : info.name;
+/** The card, `w` wide. e = 1% of its width, the unit the live card uses. */
+const drawRecordCard = (ctx, { card, isSong, finish, picture, mark, tint, accent, onAccent }, x, y, w) => {
+  const e = w / 100;
+  const h = 142 * e;
+  const cx = x + w / 2;
+
   ctx.save();
-  ctx.font = `700 ${Math.round(30 * scale)}px ${SANS}`;
-  const gem = 22 * scale;
-  const padX = 26 * scale;
-  const w = ctx.measureText(text).width + gem + 12 * scale + padX * 2;
-  const h = 58 * scale;
-  roundRect(ctx, cx - w / 2, cy - h / 2, w, h, h / 2);
-  ctx.fillStyle = 'rgba(7, 9, 15, 0.86)';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+  ctx.shadowBlur = 12 * e;
+  ctx.shadowOffsetY = 4 * e;
+  roundRect(ctx, x, y, w, h, 7 * e);
+  ctx.fillStyle = spread(ctx, x, y, x + w, y + h, finish.edge);
   ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-  ctx.stroke();
-  // Gem
-  const gx = cx - w / 2 + padX;
-  const gy = cy;
-  ctx.strokeStyle = info.ink;
-  ctx.lineWidth = 2.6 * scale;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(gx + gem * 0.25, gy - gem * 0.4);
-  ctx.lineTo(gx + gem * 0.75, gy - gem * 0.4);
-  ctx.lineTo(gx + gem, gy - gem * 0.1);
-  ctx.lineTo(gx + gem / 2, gy + gem * 0.48);
-  ctx.lineTo(gx, gy - gem * 0.1);
-  ctx.closePath();
-  ctx.moveTo(gx, gy - gem * 0.1);
-  ctx.lineTo(gx + gem, gy - gem * 0.1);
-  ctx.stroke();
-  ctx.fillStyle = info.ink;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, gx + gem + 12 * scale, cy + 1);
+  ctx.restore();
+
+  ctx.save();
+  roundRect(ctx, x + 1.05 * e, y + 1.05 * e, w - 2.1 * e, h - 2.1 * e, 6 * e);
+  ctx.clip();
+  const bg = ctx.createLinearGradient(0, y, 0, y + h);
+  bg.addColorStop(0, tint.dark);
+  bg.addColorStop(0.82, NIGHT);
+  ctx.fillStyle = bg;
+  ctx.fillRect(x, y, w, h);
+  glow(ctx, cx, y + 54 * e, 66 * e, tint.warm, tint.clear);
+
+  // Grooves pressed into the card, around the record.
+  ctx.lineWidth = 0.8 * e;
+  for (let r = 38; r < 80; r += 2.2) {
+    ctx.strokeStyle = `rgba(255, 255, 255, ${(0.075 * (r < 46 ? 1 : 1 - (r - 46) / 34)).toFixed(3)})`;
+    circle(ctx, cx, y + 55 * e, r * e);
+    ctx.stroke();
+  }
+  const shade = ctx.createLinearGradient(0, y + 6 * e, 0, y + 22 * e);
+  shade.addColorStop(0, 'rgba(8, 9, 15, 1)');
+  shade.addColorStop(1, 'rgba(8, 9, 15, 0)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(x, y, w, 22 * e);
+
+  // The logo.
+  const markW = 32 * e;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  if (mark) {
+    const markH = (markW * mark.naturalHeight) / mark.naturalWidth;
+    ctx.drawImage(mark, cx - markW / 2, y + 8.6 * e - markH / 2, markW, markH);
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 ${8 * e}px ${SANS}`;
+    ctx.fillText('UNIS', cx, y + 11.5 * e);
+  }
+
+  // The record, then the photo as its label or the cover in front of it.
+  const discY = y + (isSong ? 51 : 56) * e;
+  drawDisc(ctx, finish, cx, discY, (isSong ? 36.5 : 39) * e);
+  const side = (isSong ? 62 : 47) * e;
+  const px = cx - side / 2;
+  const py = isSong ? y + 34 * e : discY - side / 2;
+  const shape = () => (isSong ? roundRect(ctx, px, py, side, side, 2.6 * e) : circle(ctx, cx, discY, side / 2));
+  if (!isSong) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+    circle(ctx, cx, discY, side / 2 + 1.9 * e);
+    ctx.fill();
+    ctx.fillStyle = '#0a0b12';
+    circle(ctx, cx, discY, side / 2 + 1.4 * e);
+    ctx.fill();
+  }
+  ctx.save();
+  if (isSong) {
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+    ctx.shadowBlur = 6 * e;
+    ctx.shadowOffsetY = 2 * e;
+  }
+  ctx.fillStyle = rgba(accent);
+  shape();
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  if (picture) {
+    ctx.clip();
+    drawCover(ctx, picture, px, py, side, side);
+  } else {
+    ctx.fillStyle = onAccent;
+    ctx.font = `400 ${side * 0.56}px ${SERIF}`;
+    ctx.fillText(String((isSong ? card.songTitle : card.username) || '?').trim().charAt(0).toUpperCase() || '?', cx, py + side / 2 + side * 0.19);
+  }
+  ctx.restore();
+  if (isSong) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 0.3 * e;
+    shape();
+    ctx.stroke();
+  }
+
+  // A soft sheen across the card.
+  const sheen = ctx.createLinearGradient(x, y + 20 * e, x + w, y + 66 * e);
+  sheen.addColorStop(0.3, 'rgba(255, 255, 255, 0)');
+  sheen.addColorStop(0.46, 'rgba(255, 255, 255, 0.1)');
+  sheen.addColorStop(0.6, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(x, y, w, h);
+
+  // The words.
+  const room = w - 10 * e;
+  const fit = (text, font, max, min) => {
+    let size = max;
+    ctx.font = font(size);
+    while (size > min && ctx.measureText(text).width > room) { size -= 0.3 * e; ctx.font = font(size); }
+    return size;
+  };
+  const award = awardName(card.targetType, card.interval);
+  const base = y + 113.5 * e;
+  const size = fit(award, (n) => `italic 400 ${n}px ${SERIF}`, 11.6 * e, 7 * e);
+  const half = ctx.measureText(award).width / 2;
+  ctx.fillStyle = finish.metal
+    ? spread(ctx, 0, base - size * 0.75, 0, base + size * 0.2, finish.ink)
+    : spread(ctx, cx - half, 0, cx + half, 0, finish.ink);
+  ctx.fillText(award, cx, base);
+
+  const name = String((isSong ? card.songTitle : card.username) || '');
+  fit(name, (n) => `800 ${n}px ${SANS}`, 7.2 * e, 4.8 * e);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(wrap(ctx, name, room, 1)[0] || '', cx, y + 123.5 * e);
+
+  const line = [isSong ? card.username : null, awardPlace(card.jurisdiction, card.genre), awardPeriod(card.interval, card.awardDate, { year: true })]
+    .filter(Boolean).join(', ');
+  ctx.font = `400 ${4.6 * e}px ${SANS}`;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.84)';
+  ctx.fillText(wrap(ctx, line, room, 1)[0] || '', cx, y + 131 * e);
   ctx.restore();
 };
 
 /**
- * Draws the card for `card` onto `canvas`.
+ * Draws the share picture for `card` onto `canvas`.
  * options: host (shown at the foot), theme (one of the seven; default blue),
- *          format ('story' | 'post'; default post).
+ *          format ('story' | 'post'; default post), mine (the winner is the
+ *          one sharing it: "Harlem picked me.").
  */
-export async function drawAwardCard(canvas, card, { host = window.location.host, theme = 'blue', format = 'post' } = {}) {
+export async function drawAwardCard(canvas, card, { host = window.location.host, theme = 'blue', format = 'post', mine = false } = {}) {
   const safeTheme = THEMES[theme] ? theme : 'blue';
   const story = format === 'story';
   const W = CARD_W;
   const H = story ? STORY_H : CARD_H;
 
   const isSong = card.targetType === 'song';
-  const tier = tierForInterval(card.interval);
+  const finish = FINISHES[finishForInterval(card.interval)];
   const pictureUrl = buildUrl(isSong ? card.artworkUrl : card.photoUrl) || null;
   await loadFonts();
   const [mark, picture] = await Promise.all([
@@ -274,170 +383,41 @@ export async function drawAwardCard(canvas, card, { host = window.location.host,
   canvas.height = H;
   const ctx = canvas.getContext('2d');
   const accent = hex(THEMES[safeTheme]);
-  const black = [7, 8, 12];
-  const white = [255, 255, 255];
   const onAccent = safeTheme === 'yellow' ? '#111318' : '#ffffff';
+  const tint = tintOf(picture, accent);
 
-  // Night sky that deepens into the theme colour, with a glow behind the picture.
+  // The picture's own colours, deepening into the night.
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, rgba(black));
-  bg.addColorStop(1, rgba(toward(black, accent, 0.5)));
+  bg.addColorStop(0, tint.dark);
+  bg.addColorStop(0.9, NIGHT);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
-  const gy = H * (story ? 0.4 : 0.36);
-  const glow = ctx.createRadialGradient(W / 2, gy, 30, W / 2, gy, W * 0.75);
-  glow.addColorStop(0, rgba(toward(accent, white, 0.2), 0.55));
-  glow.addColorStop(1, rgba(accent, 0));
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
+  glow(ctx, W / 2, H * 0.45, W * 0.78, tint.warm, tint.clear);
 
-  // Equalizer bars along the foot, the Unis skyline.
-  ctx.fillStyle = rgba(toward(accent, white, 0.15), 0.26);
-  const bars = 36;
-  const barW = W / bars;
-  for (let i = 0; i < bars; i += 1) {
-    const h = 40 + ((Math.sin(i * 1.7) + 1) / 2) * 120 + ((i * 37) % 50);
-    ctx.fillRect(i * barW + 3, H - h, barW - 6, h);
-  }
-
-  // The safe area everything sits in.
-  const top = story ? 250 : 84;
-  const bottom = story ? H - 250 : H - 70;
-  const pad = 96;
-  const inner = W - pad * 2;
+  // "Harlem picked me." Stories keep clear of the top and bottom 250px.
+  const place = card.jurisdiction || 'The neighborhood';
+  const who = isSong ? (mine ? 'my song' : 'this song') : (mine ? 'me' : card.username);
+  let headline = `${place} picked ${who}.`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-
-  // Wordmark, top centre.
-  const markW = story ? 300 : 250;
-  const markH = mark ? (markW * mark.naturalHeight) / mark.naturalWidth : 56;
-  if (mark) {
-    ctx.drawImage(mark, (W - markW) / 2, top, markW, markH);
-  } else {
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `800 52px ${SANS}`;
-    ctx.fillText('UNIS', W / 2, top + 52);
-  }
-
-  // Where to hear it, bottom centre.
   ctx.fillStyle = '#ffffff';
-  ctx.font = `700 34px ${SANS}`;
-  ctx.fillText(host, W / 2, bottom);
-
-  // ── The middle block, measured first so it can be centred ──
-  const kind = isSong ? 'Song' : 'Artist';
-  const award = `${kind} of the ${card.unit || 'Day'}`.toUpperCase();
-  const name = isSong ? `“${card.songTitle || ''}”` : String(card.username || '');
-  const meta = [card.jurisdiction, card.genre, card.periodLabel].filter(Boolean).join(' · ');
-  const decided = `Decided by ${card.jurisdiction || 'the neighborhood'}’s votes, plays and likes`;
-
-  const pic = story ? 560 : 400;
-  let size = story ? 120 : 96;
-  let nameLines = [];
-  for (; size >= 54; size -= 4) {
-    ctx.font = `400 ${size}px ${SERIF}`;
-    nameLines = wrap(ctx, name, inner, 99);
-    if (nameLines.length <= 2) break;
+  const setSize = (n) => { ctx.font = `italic 400 ${n}px ${SERIF}`; };
+  let size = story ? 120 : 104;
+  setSize(size);
+  while (size > 60 && ctx.measureText(headline).width > W - 140) { size -= 4; setSize(size); }
+  if (ctx.measureText(headline).width > W - 140) {
+    headline = `${place} picked this artist.`; // a very long name: it's on the card anyway
+    setSize(92);
   }
-  ctx.font = `400 ${size}px ${SERIF}`;
-  nameLines = wrap(ctx, name, inner, 2);
-  const lineH = size * 1.02;
+  ctx.fillText(wrap(ctx, headline, W - 140, 1)[0], W / 2, story ? 370 : 152);
 
-  const gap = story ? 44 : 30;
-  const blocks = [
-    { h: 34, draw: (y) => {
-      ctx.fillStyle = rgba(toward(accent, white, 0.62));
-      ctx.font = `800 ${story ? 34 : 30}px ${SANS}`;
-      if ('letterSpacing' in ctx) ctx.letterSpacing = '6px';
-      ctx.fillText(award, W / 2, y + 30);
-      if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-    } },
-    { h: pic + 30, draw: (y) => {
-      const x = (W - pic) / 2;
-      // ★ Foil: the shape the picture fills, for the shine, edge and badge.
-      const shape = () => {
-        if (isSong) roundRect(ctx, x, y, pic, pic, 34);
-        else { ctx.beginPath(); ctx.arc(W / 2, y + pic / 2, pic / 2 - 4, 0, Math.PI * 2); }
-      };
-      ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
-      ctx.shadowBlur = 50;
-      ctx.shadowOffsetY = 20;
-      if (isSong && picture) {
-        roundRect(ctx, x, y, pic, pic, 34);
-        ctx.fillStyle = '#000';
-        ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.clip();
-        drawCover(ctx, picture, x, y, pic, pic);
-      } else if (!isSong && picture) {
-        ctx.beginPath();
-        ctx.arc(W / 2, y + pic / 2, pic / 2 + 10, 0, Math.PI * 2);
-        ctx.fillStyle = rgba(accent);
-        ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.beginPath();
-        ctx.arc(W / 2, y + pic / 2, pic / 2 - 4, 0, Math.PI * 2);
-        ctx.clip();
-        drawCover(ctx, picture, x, y, pic, pic);
-      } else {
-        // No picture: the first initial on a theme tile (square for a song,
-        // round for an artist).
-        if (isSong) roundRect(ctx, x, y, pic, pic, 34);
-        else { ctx.beginPath(); ctx.arc(W / 2, y + pic / 2, pic / 2, 0, Math.PI * 2); }
-        ctx.fillStyle = rgba(accent);
-        ctx.fill();
-        ctx.shadowColor = 'transparent';
-        const letter = String(isSong ? card.songTitle : card.username || '?').trim().charAt(0).toUpperCase() || '?';
-        ctx.fillStyle = onAccent;
-        ctx.font = `400 ${Math.round(pic * 0.56)}px ${SERIF}`;
-        ctx.fillText(letter, W / 2, y + pic / 2 + pic * 0.19);
-      }
-      ctx.restore();
+  const cardW = story ? 780 : 660;
+  drawRecordCard(ctx, { card, isSong, finish, picture, mark, tint, accent, onAccent }, (W - cardW) / 2, story ? 440 : 212, cardW);
 
-      // ★ Foil over the picture, then its edge and badge.
-      ctx.save();
-      shape();
-      ctx.clip();
-      drawShine(ctx, tier, x, y, pic);
-      ctx.restore();
-      drawEdge(ctx, tier, shape, x, y, pic);
-      drawBadge(ctx, tier, card.edition, W / 2, y + pic, story ? 1.1 : 1);
-    } },
-    { h: nameLines.length * lineH, draw: (y) => {
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `400 ${size}px ${SERIF}`;
-      nameLines.forEach((line, i) => ctx.fillText(line, W / 2, y + size * 0.82 + i * lineH));
-    } },
-  ];
-  if (isSong) {
-    blocks.push({ h: 48, draw: (y) => {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-      ctx.font = `600 ${story ? 46 : 40}px ${SANS}`;
-      ctx.fillText(wrap(ctx, `by ${card.username}`, inner, 1)[0], W / 2, y + 40);
-    } });
-  }
-  blocks.push({ h: story ? 84 : 76, draw: (y) => {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.74)';
-    ctx.font = `600 ${story ? 32 : 30}px ${SANS}`;
-    ctx.fillText(wrap(ctx, meta, inner, 1)[0] || '', W / 2, y + 30);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.56)';
-    ctx.font = `400 ${story ? 28 : 26}px ${SANS}`;
-    ctx.fillText(wrap(ctx, decided, inner, 1)[0], W / 2, y + (story ? 76 : 68));
-  } });
-
-  // Fit: shrink the gaps (never the picture) if the block runs long.
-  const areaTop = top + markH + (story ? 60 : 40);
-  const areaBottom = bottom - (story ? 80 : 60);
-  const total = blocks.reduce((s, b) => s + b.h, 0);
-  const room = areaBottom - areaTop;
-  const g = Math.max(12, Math.min(gap, (room - total) / (blocks.length - 1)));
-  let y = areaTop + Math.max(0, (room - total - g * (blocks.length - 1)) / 2);
-  for (const b of blocks) {
-    b.draw(y);
-    y += b.h + g;
-  }
-
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.font = `700 ${story ? 44 : 38}px ${SANS}`;
+  ctx.fillText(host, W / 2, story ? H - 260 : H - 78);
   ctx.textAlign = 'left';
   return canvas;
 }

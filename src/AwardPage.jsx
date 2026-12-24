@@ -1,20 +1,19 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // /award/:awardId — a winner's share page. The link in every winner email.
 //
-// ★ Foil (Dec 2026, canvas "Unis — The Wow Layer", row 1): the award is a
-// card that catches the light (components/FoilCard). Drag across it, move
-// the mouse over it, or tilt the phone. Its foil comes from the race:
-// Chrome (Day), Prism (Week), Gold (Month, Quarter, Half-Year), Cosmos (Year).
+// ★ Dec 2026: every win is a record (components/RecordCard). Drag across it,
+// move the mouse over it, or tilt the phone, and the light turns around it.
+// Its finish comes from the race: silver (Day), rainbow (Week), gold (Month,
+// Quarter, Half-Year), black with stars (Year).
 // iPhones ask once for tilt, from the "Tilt to shine" button; dragging
-// always works. Reduce Motion paints one still shine.
+// always works. Reduce Motion keeps the light still.
 //
 // Three actions, as before:
 //   Share     — the phone's share sheet with the card image (Instagram,
 //               TikTok, Messages…); falls back to the link where files can't
 //               be shared.
 //   Save image, Copy link.
-// The image (drawn on a canvas by utils/awardCard, foil baked in at its best
-// angle) comes as a Story (9:16, the default) or a Post (4:5).
+// The image (the same card, drawn on a canvas by utils/awardCard) comes as a Story (9:16, the default) or a Post (4:5).
 // Below them, the winning song (or the artist) with a way to play or visit.
 // Data: GET /v1/awards/{awardId}/card (public).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -28,9 +27,10 @@ import { apiCall } from './components/axiosInstance';
 import { useFeedback } from './context/FeedbackContext';
 import { useAuth } from './context/AuthContext';
 import { buildUrl } from './utils/buildUrl';
+import { awardName, awardPeriod, awardPlace } from './utils/awardText';
 import { cardBlob, cardFileName, drawAwardCard } from './utils/awardCard';
-import FoilCard from './components/FoilCard';
-import { prefersReducedMotion, requestTilt, tierForInterval, tiltNeedsAsk } from './utils/foil';
+import RecordCard from './components/RecordCard';
+import { finishForInterval, prefersReducedMotion, requestTilt, tiltNeedsAsk } from './utils/foil';
 import './awardPage.scss';
 
 const AwardPage = () => {
@@ -41,7 +41,8 @@ const AwardPage = () => {
   const [image, setImage] = useState('');
   const [format, setFormat] = useState('story'); // 'story' (9:16) | 'post' (4:5)
   const feedback = useFeedback();
-  const { theme } = useAuth();
+  const { theme, user } = useAuth();
+  const mine = !!card && !!user?.userId && user.userId === card.artistId;
   const [askTilt, setAskTilt] = useState(() => tiltNeedsAsk());
   const [still] = useState(() => prefersReducedMotion());
   const [coarse] = useState(() =>
@@ -65,12 +66,12 @@ const AwardPage = () => {
     if (!card || !canvasRef.current) return;
     let cancelled = false;
     setImage('');
-    drawAwardCard(canvasRef.current, card, { theme, format })
+    drawAwardCard(canvasRef.current, card, { theme, format, mine })
       .then((canvas) => { if (!cancelled) setImage(canvas.toDataURL('image/png')); })
       .catch((err) => console.error('[Award] card draw failed:', err?.message));
     document.title = `${card.title}: ${card.targetType === 'song' ? card.songTitle : card.username} · Unis`;
     return () => { cancelled = true; };
-  }, [card, theme, format]);
+  }, [card, theme, format, mine]);
 
   const flash = (text) => feedback.success(text, { id: 'award-share' });
 
@@ -129,12 +130,10 @@ const AwardPage = () => {
   const thumb = card ? buildUrl(isSong ? card.artworkUrl : card.photoUrl) : null;
   const initial = String((isSong ? card?.songTitle : card?.username) || '?').trim().charAt(0).toUpperCase();
 
-  const award = card ? `${isSong ? 'Song' : 'Artist'} of the ${card.unit || 'Day'}` : '';
+  const award = card ? awardName(card.targetType, card.interval) : '';
   const winnerName = card ? (isSong ? card.songTitle : card.username) : '';
   const period = card?.periodLabel ? card.periodLabel.charAt(0).toUpperCase() + card.periodLabel.slice(1) : '';
   const where = card ? [card.jurisdiction, card.genre, period].filter(Boolean).join(' · ') : '';
-  const edition = Number(card?.edition) > 0 ? `№ ${String(card.edition).padStart(3, '0')}` : null;
-  const tier = tierForInterval(card?.interval);
 
   const winnerHref = card
     ? (card.targetType === 'song' && card.songId ? `/song/${card.songId}` : `/artist/${card.artistId}`)
@@ -157,18 +156,16 @@ const AwardPage = () => {
             </header>
 
             <div className="aw-stage">
-              <FoilCard
-                tier={tier}
-                kicker={award}
+              <RecordCard
+                type={isSong ? 'song' : 'artist'}
+                finish={finishForInterval(card.interval)}
+                award={award}
                 art={thumb}
                 initial={initial}
-                title={winnerName}
-                subtitle={isSong ? card.username : card.genre}
-                footLeft={`Voted by ${card.jurisdiction}`}
-                footRight={edition}
-                size="hero"
+                name={winnerName}
+                line={[isSong ? card.username : null, awardPlace(card.jurisdiction, card.genre), awardPeriod(card.interval, card.awardDate, { year: true })].filter(Boolean).join(', ')}
                 motion={{ touch: true, tilt: true, idle: true }}
-                label={`${card.title} card: ${isSong ? `“${winnerName}” by ${card.username}` : winnerName}${edition ? `, ${edition}` : ''}`}
+                label={`${card.title} card: ${isSong ? `“${winnerName}” by ${card.username}` : winnerName}`}
               />
               {!still && (
                 <p className="aw-hint">

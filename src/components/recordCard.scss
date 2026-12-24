@@ -1,0 +1,296 @@
+// components/recordCard.scss — the award card: every win is a record
+// (Dec 2026). See RecordCard.jsx.
+//
+// Every size is in cqw: 1cqw = 1% of the card's width, so the card is the same
+// drawing at 150px and 340px. Small cards only grow their words.
+//
+// utils/foil.js writes on .rec__card, once per frame:
+//   --mx, --my  where the light is (0–1)    --rx, --ry  tilt (degrees)
+//   --fa        how lit the card is (0 resting → 1 being touched)
+// The light turns the record (a transform), so moving it never repaints. It
+// never touches the picture or the words.
+
+@keyframes recIdle {
+  0%, 100% { --mx: 0.3; --my: 0.35; --rx: 0; --ry: 0; --fa: 0; }
+  25% { --mx: 0.14; --my: 0.26; --rx: 3.5; --ry: -8; --fa: 0.18; }
+  50% { --mx: 0.5; --my: 0.6; --rx: -1; --ry: 1; --fa: 0.08; }
+  75% { --mx: 0.86; --my: 0.72; --rx: -3.5; --ry: 8; --fa: 0.18; }
+}
+
+.rec {
+  // Without a picture the card takes the theme.
+  --rec-warm: color-mix(in srgb, var(--unis-primary, #163387), #08090f 30%);
+  --rec-dark: color-mix(in srgb, var(--unis-primary, #163387), #08090f 68%);
+  --rec-glow: var(--unis-primary, #163387);
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  font-family: var(--unis-font-sans);
+  -webkit-tap-highlight-color: transparent;
+
+  &.is-touch { touch-action: none; }
+}
+
+.rec__card {
+  --mx: 0.3;
+  --my: 0.35;
+  --rx: 0;
+  --ry: 0;
+  --fa: 0;
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 100 / 142;
+  padding: 1.1cqw;
+  border-radius: 7cqw;
+  background: var(--edge);
+  box-shadow: 0 5cqw 9cqw -4cqw rgba(0, 0, 0, 0.85), 0 0 14cqw -4cqw var(--halo);
+  color: #fff;
+  text-decoration: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transform:
+    perspective(900px)
+    rotateX(calc(var(--rx) * 1deg))
+    rotateY(calc(var(--ry) * 1deg))
+    scale(calc(1 + var(--fa) * 0.03));
+
+  &:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+}
+
+.rec.is-idle .rec__card { animation: recIdle 8s ease-in-out infinite; }
+
+.rec__in {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 6cqw;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    linear-gradient(#07080e 4cqw, transparent 22cqw),
+    radial-gradient(70cqw 60cqw at 50% 38%, color-mix(in srgb, var(--rec-glow) 42%, var(--rec-warm)), transparent),
+    linear-gradient(180deg, var(--rec-dark), #08090f 82%);
+
+  // Grooves pressed into the card, around the record.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: repeating-radial-gradient(circle at 50% 55cqw, rgba(255, 255, 255, 0) 0, rgba(255, 255, 255, 0.075) 1.1cqw, rgba(255, 255, 255, 0) 2.2cqw);
+    -webkit-mask-image: linear-gradient(transparent 6%, #000 20%, #000 45%, transparent 74%);
+    mask-image: linear-gradient(transparent 6%, #000 20%, #000 45%, transparent 74%);
+  }
+}
+
+.rec__logo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 5cqw;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+
+  svg { display: block; width: auto !important; height: 6.8cqw !important; }
+}
+
+// ── The record ──
+.rec__disc {
+  position: absolute;
+  z-index: 0; // keeps its light behind the picture
+  left: 11cqw;
+  top: 17cqw;
+  width: 76cqw;
+  height: 76cqw;
+  border-radius: 50%;
+  box-shadow: 0 3cqw 7cqw rgba(0, 0, 0, 0.55), 0 0 16cqw -2cqw var(--halo);
+
+  // Its colours, turning with the light.
+  i {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--disc);
+    transform: rotate(calc((var(--mx) - 0.3) * 150deg + (var(--my) - 0.35) * 60deg));
+  }
+
+  // Grooves, and the darker rim.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: 50%;
+    background:
+      repeating-radial-gradient(circle, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.2) 0.65cqw, rgba(0, 0, 0, 0) 1.3cqw),
+      radial-gradient(circle, transparent 60%, rgba(0, 0, 0, 0.28) 71%);
+    box-shadow: inset 0 0 0 0.5cqw rgba(255, 255, 255, 0.35);
+  }
+
+  // Two streaks of light across it, turning the other way.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: 50%;
+    background: conic-gradient(from 300deg, rgba(255, 255, 255, 0.66), transparent 26deg 154deg, rgba(255, 255, 255, 0.55) 180deg, transparent 208deg 334deg, rgba(255, 255, 255, 0.66));
+    transform: rotate(calc((0.3 - var(--mx)) * 110deg));
+  }
+}
+
+// ── The picture: an artist's is the record's label ──
+.rec__art {
+  position: absolute;
+  z-index: 1;
+  left: 25.5cqw;
+  top: 31.5cqw;
+  width: 47cqw;
+  height: 47cqw;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--unis-primary, #163387);
+  box-shadow: 0 0 0 1.4cqw #0a0b12, 0 0 0 1.9cqw rgba(255, 255, 255, 0.4);
+
+  img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+}
+
+.rec__initial {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--unis-on-primary, #fff);
+  font: 400 27cqw/1 var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
+}
+
+// A song's cover sits in front, its record sliding out from behind.
+.is-song {
+  .rec__disc { left: 13cqw; top: 14cqw; width: 72cqw; height: 72cqw; }
+  .rec__art {
+    left: 18cqw;
+    top: 33cqw;
+    width: 62cqw;
+    height: 62cqw;
+    border-radius: 2.6cqw;
+    box-shadow: 0 -1cqw 5cqw rgba(0, 0, 0, 0.6), 0 3cqw 6cqw rgba(0, 0, 0, 0.6), 0 0 0 0.3cqw rgba(255, 255, 255, 0.22);
+  }
+}
+
+// ── The words ──
+.rec__words {
+  position: absolute;
+  z-index: 2;
+  left: 5cqw;
+  right: 5cqw;
+  bottom: 6cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+
+  > span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.rec__award {
+  padding: 0 0.08em 0.06em;
+  font: italic 400 11.4cqw/1.12 var(--unis-font-italic, 'Instrument Serif', Georgia, serif);
+  background: var(--ink);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.rec__name { font-size: 7.2cqw; line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; }
+.rec__words > .rec__line { font-size: 4.6cqw; line-height: 1.45; color: rgba(255, 255, 255, 0.84); white-space: normal; text-wrap: balance; }
+
+// Between the shelf's small cards and the award page's big one.
+@container (max-width: 250px) {
+  .rec__words { bottom: 4.6cqw; }
+  .rec__name { font-size: 7.6cqw; }
+  .rec__words > .rec__line { font-size: 6cqw; white-space: nowrap; }
+}
+
+@container (max-width: 200px) {
+  .rec__logo svg { height: 8cqw !important; }
+  .rec__disc { left: 13.5cqw; top: 17.5cqw; width: 71cqw; height: 71cqw; }
+  .rec__art { left: 27cqw; top: 31cqw; width: 44cqw; height: 44cqw; }
+  .rec__words { left: 3cqw; right: 3cqw; bottom: 4cqw; }
+  .rec__award { font-size: 11cqw; }
+  .rec__name { font-size: 8.4cqw; }
+  .rec__words > .rec__line { font-size: 7.3cqw; line-height: 1.4; }
+  .rec__disc::before {
+    background:
+      repeating-radial-gradient(circle, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.2) 1.3cqw, rgba(0, 0, 0, 0) 2.6cqw),
+      radial-gradient(circle, transparent 60%, rgba(0, 0, 0, 0.28) 71%);
+  }
+  .rec__in::before { background: repeating-radial-gradient(circle at 50% 53cqw, rgba(255, 255, 255, 0) 0, rgba(255, 255, 255, 0.08) 2cqw, rgba(255, 255, 255, 0) 4cqw); }
+
+  .is-song .rec__disc { left: 15.5cqw; top: 17cqw; width: 67cqw; height: 67cqw; }
+  .is-song .rec__art { left: 20.5cqw; top: 35cqw; width: 57cqw; height: 57cqw; }
+}
+
+.rec__sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.12) 44%, transparent 56%);
+  transform: translateX(calc((var(--mx) - 0.3) * 60%));
+}
+
+// ── The four finishes (the same colours as utils/foil.js) ──
+.rec--silver {
+  --edge: linear-gradient(135deg, #fff, #8d97a8 22%, #eef2f8 40%, #6f7a8c 62%, #f8fafc 80%, #9aa5b6);
+  --disc: conic-gradient(from 20deg, #f5f8fc, #8f9aac, #dfe5ee, #76818f, #f2f5fa, #8a95a7, #e3e8f0, #7b8696, #f5f8fc);
+  --ink: linear-gradient(180deg, #fff, #c3ccd9);
+  --halo: rgba(214, 226, 245, 0.55);
+}
+
+.rec--rainbow {
+  --edge: linear-gradient(135deg, #ffd9e6, #ffe7a8 20%, #a9f5d0 40%, #9fdcff 60%, #cdb4ff 80%, #ffd0ea);
+  --disc: conic-gradient(from 10deg, #ff8fa8, #ffd27d, #b8f7a0, #7df0dc, #7fc4ff, #b79bff, #ff9be0, #ffb48a, #eaf58c, #8af7c0, #86d2ff, #b0a0ff, #ff8fa8);
+  --ink: linear-gradient(95deg, #ffc6d8, #ffe9b0 25%, #b9f7d8 50%, #b1deff 75%, #dcc8ff);
+  --halo: rgba(190, 170, 255, 0.6);
+}
+
+.rec--gold {
+  --edge: linear-gradient(135deg, #fff3c9, #c8922d 24%, #ffefb8 42%, #9a6a16 64%, #ffe79c 82%, #c08a28);
+  --disc: conic-gradient(from 20deg, #fff0bd, #c48f2b, #ffe38f, #a06f18, #fff2c6, #bd8826, #ffdf86, #a87820, #fff0bd);
+  --ink: linear-gradient(180deg, #fff6d8, #efc557);
+  --halo: rgba(243, 200, 92, 0.6);
+}
+
+$star: '#fff 0 0.45cqw, transparent 0.65cqw';
+.rec--black {
+  --edge: linear-gradient(135deg, #ff9fc0, #1a1c2c 18%, #8fe3ff 36%, #14162a 54%, #c6a5ff 72%, #1a1c2c 88%, #ffe08a);
+  --disc:
+    radial-gradient(circle at 30% 20%, #{$star}), radial-gradient(circle at 66% 12%, #{$star}), radial-gradient(circle at 82% 30%, #{$star}),
+    radial-gradient(circle at 90% 58%, #{$star}), radial-gradient(circle at 72% 84%, #{$star}), radial-gradient(circle at 46% 92%, #{$star}),
+    radial-gradient(circle at 18% 74%, #{$star}), radial-gradient(circle at 9% 46%, #{$star}), radial-gradient(circle at 50% 5%, #{$star}),
+    conic-gradient(from 318deg, #ff7aa8, #8a5af0, #0b0d1a 60deg 120deg, #2b6fd0 150deg, #7ff0e8 180deg, #6a4bd0 210deg, #0b0d1a 240deg 300deg, #ffcf7a 330deg, #ff7aa8);
+  --ink: linear-gradient(95deg, #ffd6e6, #cfe9ff 45%, #dccbff 70%, #ffe9b0);
+  --halo: rgba(130, 150, 255, 0.7);
+}
+
+// ── Still to win: an empty groove waiting for its record ──
+.rec.is-open {
+  .rec__card { padding: 0; background: none; box-shadow: none; border: 1.5px dashed rgba(255, 255, 255, 0.3); }
+  &.is-next .rec__card { border-color: rgba(255, 255, 255, 0.75); }
+  .rec__in { background: rgba(255, 255, 255, 0.02); &::before { display: none; } }
+  .rec__disc { box-shadow: none; i, &::after { display: none; } }
+  .rec__disc::before {
+    background: repeating-radial-gradient(circle, rgba(255, 255, 255, 0) 0, rgba(255, 255, 255, 0.1) 1.9cqw, rgba(255, 255, 255, 0) 3.8cqw);
+    box-shadow: inset 0 0 0 0.7cqw rgba(255, 255, 255, 0.16);
+  }
+  .rec__award { background: none; color: rgba(255, 255, 255, 0.94); }
+}
+
+// ── Reduced motion: the light stays at its best angle ──
+.rec.is-still .rec__card { transform: none; animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rec .rec__card { animation: none; transform: none; }
+}

@@ -5,10 +5,8 @@ import {
   Upload,
   Play,
   Heart,
-  Music,
   Trash2,
   Edit3,
-  Trophy,
   Clock,
   Download,
   Settings as SettingsIcon,
@@ -22,7 +20,6 @@ import UploadWizard from './uploadWizard';
 import ChangeDefaultSongWizard from './changeDefaultSongWizard';
 import EditProfileWizard from './editProfileWizard';
 import DeleteAccountWizard from './deleteAccountWizard';
-import TerritoryRankSection from './TerritoryRankSection';
 import ReferralCodeCard from './ReferralCodeCard';
 import ThemePicker from './ThemePicker';
 import VoteHistorySection from './VoteHistorySection';
@@ -50,11 +47,11 @@ import TeamSwitcher from './TeamSwitcher';
 import TeamPanel from './TeamPanel';
 import NewReleaseWizard from './NewReleaseWizard';
 import FansTab from './artistFans/FansTab';
+import RacesTab from './artistRaces/RacesTab';
 import SongStudio from './songStudio/SongStudio';
 import MusicCatalog from './songStudio/MusicCatalog';
 import { STUDIO_TABS } from './songStudio/studioUtils';
 import { nameOf, handleUnder } from './utils/displayName';
-import LiveStanding from './LiveStanding';
 import ReleaseAlertSettings from './ReleaseAlertSettings';
 import AnnounceWinsSetting from './AnnounceWinsSetting';
 import { PlaybackSettingsLink } from './PlaybackSettings';
@@ -74,8 +71,8 @@ const UnisTour = lazyWithRetry(() => import('./tour/UnisTour'));
 //               share balance · supporters            (ArtistHomeTab.jsx)
 //     Music     songs (stats, sales, edit, lyrics, motion cover, delete)
 //               (full videos are off for now: no Videos section)
-//     Fans      fan funnel · supporters · demographics
-//     Races     score / votes / wins / level · territory rank · trophy case
+//     Fans      reach · supporters · places · listening   (artistFans/FansTab)
+//     Races     the live race · ranks · wins · level   (artistRaces/RacesTab)
 //     Earnings  phone check · revenue · refer & earn
 //     Profile   your page · links (one Save) · photos · agreement
 //     Settings  (gear) color theme · who you support · vote history · account
@@ -323,18 +320,6 @@ const ArtistDashboard = () => {
 
   // ---- Awards ------------------------------------------------------------
   const [awards, setAwards] = useState([]);
-  const [awardsPage, setAwardsPage] = useState(0);
-  const [hasMoreAwards, setHasMoreAwards] = useState(true);
-  const [awardsLoading, setAwardsLoading] = useState(true);
-  const [awardsError, setAwardsError] = useState(null);
-  const [loadingMoreAwards, setLoadingMoreAwards] = useState(false);
-  const [awardTab, setAwardTab] = useState('artist');
-  const [songAwards, setSongAwards] = useState([]);
-  const [songAwardsPage, setSongAwardsPage] = useState(0);
-  const [hasMoreSongAwards, setHasMoreSongAwards] = useState(true);
-  const [songAwardsLoading, setSongAwardsLoading] = useState(true);
-  const [songAwardsError, setSongAwardsError] = useState(null);
-  const [loadingMoreSongAwards, setLoadingMoreSongAwards] = useState(false);
 
   // ---- UI state ----------------------------------------------------------
   const [showUploadWizard, setShowUploadWizard] = useState(false);
@@ -431,61 +416,16 @@ const ArtistDashboard = () => {
     }
   }, []);
 
+  // The latest artist win, for the Home tab. Every win is on the Races tab.
   const fetchAwards = useCallback(async (userId) => {
-    setAwardsLoading(true);
-    setAwardsError(null);
     try {
-      const res = await apiCall({ url: `/v1/awards/artist/${userId}?limit=10&offset=0`, method: 'get', useCache: false });
-      const data = res.data || [];
-      setAwards(data);
-      setAwardsPage(0);
-      setHasMoreAwards(data.length === 10);
+      const res = await apiCall({ url: `/v1/awards/artist/${userId}?limit=1&offset=0`, method: 'get', useCache: false });
+      setAwards(res.data || []);
     } catch (err) {
       console.error('Awards fetch failed:', err);
-      setAwardsError('Could not load awards.');
       setAwards([]);
-    } finally {
-      setAwardsLoading(false);
     }
   }, []);
-
-  const fetchSongAwards = useCallback(async (userId) => {
-    setSongAwardsLoading(true);
-    setSongAwardsError(null);
-    try {
-      const res = await apiCall({ url: `/v1/awards/artist/${userId}/songs?limit=10&offset=0`, method: 'get', useCache: false });
-      const data = res.data || [];
-      setSongAwards(data);
-      setSongAwardsPage(0);
-      setHasMoreSongAwards(data.length === 10);
-    } catch (err) {
-      console.error('Song awards fetch failed:', err);
-      setSongAwardsError('Could not load song awards.');
-      setSongAwards([]);
-    } finally {
-      setSongAwardsLoading(false);
-    }
-  }, []);
-
-  const loadMoreSongAwards = async () => {
-    setLoadingMoreSongAwards(true);
-    try {
-      const nextPage = songAwardsPage + 1;
-      const res = await apiCall({
-        url: `/v1/awards/artist/${user.userId}/songs?limit=10&offset=${nextPage * 10}`,
-        method: 'get',
-        useCache: false,
-      });
-      const newAwards = res.data || [];
-      setSongAwards((prev) => [...prev, ...newAwards]);
-      setSongAwardsPage(nextPage);
-      setHasMoreSongAwards(newAwards.length === 10);
-    } catch (err) {
-      console.error('Failed to load more song awards:', err);
-    } finally {
-      setLoadingMoreSongAwards(false);
-    }
-  };
 
   useEffect(() => {
     if (authLoading || !user?.userId) return;
@@ -493,9 +433,8 @@ const ArtistDashboard = () => {
     fetchCore(userId);
     fetchStats(userId);
     fetchAwards(userId);
-    fetchSongAwards(userId);
     fetchReleases(userId);
-  }, [user?.userId, authLoading, fetchCore, fetchStats, fetchAwards, fetchSongAwards, fetchReleases]);
+  }, [user?.userId, authLoading, fetchCore, fetchStats, fetchAwards, fetchReleases]);
 
   // A studio link to a song that isn't (or is no longer) in the catalog
   // falls back to the Music tab.
@@ -568,7 +507,6 @@ const ArtistDashboard = () => {
 
   const featuredArtwork = buildUrl(defaultSong?.artworkUrl) || displayPhoto || backimage;
   const recentAward = awards?.[0] || null;
-  const recentSongAward = songAwards?.[0] || null;
 
   const isStripeReady = Boolean(stripeStatus?.onboardingComplete && stripeStatus?.payoutsEnabled);
   const referralCount = Number(earningsSummary?.referralCount || 0);
@@ -596,18 +534,6 @@ const ArtistDashboard = () => {
     return interval?.name ? `${interval.name} ${subject} Award` : `${subject} Award`;
   };
 
-  const intervalBadge = (interval) => {
-    const name = (interval?.name || '').toLowerCase();
-    if (name.includes('daily')) return 'Day';
-    if (name.includes('day')) return 'Day';
-    if (name.includes('week')) return 'Week';
-    if (name.includes('month')) return 'Month';
-    if (name.includes('quarter')) return 'Quarter';
-    if (name.includes('midterm') || name.includes('semi')) return 'Midterm';
-    if (name.includes('year') || name.includes('annual')) return 'Year';
-    return interval?.name || 'Award';
-  };
-
   const latestWin = recentAward
     ? [
         getAwardTitle(recentAward.interval, 'artist'),
@@ -627,8 +553,6 @@ const ArtistDashboard = () => {
     isArtistRole,
   });
 
-  const winsCount = awards.length + songAwards.length;
-  const winsMore = hasMoreAwards || hasMoreSongAwards;
 
   // -----------------------------------------------------------------------
   // Handlers
@@ -1037,26 +961,6 @@ const ArtistDashboard = () => {
     }
   };
 
-  const loadMoreAwards = async () => {
-    setLoadingMoreAwards(true);
-    try {
-      const nextPage = awardsPage + 1;
-      const res = await apiCall({
-        url: `/v1/awards/artist/${user.userId}?limit=10&offset=${nextPage * 10}`,
-        method: 'get',
-        useCache: false,
-      });
-      const newAwards = res.data || [];
-      setAwards((prev) => [...prev, ...newAwards]);
-      setAwardsPage(nextPage);
-      setHasMoreAwards(newAwards.length === 10);
-    } catch (err) {
-      console.error('Failed to load more awards:', err);
-    } finally {
-      setLoadingMoreAwards(false);
-    }
-  };
-
   // -----------------------------------------------------------------------
   // Tab panels
   // -----------------------------------------------------------------------
@@ -1122,187 +1026,18 @@ const ArtistDashboard = () => {
     />
   );
 
-  const renderAwardsList = (type) => {
-    const isSong = type === 'song';
-    const list = isSong ? songAwards : awards;
-    const loading = isSong ? songAwardsLoading : awardsLoading;
-    const error = isSong ? songAwardsError : awardsError;
-    const hasMore = isSong ? hasMoreSongAwards : hasMoreAwards;
-    const loadingMore = isSong ? loadingMoreSongAwards : loadingMoreAwards;
-    const recent = isSong ? recentSongAward : recentAward;
-    const onRetry = () => (isSong ? fetchSongAwards(user.userId) : fetchAwards(user.userId));
-    const onMore = isSong ? loadMoreSongAwards : loadMoreAwards;
-
-    if (loading) return <SectionLoader label={isSong ? 'Loading song awards...' : 'Loading awards...'} />;
-    if (error) return <SectionError message={error} onRetry={onRetry} />;
-    if (list.length === 0) {
-      return (
-        <div className="artist-empty-state">
-          {isSong ? <Music size={34} aria-hidden="true" /> : <Trophy size={34} aria-hidden="true" />}
-          <h3>{isSong ? 'No song awards yet' : 'No artist awards yet'}</h3>
-          <p>
-            {isSong
-              ? 'When one of your songs wins Song of the Day, Week or Month, it shows up here.'
-              : 'Keep collecting plays, likes and votes to earn your first local win.'}
-          </p>
-        </div>
-      );
-    }
-
-    const artFor = (award) =>
-      isSong ? buildUrl(award?.song?.artworkUrl) || featuredArtwork || displayPhoto : displayPhoto;
-
-    return (
-      <>
-        <div className="artist-awards-card__featured">
-          <div className="artist-awards-card__ambient" style={{ backgroundImage: `url(${artFor(recent)})` }} aria-hidden="true" />
-          <div className="artist-awards-card__artwork">
-            <img
-              src={artFor(recent)}
-              alt={isSong ? recent?.song?.title || 'Song award' : `${displayName} artist award`}
-              onError={(e) => {
-                e.currentTarget.src = displayPhoto;
-              }}
-            />
-            <div className="artist-awards-card__interval-badge">{intervalBadge(recent?.interval)}</div>
-          </div>
-          <div className="artist-awards-card__info">
-            <span>{isSong ? 'Latest song win' : 'Latest win'}</span>
-            <h3>{getAwardTitle(recent?.interval, type)}</h3>
-            <p>
-              {isSong && recent?.song?.title && `"${recent.song.title}" · `}
-              {recent?.jurisdiction?.name || 'Location'}
-              {!isSong && recent?.genre?.name && ` · ${recent.genre.name}`}
-              {recent?.awardDate && <span className="artist-award-date"> · {formatAwardDate(recent.awardDate)}</span>}
-            </p>
-          </div>
-        </div>
-
-        <div className="artist-awards-summary">
-          <Trophy size={14} aria-hidden="true" />
-          <span>
-            {list.length}
-            {hasMore ? '+' : ''} {isSong ? 'song ' : ''}
-            {list.length === 1 ? 'win' : 'wins'} earned
-          </span>
-        </div>
-
-        <div className="artist-awards-scroll">
-          <div className="artist-awards-list">
-            {list.map((award, index) => (
-              <div key={award.awardId || index} className="artist-award-row">
-                <div className="artist-award-row__ambient" style={{ backgroundImage: `url(${artFor(award)})` }} aria-hidden="true" />
-                <img
-                  src={artFor(award)}
-                  alt={isSong ? award.song?.title || getAwardTitle(award.interval, 'song') : getAwardTitle(award.interval, 'artist')}
-                  className="artist-award-row__img"
-                  onError={(e) => {
-                    e.currentTarget.src = displayPhoto;
-                  }}
-                />
-                <div>
-                  <strong>{getAwardTitle(award.interval, type)}</strong>
-                  <p>
-                    {isSong && award.song?.title && `"${award.song.title}" · `}
-                    {award.jurisdiction?.name || 'Location'}
-                    {award.genre?.name && ` · ${award.genre.name}`}
-                  </p>
-                </div>
-                <div className="artist-award-row__side">
-                  <small>{formatAwardDate(award.awardDate)}</small>
-                  {award.awardId && (
-                    <Link
-                      to={`/award/${award.awardId}`}
-                      className="artist-award-row__card"
-                      aria-label={`View award card: ${getAwardTitle(award.interval, type)}, ${formatAwardDate(award.awardDate)}`}
-                    >
-                      View award card
-                    </Link>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-          {hasMore && (
-            <button
-              type="button"
-              className="artist-btn artist-btn--ghost artist-btn--small artist-awards-more"
-              onClick={onMore}
-              disabled={loadingMore}
-            >
-              {loadingMore ? 'Loading...' : 'Load more'}
-            </button>
-          )}
-        </div>
-      </>
-    );
-  };
-
   const renderRaces = () => (
-    <>
-      <LiveStanding
-        artistId={user.userId}
-        jurisdictionId={userProfile.jurisdiction?.jurisdictionId}
-        placeName={artistJurisdiction}
-      />
-
-      <div className="ad-tiles" aria-label="Your standing at a glance">
-        <div className="ad-tile">
-          <span>Score</span>
-          <strong>{(userProfile.score || 0).toLocaleString()}</strong>
-        </div>
-        <div className="ad-tile">
-          <span>Votes received</span>
-          <strong>{totalVotes.toLocaleString()}</strong>
-        </div>
-        <div className="ad-tile">
-          <span>Wins</span>
-          <strong>
-            {awardsLoading || songAwardsLoading ? '—' : `${winsCount}${winsMore ? '+' : ''}`}
-          </strong>
-        </div>
-        <div className="ad-tile">
-          <span>Level</span>
-          <strong>{levelLabel}</strong>
-        </div>
-      </div>
-
-      <section className="ad-panel" aria-labelledby="ad-rank-title">
-        <div className="ad-panel__head">
-          <h2 id="ad-rank-title">
-            Territory <em>rank</em>
-          </h2>
-        </div>
-        <TerritoryRankSection artistId={user.userId} />
-      </section>
-
-      <section className="ad-panel artist-trophy-section" aria-labelledby="ad-trophy-title">
-        <div className="ad-panel__head">
-          <h2 id="ad-trophy-title">
-            Your <em>wins</em>
-          </h2>
-          <div className="artist-awards-toggle" role="group" aria-label="Award type">
-            <button
-              type="button"
-              aria-pressed={awardTab === 'artist'}
-              className={`artist-awards-toggle__btn ${awardTab === 'artist' ? 'artist-awards-toggle__btn--active' : ''}`}
-              onClick={() => setAwardTab('artist')}
-            >
-              Artist
-            </button>
-            <button
-              type="button"
-              aria-pressed={awardTab === 'song'}
-              className={`artist-awards-toggle__btn ${awardTab === 'song' ? 'artist-awards-toggle__btn--active' : ''}`}
-              onClick={() => setAwardTab('song')}
-            >
-              Songs
-            </button>
-          </div>
-        </div>
-        {renderAwardsList(awardTab)}
-      </section>
-    </>
+    <RacesTab
+      artistId={user.userId}
+      place={{ id: userProfile.jurisdiction?.jurisdictionId || null, name: artistJurisdiction }}
+      displayName={shownName}
+      photoUrl={hasOwnPhoto ? displayPhoto : null}
+      featuredCover={buildUrl(defaultSong?.artworkUrl) || (hasOwnPhoto ? displayPhoto : null)}
+      score={userProfile.score}
+      votes={totalVotes}
+      supporters={supporters}
+      canEdit={canEdit}
+    />
   );
 
   // A team member sees the numbers; payouts, bank and cash-out stay with the artist.

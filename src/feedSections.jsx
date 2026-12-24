@@ -18,9 +18,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useRef, useState } from 'react';
 import PaintFight from './components/PaintFight';
-import FoilCard from './components/FoilCard';
+import RecordCard from './components/RecordCard';
 import useArtworkPalette from './hooks/useArtworkPalette';
-import { tierForInterval } from './utils/foil';
+import { awardPeriod } from './utils/awardText';
 import { formatCount } from './utils/standings';
 import { buildUrl } from './utils/buildUrl';
 import randomRapper from './assets/randomrapper.jpeg';
@@ -635,7 +635,7 @@ export const NewShelf = ({ placeName, released, upcoming, onOpen, onPlay, nowId,
 };
 
 // ═════════════════════════════════════════════════════════════════════════════
-//  THIS WEEK'S WINNERS (Foil cards: the card opens the song or artist,
+//  THIS WEEK'S WINNERS (the record cards: the card opens the song or artist,
 //  ▶ plays the song, "See the award" opens the award page)
 // ═════════════════════════════════════════════════════════════════════════════
 // The song card opens the shared song menu on long-press or right-click.
@@ -658,7 +658,6 @@ const WinnerSongItem = ({ song, onSongMenu, children }) => {
 export const Winners = ({ placeName, song, artist, onPlay, onPlayArtist, onAward, onSeeAll, nowId, isPlaying, onSongMenu }) => {
   if (!song && !artist) return null;
   const range = weekRange(song?.awardDate || artist?.awardDate);
-  const tier = tierForInterval('weekly');
   const initial = (s) => (String(s || '').trim().charAt(0).toUpperCase() || '?');
   const songNow = !!song && nowId === song.songId;
   return (
@@ -672,15 +671,14 @@ export const Winners = ({ placeName, song, artist, onPlay, onPlayArtist, onAward
       <ul className="fs-foils">
         {song && (
           <WinnerSongItem song={song} onSongMenu={onSongMenu}>
-            <FoilCard
-              size="case"
-              tier={tier}
-              kicker="Song of the Week"
+            <RecordCard
+              type="song"
+              finish="rainbow"
+              award="Song of the Week"
               art={song.artworkUrl || undefined}
               initial={initial(song.title)}
-              title={song.title}
-              subtitle={song.artistName}
-              footLeft={`Voted by ${placeName}`}
+              name={song.title}
+              line={song.artistName}
               to={`/song/${song.songId}`}
               label={`Song of the Week: ${song.title} by ${song.artistName}. Open the song.`}
             />
@@ -695,15 +693,15 @@ export const Winners = ({ placeName, song, artist, onPlay, onPlayArtist, onAward
         )}
         {artist && (
           <li className="fs-foil">
-            <FoilCard
-              size="case"
-              tier={tier}
-              kicker="Artist of the Week"
+            <RecordCard
+              finish="rainbow"
+              award="Artist of the Week"
               art={artist.photoUrl || undefined}
               initial={initial(nameOf(artist))}
-              title={nameOf(artist)}
-              subtitle={artist.votesCount > 0 ? `${formatCount(artist.votesCount)} vote${artist.votesCount === 1 ? '' : 's'}` : null}
-              footLeft={`Voted by ${placeName}`}
+              name={nameOf(artist)}
+              line={artist.votesCount > 0
+                ? `${formatCount(artist.votesCount)} vote${artist.votesCount === 1 ? '' : 's'}`
+                : awardPeriod('weekly', artist.awardDate)}
               to={`/artist/${artist.userId}`}
               label={`Artist of the Week: ${nameOf(artist)}. Open their page.`}
             />

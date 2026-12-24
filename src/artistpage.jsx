@@ -21,8 +21,9 @@ import { VoteIcon, SupportIcon } from './icons/UnisIcons';            // ★ Glo
 import { visitorChip } from './utils/visitor';
 import ArtistDiscography from './ArtistDiscography'; // ★ albums, EPs, mixtapes, singles
 import ReleaseAlertBell from './ReleaseAlertBell'; // ★ release alerts
-import FoilCard from './components/FoilCard';        // ★ Foil trophy case
-import { tierForInterval } from './utils/foil';
+import RecordCard from './components/RecordCard';    // ★ trophy case
+import { awardName, awardPeriod, timesWon } from './utils/awardText';
+import { finishForInterval } from './utils/foil';
 import { nameOf, handleUnder } from './utils/displayName';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -78,7 +79,7 @@ const normalizeAwards = (data) => {
   return map;
 };
 
-// ★ Foil trophy case (Dec 2026): each tally row also carries its newest win
+// ★ Trophy case (Dec 2026): each tally row also carries its newest win
 // (latestAwardId, latestAwardDate, periodLabel; songTitle / artworkUrl for
 // songs), so each award can be a card that opens /award/{id}.
 const latestAwards = (data) => {
@@ -89,30 +90,6 @@ const latestAwards = (data) => {
     if (a.latestAwardId) map[key] = a;
   });
   return map;
-};
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-/** "Nov 29", "week of Nov 23", "November 2026", "Q4 2026", "Jul–Dec 2026", "2026". */
-const shortPeriod = (interval, isoDate) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate || '');
-  if (!m) return '';
-  const y = Number(m[1]);
-  const mo = Number(m[2]) - 1;
-  const d = new Date(Date.UTC(y, mo, Number(m[3])));
-  switch (interval) {
-    case 'weekly': {
-      const day = (d.getUTCDay() + 6) % 7; // the week runs Monday–Sunday
-      const start = new Date(d.getTime() - day * 86400000);
-      return `week of ${MONTHS[start.getUTCMonth()]} ${start.getUTCDate()}`;
-    }
-    case 'monthly': return `${MONTHS_LONG[mo]} ${y}`;
-    case 'quarterly': return `Q${Math.floor(mo / 3) + 1} ${y}`;
-    case 'midterm': return `${mo < 6 ? 'Jan–Jun' : 'Jul–Dec'} ${y}`;
-    case 'annual': return String(y);
-    default: return `${MONTHS[mo]} ${d.getUTCDate()}`;
-  }
 };
 
 // ★ Medal glyphs, interval symbols and the zap are gone: medals now show the
@@ -705,7 +682,7 @@ const ArtistPage = ({ isOwnProfile = false }) => {
   const [showVotingWizard, setShowVotingWizard] = useState(false);
   const [selectedNominee, setSelectedNominee] = useState(null);
   const [awards, setAwards] = useState({});       // normalized award counts
-  const [awardLatest, setAwardLatest] = useState({}); // ★ newest win per award (Foil)
+  const [awardLatest, setAwardLatest] = useState({}); // ★ newest win per award
   const [standing, setStanding] = useState(null);  // weekly jurisdiction ranking
   const [songColors, setSongColors] = useState({}); // songId -> ambient gradient
   const [featuredAmbient, setFeaturedAmbient] = useState(null); // Fans Pick tint
@@ -1606,39 +1583,33 @@ const ArtistPage = ({ isOwnProfile = false }) => {
                     {earnedAwards.map((a) => {
                       const latest = awardLatest[a.key];
                       const isSongAward = a.entity === 'song';
-                      const when = latest ? shortPeriod(a.interval, latest.latestAwardDate) : '';
+                      const when = latest ? awardPeriod(a.interval, latest.latestAwardDate) : '';
                       const title = isSongAward ? (latest?.songTitle || 'A winning song') : nameOf(artist);
                       const art = isSongAward ? (latest?.artworkUrl ? buildUrl(latest.artworkUrl) : null) : artistPhoto;
                       const times = a.count === 1 ? 'once' : `${fmt(a.count)} times`;
                       return (
                         <li key={a.key} className="ap3-case__slot">
-                          <FoilCard
-                            size="case"
-                            tier={tierForInterval(a.interval)}
-                            kicker={a.label}
+                          <RecordCard
+                            type={a.entity}
+                            finish={finishForInterval(a.interval)}
+                            award={awardName(a.entity, a.interval)}
                             art={art}
                             initial={String(title).trim().charAt(0).toUpperCase() || '?'}
-                            title={title}
-                            footLeft={when ? `${a.count > 1 ? 'Last won' : 'Won'} ${when}` : `Won ${times}`}
-                            footRight={`×${fmt(a.count)}`}
-                            stacked={a.count > 1}
+                            name={title}
+                            line={when ? `${when}${timesWon(a.count)}` : `Won ${times}`}
                             to={latest ? `/award/${latest.latestAwardId}` : undefined}
-                            label={`${a.label}: ${title}. Won ${times}${latest?.periodLabel ? `, last for ${latest.periodLabel}` : ''}.${latest ? ' Open the card.' : ''}`}
+                            label={`${awardName(a.entity, a.interval)}: ${title}. Won ${times}${latest?.periodLabel ? `, last for ${latest.periodLabel}` : ''}.${latest ? ' Open the card.' : ''}`}
                           />
                         </li>
                       );
                     })}
                     {!awards['artist-annual'] && (
                       <li className="ap3-case__slot">
-                        <FoilCard
-                          size="case"
-                          tier="cosmos"
-                          kicker="Artist of the Year"
-                          initial={null}
-                          title="Closes Dec 31"
-                          footLeft="Not won yet"
-                          footRight="—"
-                          locked
+                        <RecordCard
+                          open
+                          award="Artist of the Year"
+                          name="Still to win"
+                          line="Decided Dec 31"
                           to="/voteawards"
                           label={`Artist of the Year: not won yet. The race closes December 31. Vote in today's races.`}
                         />
