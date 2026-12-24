@@ -25,9 +25,6 @@ import DeleteAccountWizard from './deleteAccountWizard';
 import TerritoryRankSection from './TerritoryRankSection';
 import ReferralCodeCard from './ReferralCodeCard';
 import ThemePicker from './ThemePicker';
-import FanbaseFunnel from './fanbaseFunnle';
-import SupporterSection from './SupporterSection';
-import DemographicsSection from './dempgraphicsSection';
 import VoteHistorySection from './VoteHistorySection';
 import SupportedArtistPicker from './SupportedArtistPicker';
 import ArtistHomeTab from './ArtistHomeTab';
@@ -52,6 +49,7 @@ import { useTeam } from './context/TeamContext';
 import TeamSwitcher from './TeamSwitcher';
 import TeamPanel from './TeamPanel';
 import NewReleaseWizard from './NewReleaseWizard';
+import FansTab from './artistFans/FansTab';
 import SongStudio from './songStudio/SongStudio';
 import MusicCatalog from './songStudio/MusicCatalog';
 import { STUDIO_TABS } from './songStudio/studioUtils';
@@ -1117,11 +1115,11 @@ const ArtistDashboard = () => {
   const studioRelease = studioSong?.releaseId ? releases.find((r) => r.releaseId === studioSong.releaseId) || null : null;
 
   const renderFans = () => (
-    <>
-      <FanbaseFunnel artistId={user.userId} artistPhoto={displayPhoto} artistName={displayName} ambientImage={featuredArtwork} />
-      <SupporterSection artistId={user.userId} />
-      <DemographicsSection artistId={user.userId} />
-    </>
+    <FansTab
+      artistId={user.userId}
+      featuredCover={buildUrl(defaultSong?.artworkUrl) || (hasOwnPhoto ? displayPhoto : null)}
+      canEdit={canEdit}
+    />
   );
 
   const renderAwardsList = (type) => {
