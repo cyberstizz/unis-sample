@@ -1,6 +1,19 @@
+// src/profile.jsx
+// The listener's own page, /profile (Dec 2026 craft pass, canvas "Unis artist
+// dashboard craft pass", page "Listener page"). Same frame as the artist
+// dashboard (dashShell.scss); the tabs live in src/listener/.
+//
+//   Home      the artist you back · your climb · last 4 weeks · new music
+//   Votes     every pick, the winners in gold · what's still open
+//   Invite    who came with you · your code · what it's made you
+//   Profile   Your page | Settings (#settings opens the second: the side menu
+//             and the links in our emails land there)
+//
+// The open tab is the URL hash. #activity and #earn, the old names, still work.
+// Core data: GET /v1/users/profile-summary/{userId}; each tab loads the rest.
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Play, Edit3, Trash2, ArrowRight, Clock, Heart, ExternalLink, Settings as SettingsIcon } from 'lucide-react';
+import { ChevronRight, ExternalLink } from 'lucide-react';
 import Layout from './layout';
 import UnisLoader from './components/UnisLoader';
 import { useAuth } from './context/AuthContext';
@@ -8,71 +21,45 @@ import { apiCall } from './components/axiosInstance';
 import { useFeedback, errorMessage } from './context/FeedbackContext';
 import { PlayerContext } from './context/playercontext';
 import buildUrl from './utils/buildUrl';
+import { nameOf } from './utils/displayName';
 import EditProfileWizard from './editProfileWizard';
 import DeleteAccountWizard from './deleteAccountWizard';
 import ChangePasswordWizard from './changePasswordWizard';
-import ReferralCodeCard from './ReferralCodeCard';
-import SocialLinksSection from './SocialLinksSection';
-import ThemePicker from './ThemePicker';
-import AccountSettings from './AccountSettings';
-import VoteHistorySection from './VoteHistorySection';
 import SupportedArtistPicker from './SupportedArtistPicker';
-import VerificationGate from './verificationGate';
-import ReleaseAlertSettings from './ReleaseAlertSettings';
-import { PlaybackSettingsLink } from './PlaybackSettings';
 import AuthGateSheet, { useAuthGate } from './AuthGateSheet';
-import { RELEASE_TYPE_LABEL } from './utils/releases';
-import { ALERTS_CHANGED, alertPath, alertWhen, fetchAlertSummary } from './utils/releaseAlerts';
-import './profile.scss';
+import ListenerHome from './listener/ListenerHome';
+import ListenerVotes from './listener/ListenerVotes';
+import ListenerInvite from './listener/ListenerInvite';
+import ListenerProfile from './listener/ListenerProfile';
+import ListenerSettings from './listener/ListenerSettings';
+import Face from './listener/Face';
+import { LEVELS, RING } from './listener/listenerUtils';
+import { sinceText } from './artistFans/fansUtils';
 import './dashShell.scss';
-import { nameOf } from './utils/displayName';
-
-// ---------------------------------------------------------------------------
-// Inline section UI helpers
-// ---------------------------------------------------------------------------
-const SectionError = ({ message = 'Failed to load.', onRetry }) => (
-  <div className="section-error" role="alert">
-    <p>{message}</p>
-    {onRetry && (
-      <button onClick={onRetry} className="section-error-retry" type="button">
-        Retry
-      </button>
-    )}
-  </div>
-);
-
-// ---------------------------------------------------------------------------
-// Profile — the listener's page (Nov 2026 look, same frame as the artist
-// dashboard: dashShell.scss).
-//
-//   Home      score · tier · votes, who you support, new music from artists
-//             you follow
-//   Activity  your votes
-//   Earn      refer & earn
-//   Profile   edit your profile, your links
-//   Settings  (gear) color theme · release alerts · notifications & privacy ·
-//             account
-//
-// The open tab lives in the URL hash (/profile#settings), like the dashboard.
-// Core data comes from GET /v1/users/profile-summary/{userId}. Vote history is
-// owned by VoteHistorySection (its own /v1/vote/history fetch).
-// ---------------------------------------------------------------------------
+import './artistFans/artistFans.scss';
+import './artistMoney/artistMoney.scss';
+import './artistProfile/artistProfile.scss';
+import './listener/listener.scss';
 
 const TABS = [
   { id: 'home', label: 'Home' },
-  { id: 'activity', label: 'Activity' },
-  { id: 'earn', label: 'Earn' },
+  { id: 'votes', label: 'Votes' },
+  { id: 'invite', label: 'Invite' },
   { id: 'profile', label: 'Profile' },
 ];
 const PANEL_IDS = [...TABS.map((t) => t.id), 'settings'];
+const OLD_NAMES = { activity: 'votes', earn: 'invite' };
 const tabFromHash = (hash) => {
-  const id = String(hash || '').replace(/^#/, '');
+  const raw = String(hash || '').replace(/^#/, '');
+  const id = OLD_NAMES[raw] || raw;
   return PANEL_IDS.includes(id) ? id : 'home';
 };
 
+// The links the profile call saves together.
+const LINK_KEYS = ['instagramUrl', 'tiktokUrl', 'twitterUrl', 'youtubeUrl', 'contactEmail'];
+
 const ProfileTabs = ({ active, onSelect }) => {
   const refs = useRef({});
-  const activeIndex = TABS.findIndex((t) => t.id === active);
 
   const onKeyDown = (e, index) => {
     let next = null;
@@ -91,7 +78,6 @@ const ProfileTabs = ({ active, onSelect }) => {
     <div className="ad-tabs" role="tablist" aria-label="Your page">
       {TABS.map((tab, index) => {
         const selected = tab.id === active;
-        const focusable = selected || (activeIndex === -1 && index === 0);
         return (
           <button
             key={tab.id}
@@ -103,7 +89,7 @@ const ProfileTabs = ({ active, onSelect }) => {
             id={`lp-tab-${tab.id}`}
             aria-selected={selected}
             aria-controls={`lp-panel-${tab.id}`}
-            tabIndex={focusable ? 0 : -1}
+            tabIndex={selected ? 0 : -1}
             className={`ad-tabs__tab ${selected ? 'is-active' : ''}`}
             onClick={() => onSelect(tab.id)}
             onKeyDown={(e) => onKeyDown(e, index)}
@@ -113,65 +99,6 @@ const ProfileTabs = ({ active, onSelect }) => {
         );
       })}
     </div>
-  );
-};
-
-// New music from artists you follow (the newest three; the rest in Messages).
-const FollowingNew = () => {
-  const [summary, setSummary] = useState(null);
-
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      fetchAlertSummary()
-        .then((s) => {
-          if (alive) setSummary(s || null);
-        })
-        .catch((err) => console.error('[Profile] release alerts failed (card hidden):', err?.message || err));
-    load();
-    window.addEventListener(ALERTS_CHANGED, load);
-    return () => {
-      alive = false;
-      window.removeEventListener(ALERTS_CHANGED, load);
-    };
-  }, []);
-
-  if (!summary || !summary.inApp) return null;
-  const items = summary.preview || [];
-
-  return (
-    <section className="ad-panel" aria-labelledby="lp-new-title">
-      <div className="ad-panel__head">
-        <h2 id="lp-new-title">
-          New from artists you <em>follow</em>
-        </h2>
-      </div>
-      {items.length === 0 ? (
-        <p className="lp-muted">When an artist you follow drops a song, EP, mixtape or album, it shows up here and in Messages.</p>
-      ) : (
-        <ul className="lp-new">
-          {items.map((it) => {
-            const art = buildUrl(it.coverUrl);
-            const type = it.kind === 'RELEASE' ? RELEASE_TYPE_LABEL[it.releaseType] || 'Release' : 'Song';
-            return (
-              <li key={it.alertId}>
-                <Link to={alertPath(it)} className="lp-new__row">
-                  {art ? <img src={art} alt="" className="lp-new__art" /> : <span className="lp-new__art" aria-hidden="true" />}
-                  <span className="lp-new__text">
-                    <strong>{it.title}</strong>
-                    <span>{type} · {it.artistName} · {alertWhen(it.at).toLowerCase()}</span>
-                  </span>
-                  {it.unseen && <span className="lp-new__dot" aria-label="New" />}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <Link to="/messages?view=releases" className="ad-card__link">
-        See all in Messages <ArrowRight size={14} aria-hidden="true" />
-      </Link>
-    </section>
   );
 };
 
@@ -190,6 +117,7 @@ const Profile = () => {
   }, [authLoaded, isGuest, triggerGate]);
 
   const activeTab = tabFromHash(location?.hash);
+  const panelId = activeTab === 'settings' ? 'profile' : activeTab; // Settings is a side of Profile
   const goToTab = useCallback(
     (id) => {
       const next = PANEL_IDS.includes(id) ? id : 'home';
@@ -202,21 +130,22 @@ const Profile = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const [showEditWizard, setShowEditWizard] = useState(false);
+  const [editing, setEditing] = useState(null); // 'photo' | 'bio'
   const [showDeleteWizard, setShowDeleteWizard] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [showArtistPicker, setShowArtistPicker] = useState(false);
   const [cancellingPending, setCancellingPending] = useState(false);
   const feedback = useFeedback();
 
-  const fetchSummary = useCallback(async (userId) => {
+  const fetchSummary = useCallback(async (userId, quiet = false) => {
     if (!userId) return;
     const startedAt = performance.now();
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       const res = await apiCall({
         url: `/v1/users/profile-summary/${userId}`,
+        useCache: !quiet,
       });
       setSummary(res.data);
       const ms = Math.round(performance.now() - startedAt);
@@ -224,7 +153,7 @@ const Profile = () => {
     } catch (err) {
       const ms = Math.round(performance.now() - startedAt);
       console.error(`[Profile] action=fetch_summary userId=${userId} status=fail durationMs=${ms} err=`, err);
-      setError('Failed to load your profile. Please try again.');
+      if (!quiet) setError('Your page didn’t load. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -235,7 +164,7 @@ const Profile = () => {
   }, [user?.userId, fetchSummary]);
 
   const reload = useCallback(() => {
-    if (user?.userId) fetchSummary(user.userId);
+    if (user?.userId) fetchSummary(user.userId, true);
   }, [user?.userId, fetchSummary]);
 
   const cancelPendingArtist = async () => {
@@ -249,7 +178,7 @@ const Profile = () => {
       });
       const ms = Math.round(performance.now() - startedAt);
       console.log(`[Profile] action=cancel_pending_artist status=ok durationMs=${ms}`);
-      feedback.success('Pending change cancelled — you keep your current artist');
+      feedback.success('You’re keeping your artist');
       reload();
     } catch (err) {
       const ms = Math.round(performance.now() - startedAt);
@@ -263,7 +192,7 @@ const Profile = () => {
   if (!user) {
     return (
       <Layout>
-        <div className="profile-fullscreen-msg">
+        <div className="lx-center">
           Please sign in to view your profile.
         </div>
         <AuthGateSheet {...gateProps} />
@@ -274,9 +203,7 @@ const Profile = () => {
   if (loading) {
     return (
       <Layout>
-        <div className="profile-container profile-container--center">
-          <UnisLoader label="Loading your profile..." />
-        </div>
+        <div className="lx-center"><UnisLoader label="Loading your page..." /></div>
       </Layout>
     );
   }
@@ -284,39 +211,46 @@ const Profile = () => {
   if (error || !summary) {
     return (
       <Layout>
-        <div className="profile-container profile-container--center">
-          <SectionError
-            message={error || 'No profile data.'}
-            onRetry={() => fetchSummary(user.userId)}
-          />
+        <div className="lx-center" role="alert">
+          <p>{error || 'Your page didn’t load.'}</p>
+          <button type="button" className="artist-btn artist-btn--primary" onClick={() => fetchSummary(user.userId)}>Try again</button>
         </div>
       </Layout>
     );
   }
 
-  // -----------------------------------------------------------------------
-  // Derived display values (all URLs through buildUrl)
-  // -----------------------------------------------------------------------
   const { profile, supportedArtist, pendingSupportedArtist, voteHistory, referralCode, settings } = summary;
 
-  const photoUrl = buildUrl(profile.photoUrl);
-  const userInitial = (profile.username || '?').charAt(0).toUpperCase();
-  const rawLevel = String(profile.level || 'Silver');
-  const level = rawLevel.charAt(0).toUpperCase() + rawLevel.slice(1); // "gold" → "Gold"
+  const score = Number(profile.score) || 0;
+  const rawLevel = String(profile.level || 'silver').toLowerCase();
+  const level = LEVELS.find((l) => l.id === rawLevel) || LEVELS[0];
   const place = profile.jurisdiction?.name || user.jurisdiction?.name || null;
+  const me = { name: nameOf(profile, 'You'), photo: buildUrl(profile.photoUrl) || null };
+  const since = sinceText(profile.createdAt);
 
-  // The supported ARTIST's photo, falling back to their song's artwork.
-  const featuredArt = supportedArtist
-    ? (buildUrl(supportedArtist.photoUrl) || buildUrl(supportedArtist.defaultSong?.artworkUrl))
+  // The server sends the first moment of next month in Eastern time.
+  const pendingDate = pendingSupportedArtist?.effectiveDate
+    ? new Date(pendingSupportedArtist.effectiveDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
     : null;
-  const featuredTitle = supportedArtist?.defaultSong?.title || nameOf(supportedArtist);
-  const hasPlayableSong = Boolean(supportedArtist?.defaultSong);
 
-  const pendingEffective = pendingSupportedArtist?.effectiveDate
-    ? new Date(pendingSupportedArtist.effectiveDate).toLocaleDateString(undefined, {
-        month: 'long', day: 'numeric',
-      })
-    : null;
+  const patchProfile = (patch) => setSummary((s) => ({ ...s, profile: { ...s.profile, ...patch } }));
+  const patchSettings = (patch) => setSummary((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
+
+  // One link at a time from Your page. The call saves all five together, so
+  // the others go along as they are. Answers whether it worked.
+  const saveLinks = async (patch, message) => {
+    const links = Object.fromEntries(LINK_KEYS.map((k) => [k, profile[k] || '']));
+    try {
+      await apiCall({ method: 'put', url: `/v1/users/profile/${user.userId}`, data: { ...links, ...patch } });
+      patchProfile(patch);
+      feedback.success(message);
+      return true;
+    } catch (err) {
+      console.error('[Profile] action=save_links status=fail err=', err);
+      feedback.error(errorMessage(err, 'That link didn’t save. Try again.'));
+      return false;
+    }
+  };
 
   const playDefaultSong = () => {
     if (!supportedArtist?.defaultSong) {
@@ -326,7 +260,7 @@ const Profile = () => {
     const song = supportedArtist.defaultSong;
     const songId = song.songId;
     const songUrl = buildUrl(song.fileUrl);
-    const artworkResolved = buildUrl(song.artworkUrl) || buildUrl(supportedArtist.photoUrl) || photoUrl;
+    const artworkResolved = buildUrl(song.artworkUrl) || buildUrl(supportedArtist.photoUrl) || me.photo;
 
     // No /play POST here: the Player counts the play (15s / 25% gate).
     requestPlay({
@@ -344,276 +278,102 @@ const Profile = () => {
     });
   };
 
-  // -----------------------------------------------------------------------
-  // Tabs
-  // -----------------------------------------------------------------------
-  const renderHome = () => (
-    <>
-      <div className="ad-tiles lp-stats" aria-label="At a glance">
-        <div className="ad-tile">
-          <span>Score</span>
-          <strong>{profile.score || 0}</strong>
-        </div>
-        <div className="ad-tile">
-          <span>Tier</span>
-          <strong>{level}</strong>
-        </div>
-        <div className="ad-tile">
-          <span>Votes</span>
-          <strong>{voteHistory?.totalCount ?? 0}</strong>
-        </div>
-      </div>
-
-      {supportedArtist ? (
-        <section className="lp-support" aria-label={`Supporting ${nameOf(supportedArtist)}`}>
-          {featuredArt && (
-            <div className="lp-support__media" style={{ backgroundImage: `url(${featuredArt})` }} aria-hidden="true" />
-          )}
-          <div className="lp-support__shade" aria-hidden="true" />
-          <div className="lp-support__content">
-            <span className="lp-support__tag">You support</span>
-            <h2 className="lp-support__name">{nameOf(supportedArtist)}</h2>
-            <div className="lp-support__sub">
-              {hasPlayableSong ? `Featured: ${featuredTitle}` : 'No featured track yet'}
-            </div>
-            <div className="lp-support__actions">
-              {hasPlayableSong && (
-                <button type="button" className="lp-support__listen" onClick={playDefaultSong}>
-                  <Play size={13} fill="currentColor" aria-hidden="true" />
-                  Listen
-                </button>
-              )}
-              <button type="button" className="lp-support__change" onClick={() => setShowArtistPicker(true)}>
-                Change
-              </button>
-            </div>
-
-            {pendingSupportedArtist && (
-              <div className="lp-support__pending" role="status">
-                <Clock size={12} aria-hidden="true" />
-                <span>
-                  Switching to <strong>{pendingSupportedArtist.username}</strong>
-                  {pendingEffective ? ` on ${pendingEffective}` : ''}
-                </span>
-                <button type="button" onClick={cancelPendingArtist} disabled={cancellingPending}>
-                  {cancellingPending ? 'Cancelling…' : 'Cancel'}
-                </button>
-              </div>
-            )}
-          </div>
-        </section>
-      ) : (
-        <section className="ad-panel lp-support--empty" aria-labelledby="lp-support-empty">
-          <span className="lp-support__tag">You support</span>
-          <h2 id="lp-support-empty" className="lp-support__name">No artist yet</h2>
-          <p className="lp-muted">Find an artist whose voice you want to amplify.</p>
-          <button type="button" className="artist-btn artist-btn--primary" onClick={() => setShowArtistPicker(true)}>
-            <Heart size={15} aria-hidden="true" /> Choose an artist
-          </button>
-        </section>
-      )}
-
-      <FollowingNew />
-    </>
-  );
-
-  const renderActivity = () => (
-    <section className="ad-panel" aria-labelledby="lp-votes-title">
-      <div className="ad-panel__head">
-        <h2 id="lp-votes-title">
-          Your <em>votes</em>
-        </h2>
-      </div>
-      <VoteHistorySection userId={user.userId} />
-    </section>
-  );
-
-  const renderEarn = () => (
-    <section className="ad-panel" aria-labelledby="lp-refer-title">
-      <div className="ad-panel__head">
-        <h2 id="lp-refer-title">
-          Refer <em>&amp; earn</em>
-        </h2>
-      </div>
-      <VerificationGate title="Verify your phone to refer & earn">
-        <ReferralCodeCard
-          referralCode={referralCode}
-          username={profile.username}
-          isArtist={profile.role === 'artist'}
-        />
-      </VerificationGate>
-    </section>
-  );
-
-  const renderProfile = () => (
-    <div className="ad-two">
-      <section className="ad-panel" aria-labelledby="lp-profile-title">
-        <div className="ad-panel__head">
-          <h2 id="lp-profile-title">
-            Your <em>profile</em>
-          </h2>
-        </div>
-        <div className="lp-me">
-          {photoUrl ? <img src={photoUrl} alt="" className="lp-me__avatar" /> : <span className="lp-me__avatar" aria-hidden="true">{userInitial}</span>}
-          <p className="lp-me__bio">{profile.bio || 'No bio yet -- tell Harlem who you are!'}</p>
-        </div>
-        <div className="ad-row">
-          <button type="button" className="artist-btn artist-btn--primary" onClick={() => setShowEditWizard(true)}>
-            <Edit3 size={15} aria-hidden="true" /> Edit Profile
-          </button>
-          <Link to={`/user/${user.userId}`} className="artist-btn artist-btn--ghost">
-            <ExternalLink size={15} aria-hidden="true" /> View profile
-          </Link>
-        </div>
-      </section>
-
-      <section className="ad-panel" aria-labelledby="lp-links-title">
-        <div className="ad-panel__head">
-          <h2 id="lp-links-title">
-            Your <em>links</em>
-          </h2>
-        </div>
-        <SocialLinksSection userId={user.userId} profile={profile} onUpdated={reload} />
-      </section>
-    </div>
-  );
-
-  const renderSettings = () => (
-    <>
-      <h2 id="lp-settings-title" className="ad-settings-title">
-        Settings
-      </h2>
-
-      <section className="ad-panel" aria-labelledby="lp-theme-title">
-        <div className="ad-panel__head">
-          <h3 id="lp-theme-title">
-            Color <em>theme</em>
-          </h3>
-        </div>
-        <ThemePicker userId={user.userId} />
-      </section>
-
-      <ReleaseAlertSettings accountEmailsOff={settings?.emailNotifications === false} />
-
-      <PlaybackSettingsLink />
-
-      <section className="ad-panel" aria-labelledby="lp-privacy-title">
-        <div className="ad-panel__head">
-          <h3 id="lp-privacy-title">
-            Notifications <em>&amp; privacy</em>
-          </h3>
-        </div>
-        <AccountSettings userId={user.userId} settings={settings} onUpdated={reload} />
-      </section>
-
-      <section className="artist-danger" role="region" aria-labelledby="lp-account-title">
-        <div>
-          <strong id="lp-account-title">Account</strong>
-          <p>Change your password or permanently delete your account. Deletion cannot be undone.</p>
-        </div>
-        <div className="artist-danger__actions">
-          <button type="button" onClick={() => setShowChangePassword(true)} className="artist-btn artist-btn--ghost">
-            Change Password
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowDeleteWizard(true)}
-            className="artist-btn artist-btn--danger"
-            aria-label="Delete account permanently"
-          >
-            <Trash2 size={14} aria-hidden="true" /> Delete Account
-          </button>
-        </div>
-      </section>
-    </>
-  );
-
-  const renderPanel = () => {
-    switch (activeTab) {
-      case 'activity':
-        return renderActivity();
-      case 'earn':
-        return renderEarn();
-      case 'profile':
-        return renderProfile();
-      case 'settings':
-        return renderSettings();
-      case 'home':
-      default:
-        return renderHome();
-    }
+  const switchSide = (id) => {
+    if (activeTab !== id) navigate({ hash: `#${id}` }, { state: { preserveScroll: true } });
   };
 
-  // -----------------------------------------------------------------------
-  // Render
-  // -----------------------------------------------------------------------
+  const renderPanel = () => {
+    if (panelId === 'votes') return <ListenerVotes />;
+    if (panelId === 'invite') return <ListenerInvite me={me} code={referralCode} />;
+    if (panelId === 'profile') {
+      return (
+        <>
+          <div className="af-seg ap-switch" role="group" aria-label="Profile">
+            {[['profile', 'Your page'], ['settings', 'Settings']].map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={activeTab === id} className={activeTab === id ? 'is-on' : ''} onClick={() => switchSide(id)}>{label}</button>
+            ))}
+          </div>
+          {activeTab === 'settings' ? (
+            <ListenerSettings
+              userId={user.userId}
+              settings={settings}
+              onSettings={patchSettings}
+              onPassword={() => setShowChangePassword(true)}
+              onDelete={() => setShowDeleteWizard(true)}
+            />
+          ) : (
+            <ListenerProfile
+              userId={user.userId}
+              me={me}
+              level={level.id}
+              levelName={level.name}
+              place={place}
+              profile={profile}
+              votes={voteHistory?.totalCount ?? 0}
+              artist={supportedArtist}
+              showTopFour={settings?.showTopFour !== false}
+              onShowTopFour={(value) => patchSettings({ showTopFour: value })}
+              onEditPhoto={() => setEditing('photo')}
+              onEditBio={() => setEditing('bio')}
+              onPickArtist={() => setShowArtistPicker(true)}
+              onSaveLinks={saveLinks}
+            />
+          )}
+        </>
+      );
+    }
+    return (
+      <ListenerHome
+        userId={user.userId}
+        me={me}
+        level={level.id}
+        score={score}
+        artist={supportedArtist}
+        pending={pendingSupportedArtist}
+        pendingDate={pendingDate}
+        cancelling={cancellingPending}
+        onPlay={playDefaultSong}
+        onPickArtist={() => setShowArtistPicker(true)}
+        onCancelPending={cancelPendingArtist}
+      />
+    );
+  };
+
+  const publicPage = `/user/${user.userId}`;
+
   return (
     <Layout>
-      <div className="lp ds">
-        <div className="lp__content">
-          <header className="ad-head">
-            <div className="ad-head__id">
-              {photoUrl ? (
-                <img
-                  src={photoUrl}
-                  alt={`${profile.username}'s profile photo`}
-                  className="ad-head__avatar"
-                  onError={(e) => {
-                    console.warn('[Profile] action=load_photo status=fail src=', photoUrl);
-                    e.currentTarget.style.display = 'none';
-                  }}
-                />
-              ) : (
-                <div
-                  className="ad-head__avatar ad-head__avatar--placeholder"
-                  role="img"
-                  aria-label={`${profile.username}'s profile photo placeholder`}
-                >
-                  {userInitial}
-                </div>
-              )}
-              <div className="ad-head__copy">
-                <div className="ad-head__chips">
-                  <span className="ad-chip ad-chip--tier">{level} tier</span>
-                  {place && <span className="ad-chip">{place}</span>}
-                </div>
-                <h1 id="profile-display-name">{profile.username}</h1>
-              </div>
-            </div>
-            <div className="ad-head__actions">
-              <Link to={`/user/${user.userId}`} className="artist-btn artist-btn--ghost ad-head__view" aria-label="View your profile">
-                <ExternalLink size={17} aria-hidden="true" />
-                <span className="ad-head__label" aria-hidden="true">Your profile</span>
-              </Link>
-              <button
-                type="button"
-                className={`ad-gear ${activeTab === 'settings' ? 'is-active' : ''}`}
-                aria-label="Settings"
-                aria-pressed={activeTab === 'settings'}
-                onClick={() => goToTab(activeTab === 'settings' ? 'home' : 'settings')}
-              >
-                <SettingsIcon size={19} aria-hidden="true" />
-              </button>
-            </div>
-          </header>
-
-          <ProfileTabs active={activeTab} onSelect={goToTab} />
-
-          <div
-            key={activeTab}
-            className="ad-tabpanel"
-            role="tabpanel"
-            id={`lp-panel-${activeTab}`}
-            aria-labelledby={activeTab === 'settings' ? 'lp-settings-title' : `lp-tab-${activeTab}`}
-          >
-            {renderPanel()}
+      <div className="lx ds">
+        <header className="ad-head ad-head--artist">
+          <Link to={publicPage} className="ad-head__id" aria-label="See your profile">
+            <Face src={profile.photoUrl} name={me.name} className="ad-head__avatar lx-ava" style={{ '--lx-ring': RING[level.id] }} />
+            <span className="ad-head__go" aria-hidden="true">
+              <strong><span>{me.name}</span> <ChevronRight size={16} /></strong>
+              See your profile
+            </span>
+          </Link>
+          <div className="ad-head__copy">
+            <h1>{me.name}</h1>
+            <p className="ad-head__facts">{[place, level.name, since && `on Unis since ${since}`].filter(Boolean).join(', ')}</p>
           </div>
+          <div className="ad-head__actions">
+            <Link to={publicPage} className="artist-btn artist-btn--ghost ad-head__view">
+              <ExternalLink size={17} aria-hidden="true" /> <span className="ad-head__label">Your profile</span>
+            </Link>
+          </div>
+        </header>
+
+        <ProfileTabs active={panelId} onSelect={goToTab} />
+
+        <div key={panelId} className="ad-tabpanel" role="tabpanel" id={`lp-panel-${panelId}`} aria-labelledby={`lp-tab-${panelId}`}>
+          {renderPanel()}
         </div>
 
-        {showEditWizard && (
+        {editing && (
           <EditProfileWizard
-            show={showEditWizard}
-            onClose={() => setShowEditWizard(false)}
+            show
+            startOn={editing}
+            onClose={() => setEditing(null)}
             userProfile={profile}
             onSuccess={reload}
           />

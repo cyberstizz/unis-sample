@@ -303,7 +303,8 @@ const HowItPays = ({ summary, sales }) => {
 };
 
 // ── The invite code ────────────────────────────────────────────────────────
-const Invite = ({ code, joined }) => {
+// Shared with the listener page (listener/ListenerInvite).
+export const Invite = ({ code, joined, points = 'points on your score' }) => {
   const feedback = useFeedback();
   const copy = async (text, done) => {
     try {
@@ -330,7 +331,7 @@ const Invite = ({ code, joined }) => {
     <section className="af-panel ae-card ae-invite" aria-labelledby="ae-inv-h">
       <div>
         <h3 id="ae-inv-h">Bring your people.</h3>
-        <p>When someone joins with your code, you earn 10% of their share every month, and points on your score.</p>
+        <p>When someone joins with your code, you earn 10% of their share every month, and {points}.</p>
       </div>
       <div className="ae-invite__code">
         <b>{code || 'Not ready yet'}</b>

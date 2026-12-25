@@ -23,7 +23,8 @@ import '../artistFans/artistFans.scss';
 import '../artistMoney/artistMoney.scss';
 import './artistProfile.scss';
 
-// The same seven as ThemePicker (listener page) and theme.scss.
+// The same seven as theme.scss. Everything exported here is shared with the
+// listener page's settings (listener/ListenerSettings).
 const COLOURS = [
   { id: 'blue', label: 'Blue', hex: '#163387' },
   { id: 'red', label: 'Red', hex: '#B51C24' },
@@ -34,7 +35,7 @@ const COLOURS = [
   { id: 'dianna', label: 'Dianna', hex: '#8a6a0c' },
 ];
 
-const Colour = ({ userId }) => {
+export const Colour = ({ userId }) => {
   const { theme, setTheme } = useAuth();
   return (
     <section className="af-panel ae-card" aria-labelledby="ap-col-h">
@@ -50,18 +51,18 @@ const Colour = ({ userId }) => {
   );
 };
 
-const Group = ({ id, title, place = '', children }) => (
+export const Group = ({ id, title, place = '', children }) => (
   <section className={`af-panel ae-card ${place}`} aria-labelledby={id}>
     <div className="af-panel__head"><h3 id={id}>{title}</h3></div>
     <ul className="ae-rows ap-rows">{children}</ul>
   </section>
 );
 
-const Words = ({ title, text }) => <div><strong>{title}</strong>{text && <p>{text}</p>}</div>;
-const Ico = ({ children }) => <span className="ae-ico" aria-hidden="true">{children}</span>;
+export const Words = ({ title, text }) => <div><strong>{title}</strong>{text && <p>{text}</p>}</div>;
+export const Ico = ({ children }) => <span className="ae-ico" aria-hidden="true">{children}</span>;
 
 // A whole row that opens something.
-const OpenRow = ({ icon, title, text, onClick, to, disabled }) => {
+export const OpenRow = ({ icon, title, text, onClick, to, disabled }) => {
   const inside = <><Ico>{icon}</Ico><Words title={title} text={text} />{!disabled && <ChevronRight size={18} aria-hidden="true" />}</>;
   return (
     <li className="is-open-row">
@@ -71,7 +72,7 @@ const OpenRow = ({ icon, title, text, onClick, to, disabled }) => {
 };
 
 // New music from artists they follow.
-const Tells = () => {
+export const Tells = ({ children }) => {
   const feedback = useFeedback();
   const [settings, setSettings] = useState(null);
   const [following, setFollowing] = useState(null);
@@ -103,6 +104,7 @@ const Tells = () => {
 
   return (
     <Group id="ap-tell-h" title="What Unis tells you" place="is-early">
+      {children}
       <li>
         <Ico><Bell size={20} /></Ico><Words title="New music, in Unis" text="From artists you follow." />
         <Switch on={Boolean(settings?.inApp)} label="New music in Unis" disabled={!settings} onChange={(v) => save({ inApp: v }, v ? 'New music alerts are on in Unis' : 'New music alerts are off in Unis')} />
@@ -150,8 +152,14 @@ const Posts = ({ userId, initial }) => {
   );
 };
 
-const Listener = ({ supported, pending, pendingDate, cancelling, onPickArtist, onCancelPending }) => {
+export const PlaybackRow = () => {
   const [playback] = usePlaybackSettings();
+  const volume = playback.level === 'off' ? 'Volume as uploaded' : `${LEVEL_LABELS[playback.level]} volume`;
+  const between = { mix: 'Unis Mix between songs', crossfade: `${playback.crossfadeSec} second crossfade` }[playback.transitions] || 'no transitions';
+  return <OpenRow icon={<AudioLines size={20} />} title="Playback" text={`${volume}, ${between}`} to="/settings/playback" />;
+};
+
+const Listener = ({ supported, pending, pendingDate, cancelling, onPickArtist, onCancelPending }) => {
   const [votes, setVotes] = useState(null); // null = loading, false = failed
   const [open, setOpen] = useState(false);
 
@@ -163,8 +171,6 @@ const Listener = ({ supported, pending, pendingDate, cancelling, onPickArtist, o
     return () => { alive = false; };
   }, []);
 
-  const volume = playback.level === 'off' ? 'Volume as uploaded' : `${LEVEL_LABELS[playback.level]} volume`;
-  const between = { mix: 'Unis Mix between songs', crossfade: `${playback.crossfadeSec} second crossfade` }[playback.transitions] || 'no transitions';
   const face = supported && (buildUrl(supported.photoUrl) || buildUrl(supported.defaultSong?.artworkUrl));
   const cast = votes === null ? 'Counting…' : votes === false ? 'Couldn’t load them. Try again later.' : votes.length ? `${plural(votes.length, 'vote')} cast` : 'None yet';
 
@@ -192,11 +198,18 @@ const Listener = ({ supported, pending, pendingDate, cancelling, onPickArtist, o
         )}
       </li>
       <OpenRow icon={<SquareCheckBig size={20} />} title="Your votes" text={cast} onClick={() => setOpen(true)} disabled={!votes || !votes.length} />
-      <OpenRow icon={<AudioLines size={20} />} title="Playback" text={`${volume}, ${between}`} to="/settings/playback" />
+      <PlaybackRow />
       <VoteHistoryModal show={open} onClose={() => setOpen(false)} votes={votes || []} />
     </Group>
   );
 };
+
+export const Account = ({ onPassword, onDelete }) => (
+  <Group id="ap-acc-h" title="Account" place="is-last">
+    <li><Ico><KeyRound size={20} /></Ico><Words title="Password" /><button type="button" className="ae-link" onClick={onPassword} aria-label="Change password">Change <ChevronRight size={16} aria-hidden="true" /></button></li>
+    <li className="is-plain"><p>Deleting your account can’t be undone.</p><button type="button" className="ae-link is-danger" onClick={onDelete}>Delete account</button></li>
+  </Group>
+);
 
 const SettingsSide = ({ userId, isArtist, owner, announceWins, supported, pending, pendingDate, cancelling, onPickArtist, onCancelPending, onPassword, onDelete }) => (
   <div className="af ap">
@@ -205,10 +218,7 @@ const SettingsSide = ({ userId, isArtist, owner, announceWins, supported, pendin
       <div>
         {isArtist && <TeamPanel owner={owner} className="is-early" />}
         {isArtist && <Posts userId={userId} initial={announceWins} />}
-        <Group id="ap-acc-h" title="Account" place="is-last">
-          <li><Ico><KeyRound size={20} /></Ico><Words title="Password" /><button type="button" className="ae-link" onClick={onPassword} aria-label="Change password">Change <ChevronRight size={16} aria-hidden="true" /></button></li>
-          <li className="is-plain"><p>Deleting your account can’t be undone.</p><button type="button" className="ae-link is-danger" onClick={onDelete}>Delete account</button></li>
-        </Group>
+        <Account onPassword={onPassword} onDelete={onDelete} />
       </div>
       <div>
         <Tells />

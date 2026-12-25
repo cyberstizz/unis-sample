@@ -1,8 +1,9 @@
 // src/MessagePickerSheet.jsx
-// One sheet, two jobs (Oct 2026 messaging restyle):
+// One sheet, three jobs (Oct 2026 messaging restyle):
 //   mode="people"  → the inbox "New" button: find someone to message
 //   mode="song"    → the thread "Share a song" button: pick a song to share
-// Both search through the existing GET /v1/search endpoint.
+//   mode="four"    → the listener page: pick a song for your top four
+// All search through the existing GET /v1/search endpoint.
 //
 // Rendered into #root (not inside the page) so the player bar can never sit
 // on top of it, and it slides away when closed instead of vanishing.
@@ -18,6 +19,7 @@ import { SearchIcon } from './icons/UnisIcons';
 const COPY = {
   people: { title: 'New message', placeholder: 'Search people', type: 'user', empty: 'Search for an artist or listener by name.' },
   song: { title: 'Share a song', placeholder: 'Search songs', type: 'song', empty: 'Search for a song to share.' },
+  four: { title: 'Pick a song', placeholder: 'Search songs', type: 'song', empty: 'Search for a song you can’t stop playing.' },
 };
 
 function initials(name = '') {
@@ -42,6 +44,7 @@ const SkeletonRows = ({ round }) => (
 
 export default function MessagePickerSheet({ open, mode = 'people', onClose, onPick, excludeUserId }) {
   const copy = COPY[mode] || COPY.people;
+  const songs = copy.type === 'song';
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [status, setStatus] = useState('idle'); // idle | loading | done | error
@@ -119,7 +122,7 @@ export default function MessagePickerSheet({ open, mode = 'people', onClose, onP
           {status === 'loading' && (
             <>
               <span className="udm-sr">Searching…</span>
-              <SkeletonRows round={mode !== 'song'} />
+              <SkeletonRows round={!songs} />
             </>
           )}
           {status === 'error' && <p className="udm-sheet__hint">Search isn&rsquo;t available right now.</p>}
@@ -135,20 +138,20 @@ export default function MessagePickerSheet({ open, mode = 'people', onClose, onP
               <button key={r.id} type="button" className="udm-sheet__row" onClick={() => onPick(r)}>
                 {img ? (
                   <img
-                    className={mode === 'song' ? 'udm-sheet__art' : 'udm-sheet__avatar'}
+                    className={songs ? 'udm-sheet__art' : 'udm-sheet__avatar'}
                     src={img}
                     alt=""
                     onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
                   />
                 ) : (
-                  <span className={`udm-mono ${mode === 'song' ? 'udm-sheet__art' : 'udm-sheet__avatar'}`} aria-hidden="true">
+                  <span className={`udm-mono ${songs ? 'udm-sheet__art' : 'udm-sheet__avatar'}`} aria-hidden="true">
                     {initials(r.name)}
                   </span>
                 )}
                 <span className="udm-sheet__meta">
                   <span className="udm-sheet__name">{r.name}</span>
                   <span className="udm-sheet__sub">
-                    {mode === 'song' ? (r.subtitle || 'Song') : (isArtist ? 'Artist' : 'Listener')}
+                    {songs ? (r.subtitle || 'Song') : (isArtist ? 'Artist' : 'Listener')}
                     {mode === 'people' && r.subtitle ? ` · ${r.subtitle}` : ''}
                   </span>
                 </span>

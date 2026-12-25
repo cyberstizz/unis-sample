@@ -8,7 +8,7 @@ import './artistPhotosManager.scss';
 const DEFAULT_MAX = 15; // mirrors ArtistPhotoService.MAX_PHOTOS; server is the source of truth
 
 // The Profile tab's photo wall. `mine` false: a team member is looking.
-const ArtistPhotosManager = ({ artistId, canEdit = true, mine = true }) => {
+const ArtistPhotosManager = ({ artistId, canEdit = true, mine = true, addText = 'Add shows, studio nights, your block' }) => {
   const feedback = useFeedback();
   const [photos, setPhotos] = useState([]);
   const [max, setMax] = useState(DEFAULT_MAX);
@@ -144,7 +144,7 @@ const ArtistPhotosManager = ({ artistId, canEdit = true, mine = true }) => {
           ))}
           {adding && (
             <button type="button" className="apm__add" onClick={() => inputRef.current?.click()} disabled={uploading}>
-              <Plus size={20} aria-hidden="true" /> {uploading ? 'Uploading…' : <><span className="apm__short">Add photos</span><span className="apm__long">Add shows, studio nights, your block</span></>}
+              <Plus size={20} aria-hidden="true" /> {uploading ? 'Uploading…' : <><span className="apm__short">Add photos</span><span className="apm__long">{addText}</span></>}
             </button>
           )}
           {!canEdit && photos.length === 0 && <p className="ae-note">No photos yet.</p>}

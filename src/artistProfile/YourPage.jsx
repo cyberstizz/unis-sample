@@ -90,12 +90,21 @@ const LinkField = ({ field, value, canEdit, onSave }) => {
   );
 };
 
+// Shared with the listener page (listener/ListenerProfile).
+export const LinksPanel = ({ profile, canEdit = true, mine = true, onSave }) => (
+  <section className="af-panel ae-card" aria-labelledby="ap-links-h">
+    <div className="af-panel__head"><h3 id="ap-links-h">{mine ? 'Your links' : 'Links'}</h3><span>{LINKS.filter((f) => profile[f.key]).length} of {LINKS.length} on {mine ? 'your' : 'the'} page</span></div>
+    <ul className="ap-links">
+      {LINKS.map((f) => <LinkField key={f.key} field={f} value={profile[f.key] || ''} canEdit={canEdit} onSave={onSave} />)}
+    </ul>
+  </section>
+);
+
 const YourPage = ({
   artistId, name, place, bio, photo, song, songCover, profile, canEdit, onTeam,
   onEditPhoto, onEditBio, onPlay, onPickSong, onSaveLinks, onAgreement,
 }) => {
   const palette = useArtworkPalette(photo);
-  const added = LINKS.filter((f) => profile[f.key]).length;
 
   return (
     <div className="af ap">
@@ -122,12 +131,7 @@ const YourPage = ({
         </div>
       </section>
 
-      <section className="af-panel ae-card" aria-labelledby="ap-links-h">
-        <div className="af-panel__head"><h3 id="ap-links-h">{onTeam ? 'Links' : 'Your links'}</h3><span>{added} of {LINKS.length} on {onTeam ? 'the' : 'your'} page</span></div>
-        <ul className="ap-links">
-          {LINKS.map((f) => <LinkField key={f.key} field={f} value={profile[f.key] || ''} canEdit={canEdit} onSave={onSaveLinks} />)}
-        </ul>
-      </section>
+      <LinksPanel profile={profile} canEdit={canEdit} mine={!onTeam} onSave={onSaveLinks} />
 
       <ArtistPhotosManager artistId={artistId} canEdit={canEdit} mine={!onTeam} />
 
