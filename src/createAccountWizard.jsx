@@ -1300,7 +1300,7 @@ const handleSubmit = async () => {
 
   const renderRole = () => (
     <>
-      <Head title="Listen or" accent="create?" why="This decides the next couple of steps. Listeners can upgrade to an artist account later." />
+      <Head title="Listen or" accent="create?" why="Choose carefully. You can’t switch between listener and artist later. If you make music, choose Artist." />
       <div className="caw-roles" role="radiogroup" aria-label="How will you use Unis?">
         {[
           ['listener', 'Listener', <Headphones key="h" size={24} />, ['Discover Harlem’s music first', 'Vote every day for who wins', 'Earn from the people you invite']],
