@@ -153,7 +153,7 @@ const AnalyticsPage = () => {
               border: '1px solid rgba(255,255,255,0.06)', marginBottom: '24px',
             }}>
               <h4 style={{ color: '#fff', fontSize: '14px', marginBottom: '16px', fontWeight: '600' }}>
-                Top Regions — Activation Progress
+                Sign-ups by area
               </h4>
               {wl.topRegions.map((region, i) => (
                 <div key={i} style={{ marginBottom: '14px' }}>

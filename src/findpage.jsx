@@ -112,6 +112,8 @@ const CHART_PLACES = ['unis', 'harlem', 'uptown-harlem', 'downtown-harlem'];
 // week, in the selected genre, ranked by the same formula that decides
 // awards. Changing the genre pill refetches for the place on screen.
 
+const shortName = (name) => String(name || '').split(', ')[0];
+
 const FindPage = () => {
   const navigate = useNavigate();
   const feedback = useFeedback();
@@ -631,11 +633,18 @@ const FindPage = () => {
     }
   };
 
+  // On the map the city around it is already in view, so "East Side, Buffalo"
+  // is labelled "East Side". The path and the chart keep the full name.
+  const mapTerritories = useMemo(
+    () => currentJurisdictions.map((j) => ({ ...j, label: shortName(j.name) })),
+    [currentJurisdictions],
+  );
+
   // The row under the map: open states first, then whatever is on the map.
   const chips = currentJurisdictions.length > 0
     ? currentJurisdictions.map((j) => ({
         key: j.jurisdictionId,
-        name: j.name,
+        name: shortName(j.name),
         open: openIndex.pathIds.has(j.jurisdictionId),
         selected: selectedJurisdiction?.jurisdictionId === j.jurisdictionId,
         onClick: () => handleTerritorySelect(j),
@@ -707,7 +716,7 @@ const FindPage = () => {
                 mode={mapMode}
                 focusState={focusState}
                 spotlight={spotlight}
-                territories={currentJurisdictions}
+                territories={mapTerritories}
                 selectedId={selectedJurisdiction?.jurisdictionId || null}
                 liveStates={openIndex.liveStates}
                 liveTerritories={liveTerritories}

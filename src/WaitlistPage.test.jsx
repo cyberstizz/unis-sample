@@ -30,9 +30,15 @@ const resetServer = () => {
   server = {
     referral: { 'UNIS-FRIEND': { valid: true, referrerUsername: 'maya' } },
     taken: ['takenname'],
+    zips: {
+      90001: { stateCode: 'CA', stateName: 'California', name: 'Los Angeles', open: false },
+      12601: { stateCode: 'NY', stateName: 'New York', name: 'Poughkeepsie', open: false },
+      14211: { stateCode: 'NY', stateName: 'New York', name: 'East Side, Buffalo', open: false },
+      10029: { stateCode: 'NY', stateName: 'New York', name: 'Harlem', open: true },
+    },
     progress: { signupCount: 42, threshold: 100, progressPercent: 42, readyToActivate: false },
     register: (body) => ({
-      data: { referralCode: 'UNIS-NEW01', metroRegion: body.metroRegion, stateCode: body.stateCode, visitorHeld: false },
+      data: { referralCode: 'UNIS-NEW01', metroRegion: server.zips[body.zipCode].name, stateCode: 'CA', visitorHeld: false },
     }),
   };
   apiCall.mockImplementation(async ({ url, method, data }) => {
@@ -43,6 +49,11 @@ const resetServer = () => {
     if (url.startsWith('/v1/users/check-username')) {
       const name = new URLSearchParams(url.split('?')[1]).get('username');
       return { data: { available: !server.taken.includes(name.toLowerCase()) } };
+    }
+    if (url.startsWith('/v1/waitlist/zip/')) {
+      const zipCode = url.split('/').pop();
+      if (!server.zips[zipCode]) throw Object.assign(new Error('404'), { response: { status: 404 } });
+      return { data: { zipCode, ...server.zips[zipCode] } };
     }
     if (url.startsWith('/v1/waitlist/region-progress')) return { data: server.progress };
     if (url === '/v1/waitlist/register' && method === 'post') return server.register(data);
@@ -68,13 +79,13 @@ function renderPage(route = '/waitlist/join') {
 const field = (label) => screen.getByLabelText(label);
 const submit = () => screen.getByRole('button', { name: /create my visitor account|creating your account/i });
 
-async function pickCity(user, state = 'CA', city = 'Los Angeles') {
-  await user.selectOptions(field('State'), state);
-  await user.selectOptions(field('City'), city);
+async function enterZip(user, zip = '90001', says = 'Your area is Los Angeles, California.') {
+  await user.type(field('ZIP code'), zip);
+  await screen.findByText(says);
 }
 
-async function fillValid(user, { city = 'Los Angeles', code = 'UNIS-FRIEND', dob = '2000-05-01' } = {}) {
-  await pickCity(user, 'CA', city);
+async function fillValid(user, { code = 'UNIS-FRIEND', dob = '2000-05-01' } = {}) {
+  await enterZip(user);
   await user.type(field('Email'), 'fan@example.com');
   await user.type(field('Username'), 'newfan');
   await user.type(field('Password'), 'password123');
@@ -103,7 +114,7 @@ describe('WaitlistPage — the page', () => {
     expect(screen.getByText('Open to you now')).toBeInTheDocument();
     expect(screen.getByText('Make playlists')).toBeInTheDocument();
     expect(screen.getByText('When your city opens')).toBeInTheDocument();
-    expect(screen.getByText('Voting')).toBeInTheDocument();
+    expect(screen.getByText(/^Voting in your city/)).toBeInTheDocument();
   });
 
   it('starts as a Listener and switches to Artist', async () => {
@@ -136,67 +147,53 @@ describe('WaitlistPage — the page', () => {
 });
 
 // =============================================================================
-describe('WaitlistPage — state and city', () => {
-  it('lists states alphabetically, and the city waits for a state', () => {
-    renderPage();
-    const names = [...field('State').options].slice(1).map((o) => o.textContent);
-    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
-    expect(names).toEqual(expect.arrayContaining(['California', 'New York', 'Texas']));
-    expect(field('City')).toBeDisabled();
-  });
-
-  it('offers the state’s cities plus Other, and resets the city on a new state', async () => {
+describe('WaitlistPage — ZIP code', () => {
+  it.each([
+    ['12601', 'Your area is Poughkeepsie, New York.'],
+    ['14211', 'Your area is East Side, Buffalo, New York.'],
+  ])('names the area for %s', async (zip, says) => {
     const { user } = renderPage();
-    await pickCity(user, 'CA', 'Los Angeles');
-    const options = [...field('City').options].map((o) => o.textContent);
-    expect(options).toContain('Los Angeles');
-    expect(options[options.length - 1]).toBe('Other');
-    await user.selectOptions(field('State'), 'TX');
-    expect(field('City')).toHaveValue('');
+    await enterZip(user, zip, says);
   });
 
-  it('asks for the city by name when it is Other', async () => {
+  it('says when there is no such ZIP', async () => {
     const { user } = renderPage();
-    await pickCity(user, 'CA', 'Other');
-    expect(field('Your city')).toBeInTheDocument();
-    await user.selectOptions(field('City'), 'Los Angeles');
-    expect(screen.queryByLabelText('Your city')).not.toBeInTheDocument();
+    await user.type(field('ZIP code'), '00000');
+    expect(await screen.findByText(/don.t know that ZIP code/i)).toBeInTheDocument();
+    expect(field('ZIP code')).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('opens with the state, city, code and artist type from the link', async () => {
-    renderPage('/waitlist/join?state=ca&metro=Los%20Angeles&ref=unis-friend&type=artist');
-    expect(field('State')).toHaveValue('CA');
-    expect(field('City')).toHaveValue('Los Angeles');
+  it('opens with the ZIP, code and artist type from the link', async () => {
+    renderPage('/waitlist/join?zip=90001&ref=unis-friend&type=artist');
+    expect(field('ZIP code')).toHaveValue('90001');
+    expect(await screen.findByText('Your area is Los Angeles, California.')).toBeInTheDocument();
     expect(field('Referral code')).toHaveValue('UNIS-FRIEND');
     expect(screen.getByRole('button', { name: 'Artist' })).toHaveAttribute('aria-pressed', 'true');
     // the code from the link is checked straight away
     expect(await screen.findByText('maya gets the credit for bringing you.')).toBeInTheDocument();
   });
 
-  it('ignores a city from the link that isn’t in that state', () => {
-    renderPage('/waitlist/join?state=CA&metro=Miami');
-    expect(field('State')).toHaveValue('CA');
-    expect(field('City')).toHaveValue('');
-  });
-
-  it('points New York City visitors who live in Harlem to the resident sign-up', async () => {
+  it('sends people in an open area to the resident sign-up', async () => {
     const { user } = renderPage();
-    await pickCity(user, 'NY', 'New York City');
-    expect(screen.getByText('Live in Harlem? Harlem is open.')).toBeInTheDocument();
+    await user.type(field('ZIP code'), '10029');
+    expect(await screen.findByText('You live in Harlem. Harlem is open.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sign up as a Harlem resident' })).toHaveAttribute('href', '/login?signup=1');
+    await user.click(submit());
+    expect(screen.getByRole('alert')).toHaveTextContent('Harlem is open. Sign up as a resident instead.');
+    expect(calls('/v1/waitlist/register')).toHaveLength(0);
   });
 });
 
 // =============================================================================
 describe('WaitlistPage — city meter', () => {
-  it('asks for a city before showing a count', () => {
+  it('asks for a ZIP before showing a count', () => {
     renderPage();
-    expect(screen.getAllByText('Pick your city to see how close it is to opening.').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Enter your ZIP code to see how close your area is to opening.').length).toBeGreaterThan(0);
   });
 
   it('shows how many more sign-ups the city needs', async () => {
     const { user } = renderPage();
-    await pickCity(user);
+    await enterZip(user);
     expect((await screen.findAllByText('58 more sign-ups and Unis opens in Los Angeles.')).length).toBeGreaterThan(0);
     expect(calls('/v1/waitlist/region-progress')[0].url).toBe('/v1/waitlist/region-progress?state=CA&metro=Los%20Angeles');
     expect(screen.getAllByRole('progressbar', { name: 'Los Angeles sign-ups' })[0]).toHaveAttribute('aria-valuenow', '42');
@@ -205,15 +202,8 @@ describe('WaitlistPage — city meter', () => {
   it('says when a city has hit its number', async () => {
     server.progress = { signupCount: 100, threshold: 100, progressPercent: 100, readyToActivate: true };
     const { user } = renderPage();
-    await pickCity(user);
+    await enterZip(user);
     expect((await screen.findAllByText('Los Angeles hit its number. It opens soon.')).length).toBeGreaterThan(0);
-  });
-
-  it('counts a typed-in city once they pause typing', async () => {
-    const { user } = renderPage();
-    await pickCity(user, 'CA', 'Other');
-    await user.type(field('Your city'), 'Fresno');
-    await waitFor(() => expect(calls('/v1/waitlist/region-progress').some((c) => c.url.endsWith('metro=Fresno'))).toBe(true));
   });
 });
 
@@ -261,10 +251,9 @@ describe('WaitlistPage — checks as you go', () => {
 // =============================================================================
 describe('WaitlistPage — what stops a submit', () => {
   it.each([
-    ['no state', async () => {}, 'Please pick your state.'],
-    ['no city', async (user) => { await user.selectOptions(field('State'), 'CA'); }, 'Please pick your city.'],
-    ['Other with no city typed', async (user) => { await pickCity(user, 'CA', 'Other'); }, 'Please type your city.'],
-    ['missing email', async (user) => { await pickCity(user); }, 'Email, username and password are required.'],
+    ['no ZIP', async () => {}, 'Please enter your 5-digit ZIP code.'],
+    ['half a ZIP', async (user) => { await user.type(field('ZIP code'), '126'); }, 'Please enter your 5-digit ZIP code.'],
+    ['missing email', async (user) => { await enterZip(user); }, 'Email, username and password are required.'],
   ])('%s', async (_label, setup, message) => {
     const { user } = renderPage();
     await setup(user);
@@ -337,7 +326,7 @@ describe('WaitlistPage — what stops a submit', () => {
     const { user } = renderPage();
     await user.click(submit());
     expect(screen.getByRole('alert')).toBeInTheDocument();
-    await user.selectOptions(field('State'), 'CA');
+    await user.type(field('ZIP code'), '9');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
@@ -355,25 +344,18 @@ describe('WaitlistPage — creating the account', () => {
       password: 'password123',
       dateOfBirth: '2000-05-01',
       userType: 'LISTENER',
-      stateCode: 'CA',
-      stateName: 'California',
-      metroRegion: 'Los Angeles',
-      cityFreetext: null,
+      zipCode: '90001',
       referredByCode: 'UNIS-FRIEND',
     });
   });
 
-  it('sends a typed city for Other, and the artist type', async () => {
+  it('sends the artist type', async () => {
     const { user } = renderPage();
     await user.click(screen.getByRole('button', { name: 'Artist' }));
-    await fillValid(user, { city: 'Other' });
-    await user.type(field('Your city'), '  Fresno ');
+    await fillValid(user);
     await user.click(submit());
     await waitFor(() => expect(calls('/v1/waitlist/register', 'post')).toHaveLength(1));
-    const body = calls('/v1/waitlist/register', 'post')[0].data;
-    expect(body.metroRegion).toBe('Other');
-    expect(body.cityFreetext).toBe('Fresno');
-    expect(body.userType).toBe('ARTIST');
+    expect(calls('/v1/waitlist/register', 'post')[0].data.userType).toBe('ARTIST');
   });
 
   it('shows a busy button while it works', async () => {
@@ -410,7 +392,7 @@ describe('WaitlistPage — creating the account', () => {
 describe('WaitlistPage — after sign-up', () => {
   async function signUp(extra = {}) {
     server.register = (body) => ({
-      data: { referralCode: 'UNIS-NEW01', metroRegion: body.metroRegion, stateCode: body.stateCode, ...extra },
+      data: { referralCode: 'UNIS-NEW01', metroRegion: server.zips[body.zipCode].name, stateCode: 'CA', ...extra },
     });
     const view = renderPage();
     await fillValid(view.user);

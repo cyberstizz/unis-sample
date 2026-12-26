@@ -2271,7 +2271,7 @@ export const HELP_SECTIONS = [
         a: (
           <>
             <p>
-              From the visitor sign-up. You pick your state and city, choose
+              From the visitor sign-up. You enter your ZIP code, choose
               whether you are a listener or an artist, and enter your email, a
               username, a password, your date of birth and the referral code of
               whoever told you about Unis. We email you a link to confirm your

@@ -131,6 +131,7 @@ export default function UnisMap({
       out.push({
         id: t.jurisdictionId,
         name: t.name,
+        label: t.label || t.name,
         raw: t,
         d,
         bounds: pathBounds(d),
@@ -476,7 +477,7 @@ export default function UnisMap({
               data-label-key={`label-${t.id}`}
               ref={registerLabel}
             >
-              {t.name}
+              {t.label}
             </span>
           ))}
       </div>

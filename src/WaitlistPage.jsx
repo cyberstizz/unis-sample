@@ -3,7 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiCall } from './components/axiosInstance';
 import { useFeedback } from './context/FeedbackContext';
 import useRegionProgress from './hooks/useRegionProgress';
-import US_STATES_AND_METROS from './data/Usstatesandmetros';
+import useZipPlace from './hooks/useZipPlace';
+import { cleanZip } from './utils/harlemZips';
 import { useThemeLogo } from './utils/themeLogo';
 import './waitlistPage.scss';
 
@@ -18,7 +19,9 @@ import './waitlistPage.scss';
 //
 // The pitch page at /waitlist (WaitlistLanding) and the Harlem sign-up's
 // "Not from Harlem?" links pass along: ?ref (whoever told them about Unis),
-// ?state and ?metro (the city they checked), ?type=artist.
+// ?zip (the ZIP they checked), ?type=artist.
+//
+// The ZIP picks the area (useZipPlace); the server looks it up again on submit.
 //
 // A referral code is required: everyone hears about Unis from someone, and
 // that person gets the credit. A birth date is required too (13 or older),
@@ -29,10 +32,6 @@ const MIN_AGE = 13;
 const cleanCode = (raw) => (raw || '').replace(/[^A-Za-z0-9_-]/g, '').toUpperCase().slice(0, 40);
 
 const initialForm = (params) => {
-  const state = (params.get('state') || '').toUpperCase();
-  const stateCode = US_STATES_AND_METROS[state] ? state : '';
-  const metro = params.get('metro') || '';
-  const metroRegion = stateCode && US_STATES_AND_METROS[stateCode].metros.includes(metro) ? metro : '';
   return {
     email: '',
     username: '',
@@ -40,9 +39,7 @@ const initialForm = (params) => {
     confirmPassword: '',
     dateOfBirth: '',
     userType: params.get('type') === 'artist' ? 'ARTIST' : 'LISTENER',
-    stateCode,
-    metroRegion,
-    cityFreetext: '',
+    zipCode: cleanZip(params.get('zip')),
     referredByCode: cleanCode(params.get('ref')),
   };
 };
@@ -57,6 +54,9 @@ const ageOn = (isoDate) => {
   return age;
 };
 
+// "Poughkeepsie, New York"; "Newark, New York" already says its state.
+const withState = ({ name, stateName }) => (name.endsWith(`, ${stateName}`) ? name : `${name}, ${stateName}`);
+
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const count = (n) => Number(n || 0).toLocaleString('en-US');
 
@@ -65,7 +65,7 @@ const CityMeter = ({ city, progress, loading, className = '' }) => {
   if (!city) {
     return (
       <div className={`wlj-meter wlj-meter--empty ${className}`}>
-        <p>Pick your city to see how close it is to opening.</p>
+        <p>Enter your ZIP code to see how close your area is to opening.</p>
       </div>
     );
   }
@@ -142,31 +142,16 @@ const WaitlistPage = () => {
 
   const errorRef = useRef(null);
 
-  const selectedState = US_STATES_AND_METROS[form.stateCode];
-  const metros = selectedState ? [...selectedState.metros, 'Other'] : [];
-  const cityName = form.metroRegion === 'Other' ? form.cityFreetext.trim() : form.metroRegion;
-
-  // The count follows what they type for "Other", without asking on every key.
-  const [meterCity, setMeterCity] = useState(cityName);
-  useEffect(() => {
-    const t = setTimeout(() => setMeterCity(cityName.length >= 2 ? cityName : ''), 400);
-    return () => clearTimeout(t);
-  }, [cityName]);
-  const { loading: meterLoading, progress } = useRegionProgress(form.stateCode, meterCity);
+  const { place, status: zipStatus } = useZipPlace(form.zipCode);
+  const isOpenArea = Boolean(place?.open);
+  const areaName = place && !isOpenArea ? place.name : '';
+  const { loading: meterLoading, progress } = useRegionProgress(areaName ? place.stateCode : '', areaName);
 
   // After sign-up, the count includes them.
   const done = useRegionProgress(result?.stateCode, result?.metroRegion, { fresh: true });
 
   const handleChange = (field, value) => {
-    setForm((prev) => {
-      const updated = { ...prev, [field]: value };
-      if (field === 'stateCode') {
-        updated.metroRegion = '';
-        updated.cityFreetext = '';
-      }
-      if (field === 'metroRegion' && value !== 'Other') updated.cityFreetext = '';
-      return updated;
-    });
+    setForm((prev) => ({ ...prev, [field]: value }));
     if (field === 'username') setUsernameStatus(null);
     setError('');
   };
@@ -227,9 +212,9 @@ const WaitlistPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.stateCode) return fail('Please pick your state.');
-    if (!form.metroRegion) return fail('Please pick your city.');
-    if (form.metroRegion === 'Other' && !form.cityFreetext.trim()) return fail('Please type your city.');
+    if (form.zipCode.length !== 5) return fail('Please enter your 5-digit ZIP code.');
+    if (zipStatus === 'unknown') return fail('We don’t know that ZIP code. Check it and try again.');
+    if (isOpenArea) return fail(`${place.name} is open. Sign up as a resident instead.`);
     if (!form.email || !form.username || !form.password) return fail('Email, username and password are required.');
     if (form.username.trim().length < 3) return fail('Usernames are at least 3 characters.');
     if (usernameStatus === 'taken') return fail('That username is taken. Try another.');
@@ -255,10 +240,7 @@ const WaitlistPage = () => {
           password: form.password,
           dateOfBirth: form.dateOfBirth,
           userType: form.userType,
-          stateCode: form.stateCode,
-          stateName: selectedState.name,
-          metroRegion: form.metroRegion,
-          cityFreetext: form.metroRegion === 'Other' ? form.cityFreetext.trim() : null,
+          zipCode: form.zipCode,
           referredByCode: form.referredByCode.trim(),
         },
       });
@@ -313,8 +295,6 @@ const WaitlistPage = () => {
       setResending(false);
     }
   };
-
-  const nycHint = form.stateCode === 'NY' && form.metroRegion === 'New York City';
 
   // ─── Render ──
   return (
@@ -391,7 +371,7 @@ const WaitlistPage = () => {
               Unis opens city by city. Until yours opens, come in as a visitor and vote in the Unis-wide race.
               Every sign-up from your city brings it closer.
             </p>
-            <CityMeter className="wlj-only-wide" city={meterCity} progress={progress} loading={meterLoading} />
+            <CityMeter className="wlj-only-wide" city={areaName} progress={progress} loading={meterLoading} />
             <OpenNow />
             <HarlemLink className="wlj-only-wide" />
           </section>
@@ -415,41 +395,29 @@ const WaitlistPage = () => {
 
             <fieldset className="wlj-group">
               <legend>Where you live</legend>
-              <div className="wlj-row">
-                <div className="wlj-field">
-                  <label htmlFor="wlj-state">State</label>
-                  <select id="wlj-state" value={form.stateCode} onChange={(e) => handleChange('stateCode', e.target.value)}>
-                    <option value="">Choose…</option>
-                    {Object.entries(US_STATES_AND_METROS)
-                      .sort((a, b) => a[1].name.localeCompare(b[1].name))
-                      .map(([code, s]) => <option key={code} value={code}>{s.name}</option>)}
-                  </select>
-                </div>
-                <div className="wlj-field">
-                  <label htmlFor="wlj-city">City</label>
-                  <select id="wlj-city" value={form.metroRegion} disabled={!selectedState}
-                    onChange={(e) => handleChange('metroRegion', e.target.value)}>
-                    <option value="">{selectedState ? 'Choose…' : 'Pick a state first'}</option>
-                    {metros.map((m) => <option key={m} value={m}>{m}</option>)}
-                  </select>
-                </div>
+              <div className="wlj-field">
+                <label htmlFor="wlj-zip">ZIP code</label>
+                <input id="wlj-zip" type="text" inputMode="numeric" autoComplete="postal-code" placeholder="12601"
+                  value={form.zipCode} aria-invalid={zipStatus === 'unknown'} aria-describedby="wlj-zip-help"
+                  onChange={(e) => handleChange('zipCode', cleanZip(e.target.value))} />
+                <span id="wlj-zip-help" aria-live="polite"
+                  className={`wlj-help ${areaName ? 'is-ok' : ''} ${zipStatus === 'unknown' ? 'is-bad' : ''}`}>
+                  {zipStatus === 'idle' && 'It places you in your area. Never shown to anyone.'}
+                  {zipStatus === 'loading' && 'Finding your area…'}
+                  {areaName && `Your area is ${withState(place)}.`}
+                  {zipStatus === 'unknown' && 'We don’t know that ZIP code. Check it and try again.'}
+                  {zipStatus === 'error' && 'We couldn’t look that up just now. You can still sign up.'}
+                </span>
               </div>
-              {form.metroRegion === 'Other' && (
-                <div className="wlj-field">
-                  <label htmlFor="wlj-other">Your city</label>
-                  <input id="wlj-other" type="text" maxLength={100} value={form.cityFreetext}
-                    onChange={(e) => handleChange('cityFreetext', e.target.value)} />
-                </div>
-              )}
-              {nycHint && (
+              {isOpenArea && (
                 <div className="wlj-nyc">
-                  <b>Live in Harlem? Harlem is open.</b>
-                  <span>Sign up as a resident and vote from day one. Anywhere else in the city, keep going here.</span>
-                  <Link to="/login?signup=1">Sign up as a Harlem resident</Link>
+                  <b>You live in {place.name}. {place.name} is open.</b>
+                  <span>Sign up as a resident and vote in its races from day one.</span>
+                  <Link to="/login?signup=1">Sign up as a {place.name} resident</Link>
                 </div>
               )}
-              <CityMeter className="wlj-only-narrow" city={meterCity} progress={progress} loading={meterLoading} />
-              {!nycHint && <HarlemLink className="wlj-only-narrow" />}
+              <CityMeter className="wlj-only-narrow" city={areaName} progress={progress} loading={meterLoading} />
+              {!isOpenArea && <HarlemLink className="wlj-only-narrow" />}
             </fieldset>
 
             <fieldset className="wlj-group">

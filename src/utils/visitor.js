@@ -20,6 +20,8 @@ export const visitorPlace = (user) => {
   if (!isVisitor(user)) return null;
   const city = (user.visitorCity || '').trim();
   const state = (user.visitorStateCode || '').trim();
+  // "Newark, New York" already says its state.
+  if (city && city.endsWith(`, ${user.visitorStateName}`)) return city;
   if (city && state) return `${city}, ${state}`;
   return city || state || null;
 };

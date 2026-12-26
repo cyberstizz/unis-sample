@@ -4,12 +4,12 @@
 // What people outside Harlem see first: from "Not in Harlem? Join the
 // waitlist" on the Coming Soon page, from the sign-up wizard, from the Find
 // page, and from friends' share links (/waitlist?ref=CODE). The one big
-// moment is the city meter: pick your state and city, and the same equalizer
+// moment is the area meter: enter your ZIP, and the same equalizer
 // bars as the Coming Soon skyline fill up to how close that city is to opening
 // (GET /api/v1/waitlist/region-progress, public).
 //
 // "Join the waitlist" opens the real form at /waitlist/join, carrying the
-// friend's ?ref code and the city picked here so the visitor doesn't pick it
+// friend's ?ref code and the ZIP typed here so the visitor doesn't type it
 // twice. "Join as an artist" also sets the account type.
 //
 // The opening numbers (1,000 / 500 / 250 sign-ups) are the ones the server
@@ -21,7 +21,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { apiCall } from './components/axiosInstance';
 import usePageTitle from './hooks/usePageTitle';
 import { buildSkyline } from './prelaunch/ComingSoon';
-import US_STATES_AND_METROS from './data/Usstatesandmetros';
+import useZipPlace from './hooks/useZipPlace';
+import { cleanZip } from './utils/harlemZips';
 import { useThemeLogo } from './utils/themeLogo';
 import './waitlistLanding.scss';
 
@@ -30,14 +31,10 @@ const METER_BARS = 44;
 const cleanRef = (raw) => (raw || '').replace(/[^A-Za-z0-9_-]/g, '').toUpperCase().slice(0, 40);
 const count = (n) => Number(n || 0).toLocaleString('en-US');
 
-const STATES = Object.entries(US_STATES_AND_METROS)
-  .map(([code, s]) => ({ code, name: s.name, metros: s.metros }))
-  .sort((a, b) => a.name.localeCompare(b.name));
-
 /** The city meter: bars light up to the share of sign-ups the city needs. */
-const CityMeter = ({ stateCode, metro, onState, onMetro, progress, loading }) => {
+const CityMeter = ({ zip, onZip, place, zipStatus, progress, loading }) => {
   const bars = useMemo(() => buildSkyline(METER_BARS), []);
-  const state = STATES.find((s) => s.code === stateCode);
+  const metro = place?.name || '';
   const pct = progress ? Math.max(0, Math.min(100, Number(progress.progressPercent) || 0)) : 0;
   const lit = progress
     ? Math.min(METER_BARS, Math.max(Number(progress.signupCount) > 0 ? 1 : 0, Math.round((pct / 100) * METER_BARS)))
@@ -46,8 +43,14 @@ const CityMeter = ({ stateCode, metro, onState, onMetro, progress, loading }) =>
   let headline;
   let detail;
   if (!metro) {
-    headline = 'How close is your city?';
-    detail = 'Pick your state and city to see how many people have signed up there.';
+    headline = 'How close is your area?';
+    detail = 'Enter your ZIP code to see how many people have signed up there.';
+    if (zipStatus === 'loading') detail = 'Finding your area…';
+    if (zipStatus === 'unknown') detail = 'We don’t know that ZIP code. Check it and try again.';
+    if (zipStatus === 'error') detail = 'We couldn’t look that up just now. Try again in a moment.';
+  } else if (place.open) {
+    headline = `${metro} is open.`;
+    detail = 'You live where Unis starts. Sign up as a resident.';
   } else if (loading) {
     headline = metro;
     detail = 'Counting…';
@@ -68,18 +71,9 @@ const CityMeter = ({ stateCode, metro, onState, onMetro, progress, loading }) =>
     <div className="wl-meter">
       <div className="wl-meter__pickers">
         <label>
-          <span>State</span>
-          <select value={stateCode} onChange={(e) => onState(e.target.value)}>
-            <option value="">Choose</option>
-            {STATES.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
-          </select>
-        </label>
-        <label>
-          <span>City</span>
-          <select value={metro} onChange={(e) => onMetro(e.target.value)} disabled={!state}>
-            <option value="">{state ? 'Choose' : 'Pick a state first'}</option>
-            {state?.metros.map((m) => <option key={m} value={m}>{m}</option>)}
-          </select>
+          <span>Your ZIP code</span>
+          <input type="text" inputMode="numeric" autoComplete="postal-code" placeholder="12601"
+            value={zip} onChange={(e) => onZip(cleanZip(e.target.value))} />
         </label>
       </div>
 
@@ -96,6 +90,7 @@ const CityMeter = ({ stateCode, metro, onState, onMetro, progress, loading }) =>
       <div className="wl-meter__readout" aria-live="polite">
         <p className="wl-meter__headline">{headline}</p>
         <p className="wl-meter__detail">{detail}</p>
+        {place?.open && <Link className="wl-textlink" to="/login?signup=1">Sign up as a {metro} resident</Link>}
       </div>
     </div>
   );
@@ -106,8 +101,10 @@ const WaitlistLanding = () => {
   const logo = useThemeLogo(); // the Unis logo in the user's theme colour
   const [params] = useSearchParams();
   const ref = cleanRef(params.get('ref'));
-  const [stateCode, setStateCode] = useState('');
-  const [metro, setMetro] = useState('');
+  const [zip, setZip] = useState('');
+  const { place, status: zipStatus } = useZipPlace(zip);
+  const stateCode = place && !place.open ? place.stateCode : '';
+  const metro = place && !place.open ? place.name : '';
   const [progress, setProgress] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -139,8 +136,7 @@ const WaitlistLanding = () => {
   const joinHref = (type) => {
     const q = new URLSearchParams();
     if (ref) q.set('ref', ref);
-    if (stateCode) q.set('state', stateCode);
-    if (stateCode && metro) q.set('metro', metro);
+    if (zip.length === 5) q.set('zip', zip);
     if (type) q.set('type', type);
     const s = q.toString();
     return `/waitlist/join${s ? `?${s}` : ''}`;
@@ -182,10 +178,10 @@ const WaitlistLanding = () => {
           </div>
 
           <CityMeter
-            stateCode={stateCode}
-            metro={metro}
-            onState={(code) => { setStateCode(code); setMetro(''); }}
-            onMetro={setMetro}
+            zip={zip}
+            onZip={setZip}
+            place={place}
+            zipStatus={zipStatus}
             progress={progress}
             loading={loading}
           />
@@ -223,7 +219,7 @@ const WaitlistLanding = () => {
           <ol className="wl-steps">
             <li>
               <h3>Join the list</h3>
-              <p>Pick your city and your username. You&rsquo;re in today as a visitor, and the name is yours.</p>
+              <p>Enter your ZIP code and pick your username. You&rsquo;re in today as a visitor, and the name is yours.</p>
             </li>
             <li>
               <h3>Bring your people</h3>
