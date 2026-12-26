@@ -613,21 +613,6 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 }
 
 // ═══ Area ═══
-.caw-find { display: flex; gap: 8px; .caw-field { flex: 1; } }
-.caw-find__btn {
-  flex: none;
-  width: 76px;
-  border-radius: 14px;
-  border: 0;
-  background: var(--unis-primary);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  &:disabled { opacity: 0.5; cursor: default; }
-}
 .caw-lockline { display: flex; align-items: center; gap: 6px; }
 
 .caw-map {
@@ -1350,7 +1335,7 @@ $p-tint: color-mix(in srgb, var(--unis-primary) 32%, transparent);
 
 // ═══ Yellow theme: dark text on the theme color ═══
 .caw[data-theme='yellow'] {
-  .caw-find__btn, .caw-preview__play, .caw-steps__item.is-now b, .caw-artist.is-on .caw-artist__tick { color: #111624; }
+  .caw-preview__play, .caw-steps__item.is-now b, .caw-artist.is-on .caw-artist__tick { color: #111624; }
 }
 
 // ═══ Motion ═══

@@ -6,6 +6,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { apiCall } from './components/axiosInstance';
 import { JURISDICTION_IDS, GENRE_IDS, CANONICAL_GENRES } from './utils/idMappings';
+import { cleanZip, harlemAreaForZip } from './utils/harlemZips';
 import useModalA11y from './hooks/useModalA11y'; // ★ a11y: Escape close, focus trap, focus restore
 import buildUrl from './utils/buildUrl';         // ★ canonical media URL builder (R2→CDN rewrite)
 import SoundDiscoveryFields from './SoundDiscoveryFields';
@@ -161,6 +162,8 @@ const formatFileSize = (bytes) => {
 // page. It only changes the two finish screens — nobody can log in before
 // launch, so they say "we'll email you" and their button closes the wizard
 // (calling onSuccess) instead of sending people to /login.
+const AREA_NAMES = { 'uptown-harlem': 'Uptown Harlem', 'downtown-harlem': 'Downtown Harlem' };
+
 const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, initialReferralCode = '' }) => {
   const [currentStep, setCurrentStep] = useState(1);
   const [stepDirection, setStepDirection] = useState('forward');
@@ -205,10 +208,7 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
     supportedArtistName: '',
     agreedToTerms: false,
     agreedToArtistTerms: false,
-    address: '',
-    detectingLocation: false,
-    detectedCoords: null,
-    showWaitlistPrompt: false,
+    zipCode: '',
     // The Harlem honesty check: which area the person confirmed they live in.
     attestedJurisdictionId: '',
     gender: '',              
@@ -743,39 +743,19 @@ const CreateAccountWizard = ({ show, onClose, onSuccess, prelaunch = false, init
     }
   };
 
-  // "Find" on the area step: checked on the server (US Census geocoder), so
-  // home addresses never go from the browser to a third party. The address
-  // isn't stored.
-  const findArea = async () => {
-    if (!formData.address) return;
+  // The home ZIP picks the area. 125th St runs through two of Harlem's ZIPs, so
+  // those people also say which side they're on.
+  const zipArea = harlemAreaForZip(formData.zipCode);
+  const setZip = (value) => {
+    const zipCode = cleanZip(value);
+    const area = harlemAreaForZip(zipCode);
+    setFormData((prev) => ({
+      ...prev,
+      zipCode,
+      jurisdictionId: JURISDICTION_IDS[area] || '',
+      jurisdictionName: AREA_NAMES[area] || '',
+    }));
     setError('');
-    updateForm('showWaitlistPrompt', false);
-    updateForm('detectingLocation', true);
-    try {
-      const res = await apiCall({
-        url: '/v1/waitlist/home-area',
-        method: 'post',
-        data: { address: formData.address },
-        useCache: false,
-      });
-      const r = res?.data || {};
-      if (!r.found) {
-        setError('We couldn’t find that address. Try adding the city and ZIP, or choose your area below.');
-        return;
-      }
-      if (!r.inHarlem) {
-        updateForm('showWaitlistPrompt', true);
-        return;
-      }
-      updateForm('jurisdictionId', JURISDICTION_IDS[r.area]);
-      updateForm('jurisdictionName', r.areaName);
-    } catch (err) {
-      console.error('[wizard] home-area lookup failed:', err?.response?.status, err?.message);
-      setError(err?.response?.data?.error
-        || 'We couldn’t check that address right now. Choose your area below instead.');
-    } finally {
-      updateForm('detectingLocation', false);
-    }
   };
 
   // Out-of-towners go to the visitor sign-up with their referral code, so
@@ -884,6 +864,7 @@ const handleSubmit = async () => {
         password: formData.password,
         role: formData.role,
         jurisdictionId: formData.jurisdictionId,
+        zipCode: formData.zipCode,
         homeAttested: formData.attestedJurisdictionId === formData.jurisdictionId,
         supportedArtistId: formData.supportedArtistId,
         referralCode: formData.referralCode,
@@ -1248,34 +1229,52 @@ const handleSubmit = async () => {
   const renderLocation = () => (
     <>
       <Head title="Where’s" accent="home?" why="You vote and compete for your area. It’s set once and can’t change later, so choose where you actually live." />
-      <div className="caw-find">
-        <label className="caw-field">
-          <span>Home address</span>
-          <input
-            id="wizard-address"
-            type="text"
-            placeholder="123 W 125th St, New York, NY"
-            autoComplete="street-address"
-            value={formData.address || ''}
-            onChange={(e) => updateForm('address', e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); findArea(); } }}
-          />
-        </label>
-        <button type="button" className="caw-find__btn" onClick={findArea} disabled={!formData.address || formData.detectingLocation}>
-          {formData.detectingLocation ? <span className="caw-spin" aria-label="Finding" /> : 'Find'}
-        </button>
-      </div>
-      <div className="caw-note caw-under caw-lockline"><Lock size={13} aria-hidden="true" />Only used to find your area. We don’t save it.</div>
+      <label className="caw-field">
+        <span>Home ZIP code</span>
+        <input
+          id="wizard-zip"
+          type="text"
+          inputMode="numeric"
+          placeholder="10027"
+          autoComplete="postal-code"
+          value={formData.zipCode}
+          onChange={(e) => setZip(e.target.value)}
+        />
+      </label>
+      <div className="caw-note caw-under caw-lockline"><Lock size={13} aria-hidden="true" />Used to place you in your area. Never shown to anyone.</div>
 
-      {formData.showWaitlistPrompt && (
+      {zipArea === 'outside' && (
         <div className="caw-outside" role="status">
-          <div className="caw-outside__title">That address isn’t in Harlem.</div>
+          <div className="caw-outside__title">{formData.zipCode} isn&rsquo;t in Harlem.</div>
           <p className="caw-note">You can still use Unis as a visitor: listen, make playlists and vote in the Unis-wide race. Your city&rsquo;s own races start when it opens.</p>
           <button type="button" className="caw-btn" onClick={goToVisitorSignup}>Join from my city</button>
-          <button type="button" className="caw-btn caw-btn--ghost" onClick={() => { updateForm('showWaitlistPrompt', false); setError(''); }}>
+          <button type="button" className="caw-btn caw-btn--ghost" onClick={() => setZip('')}>
             I do live in Harlem. Try again
           </button>
         </div>
+      )}
+
+      {zipArea === 'ask' && (
+        <>
+          <div className="caw-sub" id="wizard-area-label">Which side of 125th St do you live on?</div>
+          <div className="caw-tiles" role="radiogroup" aria-labelledby="wizard-area-label">
+            {[['uptown-harlem', 'North of 125th St'], ['downtown-harlem', 'South of 125th St']].map(([key, side]) => {
+              const on = formData.jurisdictionId === JURISDICTION_IDS[key];
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  className={`caw-tile${on ? ' is-on' : ''}`}
+                  onClick={() => { updateForm('jurisdictionId', JURISDICTION_IDS[key]); updateForm('jurisdictionName', AREA_NAMES[key]); }}
+                >
+                  {side}<small>{AREA_NAMES[key]}</small>
+                </button>
+              );
+            })}
+          </div>
+        </>
       )}
 
       {areaKey && (
@@ -1296,25 +1295,6 @@ const handleSubmit = async () => {
           </div>
         </div>
       )}
-
-      <div className="caw-sub" id="wizard-area-label">Or choose it yourself</div>
-      <div className="caw-tiles" role="radiogroup" aria-labelledby="wizard-area-label">
-        {[['uptown-harlem', 'Uptown Harlem', 'North of 125th St'], ['downtown-harlem', 'Downtown Harlem', 'South of 125th St']].map(([key, name, hint]) => {
-          const on = formData.jurisdictionId === JURISDICTION_IDS[key];
-          return (
-            <button
-              key={key}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              className={`caw-tile${on ? ' is-on' : ''}`}
-              onClick={() => { updateForm('jurisdictionId', JURISDICTION_IDS[key]); updateForm('jurisdictionName', name); }}
-            >
-              {name}<small>{hint}</small>
-            </button>
-          );
-        })}
-      </div>
     </>
   );
 

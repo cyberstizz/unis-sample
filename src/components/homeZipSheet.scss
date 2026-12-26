@@ -1,0 +1,19 @@
+.hz-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 56px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 4px;
+
+  &::placeholder { color: rgba(255, 255, 255, 0.3); }
+  &:focus { outline: 2px solid var(--unis-primary); outline-offset: 1px; }
+}
+
+.hz-error { margin: 0; font-size: 13px; color: #ff9b9b; }

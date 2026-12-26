@@ -135,9 +135,9 @@ describe('CreateAccountWizard', () => {
     );
     await user.click(nextBtn());
 
-    // Location: manual select
+    // Location: the ZIP picks the area
     await screen.findByText(/Where.s/i);
-    await user.click(screen.getByRole('radio', { name: /^Uptown Harlem/ }));
+    await user.type(screen.getByLabelText('Home ZIP code'), '10030');
     await waitFor(
       () => expect(nextBtn()).toBeEnabled(),
       { timeout: 2000 }
@@ -433,11 +433,10 @@ describe('CreateAccountWizard', () => {
   });
 
   // ========================================================================
-  // Location step — the address is checked on the server
-  // (POST /v1/waitlist/home-area, US Census geocoder), then "Your Hood" asks
-  // one honest question before moving on (HarlemCheckSheet).
+  // Location step — the home ZIP picks the area (utils/harlemZips.js), then
+  // "Your Hood" asks one honest question before moving on (HarlemCheckSheet).
   // ========================================================================
-  describe('location step — address lookup and the Harlem check', () => {
+  describe('location step — ZIP code and the Harlem check', () => {
     async function gotoLocation(user) {
       await advanceToBasicInfo(user);
       await fillBasicInfo(user);
@@ -449,65 +448,53 @@ describe('CreateAccountWizard', () => {
       await screen.findByText(/Where.s/i);
     }
 
-    const homeArea = (reply) => server.use(
-      http.post(`${API}/v1/waitlist/home-area`, () => reply())
-    );
-
-    async function lookUp(user, address) {
-      await user.type(screen.getByPlaceholderText(/125th St/i), address);
-      await user.click(screen.getByRole('button', { name: /^Find$/ }));
-    }
+    const typeZip = (user, zip) => user.type(screen.getByLabelText('Home ZIP code'), zip);
 
     it.each([
-      ['uptown-harlem', 'Uptown Harlem'],
-      ['downtown-harlem', 'Downtown Harlem'],
-    ])('a Harlem address resolves to its area (%s)', async (area, areaName) => {
-      homeArea(() => HttpResponse.json({ found: true, inHarlem: true, area, areaName }));
+      ['10026', 'Downtown Harlem'],
+      ['10029', 'Downtown Harlem'],
+      ['10030', 'Uptown Harlem'],
+      ['10039', 'Uptown Harlem'],
+    ])('ZIP %s goes straight to %s', async (zip, areaName) => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await gotoLocation(user);
-      await lookUp(user, '125 W 125th St');
+      await typeZip(user, zip);
       expect(await screen.findByRole('img', { name: new RegExp(`${areaName} highlighted`) })).toBeInTheDocument();
-      expect(screen.getByRole('radio', { name: new RegExp(`^${areaName}`) })).toHaveAttribute('aria-checked', 'true');
+      expect(screen.queryByRole('radio', { name: /of 125th St/ })).not.toBeInTheDocument();
+      expect(nextBtn()).toBeEnabled();
     });
 
-    it('an address outside Harlem offers the visitor sign-up, and "Try again" dismisses it', async () => {
-      homeArea(() => HttpResponse.json({ found: true, inHarlem: false }));
+    it.each(['10027', '10035'])('ZIP %s asks which side of 125th St', async (zip) => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await gotoLocation(user);
-      await lookUp(user, 'Los Angeles');
-      expect(await screen.findByText(/That address isn.t in Harlem/i)).toBeInTheDocument();
+      await typeZip(user, zip);
+      expect(nextBtn()).toBeDisabled();
+      await user.click(screen.getByRole('radio', { name: /^North of 125th St/ }));
+      expect(await screen.findByRole('img', { name: /Uptown Harlem highlighted/ })).toBeInTheDocument();
+      expect(nextBtn()).toBeEnabled();
+    });
+
+    it('a ZIP outside Harlem offers the visitor sign-up, and "Try again" clears it', async () => {
+      renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
+      const user = userEvent.setup();
+      await gotoLocation(user);
+      await typeZip(user, '90001');
+      expect(await screen.findByText(/90001 isn.t in Harlem/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Join from my city' })).toBeInTheDocument();
+      expect(nextBtn()).toBeDisabled();
 
       await user.click(screen.getByRole('button', { name: /I do live in Harlem/i }));
-      expect(screen.queryByText(/That address isn.t in Harlem/i)).not.toBeInTheDocument();
-    });
-
-    it('says when the address can’t be found', async () => {
-      homeArea(() => HttpResponse.json({ found: false }));
-      renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
-      const user = userEvent.setup();
-      await gotoLocation(user);
-      await lookUp(user, 'asdfqwer');
-      expect(await screen.findByText(/couldn.t find that address/i)).toBeInTheDocument();
-    });
-
-    it('falls back to choosing by hand when the lookup fails', async () => {
-      vi.spyOn(console, 'error').mockImplementation(() => {});
-      homeArea(() => HttpResponse.json({}, { status: 503 }));
-      renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
-      const user = userEvent.setup();
-      await gotoLocation(user);
-      await lookUp(user, '125 St');
-      expect(await screen.findByText(/couldn.t check that address right now/i)).toBeInTheDocument();
+      expect(screen.queryByText(/isn.t in Harlem/i)).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Home ZIP code')).toHaveValue('');
     });
 
     it('Continue asks "Do you live in…?" and only goes on once it is ticked', async () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await gotoLocation(user);
-      await user.click(screen.getByRole('radio', { name: /^Downtown Harlem/ }));
+      await typeZip(user, '10026');
       await user.click(nextBtn());
 
       await screen.findByRole('heading', { name: /Do you live in Downtown Harlem/i });
@@ -521,7 +508,7 @@ describe('CreateAccountWizard', () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={() => {}} />);
       const user = userEvent.setup();
       await gotoLocation(user);
-      await user.click(screen.getByRole('radio', { name: /^Uptown Harlem/ }));
+      await typeZip(user, '10030');
       await user.click(nextBtn());
       await user.click(await screen.findByRole('button', { name: 'Change area' }));
       expect(screen.queryByRole('heading', { name: /Do you live in/i })).not.toBeInTheDocument();
@@ -533,7 +520,7 @@ describe('CreateAccountWizard', () => {
       renderWithProviders(<CreateAccountWizard show={true} onClose={onClose} />);
       const user = userEvent.setup();
       await gotoLocation(user);
-      await user.click(screen.getByRole('radio', { name: /^Uptown Harlem/ }));
+      await typeZip(user, '10030');
       await user.click(nextBtn());
       await user.click(await screen.findByRole('button', { name: /Not from Harlem/ }));
       await user.click(screen.getByRole('button', { name: 'Continue to visitor sign-up' }));

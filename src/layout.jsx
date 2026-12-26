@@ -1,6 +1,7 @@
 import React from 'react';
 import Header from './header';
 import VisitorBanner from './components/VisitorBanner';
+import HomeZipSheet from './components/HomeZipSheet';
 import './layout.scss';
 
 // =============================================================================
@@ -29,6 +30,7 @@ const Layout = ({ children, backgroundImage, hideFooter = false }) => {
         <VisitorBanner />
         {children}
       </main>
+      <HomeZipSheet />
     </div>
   );
 };

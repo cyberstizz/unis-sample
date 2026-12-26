@@ -694,7 +694,7 @@ const TermsOfService = () => {
             <h2>14. Jurisdiction Expansion</h2>
             <p>
               Unis launches with coverage of specific geographic jurisdictions (initially, Harlem zip codes 
-              10026&ndash;10039). We intend to expand to additional jurisdictions over time. When a new 
+              10026, 10027, 10029, 10030, 10031, 10035, 10037 and 10039). We intend to expand to additional jurisdictions over time. When a new 
               jurisdiction is added:
             </p>
             <ul>
