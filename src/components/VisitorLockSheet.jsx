@@ -18,9 +18,8 @@ import { useFeedback } from '../context/FeedbackContext';
 import useModalA11y from '../hooks/useModalA11y';
 import useRegionProgress from '../hooks/useRegionProgress';
 import { OPEN_AREA_NAME, shareVisitorCode, visitorCity, visitorPlace } from '../utils/visitor';
+import { OPENS_AT, countLabel, hasCount, nextLine, num, percentOf } from '../utils/waitlistCount';
 import './visitor.scss';
-
-const count = (n) => Number(n || 0).toLocaleString('en-US');
 
 const LockIcon = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
@@ -30,25 +29,23 @@ const LockIcon = () => (
   </svg>
 );
 
-/** "312 of 1,000" with a bar, for the visitor's own city. */
+/** "312 of 1,000" (or "Under 100 so far") with a bar, for the visitor's own city. */
 export const VisitorMeter = ({ user }) => {
   const city = visitorCity(user);
   const { loading, progress } = useRegionProgress(user?.visitorStateCode, user?.visitorCity);
   if (!user?.visitorCity) return null;
-  const pct = progress ? Math.max(0, Math.min(100, Number(progress.progressPercent) || 0)) : 0;
-  const left = progress ? Math.max(0, Number(progress.threshold) - Number(progress.signupCount)) : 0;
+  const pct = percentOf(progress?.signupCount);
 
   let line;
   if (loading && !progress) line = 'Counting…';
   else if (!progress) line = 'We couldn’t load the count just now.';
-  else if (progress.readyToActivate) line = `${city} hit its number. It opens soon.`;
-  else line = `${count(left)} more and ${city} opens. Your code brings it closer.`;
+  else line = `${nextLine(city, progress.signupCount)}${progress.readyToActivate ? '' : ' Your code brings it closer.'}`;
 
   return (
     <div className="vl-meter">
       <div className="vl-meter__top">
         <b>{city}</b>
-        {progress && <span>{count(progress.signupCount)} of {count(progress.threshold)}</span>}
+        {progress && <span>{hasCount(progress.signupCount) ? `${num(progress.signupCount)} of ${num(OPENS_AT)}` : `${countLabel(progress.signupCount)} so far`}</span>}
       </div>
       <div
         className="vl-meter__bar"

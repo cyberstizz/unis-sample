@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useFeedback } from '../context/FeedbackContext';
 import useRegionProgress from '../hooks/useRegionProgress';
 import { isVisitor, shareVisitorCode, visitorCity } from '../utils/visitor';
+import { hasCount, percentOf } from '../utils/waitlistCount';
 import './visitor.scss';
 
 // Read through try/catch: Layout renders this on every page, including pages
@@ -28,7 +29,8 @@ const VisitorBanner = () => {
   if (!isVisitor(user)) return null;
 
   const city = visitorCity(user);
-  const pct = progress ? Math.round(Math.max(0, Math.min(100, Number(progress.progressPercent) || 0))) : null;
+  // No percentage until the area's count is public (100 sign-ups).
+  const pct = progress && hasCount(progress.signupCount) ? Math.round(percentOf(progress.signupCount)) : null;
 
   return (
     <div className="vb" role="note" aria-label="Visitor account">

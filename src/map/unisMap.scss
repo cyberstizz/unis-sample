@@ -245,6 +245,27 @@
   transition: opacity 0.2s ease;
 }
 
+/* A second line under the name (the waitlist's sign-up count). */
+.unis-map__label small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+/* --- the waitlist's map (heat, no frame) --------------------------------- */
+
+.unis-map--bare,
+.unis-map--bare:hover { border: 0; border-radius: 0; background: none; }
+
+.unis-map__state[data-heat]:not([data-live]):not([data-focus]),
+.unis-map__territory[data-heat]:not([data-live]) { fill: var(--heat-fill); }
+
+.unis-map__state[data-heat][data-hover]:not([data-live]) { stroke: #fff; }
+.unis-map__territory[data-heat][data-hover]:not([data-live]) { stroke: #fff; stroke-width: 2; }
+
+.unis-map__territory[data-heat][data-selected] { stroke: #fff; stroke-width: 3; }
+
 /* --- states -------------------------------------------------------------- */
 
 .unis-map__gap {

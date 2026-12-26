@@ -60,6 +60,15 @@ const US_BOUNDS = padBounds(unionBounds(STATE_INDEX.map((s) => s.bounds)), 0.015
 /** Below this camera width, the country layer is culled — see cull note below. */
 const NATIONAL_CULL_WIDTH = 60;
 
+/** Unlit ground at 0, the theme colour at its brightest at 1. */
+const heatFill = (heat) => {
+  const h = Math.min(1, Math.max(0, Number(heat) || 0));
+  if (!h) return { '--heat-fill': '#151b2c' };
+  return {
+    '--heat-fill': `color-mix(in srgb, color-mix(in srgb, var(--unis-primary), #fff ${Math.round(h * 42)}%) ${Math.round(40 + h * 60)}%, #111728)`,
+  };
+};
+
 /** Above this many territories, only live/selected ones keep a label. */
 const LABEL_CAP = 40;
 
@@ -78,6 +87,10 @@ export default function UnisMap({
   onStateSelect,
   onTerritorySelect,
   loading = false,
+  // The waitlist's extras. The Find page passes none of them.
+  stateHeat = null,      // { 'Texas': 0..1 }: how bright each state is
+  bare = false,          // no frame of its own: it sits in the page
+  selectedPad = 0.22,    // how much of the surroundings a picked place keeps
 }) {
   const frameRef = useRef(null);
   const worldRef = useRef(null);
@@ -163,7 +176,7 @@ export default function UnisMap({
     if (mode === 'TERRITORY' && territoryShapes.length) {
       const sel = selectedId && territoryShapes.find((t) => t.id === selectedId);
       const b = sel ? sel.bounds : unionBounds(territoryShapes.map((t) => t.bounds));
-      if (!isEmptyBounds(b)) return cameraForBounds(padBounds(b, 0.22), w, h, 0.06);
+      if (!isEmptyBounds(b)) return cameraForBounds(padBounds(b, sel ? selectedPad : 0.22), w, h, 0.06);
     }
 
     if (mode === 'STATE' && focusState && STATE_BY_NAME[focusState]) {
@@ -171,7 +184,7 @@ export default function UnisMap({
     }
 
     return cameraForBounds(US_BOUNDS, w, h, 0.03);
-  }, [mode, focusState, territoryShapes, selectedId, size]);
+  }, [mode, focusState, territoryShapes, selectedId, selectedPad, size]);
 
   /* ------------------------------------------------------- the camera loop */
   const paint = useCallback(
@@ -359,7 +372,7 @@ export default function UnisMap({
   };
 
   return (
-    <div className="unis-map" ref={frameRef} data-mode={mode}>
+    <div className={`unis-map ${bare ? 'unis-map--bare' : ''}`} ref={frameRef} data-mode={mode}>
       <svg
         className="unis-map__canvas"
         width="100%"
@@ -396,6 +409,8 @@ export default function UnisMap({
                     data-live={live || undefined}
                     data-focus={isFocus || undefined}
                     data-hover={hovered === s.name || spotlight === s.name || undefined}
+                    data-heat={stateHeat ? '' : undefined}
+                    style={stateHeat ? heatFill(stateHeat[s.name]) : undefined}
                     vectorEffect="non-scaling-stroke"
                     filter={live ? 'url(#unis-map-bloom)' : undefined}
                     tabIndex={live ? 0 : -1}
@@ -431,6 +446,8 @@ export default function UnisMap({
                   data-live={t.live || undefined}
                   data-selected={selectedId === t.id || undefined}
                   data-hover={hovered === t.name || undefined}
+                  data-heat={t.raw.heat == null ? undefined : ''}
+                  style={t.raw.heat == null ? undefined : heatFill(t.raw.heat)}
                   vectorEffect="non-scaling-stroke"
                   tabIndex={0}
                   role="button"
@@ -478,6 +495,7 @@ export default function UnisMap({
               ref={registerLabel}
             >
               {t.label}
+              {t.raw.sub && <small>{t.raw.sub}</small>}
             </span>
           ))}
       </div>

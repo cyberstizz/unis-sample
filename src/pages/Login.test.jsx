@@ -76,8 +76,8 @@ const WAITLIST = {
   metroRegion: 'Atlanta',
   stateName: 'Georgia',
   referralCode: 'MAYA-7Q2',
-  regionSignupCount: 30,
-  regionThreshold: 120,
+  regionSignupCount: 250,
+  regionThreshold: 1000,
 };
 
 function renderLogin(path = '/login') {
@@ -389,13 +389,21 @@ describe('Login — waitlisted accounts', () => {
     const { user } = renderLogin();
     await signIn(user);
     expect(await screen.findByText('MAYA-7Q2')).toBeInTheDocument();
-    expect(screen.getByText('30 of 120 sign-ups')).toBeInTheDocument();
+    expect(screen.getByText('250 of 1,000 sign-ups')).toBeInTheDocument();
     expect(screen.getByText('25%')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Sign-ups in your area' })).toHaveAttribute('aria-valuenow', '25');
   });
 
+  it('gives no count while the region is under 100', async () => {
+    auth.login.mockResolvedValue({ success: false, data: { ...WAITLIST, regionSignupCount: null } });
+    const { user } = renderLogin();
+    await signIn(user);
+    expect(await screen.findByText('Under 100 sign-ups so far. It can open at 1,000.')).toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+  });
+
   it('never shows more than 100%', async () => {
-    auth.login.mockResolvedValue({ success: false, data: { ...WAITLIST, regionSignupCount: 500 } });
+    auth.login.mockResolvedValue({ success: false, data: { ...WAITLIST, regionSignupCount: 1500 } });
     const { user } = renderLogin();
     await signIn(user);
     expect(await screen.findByText('100%')).toBeInTheDocument();

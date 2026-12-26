@@ -1,0 +1,19 @@
+.area-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 58px;
+
+  i {
+    flex: 1;
+    border-radius: 3px 3px 0 0;
+    background: rgba(255, 255, 255, 0.14);
+    transition: background 0.4s;
+  }
+
+  .is-lit {
+    background: linear-gradient(0deg, var(--unis-primary, #163387), color-mix(in srgb, var(--unis-primary, #163387), #fff 58%));
+  }
+
+  .is-mine { background: #fff; }
+}

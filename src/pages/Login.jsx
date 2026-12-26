@@ -7,6 +7,7 @@ import ForgotPasswordWizard from '../forgotPasswordWizard';
 import { apiCall } from '../components/axiosInstance';
 import AdminTwoFactor from '../components/AdminTwoFactor';
 import { useFeedback } from '../context/FeedbackContext';
+import { OPENS_AT, countLabel, hasCount, num, percentOf } from '../utils/waitlistCount';
 import { isBackstagePath, grantBackstagePass } from '../prelaunch/prelaunchConfig';
 import './Login.scss';
 
@@ -173,9 +174,7 @@ const Login = () => {
     setFailure(null);
   };
 
-  const waitlistProgress = waitlistInfo && waitlistInfo.regionThreshold
-    ? Math.min(100, Math.round((waitlistInfo.regionSignupCount / waitlistInfo.regionThreshold) * 100))
-    : 0;
+  const waitlistProgress = Math.round(percentOf(waitlistInfo?.regionSignupCount));
 
   const showForm = !mfa && !unverified && !waitlistInfo;
 
@@ -343,8 +342,12 @@ const Login = () => {
               {waitlistInfo.regionThreshold > 0 && (
                 <div className="lg-progress">
                   <div className="lg-progress__row">
-                    <span>{waitlistInfo.regionSignupCount} of {waitlistInfo.regionThreshold} sign-ups</span>
-                    <b>{waitlistProgress}%</b>
+                    <span>
+                      {hasCount(waitlistInfo.regionSignupCount)
+                        ? `${num(waitlistInfo.regionSignupCount)} of ${num(OPENS_AT)} sign-ups`
+                        : `${countLabel(waitlistInfo.regionSignupCount)} sign-ups so far. It can open at ${num(OPENS_AT)}.`}
+                    </span>
+                    {hasCount(waitlistInfo.regionSignupCount) && <b>{waitlistProgress}%</b>}
                   </div>
                   <div className="lg-progress__track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={waitlistProgress} aria-label="Sign-ups in your area">
                     <span style={{ width: `${waitlistProgress}%` }} />

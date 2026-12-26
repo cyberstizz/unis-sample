@@ -285,43 +285,6 @@ const LevelLadder = () => (
   </div>
 );
 
-// ── Waitlist activation thresholds ──────────────────────────────────────────
-// Mirrors PreRegistrationService.getThresholdForRegion. The service keeps two
-// explicit sets (MAJOR_METROS, MID_MARKETS) and falls through to the smallest
-// threshold for everywhere else, so this is a tier table, not a lookup.
-
-export const WAITLIST_TIERS = [
-  { key: 'major', label: 'Major metros', threshold: 1000, note: 'LA, Chicago, Atlanta, Houston, and 11 more' },
-  { key: 'mid', label: 'Mid-size markets', threshold: 500, note: 'Nashville, Austin, Charlotte, and 17 more' },
-  { key: 'rest', label: 'Everywhere else', threshold: 250, note: 'Every other city and town' },
-];
-
-const WaitlistTiers = () => {
-  const max = Math.max(...WAITLIST_TIERS.map((t) => t.threshold));
-  return (
-    <div className="help-ladder" role="table" aria-label="Signups needed to unlock a region">
-      <div className="help-ladder__head" role="row">
-        <span role="columnheader">Region</span>
-        <span role="columnheader">Examples</span>
-        <span role="columnheader">Needed</span>
-      </div>
-      {WAITLIST_TIERS.map((t) => (
-        <div className="help-ladder__row" role="row" key={t.key}>
-          <span className="help-ladder__name" role="cell">{t.label}</span>
-          <span className="help-ladder__cadence" role="cell">{t.note}</span>
-          <span className="help-ladder__bar" role="cell">
-            <span
-              className="help-ladder__fill"
-              style={{ width: `${(t.threshold / max) * 100}%` }}
-            />
-            <b>{t.threshold.toLocaleString()}</b>
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-};
-
 // ── Song sale / support fee examples ────────────────────────────────────────
 // Worked out by utils/platformFee.js (the same rule as the backend's
 // PlatformFees), so the help center can't quote a different number.
@@ -2253,14 +2216,14 @@ export const HELP_SECTIONS = [
         a: (
           <>
             <p>
-              It depends on the size of the place. A major metro needs more
-              people to feel populated than a small city does, so the bar moves
-              with the market.
+              <b>1,000,</b> the same for every area. That&rsquo;s enough people
+              for its races to mean something. Once an area gets there it&rsquo;s
+              in line, and we open them one at a time.
             </p>
-            <WaitlistTiers />
             <p>
-              You can see exactly where your region stands the moment you sign
-              up — the live count, the target, and how many more are needed.
+              The map on the waitlist page shows where every area stands. An
+              area&rsquo;s count appears once it passes 100. Until then it says
+              &ldquo;Under 100&rdquo;.
             </p>
           </>
         ),
@@ -2289,9 +2252,9 @@ export const HELP_SECTIONS = [
               that moment, in any capitalization.
             </p>
             <p className="help-note">
-              If your city is not in the list, choose <b>Other</b> and type it
-              in. It becomes its own region with its own count, so small towns
-              are not stuck waiting behind a metro they do not belong to.
+              Listener or artist is a permanent choice. If you make music, join
+              as an artist: your name is held now, and you upload your songs when
+              your area opens.
             </p>
           </>
         ),
