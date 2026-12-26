@@ -1,6 +1,6 @@
 // src/utils/referralLink.test.js
 //
-// Referral links. A code arrives either as /join/HARLEM (posters, QR codes,
+// Referral links. A code arrives either as /join/UPTOWN (posters, QR codes,
 // ads) or as ?ref=CODE on any page. It is kept in this browser for 30 days and
 // filled into the sign-up form so nobody has to type it. Whoever told someone
 // about Unis gets the credit — so losing or mangling a code costs a real
@@ -30,10 +30,10 @@ afterEach(() => {
 
 describe('referralLink — cleaning a code', () => {
   it.each([
-    ['harlem', 'HARLEM'],
-    ['  Harlem-01  ', 'HARLEM-01'],
-    ['har lem', 'HARLEM'],
-    ['HARLEM!?#', 'HARLEM'],
+    ['uptown', 'UPTOWN'],
+    ['  Uptown-01  ', 'UPTOWN-01'],
+    ['up town', 'UPTOWN'],
+    ['UPTOWN!?#', 'UPTOWN'],
     ['<script>alert(1)</script>', 'SCRIPTALERT1SCRIPT'],
     ['código', 'CDIGO'],
   ])('%p → %p', (raw, clean) => {
@@ -53,40 +53,40 @@ describe('referralLink — remembering a code', () => {
   it('stores the cleaned code with the time it arrived', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-17T12:00:00Z'));
-    storeReferral(' harlem ');
-    expect(JSON.parse(localStorage.getItem(KEY))).toEqual({ code: 'HARLEM', at: Date.now() });
+    storeReferral(' uptown ');
+    expect(JSON.parse(localStorage.getItem(KEY))).toEqual({ code: 'UPTOWN', at: Date.now() });
   });
 
   it('reads it back', () => {
-    storeReferral('HARLEM');
-    expect(getStoredReferral()).toBe('HARLEM');
+    storeReferral('UPTOWN');
+    expect(getStoredReferral()).toBe('UPTOWN');
   });
 
   it('a newer link replaces an older one', () => {
-    storeReferral('HARLEM');
+    storeReferral('UPTOWN');
     storeReferral('UPTOWN');
     expect(getStoredReferral()).toBe('UPTOWN');
   });
 
   it.each(['', 'ab', '!!', null])('ignores %p — too short to be a code', (raw) => {
-    storeReferral('HARLEM');
+    storeReferral('UPTOWN');
     storeReferral(raw);
-    expect(getStoredReferral()).toBe('HARLEM');
+    expect(getStoredReferral()).toBe('UPTOWN');
   });
 
   it('keeps a code for 30 days', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-01T12:00:00Z'));
-    storeReferral('HARLEM');
+    storeReferral('UPTOWN');
 
     vi.setSystemTime(new Date(Date.now() + 30 * DAY));
-    expect(getStoredReferral()).toBe('HARLEM');
+    expect(getStoredReferral()).toBe('UPTOWN');
   });
 
   it('forgets it after 30 days', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-01T12:00:00Z'));
-    storeReferral('HARLEM');
+    storeReferral('UPTOWN');
 
     vi.setSystemTime(new Date(Date.now() + 30 * DAY + 1));
     expect(getStoredReferral()).toBe('');
@@ -104,21 +104,21 @@ describe('referralLink — remembering a code', () => {
   });
 
   it('cleans a stored code again on the way out', () => {
-    localStorage.setItem(KEY, JSON.stringify({ code: 'har<lem>', at: Date.now() }));
-    expect(getStoredReferral()).toBe('HARLEM');
+    localStorage.setItem(KEY, JSON.stringify({ code: 'up<town>', at: Date.now() }));
+    expect(getStoredReferral()).toBe('UPTOWN');
   });
 
   it('does not throw when storage is blocked', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
-    expect(() => storeReferral('HARLEM')).not.toThrow();
+    expect(() => storeReferral('UPTOWN')).not.toThrow();
   });
 });
 
 describe('referralLink — ?ref= on any page', () => {
   it('captures the code from the address', () => {
-    window.history.replaceState({}, '', '/artist/abc?ref=harlem');
+    window.history.replaceState({}, '', '/artist/abc?ref=uptown');
     captureReferral();
-    expect(getStoredReferral()).toBe('HARLEM');
+    expect(getStoredReferral()).toBe('UPTOWN');
   });
 
   it('finds it among other parameters', () => {
@@ -128,30 +128,50 @@ describe('referralLink — ?ref= on any page', () => {
   });
 
   it('leaves an earlier code alone when the address has none', () => {
-    storeReferral('HARLEM');
+    storeReferral('UPTOWN');
     window.history.replaceState({}, '', '/feed?page=2');
     captureReferral();
-    expect(getStoredReferral()).toBe('HARLEM');
+    expect(getStoredReferral()).toBe('UPTOWN');
   });
 
   it('an empty ?ref= does not wipe an earlier code', () => {
-    storeReferral('HARLEM');
+    storeReferral('UPTOWN');
     window.history.replaceState({}, '', '/?ref=');
     captureReferral();
-    expect(getStoredReferral()).toBe('HARLEM');
+    expect(getStoredReferral()).toBe('UPTOWN');
   });
 });
 
 describe('referralLink — the link to share or print', () => {
   it('builds /join/CODE on the given origin', () => {
-    expect(joinLink('harlem', 'https://unismusic.com')).toBe('https://unismusic.com/join/HARLEM');
+    expect(joinLink('uptown', 'https://unismusic.com')).toBe('https://unismusic.com/join/UPTOWN');
   });
 
   it('defaults to the current site', () => {
-    expect(joinLink('HARLEM')).toBe(`${window.location.origin}/join/HARLEM`);
+    expect(joinLink('UPTOWN')).toBe(`${window.location.origin}/join/UPTOWN`);
   });
 
   it('cleans the code first', () => {
     expect(joinLink(' up town/../x ', 'https://unismusic.com')).toBe('https://unismusic.com/join/UPTOWNX');
+  });
+});
+
+describe('the retired HARLEM code', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('is never saved or filled in from a link', () => {
+    expect(cleanReferral('harlem')).toBe('');
+    storeReferral('HARLEM');
+    expect(localStorage.getItem('unis_referral_code')).toBeNull();
+  });
+
+  it('is erased from a browser that saved it earlier', () => {
+    localStorage.setItem('unis_referral_code', JSON.stringify({ code: 'HARLEM', at: Date.now() }));
+    expect(getStoredReferral()).toBe('');
+    expect(localStorage.getItem('unis_referral_code')).toBeNull();
+  });
+
+  it('leaves other codes that start with HARLEM alone', () => {
+    expect(cleanReferral('HARLEM-JOHN-X7K2')).toBe('HARLEM-JOHN-X7K2');
   });
 });

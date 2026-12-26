@@ -1,6 +1,6 @@
 // Referral links. A code can arrive in a link in two ways:
 //
-//   https://<app>/join/HARLEM      the link printed on posters, QR codes and ads
+//   https://<app>/join/CODE        the link printed on posters, QR codes and ads
 //   https://<app>/anything?ref=CODE  any page, e.g. a creator's link
 //
 // Either way the code is kept in this browser for 30 days and filled into the
@@ -9,8 +9,13 @@
 const KEY = 'unis_referral_code';
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
+// Codes that no longer exist. Old links to them open an empty code box, and a
+// browser that saved one earlier forgets it.
+const RETIRED = new Set(['HARLEM']);
+
 export function cleanReferral(raw) {
-  return String(raw || '').replace(/[^A-Za-z0-9-]/g, '').toUpperCase().slice(0, 64);
+  const code = String(raw || '').replace(/[^A-Za-z0-9-]/g, '').toUpperCase().slice(0, 64);
+  return RETIRED.has(code) ? '' : code;
 }
 
 export function storeReferral(raw) {
@@ -37,7 +42,9 @@ export function getStoredReferral() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (!saved?.code || Date.now() - saved.at > MAX_AGE_MS) return '';
-    return cleanReferral(saved.code);
+    const code = cleanReferral(saved.code);
+    if (!code) localStorage.removeItem(KEY);
+    return code;
   } catch {
     return '';
   }
