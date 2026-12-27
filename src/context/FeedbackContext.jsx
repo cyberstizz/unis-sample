@@ -118,15 +118,22 @@ function Toast({ toast, onDismiss }) {
 
   const isError = toast.kind === 'error';
 
+  // Only a toast with something to press or an error to read waits while the
+  // mouse is on it. A plain "it worked" toast always leaves on time. Touch
+  // never holds one: a tap has no "mouse left" moment, so it would stay stuck.
+  const holds = isError || !!toast.action;
+  const holdForMouse = (event) => { if (event.pointerType === 'mouse') pause(); };
+  const releaseMouse = (event) => { if (event.pointerType === 'mouse') start(); };
+
   return (
     <div
       className={`ufb-toast ufb-toast--${toast.kind} ${toast.leaving ? 'is-leaving' : ''} ${toast.bump ? 'is-bumped' : ''}`}
       role={isError ? 'alert' : 'status'}
       aria-live={isError ? 'assertive' : 'polite'}
-      onMouseEnter={pause}
-      onMouseLeave={start}
-      onFocus={pause}
-      onBlur={start}
+      onPointerEnter={holds ? holdForMouse : undefined}
+      onPointerLeave={holds ? releaseMouse : undefined}
+      onFocus={holds ? pause : undefined}
+      onBlur={holds ? start : undefined}
     >
       <span className="ufb-toast__badge"><Glyph kind={toast.kind} /></span>
       <span className="ufb-toast__text">{toast.message}</span>
