@@ -1171,7 +1171,7 @@ export default function MessageThread({
               )}
               {menuStep === 'report' && (
                 <div className="udm-menu__confirm">
-                  <p>What&rsquo;s wrong? Unis reviews every report. Reporting doesn&rsquo;t block on its own.</p>
+                  <p>What&rsquo;s wrong? Unis reviews every report. Reporting doesn&rsquo;t block on its own. We&rsquo;ll see the last few messages they sent you.</p>
                   {REPORT_REASONS.map((r) => (
                     <button key={r} type="button" role="menuitem" className="udm-menu__item" onClick={() => report(r)}>{r}</button>
                   ))}

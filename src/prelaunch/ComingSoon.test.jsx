@@ -93,9 +93,26 @@ describe('ComingSoon — when Unis opens', () => {
     expect(screen.getByText('Doors open at 1,000 members.')).toBeInTheDocument();
   });
 
-  it('the board has exactly 1,000 lights', () => {
-    const { on, off } = buildBoard();
-    expect(on.length + off.length).toBe(1000);
+  it('the board has exactly 1,000 lights, with one on for each member', () => {
+    const total = (b) => b.on.length + b.off.length + b.onIn.length + b.offIn.length;
+    const lit = (b) => b.onIn.length + b.offIn.length;
+    expect(total(buildBoard())).toBe(1000);
+    expect(lit(buildBoard())).toBe(0);
+    expect(total(buildBoard(85))).toBe(1000);
+    expect(lit(buildBoard(85))).toBe(85);
+  });
+
+  it.each([
+    ['', 'Doors open at 1,000 members.'],
+    ['soon', 'Doors open at 1,000 members.'],
+    ['85', '85 in. Doors open at 1,000.'],
+    ['1000', 'We’ve reached 1,000+ members.'],
+    ['1,240', 'We’ve reached 1,000+ members.'],
+  ])('VITE_MEMBER_COUNT=%p says "%s"', (value, words) => {
+    vi.stubEnv('VITE_MEMBER_COUNT', value);
+    renderPage();
+    expect(screen.getByText(words)).toBeInTheDocument();
+    vi.unstubAllEnvs();
   });
 
   it('with a launch date it names the day and shows the countdown', () => {

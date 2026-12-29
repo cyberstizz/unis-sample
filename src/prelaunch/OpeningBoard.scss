@@ -34,6 +34,27 @@
   animation: ob-sweep 1.3s var(--cs-ease, ease) 1.5s both;
 }
 
+// With a count: the number waits half lit, and each member's light is full on.
+.ob--count .ob-on {
+  stroke: color-mix(in srgb, var(--cs-tip), transparent 45%);
+  filter: none;
+}
+
+.ob-in {
+  filter: drop-shadow(0 0 0.5px var(--cs-tip));
+  animation: ob-sweep 1.6s var(--cs-ease, ease) 2s both;
+}
+
+.ob-in-field {
+  stroke: color-mix(in srgb, var(--cs-tip), white 25%);
+  stroke-width: 0.5;
+}
+
+.ob-in-number {
+  stroke: #fff;
+  stroke-width: 0.78;
+}
+
 .ob-words {
   margin-top: 16px;
   color: var(--unis-text-2, rgba(255, 255, 255, 0.72));

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { apiCall } from '../components/axiosInstance';
 import { useFeedback, errorMessage } from '../context/FeedbackContext';
 import Layout from '../layout';
+import ReportsTab from './ReportsTab';
 import './admin.scss';
 
 const ModerationQueue = () => {
@@ -16,7 +17,7 @@ const ModerationQueue = () => {
 
   useEffect(() => {
     if (activeTab === 'dmca') fetchClaims();
-    else fetchComments();
+    else if (activeTab === 'comments') fetchComments();
   }, [activeTab, statusFilter]);
 
   const fetchClaims = async () => {
@@ -96,7 +97,10 @@ const ModerationQueue = () => {
         <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.1)', marginBottom: '20px' }}>
           <button style={tabStyle('dmca')} onClick={() => setActiveTab('dmca')}>DMCA Claims</button>
           <button style={tabStyle('comments')} onClick={() => setActiveTab('comments')}>Comments</button>
+          <button style={tabStyle('reports')} onClick={() => setActiveTab('reports')}>Reports</button>
         </div>
+
+        {activeTab === 'reports' && <ReportsTab />}
 
         {activeTab === 'dmca' && (
           <>
