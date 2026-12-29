@@ -22,7 +22,8 @@
 // The "Doors open in" countdown (LaunchCountdown) only shows when a launch date
 // is set (VITE_LAUNCH_AT, see prelaunchConfig). With a date it sits beside the
 // headline on wide screens and under the copy on phones. Without one, the page
-// says "Opening soon in Harlem" and the copy fills the full width.
+// says "Opening soon in Harlem" and the OpeningBoard takes that spot: 1,000
+// lights and "Doors open at 1,000 members".
 // =============================================================================
 
 import { useCallback, useMemo, useState, useEffect } from 'react';
@@ -30,6 +31,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import CreateAccountWizard from '../createAccountWizard';
 import LaunchCountdown from './LaunchCountdown';
+import OpeningBoard from './OpeningBoard';
 import ExplainerVideo from './ExplainerVideo';
 import FindMyCode from './FindMyCode';
 import { getLaunchLabel, getExplainerVideo, getEarnVideo } from './prelaunchConfig';
@@ -130,7 +132,7 @@ export default function ComingSoon({ autoSignup = false, initialReferralCode = '
         </nav>
       </header>
 
-      <main className={`cs-main${launchLabel ? '' : ' cs-main--no-date'}`}>
+      <main className={`cs-main${launchLabel ? '' : ' cs-main--board'}`}>
         <p className="cs-status">
           <span className="cs-status-dot" aria-hidden="true" />
           {statusLine}
@@ -143,11 +145,12 @@ export default function ComingSoon({ autoSignup = false, initialReferralCode = '
 
         <p className="cs-lede">
           Unis is a music app where local artists get heard and the people
-          who live here vote on who&rsquo;s best. Sign up now and your
-          account is ready the day we open.
+          who live here vote on who&rsquo;s best, with a new number one every
+          day. It&rsquo;s free, and you join with a code from someone
+          who&rsquo;s already in.
         </p>
 
-        {launchLabel && <LaunchCountdown />}
+        {launchLabel ? <LaunchCountdown /> : <OpeningBoard />}
 
         <div className={`cs-actions${video || earnVideo ? ' cs-actions--video' : ''}${video && earnVideo ? ' cs-actions--videos' : ''}`} aria-live="polite">
           {user ? (

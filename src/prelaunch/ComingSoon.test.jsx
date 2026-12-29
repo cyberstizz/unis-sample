@@ -56,6 +56,7 @@ vi.mock('../createAccountWizard', () => ({
 }));
 
 import ComingSoon, { buildSkyline } from './ComingSoon';
+import { buildBoard } from './OpeningBoard';
 import { themeLogo } from '../utils/themeLogo';
 
 function renderPage(props = {}) {
@@ -87,11 +88,22 @@ describe('ComingSoon — when Unis opens', () => {
     expect(document.title).toBe('Unis — opening soon in Harlem');
   });
 
+  it('with no launch date it says the doors open at 1,000 members', () => {
+    renderPage();
+    expect(screen.getByText('Doors open at 1,000 members.')).toBeInTheDocument();
+  });
+
+  it('the board has exactly 1,000 lights', () => {
+    const { on, off } = buildBoard();
+    expect(on.length + off.length).toBe(1000);
+  });
+
   it('with a launch date it names the day and shows the countdown', () => {
     launch.label = 'December 6th';
     renderPage();
     expect(document.querySelector('.cs-status')).toHaveTextContent('Launching December 6th');
     expect(screen.getByTestId('countdown')).toBeInTheDocument();
+    expect(screen.queryByText('Doors open at 1,000 members.')).not.toBeInTheDocument();
     expect(document.title).toBe('Unis — launching December 6th');
   });
 
