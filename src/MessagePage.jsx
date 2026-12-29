@@ -1,15 +1,15 @@
 // src/MessagePage.jsx
-// Inbox — ★ Nov 2026 redesign (signed-off mockup "Unis messages inbox"):
-//   • header: title + "2 unread · 1 request", round Settings + New buttons
-//   • a real search bar at the top (the floating Search pill is gone)
-//   • requests are a card at the top, not a quiet tab — tapping it opens the
-//     Requests view, where each request has Accept / Decline right on the row
-//   • filter chips: All · Unread · Artists · Supporters (from data each row
-//     already carries — otherRole, otherSupportsMe, unreadCount)
-//   • each row shows the person's area (otherJurisdictionName)
-//   • first visit: "Say hi to the artists around you" — this week's top
-//     artists in the user's area (GET /v1/awards/standings), each with a
-//     Message button. Desktop shows the same as cards in the empty right pane.
+// Inbox — ★ Dec 2026 craft pass (signed-off mockup "Unis messages inbox"):
+//   • no box: the inbox fills the page, header to player (messagesInbox.scss)
+//   • title, message settings (faders) and new message (bubble + plus)
+//   • one search for people and messages: your chats first, then everyone else
+//   • the circles are always there: New music, who's active, then random
+//     people from your area (GET /v1/messages/nearby). Pieces: InboxParts.jsx
+//   • one row style for everything; requests are the first row, not a card
+//   • a shared song shows as a playable tag in its cover's colours
+//   • a person's area shows only when it isn't yours
+//   • first visit, and the right side on computers: this week's top artists
+//     as posters (GET /v1/awards/standings)
 // Earlier passes (Oct 2026 premium pass, still true):
 //   • rows, tabs and buttons all answer a press; rows start loading their
 //     thread the moment a finger lands (utils/dmThreads)
@@ -29,7 +29,6 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { apiCall } from './components/axiosInstance';
 import { useFeedback } from './context/FeedbackContext';
-import buildUrl from './utils/buildUrl';
 import { useAuth } from './context/AuthContext';
 import { useMessagingSocket } from './useMessagingSocket';
 import { prefetchThread, parseServerTime, previewFor } from './utils/dmThreads';
@@ -40,18 +39,21 @@ import MessageThread from './MessageThread';
 import MessagePickerSheet from './MessagePickerSheet';
 import MessageSettingsSheet from './MessageSettingsSheet';
 import {
-  ArrowBackIcon, SlidersIcon, ComposeIcon, SearchIcon, CloseIcon, FilterIcon,
-  MessagesIcon, NoteIcon, SupportIcon, FindIcon,
+  ArrowBackIcon, FadersIcon, NewChatIcon, SearchIcon, CloseIcon, FilterIcon,
+  MessagesIcon, NoteIcon, SupportIcon, FindIcon, ChevronDownIcon,
 } from './icons/UnisIcons';
 import './messages.scss';
+import './messagesInbox.scss';
 import TeamInviteCards from './TeamInviteCards'; // ★ artist team invites
-import { NewReleasesRow, NewReleasesView } from './NewReleases'; // ★ release alerts
+import { NewReleasesView } from './NewReleases'; // ★ release alerts
+import { Avatar, VerifiedCheck, PeopleStrip, SongTag, ArtistPosters } from './InboxParts';
 
 const PHONE_QUERY = '(max-width: 820px)';
 const TYPING_TTL_MS = 6000;      // a typing "on" with no follow-up expires after this
 const REFRESH_DEBOUNCE_MS = 400; // bursts of socket events → one inbox reload
 const CLOSE_MS = 340;            // matches the .udm-stage slide in messages.scss
 const TICK_MS = 30000;           // relative times refresh this often
+const SEARCH_MS = 250;           // pause in typing before looking up people
 
 const IS_IOS = typeof navigator !== 'undefined'
   && (/iP(hone|ad|od)/.test(navigator.userAgent || '')
@@ -65,12 +67,6 @@ const reducedMotion = () =>
 /** The backend writes these previews for media-only messages (MessagingService.buildPreview). */
 const PREVIEW_SUPPORT = 'Sent support';
 const PREVIEW_TRACK = 'Shared a track';
-
-function initials(name = '') {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '?';
-  return (parts[0][0] + (parts[1]?.[0] || '')).toUpperCase();
-}
 
 function relativeTime(iso, now) {
   if (!iso) return '';
@@ -133,31 +129,6 @@ const pinTime = (c) => {
   return Number.isNaN(t) ? 0 : t;
 };
 
-const VerifiedCheck = ({ size = 16 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" role="img" aria-label="Artist" className="udm-check">
-    <path d="M12 1.8l2.6 1.9 3.2-.2 1 3.1 2.8 1.6-.6 3.1 1.6 2.8-2.2 2.3-.1 3.2-3.1.7-1.9 2.6-3-1.1-3 1.1-1.9-2.6-3.1-.7-.1-3.2L1.3 14l1.6-2.8-.6-3.1 2.8-1.6 1-3.1 3.2.2z" />
-    <path d="M8 12.4l2.7 2.7L16.2 9.6" fill="none" stroke="#000" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
-/** Avatar with the optional supporter ring and online dot. */
-const Avatar = ({ name, photoUrl, size = 56, ring = false, online = false }) => {
-  const [failed, setFailed] = useState(false);
-  const face = photoUrl && !failed ? (
-    <img className="udm-avatar" src={buildUrl(photoUrl)} alt="" onError={() => setFailed(true)} />
-  ) : (
-    <span className="udm-avatar udm-mono" style={{ fontSize: Math.round(size * 0.32) }} aria-hidden="true">
-      {initials(name)}
-    </span>
-  );
-  return (
-    <span className={`udm-face${ring ? ' udm-face--ring' : ''}`} style={{ width: size, height: size }}>
-      {face}
-      {online && <span className="udm-online" aria-hidden="true" />}
-    </span>
-  );
-};
-
 const Dots = () => (
   <span className="udm-dots" aria-hidden="true"><span /><span /><span /></span>
 );
@@ -178,19 +149,32 @@ const Preview = ({ conv, typing }) => {
   }
   if (text === PREVIEW_TRACK) {
     return (
-      <span className="udm-conv__preview">
-        <NoteIcon size={15} tone="on" />
-        {you}Shared a song
+      <span className="udm-conv__preview udm-conv__preview--song">
+        {conv.lastSongId && conv.lastSongTitle ? (
+          <>
+            {you && <span className="udm-conv__you">You:</span>}
+            <SongTag songId={conv.lastSongId} title={conv.lastSongTitle} artworkUrl={conv.lastSongArtworkUrl} />
+          </>
+        ) : (
+          <>
+            <NoteIcon size={15} tone="on" />
+            {you}Shared a song
+          </>
+        )}
       </span>
     );
   }
-  return <span className="udm-conv__preview">{text ? `${you}${text}` : 'No messages yet'}</span>;
+  return (
+    <span className="udm-conv__preview">
+      <span className="udm-conv__preview-text">{text ? `${you}${text}` : 'No messages yet'}</span>
+    </span>
+  );
 };
 
-const InboxSkeleton = () => (
-  <div className="udm-list__skeleton" aria-hidden="true">
-    {[58, 72, 46, 64, 52, 68, 40].map((w) => (
-      <div key={w} className="udm-skel-row">
+const RowSkeleton = () => (
+  <div aria-hidden="true">
+    {[58, 72, 46, 64, 52, 68].map((w) => (
+      <div key={w} className="udm-row-skel">
         <span className="udm-skel udm-skel--circle" />
         <span className="udm-skel-row__lines">
           <span className="udm-skel udm-skel--line" style={{ width: `${w}%` }} />
@@ -200,6 +184,14 @@ const InboxSkeleton = () => (
     ))}
   </div>
 );
+
+/** "Marcus Bell", "Marcus Bell and Ayana Reed", "Marcus Bell, Ayana Reed and 3 others" */
+function namesLine(list) {
+  const names = list.map((c) => c.otherUsername || 'Someone');
+  if (names.length < 3) return names.join(' and ');
+  const others = names.length - 2;
+  return `${names[0]}, ${names[1]} and ${others} other${others === 1 ? '' : 's'}`;
+}
 
 export default function MessagesPage() {
   const { user } = useAuth();
@@ -218,8 +210,9 @@ export default function MessagesPage() {
   const [tab, setTab] = useState('chats');           // view: chats | requests
   // ★ Release alerts: the New releases list replaces the inbox while open
   //   (/messages?view=releases opens it, e.g. from the daily email).
+  //   false | 'alerts' (artists you follow) | 'area' (newest from your area)
   const [releasesOpen, setReleasesOpen] = useState(
-    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'releases'
+    () => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'releases' ? 'alerts' : false)
   );
   const [showFiltered, setShowFiltered] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -229,6 +222,10 @@ export default function MessagesPage() {
   const [requestBusy, setRequestBusy] = useState({}); // ★ conversationId → 'accept' | 'decline'
   // ★ This week's top artists in the user's area (first visit + desktop pane).
   const [suggestions, setSuggestions] = useState({ status: 'idle', items: [], live: true });
+  // ★ Random people from the user's area for the circles; null while loading.
+  const [nearby, setNearby] = useState(null);
+  // ★ Search also finds people you haven't messaged: { q, status, items }.
+  const [people, setPeople] = useState({ q: '', status: 'idle', items: [] });
 
   // Live events the open thread consumes.
   const [incoming, setIncoming] = useState(null);
@@ -326,6 +323,11 @@ export default function MessagesPage() {
         lastMessageMine: mine,
         lastMessageAt: msg.createdAt || c.lastMessageAt,
         lastMessageSeen: false,
+        // The live message only has the song's id; its title and cover come
+        // with the refresh that follows.
+        lastSongId: null,
+        lastSongTitle: null,
+        lastSongArtworkUrl: null,
         unreadCount: mine || open ? 0 : (c.unreadCount || 0) + 1,
       };
       return [next, ...prev.slice(0, i), ...prev.slice(i + 1)];
@@ -517,7 +519,8 @@ export default function MessagesPage() {
   const visible = useMemo(() => {
     const q = filter.trim().toLowerCase();
     const test = tab === 'chats' ? (CHIP_TEST[chip] || CHIP_TEST.all) : CHIP_TEST.all;
-    const rows = laneRows.filter((c) => test(c) && (!q
+    // Searching looks through every chat, whatever filter is on.
+    const rows = laneRows.filter((c) => (q || test(c)) && (!q
       || (c.otherUsername || '').toLowerCase().includes(q)
       || (c.lastMessagePreview || '').toLowerCase().includes(q)
       || (c.otherJurisdictionName || '').toLowerCase().includes(q)));
@@ -540,23 +543,35 @@ export default function MessagesPage() {
   const homeJurisdictionId = user?.jurisdiction?.jurisdictionId || null;
   const homeName = user?.jurisdiction?.name || 'your area';
   const wantSuggestions = !loading && (chats.length === 0 || !isPhone);
+  // The area whose artists were asked for. A ref, not `status`: depending on
+  // status made this effect cancel its own request, and the list stayed on
+  // "loading" whenever the answer took longer than one redraw.
+  const suggestedFor = useRef(null);
+  const mounted = useRef(true);
   useEffect(() => {
-    if (!wantSuggestions || suggestions.status !== 'idle') return undefined;
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  useEffect(() => {
+    if (!wantSuggestions) return;
+    const key = homeJurisdictionId || 'none';
+    if (suggestedFor.current === key) return;
+    suggestedFor.current = key;
     if (!homeJurisdictionId || !INTERVAL_IDS.weekly) {
       setSuggestions({ status: 'none', items: [], live: true });
-      return undefined;
+      return;
     }
-    let cancelled = false;
-    setSuggestions((cur) => ({ ...cur, status: 'loading' }));
+    setSuggestions({ status: 'loading', items: [], live: true });
+    const current = () => mounted.current && suggestedFor.current === key;
     apiCall({
       method: 'get',
       url: `/v1/awards/standings?type=artist&jurisdictionId=${homeJurisdictionId}&intervalId=${INTERVAL_IDS.weekly}&limit=8`,
     })
       .then((res) => {
-        if (cancelled) return;
+        if (!current()) return;
         const items = (res.data?.entries || [])
           .filter((e) => e.targetId && String(e.targetId) !== String(me))
-          .slice(0, 6)
+          .slice(0, 5)
           .map((e) => ({
             id: e.targetId,
             name: e.name || e.artistName || 'Artist',
@@ -566,12 +581,52 @@ export default function MessagesPage() {
         setSuggestions({ status: items.length ? 'ready' : 'none', items, live: res.data?.state === 'LIVE' });
       })
       .catch((err) => {
-        if (cancelled) return;
+        if (!current()) return;
         console.error('[Messages] artist suggestions failed:', err?.response?.status, err?.message);
         setSuggestions({ status: 'none', items: [], live: true });
       });
-    return () => { cancelled = true; };
-  }, [wantSuggestions, suggestions.status, homeJurisdictionId, me]);
+  }, [wantSuggestions, homeJurisdictionId, me]);
+
+  // ★ People from your area for the circles — a new pick each visit.
+  useEffect(() => {
+    if (!homeJurisdictionId) { setNearby([]); return undefined; }
+    let alive = true;
+    apiCall({ method: 'get', url: '/v1/messages/nearby?limit=12', useCache: false })
+      .then((res) => { if (alive) setNearby(Array.isArray(res.data) ? res.data : []); })
+      .catch((err) => {
+        console.error('[Messages] people in your area failed (circles hidden):', err?.response?.status, err?.message);
+        if (alive) setNearby([]);
+      });
+    return () => { alive = false; };
+  }, [homeJurisdictionId]);
+
+  // Nobody twice: people you already chat with, or who are on a poster on the
+  // same screen, stay out of the circles.
+  const strangers = useMemo(() => {
+    if (!nearby) return nearby;
+    const known = new Set(conversations.map((c) => String(c.otherUserId)));
+    if (chats.length === 0 || !isPhone) suggestions.items.forEach((a) => known.add(String(a.id)));
+    return nearby.filter((p) => !known.has(String(p.userId)));
+  }, [nearby, conversations, chats.length, isPhone, suggestions.items]);
+
+  // ★ Search: people beyond your chats.
+  const query = filter.trim();
+  useEffect(() => {
+    if (query.length < 2) { setPeople({ q: '', status: 'idle', items: [] }); return undefined; }
+    let alive = true;
+    setPeople((p) => ({ ...p, status: 'loading' }));
+    const timer = setTimeout(() => {
+      apiCall({ method: 'get', url: `/v1/search?q=${encodeURIComponent(query)}&type=user&limit=12`, useCache: false })
+        .then((res) => { if (alive) setPeople({ q: query, status: 'done', items: res.data?.results || [] }); })
+        .catch((err) => {
+          console.error('[Messages] people search failed:', err?.message || err);
+          if (alive) setPeople({ q: query, status: 'error', items: [] });
+        });
+    }, SEARCH_MS);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [query]);
+  const newPeople = people.items.filter((p) => String(p.id) !== String(me)
+    && !conversations.some((c) => String(c.otherUserId) === String(p.id)));
 
   useLayoutEffect(() => {
     const el = udmRef.current;
@@ -610,6 +665,7 @@ export default function MessagesPage() {
 
   const pickPerson = (person) => {
     setPickerOpen(false);
+    setFilter('');
     openWithUser({ userId: person.id, username: person.name, photoUrl: person.artworkUrl });
   };
 
@@ -619,10 +675,11 @@ export default function MessagesPage() {
     setShowFiltered(false);
   };
 
+  // Back: Filtered → Requests → inbox.
   const closeRequests = () => {
     haptic('tap');
+    if (showFiltered) { setShowFiltered(false); return; }
     setTab('chats');
-    setShowFiltered(false);
   };
 
   const pickChip = (next) => {
@@ -763,26 +820,35 @@ export default function MessagesPage() {
     scheduleRefresh();
   }, [loadConversations, patchRow, scheduleRefresh]);
 
-  const subline = loading
-    ? ' '
-    : conversations.length === 0
-      ? 'No conversations yet'
-      : [
-        unreadThreads > 0 ? `${unreadThreads} unread` : 'All caught up',
-        requests.length > 0 ? `${requests.length} request${requests.length === 1 ? '' : 's'}` : null,
-      ].filter(Boolean).join(' · ');
+  const searching = tab === 'chats' && query.length > 0;
+  const firstVisit = !loading && chats.length === 0;
+  const hasChatWith = (id) => chats.some((c) => String(c.otherUserId) === String(id));
 
-  const emptyActions = (
-    <div className="udm-empty__actions">
-      <button type="button" className="udm-new udm-new--sm" onClick={openPicker}>
-        <ComposeIcon size={18} tone="on" />
-        New message
-      </button>
-      <button type="button" className="udm-ghost" onClick={() => navigate('/findpage')}>
-        <FindIcon size={17} />
-        Find artists near you
-      </button>
-    </div>
+  // Shown where the artist posters would be when the area has no ranking yet.
+  const noArtists = (
+    <>
+      <p className="udm-artists__sub">Start a chat, or find artists near you.</p>
+      <div className="udm-artists__actions">
+        <button type="button" className="udm-new" onClick={openPicker}>
+          <NewChatIcon size={20} tone="on" />
+          New message
+        </button>
+        <button type="button" className="udm-ghost" onClick={() => navigate('/findpage')}>
+          <FindIcon size={18} />
+          Find artists near you
+        </button>
+      </div>
+    </>
+  );
+
+  const artists = (
+    <ArtistPosters
+      suggestions={suggestions}
+      areaName={homeName}
+      hasChatWith={hasChatWith}
+      onMessage={messageArtist}
+      fallback={noArtists}
+    />
   );
 
   const thread = selected ? (
@@ -813,12 +879,16 @@ export default function MessagesPage() {
           <div className="udm-glow" aria-hidden="true" />
 
           {releasesOpen ? (
-            <NewReleasesView onBack={() => { haptic('tap'); setReleasesOpen(false); }} />
+            <NewReleasesView
+              mode={releasesOpen}
+              area={homeJurisdictionId ? { id: homeJurisdictionId, name: homeName } : null}
+              onBack={() => { haptic('tap'); setReleasesOpen(false); }}
+            />
           ) : (<>
           {tab === 'requests' ? (
             <header className="udm-list__head udm-list__head--sub">
-              <button type="button" className="udm-round" onClick={closeRequests} aria-label="Back to messages">
-                <ArrowBackIcon size={20} />
+              <button type="button" className="udm-round" onClick={closeRequests} aria-label={showFiltered ? 'Back to requests' : 'Back to messages'}>
+                <ArrowBackIcon size={22} />
               </button>
               <h1 className="udm-list__title udm-list__title--sub">
                 {showFiltered ? 'Filtered requests' : 'Requests'}
@@ -827,167 +897,112 @@ export default function MessagesPage() {
           ) : (
             <header className="udm-list__head">
               <div className="udm-list__titlerow">
-                <div className="udm-list__titles">
-                  <h1 className="udm-list__title">Messages</h1>
-                  <span className="udm-list__sub">
-                    {unreadThreads > 0 && !loading
-                      ? <><b>{unreadThreads} unread</b>{subline.replace(/^\d+ unread/, '')}</>
-                      : subline}
-                  </span>
-                </div>
+                <h1 className="udm-list__title">Messages</h1>
                 <div className="udm-list__actions">
                   <button type="button" className="udm-round" onClick={() => { haptic('tap'); setSettingsOpen(true); }} aria-label="Message settings">
-                    <SlidersIcon size={20} />
+                    <FadersIcon size={25} />
                   </button>
                   <button type="button" className="udm-round udm-round--solid" onClick={openPicker} aria-label="New message">
-                    <ComposeIcon size={19} tone="on" />
+                    <NewChatIcon size={25} tone="on" />
                   </button>
                 </div>
               </div>
 
-              {conversations.length > 0 || loading ? (
-                <label className="udm-search" htmlFor="udm-filter">
-                  <SearchIcon size={18} />
-                  <span className="udm-sr">Search messages</span>
-                  <input
-                    id="udm-filter"
-                    type="search"
-                    value={filter}
-                    placeholder="Search messages"
-                    onChange={(e) => setFilter(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Escape') setFilter(''); }}
-                    autoComplete="off"
-                  />
-                  {filter && (
-                    <button type="button" className="udm-search__clear" onClick={() => setFilter('')} aria-label="Clear search">
-                      <CloseIcon size={15} tone="on" />
-                    </button>
-                  )}
-                </label>
-              ) : (
-                // No chats yet: search means finding someone new.
-                <button type="button" className="udm-search udm-search--button" onClick={openPicker}>
-                  <SearchIcon size={18} />
-                  Search anyone on Unis
-                </button>
-              )}
+              <label className="udm-search" htmlFor="udm-filter">
+                <SearchIcon size={19} tone="on" />
+                <span className="udm-sr">Search people and messages</span>
+                <input
+                  id="udm-filter"
+                  type="search"
+                  value={filter}
+                  placeholder={firstVisit ? 'Search anyone on Unis' : 'Search people and messages'}
+                  onChange={(e) => setFilter(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Escape') setFilter(''); }}
+                  autoComplete="off"
+                  enterKeyHint="search"
+                />
+                {filter && (
+                  <button type="button" className="udm-search__clear" onClick={() => setFilter('')} aria-label="Clear search">
+                    <CloseIcon size={15} tone="on" />
+                  </button>
+                )}
+              </label>
             </header>
           )}
 
           <div className="udm-list__scroll">
-            {/* Artist team invites, pinned on top (Accept / Decline) */}
-            {tab === 'chats' && <TeamInviteCards />}
+            {tab === 'chats' && !searching && (
+              <>
+                {/* Artist team invites, pinned on top (Accept / Decline) */}
+                <TeamInviteCards />
 
-            {/* New music from artists you follow, pinned above the chats */}
-            {tab === 'chats' && <NewReleasesRow onOpen={() => { haptic('tap'); setReleasesOpen(true); }} />}
+                <PeopleStrip
+                  active={activeNow}
+                  nearby={strangers}
+                  areaId={homeJurisdictionId}
+                  areaName={homeName}
+                  onOpenMusic={(mode) => { haptic('tap'); setReleasesOpen(mode); }}
+                  onOpenChat={openExisting}
+                  onPressChat={(c) => prefetchThread(me, c.id)}
+                />
 
-            {/* Requests can't hide: a card at the top, not a quiet tab */}
-            {tab === 'chats' && !loading && requests.length > 0 && (
-              <button type="button" className="udm-reqcard" onClick={openRequests}>
-                <Avatar name={requests[0].otherUsername} photoUrl={requests[0].otherPhotoUrl} size={40} />
-                <span className="udm-reqcard__text">
-                  <span className="udm-reqcard__title">Message requests</span>
-                  <span className="udm-reqcard__sub">
-                    {requests[0].otherUsername || 'Someone'}
-                    {requests.length > 1 ? ` and ${requests.length - 1} other${requests.length > 2 ? 's' : ''} want` : ' wants'} to message you
-                  </span>
-                </span>
-                <span className="udm-badge">{requests.length}</span>
-                <ArrowBackIcon size={15} tone="on" className="udm-folder__chev" />
-              </button>
-            )}
+                {!loading && chats.length > 0 && (
+                  <div className="udm-filters" role="tablist" aria-label="Filter conversations">
+                    {[
+                      ['all', 'All'],
+                      ['unread', 'Unread'],
+                      ['artists', 'Artists'],
+                      ['supporters', 'Supporters'],
+                    ].map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        role="tab"
+                        aria-selected={chip === id}
+                        className={`udm-filter${chip === id ? ' is-on' : ''}`}
+                        onClick={() => pickChip(id)}
+                      >
+                        {label}
+                        {id === 'unread' && unreadThreads > 0 && <span className="udm-filter__count">{unreadThreads}</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
-            {tab === 'chats' && activeNow.length > 0 && (
-              <section className="udm-active" aria-label="Active now">
-                <h2 className="udm-active__label">
-                  <span className="udm-active__pulse" aria-hidden="true" />
-                  Active now
-                </h2>
-                <div className="udm-active__row">
-                  {activeNow.map((c) => (
-                    <button
-                      type="button"
-                      key={c.id}
-                      className="udm-active__item"
-                      onPointerDown={() => prefetchThread(me, c.id)}
-                      onClick={() => openExisting(c)}
-                      aria-label={`${c.otherUsername || 'Unknown'}, active now`}
-                    >
-                      <Avatar name={c.otherUsername} photoUrl={c.otherPhotoUrl} size={60} ring={c.otherSupportsMe} online />
-                      <span className="udm-active__name">{(c.otherUsername || 'Unknown').split(' ')[0]}</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {tab === 'chats' && !loading && chats.length > 0 && (
-              <div className="udm-chips" role="tablist" aria-label="Filter conversations">
-                {[
-                  ['all', 'All', null],
-                  ['unread', 'Unread', unreadThreads || null],
-                  ['artists', 'Artists', null],
-                  ['supporters', 'Supporters', null],
-                ].map(([id, label, count]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="tab"
-                    aria-selected={chip === id}
-                    className={`udm-chip${chip === id ? ' is-on' : ''}`}
-                    onClick={() => pickChip(id)}
-                  >
-                    {label}
-                    {count != null && chip !== id && <span className="udm-chip__count">{count}</span>}
+                {/* Requests: the first row, showing who's waiting */}
+                {!loading && requests.length > 0 && chip === 'all' && (
+                  <button type="button" className="udm-linkrow" onClick={openRequests}>
+                    <span className={`udm-duo${requests.length > 1 ? ' udm-duo--two' : ''}`}>
+                      {requests.slice(0, 2).map((c) => (
+                        <Avatar key={c.id} name={c.otherUsername} photoUrl={c.otherPhotoUrl} size={requests.length > 1 ? 38 : 56} />
+                      ))}
+                    </span>
+                    <span className="udm-linkrow__text">
+                      <span className="udm-linkrow__title">Message requests</span>
+                      <span className="udm-linkrow__sub">{namesLine(requests)}</span>
+                    </span>
+                    <span className="udm-linkrow__count">
+                      {requests.length}
+                      <span className="udm-sr"> waiting</span>
+                    </span>
+                    <ChevronDownIcon size={18} tone="on" className="udm-linkrow__chev" />
                   </button>
+                )}
+
+                {/* First visit: the artists around you (computers show them on the right) */}
+                {firstVisit && (isPhone ? artists : (
+                  <p className="udm-list__hint">Your chats will show up here.</p>
                 ))}
-              </div>
+              </>
             )}
 
             {tab === 'requests' && !showFiltered && !loading && requests.length > 0 && (
               <p className="udm-list__note">
-                People you don&rsquo;t follow yet. They won&rsquo;t know you&rsquo;ve seen it until you accept.
+                People you don&rsquo;t follow yet. They won&rsquo;t know you&rsquo;ve seen this until you accept.
               </p>
             )}
 
-            {loading && <InboxSkeleton />}
-
-            {/* First visit: the artists around you */}
-            {!loading && tab === 'chats' && chats.length === 0 && !draft && (
-              <div className="udm-first">
-                <h2 className="udm-first__title">Say hi to the artists <em>around you</em></h2>
-                <p className="udm-first__sub">
-                  Tell an artist you like their music. It&rsquo;s how a lot of Unis friendships start.
-                </p>
-                {suggestions.status === 'loading' && <InboxSkeleton />}
-                {suggestions.status === 'ready' && (
-                  <section className="udm-suggest" aria-label={`Top artists in ${homeName}`}>
-                    <p className="udm-suggest__label">
-                      Top in {homeName} {suggestions.live ? 'this week' : 'last week'}
-                    </p>
-                    {suggestions.items.slice(0, 5).map((a, i) => (
-                      <div key={a.id} className="udm-suggest__row">
-                        <span className="udm-suggest__rank">{a.rank || i + 1}</span>
-                        <Avatar name={a.name} photoUrl={a.photoUrl} size={44} />
-                        <span className="udm-suggest__name">
-                          <span className="udm-conv__name-text">{a.name}</span>
-                          <VerifiedCheck size={15} />
-                        </span>
-                        <button type="button" className="udm-suggest__msg" onClick={() => messageArtist(a)} aria-label={`Message ${a.name}`}>
-                          Message
-                        </button>
-                      </div>
-                    ))}
-                  </section>
-                )}
-                {suggestions.status === 'ready' ? (
-                  <button type="button" className="udm-ghost udm-ghost--wide" onClick={() => navigate('/findpage')}>
-                    <FindIcon size={17} />
-                    See more artists near you
-                  </button>
-                ) : suggestions.status !== 'loading' && emptyActions}
-              </div>
-            )}
+            {loading && <RowSkeleton />}
 
             {!loading && tab === 'requests' && laneRows.length === 0 && (
               <div className="udm-empty udm-empty--quiet">
@@ -1005,13 +1020,11 @@ export default function MessagesPage() {
               </div>
             )}
 
-            {!loading && laneRows.length > 0 && visible.length === 0 && (
-              <div className="udm-list__hint">
-                {filter.trim()
-                  ? <>No conversations match &ldquo;{filter.trim()}&rdquo;.</>
-                  : 'Nothing here right now.'}
-              </div>
+            {!loading && !searching && laneRows.length > 0 && visible.length === 0 && (
+              <p className="udm-list__hint">Nothing here right now.</p>
             )}
+
+            {searching && visible.length > 0 && <h2 className="udm-list__group">Your chats</h2>}
 
             {!loading && visible.map((c) => {
               const unread = c.unreadCount > 0;
@@ -1020,84 +1033,102 @@ export default function MessagesPage() {
               const isRequest = c.lane === 'requests';
               const busy = requestBusy[c.id];
               const pinned = !isRequest && !!c.pinnedAt;
-              const g = rowGestures(c);
-              const row = (
-                <button
-                  type="button"
+              const place = c.otherJurisdictionName && c.otherJurisdictionName !== user?.jurisdiction?.name
+                ? c.otherJurisdictionName : null;
+              const name = c.otherUsername || 'Unknown';
+              return (
+                // The open button covers the row; the song tag's play button
+                // and Accept / Decline sit above it.
+                <div
                   key={c.id}
-                  className={`udm-conv${c.id === selectedId ? ' active' : ''}${unread ? ' unread' : ''}${pinned ? ' pinned' : ''}`}
-                  {...g}
-                  onPointerDown={(e) => { prefetchThread(me, c.id); g.onPointerDown?.(e); }}
-                  onClick={() => openExisting(c)}
-                  aria-label={`${c.otherUsername || 'Unknown'}${pinned ? ', pinned' : ''}${c.otherJurisdictionName ? `, ${c.otherJurisdictionName}` : ''}${online ? ', active now' : ''}${unread ? `, ${c.unreadCount} unread` : ''}`}
+                  className={`udm-conv${c.id === selectedId ? ' active' : ''}${unread ? ' unread' : ''}${pinned ? ' pinned' : ''}${isRequest ? ' udm-conv--request' : ''}`}
+                  {...rowGestures(c)}
                 >
-                  <Avatar name={c.otherUsername} photoUrl={c.otherPhotoUrl} size={52} ring={c.otherSupportsMe} online={online} />
+                  <button
+                    type="button"
+                    className="udm-conv__open"
+                    onPointerDown={() => prefetchThread(me, c.id)}
+                    onClick={() => openExisting(c)}
+                    aria-label={`${name}${pinned ? ', pinned' : ''}${place ? `, ${place}` : ''}${online ? ', active now' : ''}${unread ? `, ${c.unreadCount} unread` : ''}`}
+                  />
+                  <Avatar name={c.otherUsername} photoUrl={c.otherPhotoUrl} size={56} ring={c.otherSupportsMe} online={online} />
                   <span className="udm-conv__body">
-                    <span className="udm-conv__name">
-                      <span className="udm-conv__name-text">{c.otherUsername || 'Unknown'}</span>
-                      {c.otherRole === 'artist' && <VerifiedCheck size={15} />}
-                      {c.otherJurisdictionName && (
-                        <span className="udm-conv__place">{c.otherJurisdictionName}</span>
-                      )}
-                    </span>
-                    <Preview conv={c} typing={typing} />
-                  </span>
-                  <span className="udm-conv__side">
-                    <span className="udm-conv__time">
-                      {pinned && <PinGlyph />}
-                      {relativeTime(c.lastMessageAt, now)}
-                    </span>
-                    {unread ? (
-                      <span className="udm-badge" key={c.unreadCount}>{c.unreadCount}</span>
-                    ) : c.lastMessageSeen ? (
-                      <span className="udm-conv__seen" title="Seen">
-                        <Avatar name={c.otherUsername} photoUrl={c.otherPhotoUrl} size={16} />
-                        <span className="udm-sr">Seen</span>
+                    <span className="udm-conv__top">
+                      <span className="udm-conv__name">{name}</span>
+                      {c.otherRole === 'artist' && <VerifiedCheck />}
+                      {place && <span className="udm-conv__place">{place}</span>}
+                      <span className="udm-conv__time">
+                        {pinned && <PinGlyph />}
+                        {relativeTime(c.lastMessageAt, now)}
                       </span>
-                    ) : (
-                      <span className="udm-conv__spacer" aria-hidden="true" />
+                    </span>
+                    <span className="udm-conv__bottom">
+                      <Preview conv={c} typing={typing} />
+                      {!isRequest && (unread ? (
+                        <span className="udm-count" key={c.unreadCount}>{c.unreadCount > 99 ? '99+' : c.unreadCount}</span>
+                      ) : c.lastMessageSeen ? (
+                        <span className="udm-conv__seen" title="Seen">
+                          <Avatar name={c.otherUsername} photoUrl={c.otherPhotoUrl} size={16} />
+                          <span className="udm-sr">Seen</span>
+                        </span>
+                      ) : null)}
+                    </span>
+                    {isRequest && (
+                      <span className="udm-conv__answers">
+                        <button
+                          type="button"
+                          className="udm-pill-btn udm-pill-btn--solid"
+                          onClick={() => answerRequest(c, 'accept')}
+                          disabled={!!busy}
+                          aria-label={`Accept ${name}`}
+                        >
+                          {busy === 'accept' ? 'Accepting…' : 'Accept'}
+                        </button>
+                        <button
+                          type="button"
+                          className="udm-pill-btn"
+                          onClick={() => answerRequest(c, 'decline')}
+                          disabled={!!busy}
+                          aria-label={`Decline ${name}`}
+                        >
+                          {busy === 'decline' ? 'Declining…' : 'Decline'}
+                        </button>
+                      </span>
                     )}
                   </span>
-                </button>
-              );
-              if (!isRequest) return row;
-              return (
-                <div key={c.id} className="udm-reqrow">
-                  {row}
-                  <div className="udm-reqrow__actions">
-                    <button
-                      type="button"
-                      className="udm-reqrow__btn udm-reqrow__btn--accept"
-                      onClick={() => answerRequest(c, 'accept')}
-                      disabled={!!busy}
-                    >
-                      {busy === 'accept' ? 'Accepting…' : 'Accept'}
-                    </button>
-                    <button
-                      type="button"
-                      className="udm-reqrow__btn"
-                      onClick={() => answerRequest(c, 'decline')}
-                      disabled={!!busy}
-                    >
-                      {busy === 'decline' ? 'Declining…' : 'Decline'}
-                    </button>
-                  </div>
                 </div>
               );
             })}
 
-            {tab === 'requests' && !showFiltered && !loading && (
-              <button type="button" className="udm-folder" onClick={() => { haptic('tap'); setShowFiltered(true); }}>
-                <FilterIcon size={19} />
-                Filtered requests
-                <span className="udm-folder__count">{filtered.length}</span>
-                <ArrowBackIcon size={15} tone="on" className="udm-folder__chev" />
-              </button>
+            {searching && (
+              <>
+                {newPeople.length > 0 && (
+                  <>
+                    <h2 className="udm-list__group">People on Unis</h2>
+                    {newPeople.map((p) => (
+                      <button key={p.id} type="button" className="udm-linkrow" onClick={() => pickPerson(p)} aria-label={`Message ${p.name}`}>
+                        <Avatar name={p.name} photoUrl={p.artworkUrl} size={56} />
+                        <span className="udm-linkrow__text">
+                          <span className="udm-linkrow__title">{p.name}</span>
+                          {p.subtitle && <span className="udm-linkrow__sub">{p.subtitle}</span>}
+                        </span>
+                      </button>
+                    ))}
+                  </>
+                )}
+                {people.status === 'loading' && newPeople.length === 0 && visible.length === 0 && <RowSkeleton />}
+                {people.status === 'error' && <p className="udm-list__hint">Searching for people isn&rsquo;t working right now.</p>}
+                {(people.status === 'done' || query.length < 2) && newPeople.length === 0 && visible.length === 0 && (
+                  <p className="udm-list__hint">No matches for &ldquo;{query}&rdquo;.</p>
+                )}
+              </>
             )}
-            {tab === 'requests' && showFiltered && (
-              <button type="button" className="udm-folder udm-folder--back" onClick={() => setShowFiltered(false)}>
-                <ArrowBackIcon size={18} tone="on" />
-                Back to requests
+
+            {tab === 'requests' && !showFiltered && !loading && (
+              <button type="button" className="udm-linkrow udm-linkrow--quiet" onClick={() => { haptic('tap'); setShowFiltered(true); }}>
+                <span className="udm-linkrow__text">Filtered requests</span>
+                <span className="udm-linkrow__count">{filtered.length}</span>
+                <ChevronDownIcon size={18} tone="on" className="udm-linkrow__chev" />
               </button>
             )}
           </div>
@@ -1108,60 +1139,7 @@ export default function MessagesPage() {
 
         {!isPhone && (
           <section className="udm-main">
-            {thread || (
-              <div className="udm-main__placeholder">
-                <span className="udm-empty__icon udm-empty__icon--lg"><MessagesIcon size={40} /></span>
-                <h2 className="udm-main__title">
-                  {chats.length > 0 ? 'Pick a chat, or say hi to the artists ' : 'Say hi to the artists '}
-                  <em>around you</em>
-                </h2>
-                {suggestions.status === 'ready' ? (
-                  <>
-                    <p className="udm-empty__sub">Top in {homeName} {suggestions.live ? 'this week' : 'last week'}</p>
-                    <div className="udm-cards">
-                      {suggestions.items.map((a, i) => (
-                        <div key={a.id} className="udm-card">
-                          <Avatar name={a.name} photoUrl={a.photoUrl} size={72} />
-                          <span className="udm-card__name">
-                            <span className="udm-conv__name-text">{a.name}</span>
-                            <VerifiedCheck size={15} />
-                          </span>
-                          <span className="udm-card__meta">#{a.rank || i + 1} this week</span>
-                          <button type="button" className="udm-suggest__msg" onClick={() => messageArtist(a)} aria-label={`Message ${a.name}`}>
-                            Message
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <p className="udm-empty__sub">
-                      {activeNow.length > 0
-                        ? `${activeNow.length} ${activeNow.length === 1 ? 'person is' : 'people are'} active now.`
-                        : 'Pick a chat, or start a new one.'}
-                    </p>
-                    {activeNow.length > 0 && (
-                      <div className="udm-placeholder__faces">
-                        {activeNow.slice(0, 5).map((c) => (
-                          <button
-                            type="button"
-                            key={c.id}
-                            className="udm-placeholder__face"
-                            onPointerDown={() => prefetchThread(me, c.id)}
-                            onClick={() => openExisting(c)}
-                            aria-label={`Message ${c.otherUsername || 'Unknown'}`}
-                          >
-                            <Avatar name={c.otherUsername} photoUrl={c.otherPhotoUrl} size={54} ring={c.otherSupportsMe} online />
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {emptyActions}
-                  </>
-                )}
-              </div>
-            )}
+            {thread || <div className="udm-main__landing">{artists}</div>}
           </section>
         )}
       </div>

@@ -1,7 +1,7 @@
-// src/releaseAlerts.scss — release alerts: the New releases row and list in
-// Messages, the bell and its sheet on artist pages, Settings → Release
-// alerts, the follower switches in the release and upload wizards, and
-// Home's NEW tag. Theme-aware through --unis-primary; dark text on yellow.
+// src/releaseAlerts.scss — release alerts: the New music list in Messages, the
+// bell and its sheet on artist pages, Settings → Release alerts, the follower
+// switches in the release and upload wizards, and Home's NEW tag.
+// Theme-aware through --unis-primary; dark text on yellow.
 
 $ra-t2: color-mix(in srgb, var(--unis-primary, #163387), white 42%);
 $ra-ring: color-mix(in srgb, var(--unis-primary, #163387), white 22%);
@@ -11,68 +11,6 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 %ra-focus {
   &:focus { outline: none; }
   &:focus-visible { outline: 2px solid color-mix(in srgb, var(--unis-primary), white 62%); outline-offset: 2px; }
-}
-
-// ═══ Messages: the pinned row ════════════════════════════════════════════════
-.ra-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: calc(100% - 40px);
-  margin: 4px 20px 12px;
-  padding: 12px 14px;
-  border: 0;
-  border-radius: 22px;
-  background: linear-gradient(120deg, color-mix(in srgb, var(--unis-primary) 34%, #0c1018), #0c1018 78%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--unis-primary) 38%, transparent);
-  color: #fff;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: filter 0.15s ease;
-  @extend %ra-focus;
-
-  &:hover { filter: brightness(1.08); }
-  &:active { filter: brightness(1.15); }
-
-  > svg { flex: none; color: rgba(255, 255, 255, 0.7); }
-
-  &__covers {
-    flex: none;
-    display: flex;
-    padding-left: 2px;
-
-    img, span {
-      width: 34px;
-      height: 34px;
-      border-radius: 6px;
-      object-fit: cover;
-      background: rgba(255, 255, 255, 0.12);
-      box-shadow: 0 0 0 2px #111624;
-
-      & + img, & + span { margin-left: -14px; }
-    }
-  }
-
-  // width: 0 keeps the long line from widening the whole Messages column.
-  &__text { flex: 1 1 0; width: 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  &__title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
-  &__sub { font-size: 13px; color: rgba(255, 255, 255, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-  &__badge {
-    flex: none;
-    min-width: 22px;
-    height: 22px;
-    padding: 0 6px;
-    border-radius: 10px;
-    background: var(--unis-primary);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 800;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
 }
 
 // ═══ Messages: the list ══════════════════════════════════════════════════════
@@ -98,7 +36,14 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
     @extend %ra-focus;
   }
 
-  &__lede { margin: 0 20px 4px; font-size: 13px; color: rgba(255, 255, 255, 0.55); }
+  &__lede {
+    margin: 0 var(--udm-gutter, 16px) 4px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--unis-text-3, #a3abbd);
+
+    em { font-family: $ra-serif; font-size: 17px; color: var(--unis-tint, #{$ra-t2}); }
+  }
 }
 
 .ra-list {
@@ -107,7 +52,7 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   padding: 0 0 24px;
 
   &__group {
-    margin: 14px 20px 6px;
+    margin: 14px var(--udm-gutter, 16px) 6px;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -120,7 +65,7 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 20px;
+  padding: 10px var(--udm-gutter, 16px);
 
   &.is-new { background: color-mix(in srgb, var(--unis-primary) 14%, transparent); }
 
@@ -476,7 +421,6 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 
 // Yellow theme: dark text on yellow.
 [data-theme='yellow'] {
-  .ra-row__badge,
   .ra-item__play,
   .ra-level.is-on .ra-level__icon,
   .ra-seg button.is-on,
@@ -484,5 +428,5 @@ $ra-sans: var(--unis-font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Seg
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ra-row, .ra-item__play, .ra-switch, .ra-switch span, .nr-switch--btn { transition: none; }
+  .ra-item__play, .ra-switch, .ra-switch span, .nr-switch--btn { transition: none; }
 }

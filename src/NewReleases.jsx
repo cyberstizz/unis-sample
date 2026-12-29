@@ -1,14 +1,16 @@
-// src/NewReleases.jsx — release alerts in Messages.
+// src/NewReleases.jsx — new music in Messages.
 //
-//   NewReleasesRow   pinned above the chats: the newest covers, who dropped,
-//                    how many you haven't seen. Hidden when there's nothing
-//                    or when In Unis alerts are off (Settings).
-//   NewReleasesView  the list: newest first, unseen ones tinted, the artist's
-//                    note, one-tap play. Kept 90 days, nothing capped.
-//                    Opening it marks everything seen (the badge clears).
+//   NewMusicTile     first in the circles at the top of the inbox: a stack of
+//                    the newest covers and how many you haven't seen. Release
+//                    alerts from artists you follow; when there are none (or
+//                    In Unis alerts are off), the newest songs from your area.
+//   NewReleasesView  the list it opens: newest first, unseen ones tinted, the
+//                    artist's note, one-tap play. Alerts are kept 90 days,
+//                    nothing capped. Opening it marks everything seen (the
+//                    badge clears). mode="area" lists your area's newest songs.
 import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
+import { ChevronLeft, Play } from 'lucide-react';
 import { apiCall } from './components/axiosInstance';
 import { PlayerContext } from './context/playercontext';
 import { useFeedback } from './context/FeedbackContext';
@@ -17,7 +19,6 @@ import {
   ALERTS_CHANGED,
   alertGroup,
   alertPath,
-  alertRowLine,
   alertVerb,
   alertWhen,
   fetchAlertSummary,
@@ -27,45 +28,87 @@ import {
 import './releaseAlerts.scss';
 import { nameOf } from './utils/displayName';
 
-export const NewReleasesRow = ({ onOpen }) => {
-  const [summary, setSummary] = useState(null);
+// The newest songs from an area, shaped like release alerts so the list below
+// shows both the same way.
+const fetchAreaSongs = (areaId, limit) => apiCall({
+  method: 'get',
+  url: `/v1/media/new?jurisdictionId=${areaId}&limit=${limit}`,
+}).then((res) => (Array.isArray(res.data) ? res.data : [])
+  .filter((s) => s?.songId || s?.id)
+  .map((s) => ({
+    alertId: `area-${s.songId || s.id}`,
+    kind: 'SONG',
+    songId: s.songId || s.id,
+    artistId: s.artist?.userId || s.artistId,
+    artistName: nameOf(s.artist) || 'Unknown artist',
+    coverUrl: s.artworkUrl,
+    title: s.title || 'Untitled',
+    at: s.createdAt,
+    unseen: false,
+  })));
 
-  const load = useCallback(() => {
-    fetchAlertSummary()
-      .then(setSummary)
-      .catch((err) => {
-        console.error('Release alert summary failed:', err);
-        setSummary(null);
-      });
-  }, []);
+export const NewMusicTile = ({ areaId, onOpen }) => {
+  // { covers, unseen, mode } — mode: 'alerts' | 'area'
+  const [tile, setTile] = useState(null);
+
+  const load = useCallback(async () => {
+    let next = null;
+    try {
+      const summary = await fetchAlertSummary();
+      if (summary?.inApp && summary.preview?.length) {
+        next = {
+          mode: 'alerts',
+          covers: summary.preview.map((it) => ({ id: it.alertId, url: buildUrl(it.coverUrl) })),
+          unseen: Number(summary.unseen || 0),
+        };
+      }
+    } catch (err) {
+      console.error('Release alert summary failed:', err);
+    }
+    if (!next && areaId) {
+      try {
+        const songs = await fetchAreaSongs(areaId, 3);
+        if (songs.length) {
+          next = {
+            mode: 'area',
+            covers: songs.map((s) => ({ id: s.alertId, url: buildUrl(s.coverUrl) })),
+            unseen: 0,
+          };
+        }
+      } catch (err) {
+        console.error('New songs from the area failed:', err);
+      }
+    }
+    return next;
+  }, [areaId]);
 
   useEffect(() => {
-    load();
-    window.addEventListener(ALERTS_CHANGED, load);
-    return () => window.removeEventListener(ALERTS_CHANGED, load);
+    let alive = true;
+    const refresh = () => load().then((next) => { if (alive) setTile(next); });
+    refresh();
+    window.addEventListener(ALERTS_CHANGED, refresh);
+    return () => {
+      alive = false;
+      window.removeEventListener(ALERTS_CHANGED, refresh);
+    };
   }, [load]);
 
-  if (!summary?.inApp || !summary.preview?.length) return null;
-  const unseen = Number(summary.unseen || 0);
+  if (!tile) return null;
 
   return (
-    <button type="button" className={`ra-row ${unseen > 0 ? 'has-new' : ''}`} onClick={onOpen}>
-      <span className="ra-row__covers" aria-hidden="true">
-        {summary.preview.map((it) => {
-          const art = buildUrl(it.coverUrl);
-          return art ? <img key={it.alertId} src={art} alt="" /> : <span key={it.alertId} />;
-        })}
+    <button
+      type="button"
+      className="udm-strip__item"
+      onClick={() => onOpen(tile.mode)}
+      aria-label={tile.unseen > 0 ? `New music, ${tile.unseen} new` : 'New music'}
+    >
+      <span className={`udm-stack udm-stack--${Math.min(tile.covers.length, 3)}`} aria-hidden="true">
+        {tile.covers.slice(0, 3).map((c) => (c.url
+          ? <img key={c.id} src={c.url} alt="" />
+          : <span key={c.id} />))}
+        {tile.unseen > 0 && <b className="udm-count udm-stack__count">{tile.unseen > 99 ? '99+' : tile.unseen}</b>}
       </span>
-      <span className="ra-row__text">
-        <span className="ra-row__title">New releases</span>
-        <span className="ra-row__sub">{alertRowLine(summary.names)}</span>
-      </span>
-      {unseen > 0 && (
-        <span className="ra-row__badge" aria-label={`${unseen} new`}>
-          {unseen}
-        </span>
-      )}
-      <ChevronRight size={18} aria-hidden="true" />
+      <span className="udm-strip__name udm-strip__name--strong">New music</span>
     </button>
   );
 };
@@ -91,22 +134,32 @@ const toTrack = (s, fallbackArtist, fallbackCover) => {
   };
 };
 
-export const NewReleasesView = ({ onBack }) => {
+export const NewReleasesView = ({ onBack, mode = 'alerts', area = null }) => {
   const feedback = useFeedback();
   const { requestPlay, requestPlayCollection } = useContext(PlayerContext);
   const [items, setItems] = useState(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(null);
+  const [fromArea, setFromArea] = useState(mode === 'area');
+  const areaId = area?.id || null;
 
   useEffect(() => {
     let active = true;
-    fetchAlerts()
+    const showArea = async () => {
+      const songs = areaId ? await fetchAreaSongs(areaId, 20) : [];
+      if (!active) return;
+      setFromArea(songs.length > 0);
+      setItems(songs);
+    };
+    (mode === 'area' ? Promise.resolve([]) : fetchAlerts())
       .then((list) => {
-        if (!active) return;
+        if (!active) return undefined;
+        if (!list.length) return showArea();
         setItems(list);
         if (list.some((i) => i.unseen)) {
           markAlertsSeen().catch((err) => console.error('Marking alerts seen failed:', err));
         }
+        return undefined;
       })
       .catch((err) => {
         console.error('Release alerts failed:', err);
@@ -115,7 +168,7 @@ export const NewReleasesView = ({ onBack }) => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [mode, areaId]);
 
   const anyTinted = (items || []).some((i) => i.unseen);
 
@@ -153,7 +206,7 @@ export const NewReleasesView = ({ onBack }) => {
         <button type="button" className="udm-round" onClick={onBack} aria-label="Back to messages">
           <ChevronLeft size={22} aria-hidden="true" />
         </button>
-        <h1 className="udm-list__title udm-list__title--sub">New releases</h1>
+        <h1 className="udm-list__title udm-list__title--sub">New music</h1>
         {anyTinted && (
           <button
             type="button"
@@ -165,7 +218,11 @@ export const NewReleasesView = ({ onBack }) => {
         )}
       </header>
       <div className="udm-list__scroll">
-        <p className="ra-view__lede">From artists you follow. Kept for 90 days.</p>
+        {items?.length !== 0 && (
+          <p className="ra-view__lede">
+            {fromArea ? <>The newest from <em>{area?.name || 'your area'}</em></> : 'From artists you follow. Kept for 90 days.'}
+          </p>
+        )}
         {error ? (
           <p className="ra-empty">Couldn’t load your new releases. Try again later.</p>
         ) : items === null ? (

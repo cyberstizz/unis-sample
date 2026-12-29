@@ -212,26 +212,28 @@ export function ArrowDownIcon({ active = false, tone = 'default', size = 24, ...
   );
 }
 
-export function SlidersIcon({ active = false, tone = 'default', size = 24, ...props }) {
+/** Message settings: two mixing-desk faders. */
+export function FadersIcon({ active = false, tone = 'default', size = 24, ...props }) {
   const id = useGlowId();
   const p = paints(active, tone, id);
   return (
     <IconFrame gradientId={id} size={size} {...props}>
-      <path d="M3.8 7.4h9.4M18.9 7.4h1.3M3.8 16.6h2.6M11.6 16.6h8.6" fill="none" stroke={p.line} />
-      <circle cx="16" cy="7.4" r="2.6" fill={p.bodyFill} stroke={p.bodyStroke} />
-      <circle cx="9" cy="16.6" r="2.6" fill={p.heart} stroke="none" />
+      <path d="M7.4 4v7.6M7.4 16.4V20M16.6 4v3.4M16.6 12.2V20" fill="none" stroke={p.line} />
+      <rect x="3.9" y="11.6" width="7" height="4.8" rx="1.7" fill="none" stroke={p.accent} />
+      <rect x="13.1" y="7.4" width="7" height="4.8" rx="1.7" fill="none" stroke={p.accent} />
     </IconFrame>
   );
 }
 
-export function ComposeIcon({ active = false, tone = 'default', size = 24, ...props }) {
+/** New message: the Messages bubble (same sound bars) opening up for a plus. */
+export function NewChatIcon({ active = false, tone = 'default', size = 24, ...props }) {
   const id = useGlowId();
   const p = paints(active, tone, id);
   return (
     <IconFrame gradientId={id} size={size} {...props}>
-      <path d="M11.2 4.4H7.3a3 3 0 0 0-3 3v9.4a3 3 0 0 0 3 3h9.4a3 3 0 0 0 3-3v-3.9" fill="none" stroke={p.line} />
-      <path d="M17.7 3.7a1.95 1.95 0 0 1 2.75 2.75l-7.2 7.2-3.7.95.95-3.7z" fill={p.bodyFill} stroke={p.bodyStroke} />
-      <path d="M15.9 5.5l2.7 2.7" fill="none" stroke={p.heart} />
+      <path d="M12.7 4.28A9.6 9.6 0 0 0 12 4.25c-4.7 0-8.5 3.2-8.5 7.2 0 1.95.95 3.7 2.6 5L4.9 20l4.4-1.45c.85.23 1.75.35 2.7.35 4.7 0 8.5-3.3 8.5-7.3" fill="none" stroke={p.line} />
+      <path d="M8.6 10.6v2.2M12 9.2v5M15.4 11v1.6" fill="none" stroke={p.line} />
+      <path d="M18.4 2.9v6M15.4 5.9h6" fill="none" stroke={p.accent} />
     </IconFrame>
   );
 }
