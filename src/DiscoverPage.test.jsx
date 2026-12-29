@@ -472,12 +472,19 @@ describe('Discover — playing a song', () => {
     });
   });
 
-  // Real bug, left for a code fix. GET /v1/media/song/{id} returns the Song
-  // entity, whose `artist` is the artist's user object (songPage reads
-  // songData.artist.username). playSong passes that object straight through as
-  // `artist`, and the player renders {artist} as text, which React refuses.
-  // The ranked shelves are fine (they use artistName).
-  it.todo('[BUG] a song played from search or the Songs list should send the artist’s name, not the user object');
+  // GET /v1/media/song/{id} returns the Song entity, whose `artist` is the
+  // artist's whole account. The player renders the artist as text, so it has
+  // to get the name (sending the account crashed the app).
+  it('sends the player the artist’s name, never their whole account', async () => {
+    server.use(http.get(`${API}/v1/media/song/:songId`, () => HttpResponse.json({
+      songId: 'song-001', title: 'Track One', fileUrl: 'https://cdn.test/song-001.mp3',
+      artist: { userId: 'artist-9', username: 'kaybeats', displayName: 'Kay Beats' },
+    })));
+    const { user, requestPlay } = renderDiscover({ route: '/discover?type=song' });
+    await user.click(await screen.findByRole('button', { name: 'Play Uptown Anthem' }));
+    await waitFor(() => expect(requestPlay).toHaveBeenCalledTimes(1));
+    expect(requestPlay.mock.calls[0][0]).toMatchObject({ artist: 'Kay Beats', artistId: 'artist-9' });
+  });
 
   it('never counts a play itself (Player.jsx owns the 15s/25% rule)', async () => {
     let playPosts = 0;

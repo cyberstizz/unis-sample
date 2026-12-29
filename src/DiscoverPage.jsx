@@ -445,7 +445,11 @@ const DiscoverPage = () => {
       const art = buildUrl(s.artworkUrl) || buildUrl(item.artworkUrl);
       requestPlay?.({
         type: "song", id: item.id, songId: item.id, url: full, fileUrl: full,
-        title: s.title || item.name, artist: s.artist || item.subtitle, artistId: s.artistId || item.extra?.artistId,
+        title: s.title || item.name,
+        // s.artist is the artist's whole account, not a name. The player shows
+        // this as text, so it must be the name.
+        artist: nameOf(s.artist) || item.subtitle || "",
+        artistId: s.artist?.userId || s.artistId || item.extra?.artistId,
         artwork: art, artworkUrl: art, source: "discover",
       });
     } catch (err) {
