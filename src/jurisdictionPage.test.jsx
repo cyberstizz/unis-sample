@@ -31,7 +31,7 @@
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -189,7 +189,10 @@ async function renderLoaded(props) {
 const statline = () => document.querySelector('.jp-statline');
 const chips = () => document.querySelector('.jp-chips');
 const raceLine = () => document.querySelector('.jp-race__line');
-const boardOf = (title) => screen.getByRole('heading', { level: 3, name: title }).closest('.jp-board');
+// "This week's chart" is two painted boards (components/PaintChart).
+const rowsOf = (what) => within(screen.getByRole('list', { name: `Top ${what} in Uptown Harlem this week` })).getAllByRole('listitem');
+// A row's cover and name are one button: "1. rock baby, rockle_gend, 152 points".
+const openRow = (name) => screen.getByRole('button', { name: new RegExp(`^\\d+\\. ${name},`) });
 const apiUrls = () => apiSpy.mock.calls.map(([c]) => `${c.method} ${c.url}`);
 
 beforeEach(() => {
@@ -577,12 +580,21 @@ describe('JurisdictionPage — neighborhoods', () => {
   it('a neighborhood shows its parent and the places next door; closed ones are not links', async () => {
     const { user } = await renderLoaded();
     const strip = (await screen.findByRole('heading', { level: 2, name: 'Part of Harlem · next door' })).closest('section');
-    expect(within(strip).getByRole('button', { name: /Harlem\s*District/ })).toBeInTheDocument();
+    expect(within(strip).getByRole('button', { name: /^Harlem\b/ })).toHaveTextContent('District');
     expect(within(strip).getByText('Opening soon')).toBeInTheDocument();
     expect(within(strip).queryByRole('button', { name: /East Harlem/ })).not.toBeInTheDocument();
     expect(within(strip).queryByRole('button', { name: /Uptown Harlem/ })).not.toBeInTheDocument();
     await user.click(within(strip).getByRole('button', { name: /Downtown Harlem/ }));
     expect(mockNavigate).toHaveBeenCalledWith('/jurisdiction/Downtown%20Harlem');
+  });
+
+  it('each open place names its own number one', async () => {
+    fetchStandings.mockImplementation(async ({ type, jurisdictionId }) => (jurisdictionId === 'down'
+      ? board([entry({ id: 'a9', name: 'Downtown Star', points: 75 })])
+      : boards[type]));
+    await renderLoaded();
+    const card = await screen.findByRole('button', { name: 'Downtown Harlem. This week’s number one: Downtown Star' });
+    expect(card).toHaveTextContent('#1 this week · Downtown Star · 75 pts');
   });
 
   it('a district lists the places inside it', async () => {
@@ -611,22 +623,36 @@ describe('JurisdictionPage — chart boards', () => {
 
   it('lists scoring artists with rank, home and points', async () => {
     await renderLoaded();
-    const rows = boardOf('Top artists').querySelectorAll('.jp-row');
+    const rows = rowsOf('artists');
     expect(rows).toHaveLength(2);
-    expect(rows[0].querySelector('.jp-row-rank')).toHaveTextContent('01');
+    expect(rows[0].querySelector('.pc-rank__n')).toHaveTextContent(/^1$/);
     expect(within(rows[0]).getByText('Sugar Hill')).toBeInTheDocument();
-    expect(rows[0].querySelector('.jp-row-score')).toHaveTextContent('1,210pts');
-    expect(rows[1].querySelector('.jp-row-score')).toHaveTextContent('320pts');
+    expect(rows[0].querySelector('.pc-pts b')).toHaveTextContent('1,210');
+    expect(rows[1].querySelector('.pc-pts b')).toHaveTextContent('320');
+  });
+
+  it('says what #1 leads by and how far everyone else trails', async () => {
+    await renderLoaded();
+    const rows = rowsOf('artists');
+    expect(within(rows[0]).getByText('leads by 890')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('890 behind')).toBeInTheDocument();
+  });
+
+  it('paints each stroke to that row’s share of #1’s points', async () => {
+    await renderLoaded();
+    const rows = rowsOf('artists');
+    expect(rows[0].style.getPropertyValue('--pc-pct')).toBe('1.0000');
+    expect(rows[1].style.getPropertyValue('--pc-pct')).toBe((320 / 1210).toFixed(4));
   });
 
   it('labels an artist with no home listed "Local artist"', async () => {
     await renderLoaded();
-    expect(within(screen.getByRole('button', { name: 'View stizz' })).getByText('Local artist')).toBeInTheDocument();
+    expect(within(openRow('stizz')).getByText('Local artist')).toBeInTheDocument();
   });
 
   it('lists scoring songs with their artist, falling back to Unknown', async () => {
     await renderLoaded();
-    const rows = boardOf('Top tracks').querySelectorAll('.jp-row');
+    const rows = rowsOf('tracks');
     expect(rows).toHaveLength(2);
     expect(within(rows[0]).getByText('rockle_gend')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Unknown')).toBeInTheDocument();
@@ -640,24 +666,34 @@ describe('JurisdictionPage — chart boards', () => {
 
   it('shows how far each row moved', async () => {
     await renderLoaded();
-    expect(within(screen.getByRole('button', { name: 'View rockle_gend' })).getByLabelText('Up 2 places')).toBeInTheDocument();
-    expect(within(screen.getByRole('button', { name: 'View stizz' })).getByText('New')).toBeInTheDocument();
-    expect(within(screen.getByRole('button', { name: 'View no more heroes' })).getByLabelText('Down 1 place')).toBeInTheDocument();
+    const [first, second] = rowsOf('artists');
+    expect(within(first).getByLabelText('Up 2 places')).toBeInTheDocument();
+    expect(within(second).getByText('New')).toBeInTheDocument();
+    expect(within(rowsOf('tracks')[1]).getByLabelText('Down 1 place')).toBeInTheDocument();
   });
 
   it('shows at most ten artists', async () => {
     const many = Array.from({ length: 14 }, (_, i) => entry({ id: `a${i}`, rank: i + 1, name: `artist ${i}`, points: 100 - i }));
     boards.artist = board(many);
     await renderLoaded();
-    expect(boardOf('Top artists').querySelectorAll('.jp-row')).toHaveLength(10);
+    expect(rowsOf('artists')).toHaveLength(10);
     expect(statline()).toHaveTextContent(/14 artists charting/);
   });
 
-  it('explains an empty artist board and an empty track board', async () => {
+  it('one message when nobody has scored at all', async () => {
     boards = { artist: board([]), song: board([]) };
+    const { user } = await renderLoaded();
+    expect(screen.getByText(/Nobody has scored in Uptown Harlem this week yet\./)).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: /^Top artists/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'See the full charts' }));
+    expect(mockNavigate).toHaveBeenCalledWith(expect.stringContaining('/charts?type=song'));
+  });
+
+  it('explains one empty board beside one that has scores', async () => {
+    boards = { artist: board(ARTISTS), song: board([]) };
     await renderLoaded();
-    expect(screen.getByText(/no artists charting yet in uptown harlem/i)).toBeInTheDocument();
-    expect(screen.getByText(/no tracks charting yet in uptown harlem/i)).toBeInTheDocument();
+    expect(rowsOf('artists')).toHaveLength(2);
+    expect(screen.getByText('No song has scored in Uptown Harlem this week yet.')).toBeInTheDocument();
   });
 });
 
@@ -738,20 +774,22 @@ describe('JurisdictionPage — playing', () => {
 describe('JurisdictionPage — navigation', () => {
   it('an artist row opens the artist page', async () => {
     const { user } = await renderLoaded();
-    await user.click(screen.getByRole('button', { name: 'View stizz' }));
+    await user.click(openRow('stizz'));
     expect(mockNavigate).toHaveBeenCalledWith('/artist/a2');
   });
 
   it('a track row opens the song page', async () => {
     const { user } = await renderLoaded();
-    await user.click(screen.getByRole('button', { name: 'View no more heroes' }));
+    await user.click(openRow('no more heroes'));
     expect(mockNavigate).toHaveBeenCalledWith('/song/s2');
   });
 
   it('rows open from the keyboard with Enter or Space', async () => {
-    await renderLoaded();
-    fireEvent.keyDown(screen.getByRole('button', { name: 'View stizz' }), { key: 'Enter' });
-    fireEvent.keyDown(screen.getByRole('button', { name: 'View rock baby' }), { key: ' ' });
+    const { user } = await renderLoaded();
+    openRow('stizz').focus();
+    await user.keyboard('{Enter}');
+    openRow('rock baby').focus();
+    await user.keyboard(' ');
     expect(mockNavigate).toHaveBeenNthCalledWith(1, '/artist/a2');
     expect(mockNavigate).toHaveBeenNthCalledWith(2, '/song/s1');
   });

@@ -165,8 +165,9 @@ describe('Concern B — Nominee fairness and rotation', () => {
     const { default: VoteAwards } = await import('../../voteawards');
     renderWithProviders(<VoteAwards />, { as: 'guest' });
 
-    // Dec 2026 Vote tab: the leader gets the big card.
-    expect(await screen.findByText('Artist B', { selector: '.va-leader__name' })).toBeInTheDocument();
+    // Dec 2026 Vote tab: the leader gets the first poster.
+    const leader = await screen.findByRole('region', { name: 'Leader' });
+    expect(leader.querySelector('.va-nom__name')).toHaveTextContent('Artist B');
     expect(calledGet).toBe(true);
   }, 5000);
 
@@ -205,7 +206,7 @@ describe('Concern B — Nominee fairness and rotation', () => {
     renderWithProviders(<VoteAwards />, { as: 'listener' });
 
     expect(await screen.findByText('Closes in')).toBeInTheDocument();
-    expect(document.querySelector('.va-race__time').textContent).toMatch(/^\d+h \d+m$/);
+    expect(await screen.findByText('3h 15m', { selector: '.va-clock b' })).toBeInTheDocument();
   });
 });
 

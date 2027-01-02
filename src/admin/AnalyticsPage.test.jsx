@@ -140,11 +140,11 @@ describe('AnalyticsPage', () => {
 
   // ── waitlist — top regions ─────────────────────────────────────────────────
 
-  it('renders the Top Regions section heading', async () => {
+  it('renders the Sign-ups by area section heading', async () => {
     mockApiSuccess();
     render(<AnalyticsPage />);
     await waitFor(() =>
-      expect(screen.getByText('Top Regions — Activation Progress')).toBeInTheDocument()
+      expect(screen.getByText('Sign-ups by area')).toBeInTheDocument()
     );
   });
 
@@ -152,7 +152,7 @@ describe('AnalyticsPage', () => {
     mockApiSuccess();
     render(<AnalyticsPage />);
     await waitFor(() => {
-      const regionsHeading = screen.getByText('Top Regions — Activation Progress');
+      const regionsHeading = screen.getByText('Sign-ups by area');
       const regionsSection = regionsHeading.parentElement;
       expect(within(regionsSection).getByText('Chicago, IL')).toBeInTheDocument();
       expect(within(regionsSection).getByText('Atlanta, GA')).toBeInTheDocument();
@@ -268,7 +268,7 @@ describe('AnalyticsPage', () => {
     });
   });
 
-  it('omits Top Regions section when topRegions is absent from response', async () => {
+  it('omits the Sign-ups by area section when topRegions is absent from response', async () => {
     apiCall
       .mockResolvedValueOnce({ data: {} })
       .mockResolvedValueOnce({ data: {} })
@@ -281,7 +281,7 @@ describe('AnalyticsPage', () => {
 
     render(<AnalyticsPage />);
     await waitFor(() => screen.getByText('National Waitlist'));
-    expect(screen.queryByText('Top Regions — Activation Progress')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sign-ups by area')).not.toBeInTheDocument();
   });
 
   // ── error resilience ───────────────────────────────────────────────────────

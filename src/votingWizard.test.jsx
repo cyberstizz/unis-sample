@@ -33,7 +33,8 @@ vi.mock('framer-motion', () => {
   const MOTION_PROPS = new Set([
     'initial', 'animate', 'exit', 'variants', 'transition', 'custom',
     'whileHover', 'whileTap', 'whileFocus', 'whileInView', 'layout',
-    'layoutId', 'drag', 'mode', 'onAnimationComplete',
+    'layoutId', 'drag', 'dragListener', 'dragControls', 'dragConstraints',
+    'dragElastic', 'dragMomentum', 'dragSnapToOrigin', 'onDragEnd', 'mode', 'onAnimationComplete',
   ]);
   const clean = (props) => {
     const out = {};
@@ -47,6 +48,7 @@ vi.mock('framer-motion', () => {
   return {
     motion,
     AnimatePresence: ({ children }) => React.createElement(React.Fragment, null, children),
+    useDragControls: () => ({ start: vi.fn() }),
   };
 });
 
@@ -106,6 +108,9 @@ const renderSheet = (props = {}, as = 'listener') =>
 
 const holdButton = () => screen.getByRole('button', { name: /hold to vote for|tap again to vote for/i });
 
+// The places the vote counts in, top to bottom (empty while they load).
+const placesShown = () => [...document.querySelectorAll('.vw-chain .vw-chain__name')].map((c) => c.textContent);
+
 // Arm, then confirm (the screen-reader path: activations with no press).
 const castVote = async () => {
   const btn = holdButton();
@@ -147,7 +152,7 @@ describe('Vote sheet', () => {
       renderSheet();
       const dialog = await screen.findByRole('dialog', { name: 'Vote for Tony Fadd' });
       expect(within(dialog).getByRole('heading', { name: 'Tony Fadd' })).toBeInTheDocument();
-      expect(within(dialog).getByText('Artist of the Day · Rap')).toBeInTheDocument();
+      expect(dialog.querySelector('.vw-race')).toHaveTextContent('Artist of the Day · Rap');
     });
 
     it('shows the rank line when the Vote tab passes one', async () => {
@@ -158,10 +163,7 @@ describe('Vote sheet', () => {
     it('lists every place the vote counts, most local first', async () => {
       renderSheet();
       await screen.findByText('Your vote counts in');
-      await waitFor(() => {
-        const chips = [...document.querySelectorAll('.vw-chain .vw-chip:not(.vw-chip--loading)')].map((c) => c.textContent);
-        expect(chips).toEqual(['Harlem', 'Unis']);
-      });
+      await waitFor(() => expect(placesShown()).toEqual(['Harlem', 'Unis']));
     });
 
     it('leaves out places the voter can’t vote in and places with voting off', async () => {
@@ -176,16 +178,17 @@ describe('Vote sheet', () => {
         )
       );
       renderSheet({ nominee: makeNominee({ jurisdiction: { jurisdictionId: DOWNTOWN, name: 'Downtown Harlem' } }) });
-      await waitFor(() => {
-        const chips = [...document.querySelectorAll('.vw-chain .vw-chip:not(.vw-chip--loading)')].map((c) => c.textContent);
-        expect(chips).toEqual(['Harlem', 'Unis']);
-      });
+      await waitFor(() => expect(placesShown()).toEqual(['Harlem', 'Unis']));
     });
 
     it('says what each side gets: the period’s weight and the voter’s points', async () => {
       renderSheet();
-      expect(await screen.findByText('+10 award pts')).toBeInTheDocument();
-      expect(screen.getByText(`+${VOTE_POINTS} points`)).toBeInTheDocument();
+      const nomineeGets = (await screen.findByText('Tony Fadd gets')).closest('.vw-fact');
+      expect(nomineeGets).toHaveTextContent('+10');
+      expect(nomineeGets).toHaveTextContent('toward Artist of the Day');
+      const youGet = screen.getByText('You get').closest('.vw-fact');
+      expect(youGet).toHaveTextContent(`+${VOTE_POINTS}`);
+      expect(youGet).toHaveTextContent('points for you');
       expect(screen.getByText(/This is your one artist vote for today/)).toBeInTheDocument();
     });
 
@@ -213,7 +216,7 @@ describe('Vote sheet', () => {
       renderSheet({ filters: { selectedInterval: 'daily' } });
       const row = await screen.findByRole('group', { name: 'Which race' });
       await user.click(within(row).getByRole('button', { name: 'This week' }));
-      expect(screen.getByText('Artist of the Week · Rap')).toBeInTheDocument();
+      expect(document.querySelector('.vw-race')).toHaveTextContent('Artist of the Week · Rap');
       await castVote();
       await waitFor(() => expect(callTracker.retrieve('vote')).toBeTruthy());
       expect(callTracker.retrieve('vote').intervalId).toBe(WEEKLY);
@@ -252,7 +255,7 @@ describe('Vote sheet', () => {
       renderSheet({ onClose, nominee: makeNominee({ jurisdiction: { jurisdictionId: DOWNTOWN, name: 'Downtown Harlem' } }) });
       expect(await screen.findByRole('heading', { name: 'You can’t vote in this race' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /hold to vote/i })).toBeNull();
-      await user.click(screen.getByRole('button', { name: 'Pick someone nearby' }));
+      await user.click(screen.getByRole('button', { name: 'See races near you' }));
       expect(onClose).toHaveBeenCalled();
     });
 

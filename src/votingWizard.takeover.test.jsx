@@ -19,7 +19,8 @@ vi.mock('framer-motion', () => {
   const MOTION_PROPS = new Set([
     'initial', 'animate', 'exit', 'variants', 'transition', 'custom',
     'whileHover', 'whileTap', 'whileFocus', 'whileInView', 'layout',
-    'layoutId', 'drag', 'mode', 'onAnimationComplete',
+    'layoutId', 'drag', 'dragListener', 'dragControls', 'dragConstraints',
+    'dragElastic', 'dragMomentum', 'dragSnapToOrigin', 'onDragEnd', 'mode', 'onAnimationComplete',
   ]);
   const clean = (props) => {
     const out = {};
@@ -33,6 +34,7 @@ vi.mock('framer-motion', () => {
   return {
     motion,
     AnimatePresence: ({ children }) => React.createElement(React.Fragment, null, children),
+    useDragControls: () => ({ start: vi.fn() }),
   };
 });
 
@@ -96,7 +98,7 @@ describe('Vote sheet — your vote is in', () => {
   it('names the nominee and the race, most local place first', async () => {
     const head = await voteAndWait();
     expect(head).toHaveTextContent('Your vote is in for Tony Fadd');
-    expect(screen.getByText('Artist of the Week · Uptown Harlem')).toBeInTheDocument();
+    expect(document.querySelector('.vw-done__eyebrow')).toHaveTextContent('Artist of the Week · Uptown Harlem');
   });
 
   it('lists every place it counted and the exact score after (+2)', async () => {

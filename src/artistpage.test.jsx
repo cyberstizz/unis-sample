@@ -895,10 +895,10 @@ describe('ArtistPage — standing', () => {
 
 // ===========================================================================
 describe('ArtistPage — awards and the photo strip', () => {
-  // ★ Foil trophy case (Nov 2026): one holographic card per award, artist
-  // awards first, with the total in the header.
+  // ★ Trophy case (Dec 2026): one record per award (components/RecordCard),
+  // artist awards first, with the total in the header.
   const caseCards = (shelf) =>
-    Array.from(shelf.querySelectorAll('.foil__card')).map((c) => c.getAttribute('aria-label'));
+    Array.from(shelf.querySelectorAll('.rec__card')).map((c) => c.getAttribute('aria-label'));
 
   it('shows a trophy card for each award won, artist awards first, with a total', async () => {
     backend.awards = [
@@ -915,6 +915,21 @@ describe('ArtistPage — awards and the photo strip', () => {
       'Artist of the Week: testartist. Won 3 times.',
       'Song of the Day: A winning song. Won once.',
     ]);
+  });
+
+  it('a card opens its newest win, named for the song and the period', async () => {
+    backend.awards = [
+      {
+        entity: 'song', interval: 'daily', count: 2, latestAwardId: 'aw-9', latestAwardDate: '2026-12-09',
+        periodLabel: 'December 9', songTitle: 'Night Shift', artworkUrl: 'https://cdn.test/ns.jpg',
+      },
+    ];
+    await renderLoaded();
+    const card = screen.getByRole('link', {
+      name: 'Song of the Day: Night Shift. Won 2 times, last for December 9. Open the card.',
+    });
+    expect(card).toHaveAttribute('href', '/award/aw-9');
+    expect(card.querySelector('img')).toHaveAttribute('src', 'https://cdn.test/ns.jpg');
   });
 
   it('also reads awards sent as a plain map, and keeps the Year slot open until it is won', async () => {

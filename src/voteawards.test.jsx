@@ -1,6 +1,6 @@
 // src/voteawards.test.jsx
 //
-// Tests for the Vote tab (Dec 2026 redesign).
+// Tests for the Vote tab ("The Bill", Dec 18 2026 redesign).
 //
 // Nominees come from utils/standings.js (GET /v1/awards/standings); fetchStandings
 // and playEntry are mocked at the module boundary. The ballot reads
@@ -10,9 +10,10 @@
 // Covers:
 //   • opens on a live race: your neighborhood, Today, Artist, your genre
 //   • the request each control produces (period chips, Artist/Song, genre, place)
-//   • your ballot: open / voted per period for the chosen genre, the count,
-//     guests (all open, no request) and a failed ballot (no marks)
-//   • the leader card: #1, lead, Vote, Play; rows with rank, place, points
+//   • your ballot: six tickets, artist and song open / voted for the chosen
+//     genre, guests (all open, no request) and a failed ballot (no marks)
+//   • the bill: the top three as posters (rank, place, points, votes from the
+//     next spot, Vote, Play); cards and rows for everyone else
 //   • See all and Show more paging without duplicates
 //   • voted in this race: the line, Your vote mark, Vote buttons hidden,
 //     the jump to the other race
@@ -163,7 +164,8 @@ async function renderLoaded(options = {}) {
 
 const chip = (label) => within(screen.getByRole('group', { name: 'Pick a period' }))
   .getByRole('button', { name: new RegExp(`^${label}`) });
-const rowOf = (name) => screen.getByText(name, { selector: '.va-row__name' }).closest('li');
+// One nominee, however it's drawn (poster, card or row).
+const nomOf = (name) => screen.getByRole('button', { name: `Open ${name}` }).closest('.va-nom');
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -199,10 +201,9 @@ describe('Vote tab — opening on a race', () => {
     await waitFor(() => expect(lastStandingsArgs()).toMatchObject({ jurisdictionId: UPTOWN_ID, genre: 'rock' }));
   });
 
-  it('names the race: Artist of the Day, with the place and genre', async () => {
+  it('names the race: the genre, artist or song, and the period', async () => {
     await renderLoaded();
-    expect(screen.getByRole('heading', { name: /Artist of the Day/ })).toBeInTheDocument();
-    expect(screen.getByText('Harlem · Rap')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Rap Artist of the Day' })).toBeInTheDocument();
   });
 
   it('shows how long the race has left', async () => {
@@ -213,10 +214,10 @@ describe('Vote tab — opening on a race', () => {
     expect(screen.getByText('5h 27m')).toBeInTheDocument();
   });
 
-  it('explains the order when the board still shows the last period', async () => {
+  it('says so when the board still shows the last period', async () => {
     fetchStandings.mockResolvedValue(board(ARTISTS, { state: 'PREVIOUS_FINAL' }));
     await renderLoaded();
-    expect(screen.getByRole('status')).toHaveTextContent(/Nominees are in that order until then/);
+    expect(screen.getByRole('status')).toHaveTextContent('Yesterday\'s final. The new day starts with the first play, like or vote.');
   });
 });
 
@@ -275,77 +276,99 @@ describe('Vote tab — your ballot', () => {
       Monthly: [{ targetType: 'artist', targetId: 'w', genreId: RAP_ID, nomineeName: 'W' }],
     });
     await renderLoaded({ signedIn: true });
-    await waitFor(() => expect(chip('Half year')).toHaveTextContent('Voted'));
-    expect(chip('Today')).toHaveTextContent('2 open');
-    expect(chip('This week')).toHaveTextContent('1 open');
-    expect(chip('This month')).toHaveTextContent('2 open');
-    expect(screen.getAllByText('9 of 12 votes open')[0]).toBeInTheDocument();
+    await waitFor(() => expect(chip('Half year')).toHaveAccessibleName('Half year, Rock: artist vote used on Y, song vote used on Z'));
+    expect(chip('Today')).toHaveAccessibleName('Today, Rock: artist vote open, song vote open');
+    expect(chip('This week')).toHaveAccessibleName('This week, Rock: artist vote used on X, song vote open');
+    expect(chip('This month')).toHaveAccessibleName('This month, Rock: artist vote open, song vote open');
+    // What the ticket shows: a stub each for artist and song, "Voted" once it's used.
+    const stubs = (label) => [...chip(label).querySelectorAll('.va-stub')].map((s) => s.textContent);
+    expect(stubs('Today')).toEqual(['Artist', 'Song']);
+    expect(stubs('This week')).toEqual(['Voted', 'Song']);
+    expect(stubs('Half year')).toEqual(['Voted', 'Voted']);
+  });
+
+  it('a used vote shows the face of the pick', async () => {
+    ballot = ballotRows({
+      Daily: [{ targetType: 'artist', targetId: 'x', genreId: ROCK_ID, nomineeName: 'X', nomineeArtworkUrl: 'https://cdn.test/x.jpg' }],
+    });
+    await renderLoaded({ signedIn: true });
+    await waitFor(() => expect(chip('Today').querySelector('.va-stub.is-used img')).toHaveAttribute('src', 'https://cdn.test/x.jpg'));
   });
 
   it('guests see every vote open and no ballot request is made', async () => {
     await renderLoaded();
     expect(ballotCalls()).toHaveLength(0);
-    expect(chip('Today')).toHaveTextContent('2 open');
-    expect(screen.getAllByText('12 of 12 votes open')[0]).toBeInTheDocument();
+    within(screen.getByRole('group', { name: 'Pick a period' })).getAllByRole('button').forEach((ticket) => {
+      expect(ticket).toHaveAccessibleName(/: artist vote open, song vote open$/);
+    });
   });
 
   it('a failed ballot hides the marks instead of guessing', async () => {
     apiSpy.mockImplementation(async () => { throw Object.assign(new Error('boom'), { response: { status: 500 } }); });
     await renderLoaded({ signedIn: true });
     await waitFor(() => expect(ballotCalls()).toHaveLength(1));
-    expect(chip('Today')).not.toHaveTextContent(/open|Voted/);
-    expect(screen.queryByText(/votes open/)).toBeNull();
+    await waitFor(() => expect(chip('Today')).toHaveAccessibleName('Today, Rock'));
+    expect(chip('Today')).toHaveTextContent('Artist and song');
+    expect(document.querySelector('.va-stub__slot')).toBeNull();
   });
 });
 
 // ===========================================================================
-describe('Vote tab — the leader and the rows', () => {
-  it('gives the leader the big card: #1, points and the lead', async () => {
+describe('Vote tab — the bill', () => {
+  it('gives the leader the first poster: 1, place, points and the lead', async () => {
     await renderLoaded();
     const leader = screen.getByRole('region', { name: 'Leader' });
-    expect(within(leader).getByText('#1 now')).toBeInTheDocument();
-    expect(within(leader).getByText('Tony Fadd')).toBeInTheDocument();
-    expect(within(leader).getByText('Uptown Harlem · 1,200 pts')).toBeInTheDocument();
-    expect(within(leader).getByText('Leads by 300 pts')).toBeInTheDocument();
+    expect(leader.querySelector('.va-nom__rank')).toHaveTextContent(/^1$/);
+    expect(within(leader).getByText('Tony Fadd', { selector: '.va-nom__name' })).toBeInTheDocument();
+    expect(within(leader).getByText('Uptown Harlem')).toBeInTheDocument();
+    expect(leader.querySelector('.va-nom__pts')).toHaveTextContent('1,200 pts');
+    expect(within(leader).getByText('Leads by 300')).toBeInTheDocument();
   });
 
-  it('ranks everyone else with place, points and movement', async () => {
+  it('ranks the others with place, points, movement and the votes to the next spot', async () => {
     await renderLoaded();
-    const row = rowOf('SD Boomin');
-    expect(row).toHaveTextContent('2');
-    expect(row).toHaveTextContent('Downtown Harlem · 900 pts');
-    expect(within(row).getByLabelText('Down 2')).toBeInTheDocument();
-    expect(rowOf('Harlem MC')).toHaveTextContent('New');
+    const second = nomOf('SD Boomin');
+    expect(second.querySelector('.va-nom__rank')).toHaveTextContent(/^2$/);
+    expect(within(second).getByText('Downtown Harlem')).toBeInTheDocument();
+    expect(second.querySelector('.va-nom__pts')).toHaveTextContent('900 pts');
+    // 300 points behind, and a vote in the daily race is worth 10: 31 take the lead.
+    expect(within(second).getByText('31 votes from #1')).toBeInTheDocument();
+    expect(within(second).getByLabelText(/^Down 2\b/)).toBeInTheDocument();
+    expect(nomOf('Harlem MC')).toHaveTextContent('New');
   });
 
-  it('a row opens the artist page', async () => {
+  it('the picture and the name open the artist page', async () => {
     const { user } = await renderLoaded();
-    await user.click(rowOf('SD Boomin').querySelector('.va-row__open'));
+    await user.click(screen.getByRole('button', { name: 'Open SD Boomin' }));
+    expect(navigateSpy).toHaveBeenCalledWith('/artist/artist-02');
+    navigateSpy.mockClear();
+    await user.click(screen.getByRole('button', { name: 'SD Boomin' }));
     expect(navigateSpy).toHaveBeenCalledWith('/artist/artist-02');
   });
 
-  it('song rows show the artist and open the song page', async () => {
+  it('songs show the artist and open the song page', async () => {
     fetchStandings.mockResolvedValue(board([
       entry({ id: 's1', type: 'song', name: 'Midnight', artistName: 'Tony Fadd', points: 50 }),
       entry({ id: 's2', type: 'song', rank: 2, name: 'Late', artistName: '', points: 20 }),
     ]));
     const { user } = await renderLoaded();
     await user.click(screen.getByRole('tab', { name: 'Song' }));
-    await waitFor(() => expect(rowOf('Late')).toHaveTextContent('Unknown artist · 20 pts'));
-    await user.click(rowOf('Late').querySelector('.va-row__open'));
+    await waitFor(() => expect(nomOf('Late')).toHaveTextContent('Unknown artist'));
+    expect(nomOf('Late').querySelector('.va-nom__pts')).toHaveTextContent('20 pts');
+    await user.click(screen.getByRole('button', { name: 'Open Late' }));
     expect(navigateSpy).toHaveBeenCalledWith('/song/s2');
   });
 
   it('Play on the leader plays through playEntry for the Vote tab', async () => {
     const { user } = await renderLoaded();
-    await user.click(screen.getByRole('button', { name: /play tony fadd's featured song/i }));
+    await user.click(screen.getByRole('button', { name: 'Play Tony Fadd’s featured song' }));
     expect(playEntry).toHaveBeenCalledWith(expect.objectContaining({ id: 'artist-01', type: 'artist' }), requestPlay, 'voteawards');
   });
 
   it('says so when the artist has no featured song', async () => {
     playEntry.mockResolvedValue(false);
     const { user } = await renderLoaded();
-    await user.click(screen.getByRole('button', { name: /play tony fadd's featured song/i }));
+    await user.click(screen.getByRole('button', { name: 'Play Tony Fadd’s featured song' }));
     await waitFor(() => expect(feedback.info).toHaveBeenCalledWith(expect.stringMatching(/hasn’t picked a song/)));
   });
 
@@ -357,12 +380,17 @@ describe('Vote tab — the leader and the rows', () => {
 
 // ===========================================================================
 describe('Vote tab — seeing everyone', () => {
-  it('shows the leader and seven rows, then See all', async () => {
+  const posters = () => document.querySelectorAll('.va-bill .va-nom');
+  const listed = (name) => within(screen.getByRole('list', { name })).getAllByRole('listitem');
+
+  it('shows three posters and five cards, then See all', async () => {
     fetchStandings.mockResolvedValue(board(manyArtists(12), { total: 12 }));
     const { user } = await renderLoaded();
-    expect(screen.getAllByRole('listitem')).toHaveLength(7);
+    expect(posters()).toHaveLength(3);
+    expect(listed('Next in the race')).toHaveLength(5);
+    expect(screen.queryByRole('list', { name: 'Everyone else in the race' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'See all 12 in the race' }));
-    expect(screen.getAllByRole('listitem')).toHaveLength(11);
+    expect(listed('Everyone else in the race')).toHaveLength(4);
   });
 
   it('has no See all when everyone already shows', async () => {
@@ -376,7 +404,7 @@ describe('Vote tab — seeing everyone', () => {
     await user.click(screen.getByRole('button', { name: 'See all 14 in the race' }));
     fetchStandings.mockResolvedValueOnce(board([...manyArtists(1, 10), ...manyArtists(4, 11)], { total: 14 }));
     await user.click(screen.getByRole('button', { name: 'Show 4 more' }));
-    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(13));
+    await waitFor(() => expect(listed('Everyone else in the race')).toHaveLength(6)); // 14 less the first 8
     expect(lastStandingsArgs().offset).toBe(10);
   });
 });
@@ -392,7 +420,7 @@ describe('Vote tab — voting', () => {
     });
   });
 
-  it('a row\'s Vote opens the sheet for that nominee, with its rank', async () => {
+  it('anyone else\'s Vote opens the sheet for that nominee, with its rank', async () => {
     const { user } = await renderLoaded({ signedIn: true });
     await user.click(screen.getByRole('button', { name: 'Vote for SD Boomin' }));
     expect(screen.getByTestId('vw-nominee-name')).toHaveTextContent('SD Boomin');
@@ -439,7 +467,7 @@ describe('Vote tab — already voted in this race', () => {
   it('marks the pick and hides the Vote buttons', async () => {
     await renderLoaded({ signedIn: true });
     await screen.findByText(/Your artist vote for today went to/);
-    expect(within(rowOf('SD Boomin')).getByText('Your vote')).toBeInTheDocument();
+    expect(within(nomOf('SD Boomin')).getByText('Your vote')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Vote for/ })).toBeNull();
     expect(screen.getByRole('button', { name: /play tony fadd/i })).toBeInTheDocument();
   });

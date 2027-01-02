@@ -34,7 +34,7 @@
 // multipart bodies. Mocking apiCall gives clean call-order/payload assertions.
 
 import React from 'react';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from 'vitest';
 import { screen, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -89,6 +89,10 @@ describe('CreateAccountWizard', () => {
     vi.restoreAllMocks();
     vi.useRealTimers();
   });
+
+  // The email, username and code checks wait 500 ms after the last keystroke.
+  // Let the last one finish here, so it can't fire after this file is done.
+  afterAll(() => new Promise((resolve) => setTimeout(resolve, 800)));
 
   // ========================================================================
   // Shared flow-driving helpers (function declarations are hoisted within

@@ -39,6 +39,7 @@ vi.mock('./layout', () => ({
 
 import FindPage from './findpage';
 
+const UNIS_ID = '00000000-0000-0000-0000-000000000001';
 const NY_ID = 'f110d18f-15de-494f-8543-6bea758c8c60';
 const CA_ID = 'ce93bd94-0553-5fbf-a4ea-939a577d04ce';
 const HARLEM_ID = '1cf6ceb1-aae6-4113-98c0-d9fe8ad8b5e3';
@@ -92,11 +93,12 @@ const standingsParams = () =>
 let apiSpy;
 
 // What the backend says is open (voting_enabled): Harlem and Uptown Harlem,
-// each with its chain from the top down.
+// each with its chain from the top (Unis) down.
 const openFixture = [
   {
     jurisdictionId: HARLEM_ID, name: 'Harlem',
     chain: [
+      { jurisdictionId: UNIS_ID, name: 'Unis' },
       { jurisdictionId: NY_ID, name: 'New York' },
       { jurisdictionId: MANHATTAN_ID, name: 'Manhattan' },
       { jurisdictionId: HARLEM_ID, name: 'Harlem' },
@@ -105,6 +107,7 @@ const openFixture = [
   {
     jurisdictionId: UPTOWN_ID, name: 'Uptown Harlem',
     chain: [
+      { jurisdictionId: UNIS_ID, name: 'Unis' },
       { jurisdictionId: NY_ID, name: 'New York' },
       { jurisdictionId: MANHATTAN_ID, name: 'Manhattan' },
       { jurisdictionId: HARLEM_ID, name: 'Harlem' },
@@ -161,12 +164,21 @@ beforeEach(() => {
 
 afterEach(() => { vi.restoreAllMocks(); });
 
+// The chart beside the map: its heading ("Top music this week in" + the place).
+const chartPlace = () => screen.getByRole('heading', { level: 1 });
+const chartKicker = () => document.querySelector('.fb-head p');
+
 // New York is live with one way down, so entering it walks the map itself
-// down to Harlem (New York → Manhattan → Harlem). Wait for it to land.
+// down to Harlem (New York → Manhattan → Harlem). Wait for it to land, and
+// for Harlem's chart to take the place of the Unis-wide one.
 const enterNewYork = async () => {
   fireEvent.click(screen.getByText('map:New York'));
   await waitFor(
-    () => expect(screen.getByTestId('unis-map')).toHaveAttribute('data-selected-id', HARLEM_ID),
+    () => {
+      expect(screen.getByTestId('unis-map')).toHaveAttribute('data-selected-id', HARLEM_ID);
+      expect(chartPlace()).toHaveTextContent('Harlem');
+      expect(document.querySelector('.fb[aria-busy]')).toBeNull();
+    },
     { timeout: 3000 }
   );
 };
@@ -182,25 +194,29 @@ describe('FindPage — initial render', () => {
     expect(await screen.findByTestId('unis-map')).toHaveAttribute('data-mode', 'US');
   });
 
-  it('shows the root crumb name as the hero before any selection', async () => {
+  it('shows the Unis-wide chart before anyone taps, so it is never blank', async () => {
     renderWithProviders(<FindPage />);
-    // Not 'Select a state' — navigationStack always carries the root crumb, so
-    // that fallback in displayTerritory is unreachable.
-    expect(await screen.findByRole('heading', { level: 1 }).catch(() => null) ||
-           document.querySelector('.territory-name')).toHaveTextContent('United States');
+    expect(await screen.findByText('Rap Song One')).toBeInTheDocument();
+    expect(chartPlace()).toHaveTextContent('Unis');
+    expect(chartKicker()).toHaveTextContent('Top music this week on');
+    expect(document.querySelector('.crumbs .here')).toHaveTextContent('United States');
+    const asked = standingsParams();
+    expect(asked.map((p) => p.type).sort()).toEqual(['artist', 'song']);
+    asked.forEach((p) => expect(p.jurisdictionId).toBe(UNIS_ID));
   });
 
-  it('defaults to the canonical rap genre, not the legacy rap-hiphop alias', async () => {
+  it('starts on All, the overall race', async () => {
     renderWithProviders(<FindPage />);
-    await screen.findByTestId('unis-map');
-    expect(document.querySelector('.genre-seg-native').value).toBe('rap');
+    await screen.findByText('Rap Song One');
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    standingsParams().forEach((p) => expect(p).not.toHaveProperty('genreId'));
   });
 
-  it('renders exactly the three canonical genre pills', async () => {
+  it('renders All and exactly the three canonical genre pills', async () => {
     renderWithProviders(<FindPage />);
     await screen.findByTestId('unis-map');
     const group = screen.getByRole('group', { name: 'Genre' });
-    expect(within(group).getAllByRole('button').map((p) => p.textContent)).toEqual(['Rap', 'Rock', 'Pop']);
+    expect(within(group).getAllByRole('button').map((p) => p.textContent)).toEqual(['All', 'Rap', 'Rock', 'Pop']);
   });
 
   it('never fetches state geometry over the network (it is baked into the bundle)', async () => {
@@ -262,8 +278,8 @@ describe('FindPage — entering a live state', () => {
     const forHarlem = standingsParams().filter((p) => p.jurisdictionId === HARLEM_ID);
     expect(forHarlem.map((p) => p.type).sort()).toEqual(['artist', 'song']);
     forHarlem.forEach((p) => {
+      expect(p).not.toHaveProperty('genreId'); // All: the overall race
       expect(p).toMatchObject({
-        genreId: RAP,
         intervalId: '00000000-0000-0000-0000-000000000202', // weekly
         limit: '3',
         offset: '0',
@@ -307,7 +323,8 @@ describe('FindPage — dormant states are enterable, one level deep', () => {
     await screen.findByTestId('unis-map');
     fireEvent.click(screen.getByText('map:California'));
     await waitFor(() => expect(screen.getByTestId('unis-map')).toHaveAttribute('data-focus-state', 'California'));
-    expect(callsTo(STANDINGS)).toHaveLength(0);
+    // Only the Unis-wide chart the page opened with.
+    standingsParams().forEach((p) => expect(p.jurisdictionId).toBe(UNIS_ID));
   });
 
   it('shows the waitlist panel rather than charts', async () => {
@@ -329,19 +346,25 @@ describe('FindPage — dormant states are enterable, one level deep', () => {
 });
 
 describe('FindPage — genre filtering', () => {
-  it('shows only rap rows under the default rap pill', async () => {
+  it('All shows every genre together; Rap shows only rap', async () => {
     renderWithProviders(<FindPage />);
     await screen.findByTestId('unis-map');
     await enterNewYork();
+    expect(screen.getByText('Rap Song One')).toBeInTheDocument();
+    expect(screen.getByText('Rock Song One')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Rap' }));
+    await waitFor(() => expect(screen.queryByText('Rock Song One')).not.toBeInTheDocument());
     expect(await screen.findByText('Rap Song One')).toBeInTheDocument();
     expect(screen.getByText('Rap Song Two')).toBeInTheDocument();
-    expect(screen.queryByText('Rock Song One')).not.toBeInTheDocument();
+    expect(chartKicker()).toHaveTextContent('Top rap this week in');
   });
 
   it('switching to Rock swaps the visible rows', async () => {
     renderWithProviders(<FindPage />);
     await screen.findByTestId('unis-map');
     await enterNewYork();
+    fireEvent.click(screen.getByRole('button', { name: 'Rap' }));
+    await waitFor(() => expect(screen.queryByText('Rock Song One')).not.toBeInTheDocument());
     await screen.findByText('Rap Song One');
     fireEvent.click(screen.getByRole('button', { name: 'Rock' }));
     expect(await screen.findByText('Rock Song One')).toBeInTheDocument();
@@ -356,7 +379,7 @@ describe('FindPage — genre filtering', () => {
     await screen.findByText('Rap Song One');
     const before = callsTo(STANDINGS).length;
     fireEvent.click(screen.getByRole('button', { name: 'Rock' }));
-    await screen.findByText('Rock Song One');
+    await waitFor(() => expect(chartKicker()).toHaveTextContent('Top rock this week in'));
 
     const fresh = standingsParams().slice(before);
     expect(fresh).toHaveLength(2);
@@ -370,7 +393,7 @@ describe('FindPage — genre filtering', () => {
     await screen.findByText('Rap Song One');
     const before = apiSpy.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: 'Rock' }));
-    await screen.findByText('Rock Song One');
+    await waitFor(() => expect(chartKicker()).toHaveTextContent('Top rock this week in'));
     const added = apiSpy.mock.calls.slice(before).map(([c]) => c.url);
     expect(added.every((url) => STANDINGS.test(url))).toBe(true);
   });
@@ -379,8 +402,21 @@ describe('FindPage — genre filtering', () => {
     renderWithProviders(<FindPage />);
     await screen.findByTestId('unis-map');
     await enterNewYork();
-    await screen.findByText('Rap Song One');
+    fireEvent.click(screen.getByRole('button', { name: 'Rap' }));
+    await waitFor(() => expect(chartKicker()).toHaveTextContent('Top rap this week in'));
+    expect(screen.getAllByText('RapArtistTwo').length).toBeGreaterThan(0);
     expect(screen.queryByText('RapArtistNoPoints')).not.toBeInTheDocument();
+  });
+
+  it('before anyone scores, shows the all-time order without calling it "this week"', async () => {
+    apiSpy.mockImplementation(async (cfg) => {
+      if (!STANDINGS.test(cfg.url)) return defaultApiHandler(cfg);
+      const res = standingsResponse(cfg.url);
+      return { data: { ...res.data, entries: res.data.entries.map((e) => ({ ...e, totalPoints: 0 })) } };
+    });
+    renderWithProviders(<FindPage />);
+    expect(await screen.findByText('Rap Song One')).toBeInTheDocument();
+    expect(chartKicker().textContent).toBe('Top music on');
   });
 
   it('says "this week" on a live board and "last week" before anyone scores in the new one', async () => {
@@ -388,12 +424,12 @@ describe('FindPage — genre filtering', () => {
     await screen.findByTestId('unis-map');
     await enterNewYork();
     await screen.findByText('Rap Song One');
-    expect(screen.getByText(/top songs this week in harlem/i)).toBeInTheDocument();
+    expect(chartKicker()).toHaveTextContent('Top music this week in');
 
     boardState = 'PREVIOUS_FINAL';
     fireEvent.click(screen.getByRole('button', { name: 'Rock' }));
-    await screen.findByText('Rock Song One');
-    expect(screen.getByText(/top songs last week in harlem/i)).toBeInTheDocument();
+    await waitFor(() => expect(chartKicker()).toHaveTextContent('Top rock last week in'));
+    expect(chartPlace()).toHaveTextContent('Harlem');
   });
 
   it('reports an empty genre honestly instead of showing another genre', async () => {
@@ -402,8 +438,10 @@ describe('FindPage — genre filtering', () => {
     await enterNewYork();
     await screen.findByText('Rap Song One');
     fireEvent.click(screen.getByRole('button', { name: 'Pop' }));
-    expect(await screen.findByText(/No Pop songs charted here yet/i)).toBeInTheDocument();
+    expect(await screen.findByText('Nobody in Harlem makes pop yet.')).toBeInTheDocument();
     expect(screen.queryByText('Rap Song One')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all music' }));
+    expect(await screen.findByText('Rap Song One')).toBeInTheDocument();
   });
 });
 
@@ -413,7 +451,7 @@ describe('FindPage — artwork', () => {
     await screen.findByTestId('unis-map');
     await enterNewYork();
     await screen.findByText('Rap Song One');
-    const imgs = document.querySelectorAll('img.item-artwork');
+    const imgs = document.querySelectorAll('img.fb-art');
     expect(imgs.length).toBeGreaterThan(0);
     imgs.forEach((img) => expect(img.getAttribute('src')).toMatch(/^https?:\/\//));
   });
@@ -423,7 +461,7 @@ describe('FindPage — artwork', () => {
     await screen.findByTestId('unis-map');
     await enterNewYork();
     await screen.findByText('Rap Song Two');
-    expect(document.querySelectorAll('.item-artwork--none').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.fb-art--none').length).toBeGreaterThan(0);
     expect(document.body.innerHTML).not.toMatch(/rapperphoto|songartwork|picsum/i);
   });
 
@@ -432,9 +470,9 @@ describe('FindPage — artwork', () => {
     await screen.findByTestId('unis-map');
     await enterNewYork();
     await screen.findByText('Rap Song One');
-    const before = document.querySelectorAll('.item-artwork--none').length;
-    fireEvent.error(document.querySelector('img.item-artwork'));
-    await waitFor(() => expect(document.querySelectorAll('.item-artwork--none').length).toBe(before + 1));
+    const before = document.querySelectorAll('.fb-art--none').length;
+    fireEvent.error(document.querySelector('img.fb-art'));
+    await waitFor(() => expect(document.querySelectorAll('.fb-art--none').length).toBe(before + 1));
   });
 });
 
@@ -450,24 +488,25 @@ describe('FindPage — navigation', () => {
     expect(await screen.findByText('map:Harlem')).toBeInTheDocument();
   });
 
-  it('Back goes up one level at a time', async () => {
+  it('the path goes back up one level at a time', async () => {
     renderWithProviders(<FindPage />);
     await screen.findByTestId('unis-map');
     await enterNewYork();
     await screen.findByText('Rap Song One');
-    fireEvent.click(screen.getByRole('button', { name: /Back/i }));
+    fireEvent.click(within(document.querySelector('.crumbs')).getByRole('button', { name: 'Manhattan' }));
     await waitFor(() => expect(document.querySelector('.crumbs .here')).toHaveTextContent('Manhattan'));
   });
 
-  it('the root crumb returns to the national view and clears results', async () => {
+  it('the root crumb returns to the national view and the Unis-wide chart', async () => {
     renderWithProviders(<FindPage />);
     await screen.findByTestId('unis-map');
     await enterNewYork();
     await screen.findByText('Rap Song One');
     fireEvent.click(within(document.querySelector('.crumbs')).getByRole('button', { name: 'United States' }));
     await waitFor(() => expect(screen.getByTestId('unis-map')).toHaveAttribute('data-mode', 'US'));
-    expect(document.querySelector('.territory-name')).toHaveTextContent('United States');
-    expect(screen.queryByText('Rap Song One')).not.toBeInTheDocument();
+    expect(document.querySelector('.crumbs .here')).toHaveTextContent('United States');
+    await waitFor(() => expect(chartPlace()).toHaveTextContent('Unis'));
+    expect(await screen.findByText('Rap Song One')).toBeInTheDocument();
   });
 
   it('exposes a breadcrumb trail', async () => {
@@ -478,13 +517,12 @@ describe('FindPage — navigation', () => {
     expect(within(nav).getByText('United States')).toBeInTheDocument();
   });
 
-  it('lists regions in a keyboard-reachable rail, not only on the map', async () => {
+  it('lists the places as keyboard-reachable buttons, not only on the map', async () => {
     renderWithProviders(<FindPage />);
     await screen.findByTestId('unis-map');
     await enterNewYork();
-    expect(await screen.findByText(/Regions in Harlem/i)).toBeInTheDocument();
-    const rail = screen.getByText(/Regions in Harlem/i).parentElement;
-    expect(within(rail).getByRole('button', { name: /^Uptown Harlem/ })).toBeInTheDocument();
+    const places = screen.getByRole('list', { name: 'Places' });
+    expect(within(places).getByRole('button', { name: 'Uptown Harlem' })).toBeInTheDocument();
   });
 });
 
@@ -529,8 +567,13 @@ describe('FindPage — failure handling', () => {
     renderWithProviders(<FindPage />);
     await screen.findByTestId('unis-map');
     await enterNewYork();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/unavailable/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent('The chart didn’t load.');
     expect(screen.getByTestId('unis-map')).toBeInTheDocument();
+    // Try again reloads the same place.
+    apiSpy.mockImplementation(async (cfg) => defaultApiHandler(cfg));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Rap Song One')).toBeInTheDocument();
+    expect(chartPlace()).toHaveTextContent('Harlem');
   });
 
   it('falls back to /children when /children/detailed fails', async () => {

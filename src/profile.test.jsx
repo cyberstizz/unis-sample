@@ -1,17 +1,18 @@
 // src/profile.test.jsx
 //
-// Rewritten for the current Profile shape:
+// The listener's own page (Dec 2026 craft pass):
 //   - Single consolidated fetch to /v1/users/profile-summary/{userId}
-//   - Collapsible sections (vote-history, referral, social, theme, account)
-//   - Supported-artist picker + pending-change banner
-//   - Vote history owned by VoteHistorySection (mocked here)
+//   - Four tabs (src/listener/): Home, Votes, Invite, Profile; Settings is the
+//     second side of Profile
+//   - Supported-artist picker + pending change, both on Home
 //   - PlayerContext uses requestPlay (not playMedia)
 //
-// Children are mocked. We test Profile's wiring, not the children's behavior.
+// Home, Votes, Your page and Settings render for real. The wizards, the
+// artist picker and the Invite tab are mocked: we test Profile's wiring there.
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from './test/mocks/server';
@@ -23,8 +24,6 @@ import cacheService from './services/cacheService';
 // ---------------------------------------------------------------------------
 // MOCKS
 // ---------------------------------------------------------------------------
-vi.mock('./profile.scss', () => ({}));
-
 vi.mock('./layout', () => ({
   default: ({ children }) => <div data-testid="layout">{children}</div>,
 }));
@@ -34,25 +33,13 @@ const {
   editWizardSpy,
   deleteWizardSpy,
   changePasswordSpy,
-  referralCardSpy,
-  themePickerSpy,
-  socialLinksSpy,
-  accountSettingsSpy,
-  voteHistorySectionSpy,
   artistPickerSpy,
-  collapsibleSpy,
   requestPlaySpy,
 } = vi.hoisted(() => ({
   editWizardSpy:         vi.fn(),
   deleteWizardSpy:       vi.fn(),
   changePasswordSpy:     vi.fn(),
-  referralCardSpy:       vi.fn(),
-  themePickerSpy:        vi.fn(),
-  socialLinksSpy:        vi.fn(),
-  accountSettingsSpy:    vi.fn(),
-  voteHistorySectionSpy: vi.fn(),
   artistPickerSpy:       vi.fn(),
-  collapsibleSpy:        vi.fn(),
   requestPlaySpy:        vi.fn(),
 }));
 
@@ -90,60 +77,8 @@ vi.mock('./changePasswordWizard', () => ({
   },
 }));
 
-vi.mock('./ReferralCodeCard', () => ({
-  default: (props) => {
-    referralCardSpy(props);
-    return (
-      <div
-        data-testid="referral-card"
-        data-referralcode={props.referralCode}
-        data-username={props.username}
-        data-isartist={String(props.isArtist)}
-      />
-    );
-  },
-}));
-
-vi.mock('./ThemePicker', () => ({
-  default: (props) => {
-    themePickerSpy(props);
-    return <div data-testid="theme-picker" data-userid={props.userId} />;
-  },
-}));
-
-vi.mock('./SocialLinksSection', () => ({
-  default: (props) => {
-    socialLinksSpy(props);
-    return (
-      <div data-testid="social-links" data-userid={props.userId}>
-        <button onClick={() => props.onUpdated && props.onUpdated()}>social-updated</button>
-      </div>
-    );
-  },
-}));
-
-vi.mock('./AccountSettings', () => ({
-  default: (props) => {
-    accountSettingsSpy(props);
-    return (
-      <div
-        data-testid="account-settings"
-        data-userid={props.userId}
-        data-settings={JSON.stringify(props.settings || {})}
-      >
-        <button onClick={() => props.onUpdated && props.onUpdated()}>settings-updated</button>
-      </div>
-    );
-  },
-}));
-
-// VoteHistorySection is fully mocked — it owns its own fetch which we
-// don't want firing in Profile tests.
-vi.mock('./VoteHistorySection', () => ({
-  default: (props) => {
-    voteHistorySectionSpy(props);
-    return <div data-testid="vote-history-section" data-userid={props.userId} />;
-  },
+vi.mock('./listener/ListenerInvite', () => ({
+  default: (props) => <div data-testid="invite-tab" data-code={props.code} data-name={props.me.name} />,
 }));
 
 vi.mock('./SupportedArtistPicker', () => ({
@@ -155,19 +90,6 @@ vi.mock('./SupportedArtistPicker', () => ({
         <button onClick={() => props.onSuccess && props.onSuccess()}>picker-success</button>
       </div>
     ) : null;
-  },
-}));
-
-// CollapsibleSection is mocked to a passthrough that records props.
-// Tests assert the right id/title/eyebrow without depending on toggle behavior.
-vi.mock('./CollapsibleSection', () => ({
-  default: (props) => {
-    collapsibleSpy(props);
-    return (
-      <section data-testid={`collapsible-${props.id}`} data-id={props.id}>
-        <div data-testid={`collapsible-${props.id}-children`}>{props.children}</div>
-      </section>
-    );
   },
 }));
 
@@ -268,15 +190,15 @@ function mockSummary(summary = baseSummary()) {
   );
 }
 
-// The page has tabs (Home, Activity, Earn, Profile + Settings behind the gear);
-// pass a tab to open it through the URL hash, like /profile#settings.
+// The page has tabs (Home, Votes, Invite, Profile; Settings is a side of
+// Profile). Pass a tab to open it through the URL hash, like /profile#settings.
 async function renderAndWait(tab) {
   renderWithProviders(<Profile />, { as: 'listener', route: tab ? `/profile#${tab}` : '/profile' });
   await waitFor(
     () => {
-      const stillLoading = !!screen.queryByText(/loading your profile/i);
-      const isError = !!screen.queryByText(/failed to load your profile/i);
-      const guestMsg = !!screen.queryByText(/please log in/i);
+      const stillLoading = !!screen.queryByText(/loading your page/i);
+      const isError = !!screen.queryByText(/your page didn’t load/i);
+      const guestMsg = !!screen.queryByText(/please sign in/i);
       const hasH1 = !!document.querySelector('h1');
       if (stillLoading) throw new Error('still loading');
       if (guestMsg) throw new Error('still guest');
@@ -296,13 +218,7 @@ beforeEach(() => {
   editWizardSpy.mockReset();
   deleteWizardSpy.mockReset();
   changePasswordSpy.mockReset();
-  referralCardSpy.mockReset();
-  themePickerSpy.mockReset();
-  socialLinksSpy.mockReset();
-  accountSettingsSpy.mockReset();
-  voteHistorySectionSpy.mockReset();
   artistPickerSpy.mockReset();
-  collapsibleSpy.mockReset();
   setupApiCallLog();
 });
 
@@ -334,7 +250,7 @@ describe('Profile — auth gating', () => {
 // LOADING / ERROR / RETRY
 // ===========================================================================
 describe('Profile — loading state', () => {
-  it('shows "Loading your profile..." while the summary fetch is in-flight', async () => {
+  it('shows "Loading your page..." while the summary fetch is in-flight', async () => {
     let resolveFn;
     const pending = new Promise((r) => { resolveFn = r; });
     server.use(
@@ -344,27 +260,28 @@ describe('Profile — loading state', () => {
       })
     );
     renderWithProviders(<Profile />, { as: 'listener' });
-    expect(await screen.findByText(/loading your profile/i)).toBeInTheDocument();
+    expect(await screen.findByText(/loading your page/i)).toBeInTheDocument();
     resolveFn();
     await waitFor(() => {
-      expect(screen.queryByText(/loading your profile/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/loading your page/i)).not.toBeInTheDocument();
     });
+    expect(screen.getByRole('heading', { level: 1, name: 'charles' })).toBeInTheDocument();
   });
 });
 
 describe('Profile — core fetch error', () => {
-  it('shows the error state with a Retry button when the summary fetch fails', async () => {
+  it('shows the error state with a Try again button when the summary fetch fails', async () => {
     server.use(
       http.get(`${API}/v1/users/profile-summary/:userId`, () =>
         new HttpResponse(null, { status: 500 })
       )
     );
     renderWithProviders(<Profile />, { as: 'listener' });
-    expect(await screen.findByText(/failed to load your profile/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
+    expect(await screen.findByText(/your page didn’t load/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
   });
 
-  it('Retry re-fires the summary fetch', async () => {
+  it('Try again re-fires the summary fetch', async () => {
     let callCount = 0;
     server.use(
       http.get(`${API}/v1/users/profile-summary/:userId`, () => {
@@ -374,9 +291,9 @@ describe('Profile — core fetch error', () => {
       })
     );
     renderWithProviders(<Profile />, { as: 'listener' });
-    await screen.findByText(/failed to load your profile/i);
+    await screen.findByText(/your page didn’t load/i);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /retry/i }));
+    await user.click(screen.getByRole('button', { name: /try again/i }));
     await waitFor(() => {
       expect(document.querySelector('h1')).not.toBeNull();
     });
@@ -401,10 +318,11 @@ describe('Profile — fetches profile-summary in a single call', () => {
     expect(callsTo(`/v1/users/profile/${LISTENER_ID}`)).toHaveLength(0);
   });
 
-  it('does not call /v1/vote/history directly (owned by VoteHistorySection)', async () => {
+  it('leaves the vote record to the Votes tab', async () => {
     mockSummary();
     await renderAndWait();
     expect(callsTo('/v1/vote/history')).toHaveLength(0);
+    expect(callsTo('/v1/vote/record')).toHaveLength(0);
   });
 });
 
@@ -424,66 +342,69 @@ describe('Profile — profile data render', () => {
     expect(screen.getByText('Harlem rap fan')).toBeInTheDocument();
   });
 
-  it('renders fallback bio copy when bio is null', async () => {
+  it('asks for a bio when there is none', async () => {
     mockSummary();
     await renderAndWait('profile');
-    expect(screen.getByText(/no bio yet/i)).toBeInTheDocument();
+    expect(screen.getByText('Say who you are in a line or two.')).toBeInTheDocument();
   });
 
   it('renders an initial-letter placeholder when photoUrl is null', async () => {
     mockSummary(baseSummary({ profile: { ...baseSummary().profile, username: 'CharlesUnis', photoUrl: null } }));
     await renderAndWait();
-    expect(document.querySelector('img.ad-head__avatar')).toBeNull();
-    const placeholder = document.querySelector('.ad-head__avatar--placeholder');
-    expect(placeholder).not.toBeNull();
-    expect(placeholder.textContent).toBe('C');
+    const avatar = document.querySelector('.ad-head__avatar');
+    expect(avatar.querySelector('img')).toBeNull();
+    expect(avatar.textContent).toBe('C');
   });
 
   it('renders the photo when photoUrl is present', async () => {
     mockSummary(baseSummary({ profile: { ...baseSummary().profile, photoUrl: 'https://cdn.test/me.jpg' } }));
     await renderAndWait();
-    const img = document.querySelector('img.ad-head__avatar');
+    const img = document.querySelector('.ad-head__avatar img');
     expect(img).not.toBeNull();
     expect(img.src).toContain('me.jpg');
   });
 });
 
 // ===========================================================================
-// STATS GRID
+// SCORE, LEVEL, VOTES
 // ===========================================================================
-describe('Profile — stats grid', () => {
-  it('renders score from summary.profile', async () => {
-    mockSummary(baseSummary({ profile: { ...baseSummary().profile, score: 1250 } }));
+describe('Profile — score, level and votes', () => {
+  it('shows the score and how far the next level is', async () => {
+    mockSummary(baseSummary({ profile: { ...baseSummary().profile, score: 120, level: 'gold' } }));
     await renderAndWait();
-    expect(screen.getByText('1250')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '380 points to Platinum.' })).toBeInTheDocument();
+    expect(screen.getByText('You have 120.')).toBeInTheDocument();
+  });
+
+  it('says so at the top level', async () => {
+    mockSummary(baseSummary({ profile: { ...baseSummary().profile, score: 1250, level: 'diamond' } }));
+    await renderAndWait();
+    expect(screen.getByRole('heading', { name: 'You’re Diamond.' })).toBeInTheDocument();
+    expect(screen.getByText('The top, with 1,250 points.')).toBeInTheDocument();
   });
 
   it('falls back to 0 when score is missing', async () => {
-    mockSummary();
+    mockSummary(baseSummary({ profile: { ...baseSummary().profile, score: undefined } }));
     await renderAndWait();
-    const scoreCard = Array.from(document.querySelectorAll('.ad-tile'))
-      .find((c) => c.textContent.includes('Score'));
-    expect(scoreCard.textContent).toMatch(/0/);
+    expect(screen.getByText('You have 0.')).toBeInTheDocument();
   });
 
   it('renders level when set', async () => {
     mockSummary(baseSummary({ profile: { ...baseSummary().profile, level: 'Gold' } }));
     await renderAndWait();
-    expect(screen.getByText('Gold')).toBeInTheDocument();
+    expect(document.querySelector('.ad-head__facts')).toHaveTextContent('Gold');
   });
 
   it('falls back to "Silver" when level is null', async () => {
     mockSummary();
     await renderAndWait();
-    expect(screen.getAllByText(/Silver/).length).toBeGreaterThan(0);
+    expect(document.querySelector('.ad-head__facts')).toHaveTextContent('Silver');
   });
 
-  it('renders Total Votes from voteHistory.totalCount', async () => {
+  it('shows the vote count from voteHistory.totalCount on Your page', async () => {
     mockSummary(baseSummary({ voteHistory: { totalCount: 7, recent: [] } }));
-    await renderAndWait();
-    const totalVotesCard = Array.from(document.querySelectorAll('.ad-tile'))
-      .find((c) => c.textContent.includes('Votes'));
-    expect(totalVotesCard.textContent).toMatch(/7/);
+    await renderAndWait('profile');
+    expect(document.querySelector('.lx-poster__facts')).toHaveTextContent('7 votes');
   });
 });
 
@@ -494,23 +415,20 @@ describe('Profile — supported artist hero', () => {
   it('renders the artist when supportedArtist is present', async () => {
     mockSummary(baseSummary({ supportedArtist: supportedArtist() }));
     await renderAndWait();
-    expect(screen.getByText('Tony Fadd')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'You’re with Tony Fadd.' })).toBeInTheDocument();
   });
 
-  it('renders the "You support" tag', async () => {
+  it('says what backing them does', async () => {
     mockSummary(baseSummary({ supportedArtist: supportedArtist() }));
     await renderAndWait();
-    expect(screen.getByText(/you support/i)).toBeInTheDocument();
+    expect(document.querySelector('.lx-back__me')).toHaveTextContent('15% of your monthly share goes to them');
   });
 
-  it('uses the ARTIST photo as the featured background (not the song artwork)', async () => {
+  it('uses the ARTIST photo behind it (not the song artwork)', async () => {
     mockSummary(baseSummary({ supportedArtist: supportedArtist() }));
     await renderAndWait();
-    const featured = document.querySelector('.lp-support__media');
-    expect(featured).not.toBeNull();
     // Artist photo takes precedence over song artwork
-    expect(featured.style.backgroundImage).toContain('tony.jpg');
-    expect(featured.style.backgroundImage).not.toContain('banger.jpg');
+    expect(document.querySelector('.lx-back__photo').src).toContain('tony.jpg');
   });
 
   it('falls back to song artwork only when artist has no photo', async () => {
@@ -518,14 +436,13 @@ describe('Profile — supported artist hero', () => {
       supportedArtist: supportedArtist({ photoUrl: null }),
     }));
     await renderAndWait();
-    const featured = document.querySelector('.lp-support__media');
-    expect(featured.style.backgroundImage).toContain('banger.jpg');
+    expect(document.querySelector('.lx-back__photo').src).toContain('banger.jpg');
   });
 
   it('renders the empty-state hero when no supported artist', async () => {
     mockSummary();
     await renderAndWait();
-    expect(screen.getByText(/no artist yet/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Who are you riding with?' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /choose an artist/i })).toBeInTheDocument();
   });
 
@@ -534,7 +451,8 @@ describe('Profile — supported artist hero', () => {
       supportedArtist: supportedArtist({ defaultSong: null }),
     }));
     await renderAndWait();
-    expect(screen.queryByRole('button', { name: /listen to their pick/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change artist' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^play/i })).not.toBeInTheDocument();
   });
 });
 
@@ -546,7 +464,7 @@ describe('Profile — playDefaultSong', () => {
     mockSummary(baseSummary({ supportedArtist: supportedArtist() }));
     await renderAndWait();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /^listen$/i }));
+    await user.click(screen.getByRole('button', { name: 'Play Featured Banger' }));
     await waitFor(() => expect(requestPlaySpy).toHaveBeenCalled());
     const [media] = requestPlaySpy.mock.calls[0];
     expect(media.type).toBe('song');
@@ -559,7 +477,7 @@ describe('Profile — playDefaultSong', () => {
     mockSummary(baseSummary({ supportedArtist: supportedArtist() }));
     await renderAndWait();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /^listen$/i }));
+    await user.click(screen.getByRole('button', { name: 'Play Featured Banger' }));
     await waitFor(() => expect(requestPlaySpy).toHaveBeenCalled());
     expect(callsTo('/v1/media/song/song-default-001/play', 'post')).toHaveLength(0);
   });
@@ -582,8 +500,7 @@ describe('Profile — pending supported-artist banner', () => {
       pendingSupportedArtist: pending,
     }));
     await renderAndWait();
-    expect(screen.getByText('Stizz')).toBeInTheDocument();
-    expect(screen.getByText(/switching to/i)).toBeInTheDocument();
+    expect(screen.getByText(/switching to/i)).toHaveTextContent('Switching to Stizz on July 1.');
   });
 
   it('does NOT render the banner when pendingSupportedArtist is null', async () => {
@@ -642,11 +559,11 @@ describe('Profile — supported-artist picker', () => {
     expect(screen.queryByTestId('artist-picker')).not.toBeInTheDocument();
   });
 
-  it('"Change" button opens the picker with currentArtistId set', async () => {
+  it('"Change artist" button opens the picker with currentArtistId set', async () => {
     mockSummary(baseSummary({ supportedArtist: supportedArtist() }));
     await renderAndWait();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /^change$/i }));
+    await user.click(screen.getByRole('button', { name: 'Change artist' }));
     const picker = screen.getByTestId('artist-picker');
     expect(picker).toBeInTheDocument();
     expect(picker.dataset.currentartistid).toBe(ARTIST_ID);
@@ -667,7 +584,7 @@ describe('Profile — supported-artist picker', () => {
     await renderAndWait();
     const beforeCalls = callsTo('/v1/users/profile-summary/').length;
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /^change$/i }));
+    await user.click(screen.getByRole('button', { name: 'Change artist' }));
     await user.click(screen.getByRole('button', { name: /picker-success/i }));
     await waitFor(() => {
       expect(callsTo('/v1/users/profile-summary/').length).toBeGreaterThan(beforeCalls);
@@ -678,98 +595,114 @@ describe('Profile — supported-artist picker', () => {
     mockSummary(baseSummary({ supportedArtist: supportedArtist() }));
     await renderAndWait();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /^change$/i }));
+    await user.click(screen.getByRole('button', { name: 'Change artist' }));
     await user.click(screen.getByRole('button', { name: /picker-close/i }));
     expect(screen.queryByTestId('artist-picker')).not.toBeInTheDocument();
   });
 });
 
 // ===========================================================================
-// CHILD COMPONENT WIRING
+// THE OTHER TABS
 // ===========================================================================
-describe('Profile — child component wiring', () => {
-  it('passes referralCode + username + isArtist=false to ReferralCodeCard', async () => {
+describe('Profile — what each tab gets', () => {
+  it('passes the referral code and name to Invite', async () => {
     mockSummary();
-    await renderAndWait('earn');
-    const card = screen.getByTestId('referral-card');
-    expect(card.dataset.referralcode).toBe('CHARLES-ABC12');
-    expect(card.dataset.username).toBe('charles');
-    expect(card.dataset.isartist).toBe('false');
+    await renderAndWait('invite');
+    const invite = screen.getByTestId('invite-tab');
+    expect(invite.dataset.code).toBe('CHARLES-ABC12');
+    expect(invite.dataset.name).toBe('charles');
   });
 
-  it('passes isArtist=true to ReferralCodeCard when role is artist', async () => {
-    mockSummary(baseSummary({
-      profile: { ...baseSummary().profile, role: 'artist' },
+  it('Votes shows every pick, the winners counted', async () => {
+    mockSummary();
+    server.use(
+      http.get(`${API}/v1/vote/record`, () => HttpResponse.json({
+        cast: 2,
+        won: 1,
+        picks: [
+          { voteId: 'v1', targetType: 'artist', targetId: 'a1', name: 'Lenox Kid', interval: 'Daily', place: 'Harlem', date: '2026-12-02', won: true },
+          { voteId: 'v2', targetType: 'song', targetId: 's1', name: 'Late', interval: 'Weekly', place: 'Harlem', date: '2026-12-01', won: false },
+        ],
+      })),
+      http.get(`${API}/v1/vote/ballot`, () => HttpResponse.json([])),
+    );
+    await renderAndWait('votes');
+    expect(await screen.findByRole('heading', { name: 'You’ve called a winner.' })).toBeInTheDocument();
+    const picks = screen.getByRole('heading', { name: 'Your picks' }).closest('section');
+    const rows = within(picks).getAllByRole('link');
+    expect(rows[0]).toHaveAttribute('href', '/artist/a1');
+    expect(rows[0]).toHaveTextContent('Artist of the day, Harlem');
+    expect(rows[0]).toHaveTextContent('Won');
+    expect(rows[1]).toHaveAttribute('href', '/song/s1');
+    expect(rows[1]).not.toHaveTextContent('Won');
+  });
+
+  it('Settings shows how each one is set', async () => {
+    mockSummary();
+    await renderAndWait('settings');
+    expect(screen.getByRole('switch', { name: 'The Sunday email' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Your photos' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Your votes' })).not.toBeChecked();
+    // Never changed by this user: the server default, on.
+    expect(screen.getByRole('switch', { name: 'Your top four' })).toBeChecked();
+  });
+
+  it('flipping a setting saves just that one', async () => {
+    mockSummary();
+    let saved = null;
+    server.use(http.patch(`${API}/v1/users/:userId/preferences`, async ({ request, params }) => {
+      saved = { userId: params.userId, body: await request.json() };
+      return HttpResponse.json({});
     }));
-    await renderAndWait('earn');
-    expect(screen.getByTestId('referral-card').dataset.isartist).toBe('true');
-  });
-
-  it('passes userId to ThemePicker', async () => {
-    mockSummary();
     await renderAndWait('settings');
-    expect(screen.getByTestId('theme-picker').dataset.userid).toBe(LISTENER_ID);
-  });
-
-  it('passes userId + profile to SocialLinksSection', async () => {
-    mockSummary();
-    await renderAndWait('profile');
-    const links = screen.getByTestId('social-links');
-    expect(links.dataset.userid).toBe(LISTENER_ID);
-    const lastCall = socialLinksSpy.mock.calls[socialLinksSpy.mock.calls.length - 1][0];
-    expect(lastCall.profile).toBeTruthy();
-    expect(lastCall.profile.username).toBe('charles');
-  });
-
-  it('passes userId + settings to AccountSettings', async () => {
-    mockSummary();
-    await renderAndWait('settings');
-    const settings = screen.getByTestId('account-settings');
-    expect(settings.dataset.userid).toBe(LISTENER_ID);
-    const parsed = JSON.parse(settings.dataset.settings);
-    expect(parsed.emailNotifications).toBe(true);
-    expect(parsed.publicProfile).toBe(true);
-    expect(parsed.showVoteHistory).toBe(false);
-  });
-
-  it('passes userId to VoteHistorySection', async () => {
-    mockSummary();
-    await renderAndWait('activity');
-    expect(screen.getByTestId('vote-history-section').dataset.userid).toBe(LISTENER_ID);
-  });
-
-  it('AccountSettings.onUpdated reloads the summary', async () => {
-    mockSummary();
-    await renderAndWait('settings');
-    const beforeCalls = callsTo('/v1/users/profile-summary/').length;
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /settings-updated/i }));
-    await waitFor(() => {
-      expect(callsTo('/v1/users/profile-summary/').length).toBeGreaterThan(beforeCalls);
-    });
+    await user.click(screen.getByRole('switch', { name: 'Your votes' }));
+    await waitFor(() => expect(saved).toEqual({ userId: LISTENER_ID, body: { showVoteHistory: true } }));
+    expect(screen.getByRole('switch', { name: 'Your votes' })).toBeChecked();
   });
 
-  it('SocialLinksSection.onUpdated reloads the summary', async () => {
+  it('a setting that fails to save goes back', async () => {
     mockSummary();
-    await renderAndWait('profile');
-    const beforeCalls = callsTo('/v1/users/profile-summary/').length;
+    server.use(http.patch(`${API}/v1/users/:userId/preferences`, () => new HttpResponse(null, { status: 500 })));
+    await renderAndWait('settings');
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /social-updated/i }));
-    await waitFor(() => {
-      expect(callsTo('/v1/users/profile-summary/').length).toBeGreaterThan(beforeCalls);
+    await user.click(screen.getByRole('switch', { name: 'Your votes' }));
+    await waitFor(() => expect(callsTo('/preferences', 'patch')).toHaveLength(1));
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Your votes' })).not.toBeChecked());
+  });
+
+  it('Your page saves one link at a time, sending the others as they are', async () => {
+    mockSummary(baseSummary({ profile: { ...baseSummary().profile, tiktokUrl: 'https://tiktok.com/@charles' } }));
+    let payload = null;
+    server.use(http.put(`${API}/v1/users/profile/:userId`, async ({ request }) => {
+      payload = await request.json();
+      return HttpResponse.json({});
+    }));
+    await renderAndWait('profile');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Add Instagram' }));
+    await user.type(screen.getByLabelText('Instagram'), 'instagram.com/charles');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('button', { name: 'Change Instagram: charles' })).toBeInTheDocument();
+    expect(payload).toEqual({
+      instagramUrl: 'https://instagram.com/charles',
+      tiktokUrl: 'https://tiktok.com/@charles',
+      twitterUrl: '',
+      youtubeUrl: '',
+      contactEmail: '',
     });
   });
 });
 
 // ===========================================================================
-// COLLAPSIBLE SECTION LAYOUT
+// TABS
 // ===========================================================================
 describe('Profile — tabs', () => {
-  it('shows Home, Activity, Earn and Profile tabs, with Home open', async () => {
+  it('shows Home, Votes, Invite and Profile tabs, with Home open', async () => {
     mockSummary();
     await renderAndWait();
     const tabs = screen.getAllByRole('tab').map((t) => t.textContent);
-    expect(tabs).toEqual(['Home', 'Activity', 'Earn', 'Profile']);
+    expect(tabs).toEqual(['Home', 'Votes', 'Invite', 'Profile']);
     expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
   });
 
@@ -777,19 +710,29 @@ describe('Profile — tabs', () => {
     mockSummary();
     await renderAndWait();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('tab', { name: 'Activity' }));
-    expect(screen.getByTestId('vote-history-section')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Activity' })).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('tab', { name: 'Invite' }));
+    expect(screen.getByTestId('invite-tab')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Invite' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('the gear opens Settings, with release alerts', async () => {
+  it.each([
+    ['activity', 'Votes'],
+    ['earn', 'Invite'],
+  ])('the old #%s link still opens %s', async (hash, name) => {
     mockSummary();
-    await renderAndWait();
+    await renderAndWait(hash);
+    expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('Settings is the second side of Profile, with the theme and release alerts', async () => {
+    mockSummary();
+    await renderAndWait('profile');
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /^settings$/i }));
-    expect(screen.getByTestId('theme-picker')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /release alerts/i })).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: /release alerts in unis/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(screen.getByRole('tab', { name: 'Profile' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { name: 'Your color' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'New music in Unis' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'New music by email' })).toBeInTheDocument();
   });
 });
 
@@ -797,19 +740,23 @@ describe('Profile — tabs', () => {
 // WIZARDS
 // ===========================================================================
 describe('Profile — Edit Profile wizard', () => {
-  it('opens on click', async () => {
+  it.each([
+    ['Edit name and bio', 'bio'],
+    ['Add a photo', 'photo'],
+  ])('"%s" opens it on that step', async (name, step) => {
     mockSummary();
     await renderAndWait('profile');
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /edit profile/i }));
+    await user.click(screen.getByRole('button', { name }));
     expect(screen.getByTestId('edit-wizard')).toBeInTheDocument();
+    expect(editWizardSpy.mock.calls.at(-1)[0].startOn).toBe(step);
   });
 
   it('receives the profile as userProfile prop', async () => {
     mockSummary();
     await renderAndWait('profile');
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /edit profile/i }));
+    await user.click(screen.getByRole('button', { name: 'Edit name and bio' }));
     const lastCall = editWizardSpy.mock.calls[editWizardSpy.mock.calls.length - 1][0];
     expect(lastCall.userProfile.username).toBe('charles');
   });
@@ -819,7 +766,7 @@ describe('Profile — Edit Profile wizard', () => {
     await renderAndWait('profile');
     const beforeCalls = callsTo('/v1/users/profile-summary/').length;
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /edit profile/i }));
+    await user.click(screen.getByRole('button', { name: 'Edit name and bio' }));
     await user.click(screen.getByRole('button', { name: /edit-success/i }));
     await waitFor(() => {
       expect(callsTo('/v1/users/profile-summary/').length).toBeGreaterThan(beforeCalls);
@@ -830,7 +777,7 @@ describe('Profile — Edit Profile wizard', () => {
     mockSummary();
     await renderAndWait('profile');
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /edit profile/i }));
+    await user.click(screen.getByRole('button', { name: 'Edit name and bio' }));
     await user.click(screen.getByRole('button', { name: /edit-close/i }));
     expect(screen.queryByTestId('edit-wizard')).not.toBeInTheDocument();
   });

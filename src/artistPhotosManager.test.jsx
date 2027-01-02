@@ -63,7 +63,7 @@ describe('ArtistPhotosManager (smoke)', () => {
       const user = userEvent.setup();
       const { container } = renderWithProviders(<ArtistPhotosManager artistId="a1" />, { as: 'artist' });
       await user.click(await screen.findByRole('button', { name: /Remove photo/i }));
-      await user.click(screen.getByRole('button', { name: /^Delete$/i }));
+      await user.click(screen.getByRole('button', { name: 'Remove' }));
       await waitFor(() => expect(container.querySelector('.apm__tile')).not.toBeInTheDocument());
       expect(getDeleteCalls()).toBe(1);
     });

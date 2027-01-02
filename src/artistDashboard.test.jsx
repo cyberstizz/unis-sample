@@ -2,9 +2,13 @@
 //
 // ★ Oct 2026 redesign: the dashboard is six tabs plus Settings. These tests
 //   cover the shell (header, tabs, hash routing, keyboard), the Home tab
-//   (setup card, this week, where you stand, supporters), and the behaviour
-//   that moved into each tab (song delete rules, videos, trophy case, links,
-//   agreement PDF, account actions).
+//   (setup strip, today's race, last 7 days, balance, supporters), and the
+//   behaviour that moved into each tab (song delete rules, the wins shelf,
+//   links, agreement PDF, account actions).
+//
+// ★ Dec 2026 craft pass: each tab is its own folder now (songStudio,
+//   artistFans, artistRaces, artistMoney, artistProfile), and Settings is the
+//   second side of the Profile tab instead of a gear in the header.
 //
 //   Layout is mocked: the real header uses window.matchMedia in an effect,
 //   which is what made all 21 of the old tests fail before this rewrite.
@@ -33,38 +37,20 @@ vi.mock('./layout', () => ({ default: ({ children }) => <div data-testid="layout
 
 // Wizards / modals — tested independently (inline factories: vi.mock is hoisted)
 vi.mock('./uploadWizard', () => ({ default: ({ show }) => (show ? <div data-testid="upload-wizard" /> : null) }));
-vi.mock('./editProfileWizard', () => ({ default: ({ show }) => (show ? <div data-testid="edit-profile-wizard" /> : null) }));
+vi.mock('./editProfileWizard', () => ({ default: ({ show, startOn }) => (show ? <div data-testid="edit-profile-wizard" data-start={startOn} /> : null) }));
 vi.mock('./changeDefaultSongWizard', () => ({ default: ({ show }) => (show ? <div data-testid="change-default-wizard" /> : null) }));
 vi.mock('./deleteAccountWizard', () => ({ default: ({ show }) => (show ? <div data-testid="delete-account-wizard" /> : null) }));
-vi.mock('./editSongWizard', () => ({ default: ({ show }) => (show ? <div data-testid="edit-song-wizard" /> : null) }));
 vi.mock('./lyricsWizard', () => ({ default: ({ show }) => (show ? <div data-testid="lyrics-wizard" /> : null) }));
 vi.mock('./changePasswordWizard', () => ({ default: ({ show }) => (show ? <div data-testid="change-password-wizard" /> : null) }));
 vi.mock('./phoneVerificationModal', () => ({ default: ({ show }) => (show ? <div data-testid="phone-verify-modal" /> : null) }));
-vi.mock('./SongStatsModal', () => ({ default: ({ show }) => (show ? <div data-testid="song-stats-modal" /> : null) }));
-vi.mock('./SongSalesModal', () => ({ default: ({ show }) => (show ? <div data-testid="song-sales-modal" /> : null) }));
-vi.mock('./deleteSongModal', () => ({
-  default: ({ show, onConfirm, onCancel, songTitle }) => show ? (
-    <div data-testid="delete-song-modal">
-      <span>Delete {songTitle}?</span>
-      <button onClick={onConfirm}>Confirm</button>
-      <button onClick={onCancel}>Cancel</button>
-    </div>
-  ) : null,
-}));
 
 // Heavy section children — each fetches on its own; tested in their own specs
-vi.mock('./TerritoryRankSection', () => ({ default: () => <div data-testid="territory-section" /> }));
-vi.mock('./ReferralCodeCard', () => ({ default: () => <div data-testid="referral-code-card" /> }));
-vi.mock('./ThemePicker', () => ({ default: () => <div data-testid="theme-picker" /> }));
-vi.mock('./fanbaseFunnle', () => ({ default: () => <div data-testid="fanbase-funnel" /> }));
-vi.mock('./SupporterSection', () => ({
-  default: () => <div data-testid="supporter-section" />,
-  BroadcastComposer: () => <div data-testid="broadcast-composer" />,
-}));
-vi.mock('./dempgraphicsSection', () => ({ default: () => <div data-testid="demographics-section" /> }));
-vi.mock('./VoteHistorySection', () => ({ default: () => <div data-testid="vote-history-section" /> }));
+vi.mock('./artistFans/FansTab', () => ({ default: () => <div data-testid="fans-tab" /> }));
+vi.mock('./artistRaces/LiveRace', () => ({ default: () => <div data-testid="live-race" /> }));
+vi.mock('./artistRaces/Skyline', () => ({ default: () => <div data-testid="skyline" /> }));
+vi.mock('./artistMoney/EarningsTab', () => ({ default: () => <div data-testid="earnings-tab" /> }));
+vi.mock('./SupporterSection', () => ({ BroadcastComposer: () => <div data-testid="broadcast-composer" /> }));
 vi.mock('./SupportedArtistPicker', () => ({ default: () => <div data-testid="supported-artist-picker" /> }));
-vi.mock('./revenueSection', () => ({ default: () => <div data-testid="revenue-section" /> }));
 vi.mock('./artistPhotosManager', () => ({ default: () => <div data-testid="artist-photos-manager" /> }));
 // VerificationGate: render children so gated content still appears
 vi.mock('./verificationGate', () => ({ default: ({ children }) => <>{children}</> }));
@@ -133,6 +119,9 @@ function installCore({
   songs,
   awards = [],
   songAwards = [],
+  // The Races tab's shelf: one row per award won, then every win, newest first.
+  awardSlots = [],
+  wins = { wins: [], total: 0 },
   earnings = { currentBalance: '38.20', payoutThreshold: 50, referralCount: 0 },
   stripe = { onboardingComplete: false, payoutsEnabled: false },
   videos = [],
@@ -153,6 +142,8 @@ function installCore({
     http.get(`${API}/v1/stripe/payouts`, () => HttpResponse.json([])),
     http.get(`${API}/v1/awards/artist/:id/songs`, () => HttpResponse.json(songAwards)),
     http.get(`${API}/v1/awards/artist/:id`, () => HttpResponse.json(awards)),
+    http.get(`${API}/v1/users/:id/awards`, () => HttpResponse.json(awardSlots)),
+    http.get(`${API}/v1/artist-analytics/artist/:id/wins`, () => HttpResponse.json(wins)),
     http.get(`${API}/v1/artist-analytics/artist/:id/fanbase`, () => HttpResponse.json(WEEK)),
     http.get(`${API}/v1/artist-analytics/artist/:id/territory-rank`, () => HttpResponse.json(RANK)),
     http.get(`${API}/v1/artist-analytics/artist/:id/supporters`, () => HttpResponse.json(SUPPORTERS)),
@@ -190,10 +181,9 @@ describe('ArtistDashboard', () => {
   });
 
   describe('Header', () => {
-    it('shows the artist name with tier and place chips', async () => {
+    it('shows the artist name with their place, genre and tier', async () => {
       await loadDashboard();
-      expect(screen.getByText('Gold tier')).toBeInTheDocument();
-      expect(screen.getByText('Harlem · Rap')).toBeInTheDocument();
+      expect(document.querySelector('.ad-head__facts')).toHaveTextContent('Harlem · Rap · Gold tier');
     });
 
     it('no longer opens a pop-up on every visit', async () => {
@@ -230,9 +220,8 @@ describe('ArtistDashboard', () => {
       const user = userEvent.setup();
       await user.click(tab('Fans'));
       expect(tab('Fans')).toHaveAttribute('aria-selected', 'true');
-      expect(screen.getByTestId('fanbase-funnel')).toBeInTheDocument();
-      expect(screen.getByTestId('supporter-section')).toBeInTheDocument();
-      expect(screen.getByTestId('demographics-section')).toBeInTheDocument();
+      expect(screen.getByRole('tabpanel')).toHaveAttribute('id', 'ad-panel-fans');
+      expect(screen.getByTestId('fans-tab')).toBeInTheDocument();
     });
 
     it('moves between tabs with the arrow keys', async () => {
@@ -251,24 +240,28 @@ describe('ArtistDashboard', () => {
     it('opens the tab named in the address', async () => {
       await loadDashboard(undefined, '/artistDashboard#earnings');
       expect(tab('Earnings')).toHaveAttribute('aria-selected', 'true');
-      expect(screen.getByTestId('revenue-section')).toBeInTheDocument();
+      expect(screen.getByTestId('earnings-tab')).toBeInTheDocument();
     });
 
-    it('opens Settings from the gear button', async () => {
+    it('opens Settings from the Profile tab, and back to Your page', async () => {
       await loadDashboard();
       const user = userEvent.setup();
-      await user.click(screen.getByRole('button', { name: /^settings$/i }));
-      expect(screen.getByRole('heading', { name: /^settings$/i })).toBeInTheDocument();
-      expect(screen.getByTestId('theme-picker')).toBeInTheDocument();
-      expect(screen.getByTestId('vote-history-section')).toBeInTheDocument();
+      await user.click(tab('Profile'));
+      await user.click(screen.getByRole('button', { name: 'Settings' }));
+      expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-pressed', 'true');
+      expect(tab('Profile')).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('heading', { name: 'Your color' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'You as a listener' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Your page' }));
+      expect(screen.getByRole('heading', { name: 'Your links' })).toBeInTheDocument();
     });
   });
 
-  describe('Home — setup card', () => {
+  describe('Home — setup strip', () => {
     it('lists the phone step and opens verification from it', async () => {
       await loadDashboard();
       const user = userEvent.setup();
-      await user.click(await screen.findByRole('button', { name: /see all steps/i }));
+      await user.click(await screen.findByRole('button', { name: /all steps/i }));
       const step = screen.getByText('Verify your phone').closest('li');
       await user.click(within(step).getByRole('button', { name: /verify/i }));
       expect(screen.getByTestId('phone-verify-modal')).toBeInTheDocument();
@@ -276,7 +269,8 @@ describe('ArtistDashboard', () => {
 
     it('shows progress out of seven for an artist', async () => {
       await loadDashboard();
-      expect(await screen.findByRole('heading', { name: /of 7 steps done/i })).toBeInTheDocument();
+      expect(await screen.findByRole('img', { name: /of 7 steps done/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /^Next: /i })).toBeInTheDocument();
     });
 
     it('disappears once every step is done', async () => {
@@ -290,14 +284,14 @@ describe('ArtistDashboard', () => {
         stripe: { onboardingComplete: true, payoutsEnabled: true },
         authUser: { phoneVerified: true },
       });
-      await screen.findByRole('heading', { name: /this week/i });
-      await waitFor(() => expect(screen.queryByText(/steps done/i)).not.toBeInTheDocument());
+      await screen.findByRole('heading', { name: 'Last 7 days' });
+      await waitFor(() => expect(screen.queryByRole('img', { name: /steps done/i })).not.toBeInTheDocument());
     });
 
     it('sends the links step to the Profile tab', async () => {
       await loadDashboard();
       const user = userEvent.setup();
-      await user.click(await screen.findByRole('button', { name: /see all steps/i }));
+      await user.click(await screen.findByRole('button', { name: /all steps/i }));
       const step = screen.getByText('Add your links').closest('li');
       await user.click(within(step).getByRole('button', { name: /add links/i }));
       expect(tab('Profile')).toHaveAttribute('aria-selected', 'true');
@@ -305,14 +299,14 @@ describe('ArtistDashboard', () => {
   });
 
   describe('Home — at a glance', () => {
-    it('shows this week with changes and all-time totals', async () => {
+    it('shows the last 7 days with changes, and how many follow and support in all', async () => {
       await loadDashboard();
       expect(await screen.findByText('1,284')).toBeInTheDocument();
       expect(screen.getByText('+196')).toBeInTheDocument();
       expect(screen.getByText('−4')).toBeInTheDocument();
-      expect(screen.getByText('12,345 all time')).toBeInTheDocument();
       // ★ followers were fetched but never shown before the redesign
-      expect(screen.getByText('88 all time')).toBeInTheDocument();
+      expect(screen.getByText('88 in all')).toBeInTheDocument();
+      expect(screen.getByText('42 in all')).toBeInTheDocument();
     });
 
     it("shows today's race and the latest win", async () => {
@@ -332,7 +326,9 @@ describe('ArtistDashboard', () => {
       });
       expect(await screen.findByText('#3')).toBeInTheDocument();
       expect(screen.getByText('in Harlem today')).toBeInTheDocument();
-      expect(screen.getByText(/41 points/)).toBeInTheDocument();
+      expect(screen.getByText(/^9 points behind B\./)).toBeInTheDocument();
+      const ladder = screen.getByRole('list', { name: 'The race around you today' });
+      expect(ladder.querySelector('.is-me')).toHaveTextContent('You41 points');
       expect(await screen.findByText(/Latest win: Artist of the Week, Uptown Harlem/)).toBeInTheDocument();
     });
 
@@ -346,32 +342,39 @@ describe('ArtistDashboard', () => {
     it('opens the broadcast composer from the supporters card', async () => {
       await loadDashboard();
       const user = userEvent.setup();
-      await user.click(await screen.findByRole('button', { name: /message all supporters/i }));
+      await user.click(await screen.findByRole('button', { name: 'Message all 42' }));
       expect(screen.getByTestId('broadcast-composer')).toBeInTheDocument();
     });
 
     it('shows the share balance toward the payout minimum', async () => {
       await loadDashboard();
       expect(await screen.findByText('$38.20')).toBeInTheDocument();
-      expect(screen.getByText(/\$11\.80 to the \$50 payout minimum/)).toBeInTheDocument();
+      expect(screen.getByText('$11.80 more and you can cash out. The minimum is $50.')).toBeInTheDocument();
     });
   });
 
   describe('Music', () => {
-    it('formats the ISRC in the songs list', async () => {
+    // Picks "Delete song…" in a song's ⋯ menu.
+    const chooseDelete = async (user, title) => {
+      await user.click(tab('Music'));
+      await user.click(screen.getByRole('button', { name: `More for ${title}` }));
+      await user.click(screen.getByRole('menuitem', { name: /delete song/i }));
+    };
+
+    it('opens a song’s details in the Song studio, ISRC included', async () => {
       await loadDashboard({ songs: [{ songId: 'song-1', title: 'My Track', isrc: 'USRC17607839' }] });
       const user = userEvent.setup();
       await user.click(tab('Music'));
-      expect(await screen.findByText(/US-RC1-76-07839/i)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Edit' }));
+      expect(await screen.findByLabelText(/ISRC/)).toHaveValue('USRC17607839');
     });
 
     it('blocks deleting the only song with a message', async () => {
       await loadDashboard({ songs: [{ songId: 'song-1', title: 'My Track' }] });
       const user = userEvent.setup();
-      await user.click(tab('Music'));
-      await user.click(screen.getByRole('button', { name: /delete my track/i }));
+      await chooseDelete(user, 'My Track');
       expect(await screen.findByText(/You need at least one song/i)).toBeInTheDocument();
-      expect(screen.queryByTestId('delete-song-modal')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Delete song' })).not.toBeInTheDocument();
     });
 
     it('blocks deleting the featured song and opens the change-default wizard', async () => {
@@ -382,12 +385,17 @@ describe('ArtistDashboard', () => {
         ],
       });
       const user = userEvent.setup();
-      await user.click(tab('Music'));
-      await user.click(screen.getByRole('button', { name: /delete my track/i }));
+      await chooseDelete(user, 'My Track');
       expect(screen.getByTestId('change-default-wizard')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Delete song' })).not.toBeInTheDocument();
     });
 
-    it('opens the delete modal for a normal song', async () => {
+    it('asks before deleting any other song, then deletes it', async () => {
+      const deleted = [];
+      server.use(http.delete(`${API}/v1/media/song/:id`, ({ params }) => {
+        deleted.push(params.id);
+        return HttpResponse.json({});
+      }));
       await loadDashboard({
         songs: [
           { songId: 'song-1', title: 'My Track' },
@@ -395,9 +403,12 @@ describe('ArtistDashboard', () => {
         ],
       });
       const user = userEvent.setup();
-      await user.click(tab('Music'));
-      await user.click(screen.getByRole('button', { name: /delete second/i }));
-      expect(screen.getByTestId('delete-song-modal')).toHaveTextContent('Delete Second?');
+      await chooseDelete(user, 'Second');
+      expect(await screen.findByRole('heading', { name: 'Delete “Second”?' })).toBeInTheDocument();
+      expect(deleted).toEqual([]);
+      await user.click(screen.getByRole('button', { name: 'Delete song' }));
+      await waitFor(() => expect(deleted).toEqual(['song-2']));
+      expect(await screen.findByText('Song deleted.')).toBeInTheDocument();
     });
 
     // ⏸ VIDEO PARKED (Dec 2026): full videos are off until ad money pays for them.
@@ -412,27 +423,36 @@ describe('ArtistDashboard', () => {
   });
 
   describe('Races', () => {
-    it('shows the empty trophy case', async () => {
+    it('shows the live race, where they stand, and a shelf waiting for its first win', async () => {
       await loadDashboard();
       const user = userEvent.setup();
       await user.click(tab('Races'));
-      expect(await screen.findByText(/No artist awards yet/i)).toBeInTheDocument();
-      expect(screen.getByTestId('territory-section')).toBeInTheDocument();
+      expect(screen.getByTestId('live-race')).toBeInTheDocument();
+      expect(screen.getByTestId('skyline')).toBeInTheDocument();
+      const shelf = (await screen.findByRole('heading', { name: 'Your shelf is ready.' })).closest('section');
+      expect(shelf).toHaveTextContent('Six awards are up for grabs');
+      expect(shelf.querySelectorAll('.ar-shelf__row > li')).toHaveLength(6);
     });
 
-    it('renders the short interval badge for an award', async () => {
+    it('puts the latest win on the shelf and lists every win', async () => {
       await loadDashboard({
-        awards: [{ interval: { name: 'weekly' }, jurisdiction: { name: 'Harlem' }, genre: { name: 'Rap' }, awardDate: '2026-10-12' }],
+        awardSlots: [{ entity: 'artist', interval: 'weekly', count: 1, latestAwardId: 'aw-1', latestAwardDate: '2026-10-11' }],
+        wins: { total: 1, wins: [{ awardId: 'aw-1', type: 'artist', interval: 'weekly', date: '2026-10-11', place: 'Harlem', genre: 'rap' }] },
       });
       const user = userEvent.setup();
       await user.click(tab('Races'));
-      expect(await screen.findByText('Week')).toBeInTheDocument();
-      expect(screen.getAllByText('Artist of the Week').length).toBeGreaterThan(0);
+      const shelf = (await screen.findByRole('heading', { name: '1 win.' })).closest('section');
+      expect(shelf).toHaveTextContent('Your latest is Artist of the Week in Harlem.');
+      expect(within(shelf).getByRole('link', { name: /^Artist of the Week: testartist.*Open the award card/ })).toHaveAttribute('href', '/award/aw-1');
+      const list = shelf.querySelector('.ar-wins');
+      expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+      expect(list).toHaveTextContent('Artist of the Week');
+      expect(list).toHaveTextContent('Harlem Rap');
     });
   });
 
   describe('Profile', () => {
-    it('saves every link with one PUT and confirms it', async () => {
+    it('saves one link at a time, sending the others as they are', async () => {
       let payload = null;
       let calls = 0;
       server.use(
@@ -445,13 +465,18 @@ describe('ArtistDashboard', () => {
       await loadDashboard();
       const user = userEvent.setup();
       await user.click(tab('Profile'));
+      await user.click(screen.getByRole('button', { name: 'Add Instagram' }));
       await user.type(screen.getByLabelText('Instagram'), 'https://instagram.com/newhandle');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByText('Instagram saved')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Change Instagram: newhandle' })).toBeInTheDocument();
       // no scheme typed: the dashboard adds https:// (the backend requires it)
+      await user.click(screen.getByRole('button', { name: 'Add YouTube' }));
       await user.type(screen.getByLabelText('YouTube'), 'youtube.com/@me');
-      await user.click(screen.getByRole('button', { name: /save links/i }));
-      expect(await screen.findByText('Links saved.')).toBeInTheDocument();
-      expect(calls).toBe(1);
-      expect(payload).toMatchObject({
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByText('YouTube saved')).toBeInTheDocument();
+      expect(calls).toBe(2);
+      expect(payload).toEqual({
         instagramUrl: 'https://instagram.com/newhandle',
         youtubeUrl: 'https://youtube.com/@me',
         tiktokUrl: '',
@@ -460,7 +485,7 @@ describe('ArtistDashboard', () => {
       });
     });
 
-    it('shows the server message when a link is rejected', async () => {
+    it('shows the server message when a link is rejected, and keeps it open to fix', async () => {
       server.use(
         http.put(`${API}/v1/users/profile/:id`, () =>
           HttpResponse.json({ error: 'Enter a valid email address' }, { status: 400 })),
@@ -468,17 +493,22 @@ describe('ArtistDashboard', () => {
       await loadDashboard();
       const user = userEvent.setup();
       await user.click(tab('Profile'));
+      await user.click(screen.getByRole('button', { name: 'Add Contact email' }));
       await user.type(screen.getByLabelText('Contact email'), 'not-an-email');
-      await user.click(screen.getByRole('button', { name: /save links/i }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
       expect(await screen.findByText('Enter a valid email address')).toBeInTheDocument();
+      expect(screen.getByLabelText('Contact email')).toHaveValue('not-an-email');
     });
 
-    it('opens the edit profile wizard', async () => {
+    it.each([
+      ['Edit name and bio', 'bio'],
+      ['Change photo', 'photo'],
+    ])('"%s" opens the edit profile wizard on that step', async (name, step) => {
       await loadDashboard();
       const user = userEvent.setup();
       await user.click(tab('Profile'));
-      await user.click(screen.getByRole('button', { name: /edit profile/i }));
-      expect(screen.getByTestId('edit-profile-wizard')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name }));
+      expect(screen.getByTestId('edit-profile-wizard')).toHaveAttribute('data-start', step);
     });
 
     it('generates and saves the agreement PDF', async () => {
@@ -486,7 +516,7 @@ describe('ArtistDashboard', () => {
       await loadDashboard();
       const user = userEvent.setup();
       await user.click(tab('Profile'));
-      await user.click(screen.getByRole('button', { name: /download agreement/i }));
+      await user.click(screen.getByRole('button', { name: 'Download your agreement' }));
       expect(__mockPdf.save).toHaveBeenCalledTimes(1);
     });
   });

@@ -11,13 +11,20 @@ describe('PERIODS', () => {
 });
 
 describe('normalizeBallot', () => {
-  it('keys rows by period and keeps each vote’s type, target, genre and name', () => {
+  it('keys rows by period and keeps each vote’s type, target, genre, name and artwork', () => {
     const out = normalizeBallot([
-      { interval: 'Weekly', periodEnd: '2026-12-13', votes: [{ targetType: 'Artist', targetId: 'a', genreId: 'g', nomineeName: 'Lenox Kid' }] },
+      { interval: 'Weekly', periodEnd: '2026-12-13', votes: [{ targetType: 'Artist', targetId: 'a', genreId: 'g', nomineeName: 'Lenox Kid', nomineeArtworkUrl: 'https://cdn.test/lenox.jpg' }] },
       { interval: 'Daily', periodEnd: '2026-12-10', votes: [] },
     ]);
-    expect(out.weekly).toEqual({ periodEnd: '2026-12-13', votes: [{ targetType: 'artist', targetId: 'a', genreId: 'g', nomineeName: 'Lenox Kid' }] });
+    expect(out.weekly).toEqual({ periodEnd: '2026-12-13', votes: [{ targetType: 'artist', targetId: 'a', genreId: 'g', nomineeName: 'Lenox Kid', nomineeArtwork: 'https://cdn.test/lenox.jpg' }] });
     expect(out.daily.votes).toEqual([]);
+  });
+
+  it('leaves the artwork empty when the server sends none', () => {
+    const out = normalizeBallot([
+      { interval: 'Daily', periodEnd: '2026-12-10', votes: [{ targetType: 'Song', targetId: 's', genreId: null, nomineeName: 'Late' }] },
+    ]);
+    expect(out.daily.votes[0].nomineeArtwork).toBeNull();
   });
 
   it('treats anything that is not a list as an empty ballot', () => {

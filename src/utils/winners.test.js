@@ -131,15 +131,16 @@ describe('fetchFinalTop', () => {
     ]);
   });
 
-  it('falls back to the picked genre when the award has none', async () => {
-    apiSpy.mockResolvedValue({ data: { leaderboard: [] } });
-    await fetchFinalTop({ winner: { ...winner, genreId: null }, period: 'weekly', genre: 'pop', jurisdictionId: J, now: NOW });
-    expect(lastUrl().searchParams.get('genreId')).toBe(GENRE_IDS.pop);
+  it('asks for the overall race (no genre) when the award has none', async () => {
+    apiSpy.mockResolvedValue({ data: { leaderboard: [{ rank: 1, targetId: 's-1', title: 'One', totalPoints: 400 }] } });
+    const rows = await fetchFinalTop({ winner: { ...winner, genreId: null }, period: 'weekly', jurisdictionId: J, now: NOW });
+    expect(lastUrl().searchParams.has('genreId')).toBe(false);
+    expect(rows).toEqual([{ rank: 1, id: 's-1', name: 'One', points: 400 }]);
   });
 
-  it('never asks about an open period, or without a genre', async () => {
+  it('never asks about an open period', async () => {
     expect(await fetchFinalTop({ winner: { ...winner, awardDate: '2026-12-13' }, period: 'weekly', jurisdictionId: J, now: NOW })).toBeNull();
-    expect(await fetchFinalTop({ winner: { ...winner, genreId: null }, period: 'weekly', jurisdictionId: J, now: NOW })).toBeNull();
+    expect(await fetchFinalTop({ winner: { ...winner, awardDate: '2026-12-13', genreId: null }, period: 'weekly', jurisdictionId: J, now: NOW })).toBeNull();
     expect(apiSpy).not.toHaveBeenCalled();
   });
 });

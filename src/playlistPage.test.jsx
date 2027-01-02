@@ -311,7 +311,8 @@ describe('PlaylistPage — cover', () => {
   // Poster front (v3): the header turns to glass over the art on phones.
   it('tells the header it sits over artwork, and lets go on leaving', async () => {
     await renderPage();
-    expect(document.body).toHaveClass('unis-art-page');
+    // Set by an effect (useArtHero), which can land just after the page shows.
+    await waitFor(() => expect(document.body).toHaveClass('unis-art-page'));
     cleanup();
     expect(document.body).not.toHaveClass('unis-art-page');
   });

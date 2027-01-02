@@ -207,7 +207,7 @@ describe('Charts — which board is asked for', () => {
     expect(labels('Songs or artists')).toEqual(['Songs', 'Artists']);
     expect(labels('Genre')).toEqual(['All', 'Rap', 'Rock', 'Pop']);
     expect(within(screen.getByLabelText('Neighborhood')).getAllByRole('option').map((o) => o.textContent))
-      .toEqual(['Harlem', 'Uptown Harlem', 'Downtown Harlem']);
+      .toEqual(['Unis', 'Harlem', 'Uptown Harlem', 'Downtown Harlem']);
   });
 
   it.each([
