@@ -390,7 +390,7 @@ const SupportedArtistPicker = ({
               >
                 {submitting
                   ? 'Saving…'
-                  : selectedId === currentArtistId
+                  : selectedId && selectedId === currentArtistId
                     ? 'Already supported'
                     : isFirstPick ? 'Support this artist' : 'Queue change'}
               </button>

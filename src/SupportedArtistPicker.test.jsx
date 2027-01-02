@@ -392,13 +392,12 @@ describe('SupportedArtistPicker — Save button', () => {
     expect(saveButton()).toHaveTextContent('Support this artist');
   });
 
-  // Known wording bug, left for a code fix: Profile, the artist dashboard and
-  // the Plus page pass currentArtistId={null} when the user supports nobody,
-  // and nothing is picked yet (selectedId is null too), so
-  // `selectedId === currentArtistId` is true and the disabled button reads
-  // "Already supported" on a first-ever pick. It should read "Support this
-  // artist". Fix in SupportedArtistPicker.jsx: compare only when selectedId is set.
-  it.todo('[BUG] a first-time picker with nothing selected should not read "Already supported"');
+  it('a first-time picker with nothing selected reads "Support this artist", not "Already supported"', async () => {
+    const { user } = renderPicker({ currentArtistId: null });
+    await openArea(user);
+    expect(saveButton()).toBeDisabled();
+    expect(saveButton()).toHaveTextContent('Support this artist');
+  });
 
   it('reads "Queue change" when the user already supports someone', async () => {
     const { user } = renderPicker({ currentArtistId: 'artist-2' });

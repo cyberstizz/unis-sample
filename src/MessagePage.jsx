@@ -517,7 +517,8 @@ export default function MessagesPage() {
     supporters: (c) => !!c.otherSupportsMe,
   };
   const visible = useMemo(() => {
-    const q = filter.trim().toLowerCase();
+    // The search box is only on the inbox, so it never narrows Requests.
+    const q = tab === 'chats' ? filter.trim().toLowerCase() : '';
     const test = tab === 'chats' ? (CHIP_TEST[chip] || CHIP_TEST.all) : CHIP_TEST.all;
     // Searching looks through every chat, whatever filter is on.
     const rows = laneRows.filter((c) => (q || test(c)) && (!q
@@ -821,6 +822,10 @@ export default function MessagesPage() {
   }, [loadConversations, patchRow, scheduleRefresh]);
 
   const searching = tab === 'chats' && query.length > 0;
+  // Searching also finds people waiting in Requests (or Filtered), by name.
+  const waiting = searching
+    ? [...requests, ...filtered].filter((c) => (c.otherUsername || '').toLowerCase().includes(query.toLowerCase()))
+    : [];
   const firstVisit = !loading && chats.length === 0;
   const hasChatWith = (id) => chats.some((c) => String(c.otherUserId) === String(id));
 
@@ -1026,7 +1031,7 @@ export default function MessagesPage() {
 
             {searching && visible.length > 0 && <h2 className="udm-list__group">Your chats</h2>}
 
-            {!loading && visible.map((c) => {
+            {!loading && [...visible, ...waiting].map((c, i) => {
               const unread = c.unreadCount > 0;
               const typing = !!typingMap[c.id];
               const online = isOnline(c);
@@ -1039,8 +1044,9 @@ export default function MessagesPage() {
               return (
                 // The open button covers the row; the song tag's play button
                 // and Accept / Decline sit above it.
+                <React.Fragment key={c.id}>
+                {i === visible.length && <h2 className="udm-list__group">Requests</h2>}
                 <div
-                  key={c.id}
                   className={`udm-conv${c.id === selectedId ? ' active' : ''}${unread ? ' unread' : ''}${pinned ? ' pinned' : ''}${isRequest ? ' udm-conv--request' : ''}`}
                   {...rowGestures(c)}
                 >
@@ -1097,6 +1103,7 @@ export default function MessagesPage() {
                     )}
                   </span>
                 </div>
+                </React.Fragment>
               );
             })}
 
@@ -1116,9 +1123,9 @@ export default function MessagesPage() {
                     ))}
                   </>
                 )}
-                {people.status === 'loading' && newPeople.length === 0 && visible.length === 0 && <RowSkeleton />}
+                {people.status === 'loading' && newPeople.length === 0 && visible.length === 0 && waiting.length === 0 && <RowSkeleton />}
                 {people.status === 'error' && <p className="udm-list__hint">Searching for people isn&rsquo;t working right now.</p>}
-                {(people.status === 'done' || query.length < 2) && newPeople.length === 0 && visible.length === 0 && (
+                {(people.status === 'done' || query.length < 2) && newPeople.length === 0 && visible.length === 0 && waiting.length === 0 && (
                   <p className="udm-list__hint">No matches for &ldquo;{query}&rdquo;.</p>
                 )}
               </>

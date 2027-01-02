@@ -24,7 +24,7 @@
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, within, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { apiCall } from './components/axiosInstance';
@@ -746,6 +746,21 @@ describe('CommentSection — mobile sheet', () => {
     const { user } = await renderLoaded();
     await user.click(document.querySelector('.cmt-preview'));
     expect(screen.getByRole('link', { name: 'How comments work' })).toHaveAttribute('href', '/help#comments');
+  });
+
+  // The sheet takes the focus 220 ms after it opens. It used to take it even
+  // from the comment box, so the letters typed after that were lost.
+  it('opening the sheet focuses the sheet, unless the comment box was already tapped', async () => {
+    const { user } = await renderLoaded();
+    const panel = document.querySelector('.cmt-sheet [tabindex="-1"]');
+    await user.click(document.querySelector('.cmt-preview'));
+    await waitFor(() => expect(panel).toHaveFocus());
+    await user.click(screen.getByRole('button', { name: 'Close comments' }));
+
+    await user.click(document.querySelector('.cmt-preview'));
+    act(() => composer().focus());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    expect(composer()).toHaveFocus();
   });
 
   it('the sheet composer posts with its send button', async () => {

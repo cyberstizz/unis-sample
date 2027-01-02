@@ -21,8 +21,9 @@ import { nameOf } from './utils/displayName';
 import { PlayGlyph, PauseGlyph, NoteIcon } from './icons/UnisIcons';
 import { NewMusicTile } from './NewReleases';
 
-function initials(name = '') {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
+function initials(name) {
+  // The server sends null, not nothing, when the account is gone.
+  const parts = (name || '').trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';
   return (parts[0][0] + (parts[1]?.[0] || '')).toUpperCase();
 }

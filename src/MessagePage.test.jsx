@@ -250,7 +250,8 @@ describe('MessagePage — loading the inbox', () => {
     expect(within(document.querySelector('.udm-list')).getByText('Your chats will show up here.')).toBeInTheDocument();
     const artists = screen.getByRole('region', { name: 'Say hi to the artists around you' });
 
-    await user.click(within(artists).getByRole('button', { name: 'Find artists near you' }));
+    // The buttons replace the loading posters once the page knows there are no artists.
+    await user.click(await within(artists).findByRole('button', { name: 'Find artists near you' }));
     expect(navigateSpy).toHaveBeenCalledWith('/findpage');
     await user.click(within(artists).getByRole('button', { name: 'New message' }));
     expect(screen.getByTestId('picker')).toBeInTheDocument();
@@ -625,14 +626,21 @@ describe('MessagePage — conversation rows', () => {
     expect(rowOf('Unknown').querySelector('.udm-avatar')).toHaveTextContent('?');
   });
 
-  // Known crash, left for a code fix. When the backend sends
-  // `otherUsername: null` (JSON null — e.g. the other account was deleted),
-  // the whole inbox throws "Cannot read properties of null (reading 'trim')"
-  // and renders nothing. Cause: `function initials(name = '')` in
-  // InboxParts.jsx — a default parameter only replaces undefined, not null.
-  // Fix: `const parts = (name || '').trim()...`. Every other use of the name
-  // on this page already guards with `|| 'Unknown'`.
-  it.todo('[BUG] a conversation whose otherUsername is null should show "Unknown", not crash the inbox');
+  // The server sends null when the other account is gone. It used to take the
+  // whole inbox down ("Cannot read properties of null (reading 'trim')").
+  it('a conversation whose account is gone shows "Unknown", and the rest of the inbox stays up', async () => {
+    inbox = [
+      conv({ id: 'c-1', otherUsername: null, lastMessagePreview: 'still here' }),
+      conv({ id: 'c-2', otherUsername: 'Maya' }),
+      conv({ id: 'c-3', otherUsername: null, lane: 'requests' }),
+    ];
+    const { user } = await renderLoaded();
+    expect(rowNames().sort()).toEqual(['Maya', 'Unknown']);
+    expect(rowOf('Unknown').querySelector('.udm-avatar')).toHaveTextContent('?');
+    expect(requestCard()).toHaveTextContent('Someone');
+    await user.click(openButton('Unknown'));
+    expect(screen.getByTestId('thread')).toHaveAttribute('data-conversation', 'c-1');
+  });
 });
 
 // ===========================================================================
@@ -811,10 +819,34 @@ describe('MessagePage — search', () => {
     expect(screen.queryByRole('region', { name: /^New music/ })).not.toBeInTheDocument();
   });
 
-  // Searching for someone whose message is waiting in Requests (or Filtered)
-  // says "No matches": the chats half only looks at chats, and the people half
-  // leaves out anyone who already has a conversation of any kind.
-  it.todo('[BUG] searching for someone who is waiting in Requests should find them');
+  it('finds someone waiting in Requests by name, and opens their message', async () => {
+    found = [{ id: 'u-stranger', name: 'Stranger' }]; // already a conversation: not offered twice
+    const { user } = await renderLoaded();
+    await user.type(searchBox(), 'stran');
+    expect(screen.getByRole('heading', { name: 'Requests' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Your chats' })).not.toBeInTheDocument();
+    expect(rowNames()).toEqual(['Stranger']);
+    await waitFor(() => expect(apiSpy.mock.calls.some(([c]) => c.url.startsWith('/v1/search?q=stran&'))).toBe(true));
+    expect(screen.queryByText(/^No matches/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Message Stranger' })).not.toBeInTheDocument();
+    expect(within(rowOf('Stranger')).getByRole('button', { name: 'Accept Stranger' })).toBeInTheDocument();
+
+    await user.click(openButton('Stranger'));
+    expect(screen.getByTestId('thread')).toHaveAttribute('data-conversation', 'c-req');
+  });
+
+  it('chats come before requests, and Filtered is searched too', async () => {
+    inbox = [
+      conv({ id: 'c-1', otherUsername: 'Sam Chat' }),
+      conv({ id: 'c-2', otherUsername: 'Sam Request', lane: 'requests' }),
+      conv({ id: 'c-3', otherUsername: 'Sam Filtered', lane: 'filtered' }),
+      conv({ id: 'c-4', otherUsername: 'Other Request', lane: 'requests', lastMessagePreview: 'hi from sam' }),
+    ];
+    const { user } = await renderLoaded();
+    await user.type(searchBox(), 'sam');
+    expect(rowNames()).toEqual(['Sam Chat', 'Sam Request', 'Sam Filtered']);
+    expect(Array.from(document.querySelectorAll('.udm-list__group')).map((h) => h.textContent)).toEqual(['Your chats', 'Requests']);
+  });
 
   it('Escape and the clear button clear the search', async () => {
     const { user } = await renderLoaded();
@@ -830,14 +862,19 @@ describe('MessagePage — search', () => {
     expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
   });
 
-  // The search bar lives in the inbox header, which the Requests view
-  // replaces — but the search text is kept and still applied there, with no
-  // box on screen to clear it. The requests row is put away while searching,
-  // so this now takes a poster on the right: type "tony", then press
-  // "Message" on an artist whose thread is a request. Requests opens and says
-  // "Nothing here right now." Fix: clear `filter` in openWithUser (or apply
-  // it only when tab === 'chats').
-  it.todo('[BUG] text typed in the inbox search should not silently filter the Requests view');
+  // The search box isn't on the Requests view, so what's typed in it must not
+  // hide anyone there. Way in: search, then "Message" on an artist poster
+  // whose thread is a request.
+  it('what is typed in the search never hides anyone in Requests', async () => {
+    authState.user = { userId: 'me', username: 'charles', jurisdiction: { jurisdictionId: 'jur-harlem', name: 'Harlem' } };
+    standings = { state: 'LIVE', entries: [{ targetId: 'u-stranger', rank: 1, name: 'Stranger' }] };
+    const { user } = await renderLoaded();
+    await user.type(searchBox(), 'tony');
+    await user.click(await screen.findByRole('button', { name: 'Message Stranger' }));
+    expect(listTitle()).toBe('Requests');
+    expect(rowNames()).toEqual(['Stranger']);
+    expect(screen.queryByText('Nothing here right now.')).not.toBeInTheDocument();
+  });
 });
 
 // ===========================================================================

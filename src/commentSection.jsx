@@ -479,7 +479,11 @@ const CommentSection = ({
       if (event.key === 'Escape' && !overlayOpenRef.current) closeSheet();
     };
     window.addEventListener('keydown', onKey);
-    const timer = window.setTimeout(() => sheetPanelRef.current?.focus?.(), 220);
+    const timer = window.setTimeout(() => {
+      const panel = sheetPanelRef.current;
+      // Already tapped into the comment box: leave the cursor there.
+      if (panel && !panel.contains(document.activeElement)) panel.focus?.();
+    }, 220);
 
     return () => {
       document.body.style.overflow = previousOverflow;
